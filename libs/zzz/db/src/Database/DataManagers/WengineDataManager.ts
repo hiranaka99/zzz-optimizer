@@ -1,9 +1,11 @@
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
-import { parseWengine } from '@genshin-optimizer/zzz/zood'
+import { parseWengine, unknownWengineKey } from '@genshin-optimizer/zzz/zood'
+import type { IZenlessObjectDescription, IZZZDatabase } from '../../Interfaces'
 import type { ICachedWengine } from '../../Interfaces/IDbWengine'
 import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
+import { type ImportResult, takeKnownRows } from '../exim'
 import { prioritizeLocation } from './prioritizeLocation'
 
 export function wengineStatsChanged(old: IWengine, wengine: IWengine) {
@@ -26,6 +28,19 @@ export class WengineDataManager extends EquipmentDataManager<
 
   override validate(obj: unknown): IWengine | undefined {
     return parseWengine(obj)
+  }
+  override importZOOD(
+    zood: IZenlessObjectDescription & IZZZDatabase,
+    result: ImportResult
+  ) {
+    const wengines = takeKnownRows(
+      zood['wengines'],
+      unknownWengineKey,
+      result.wengines
+    )
+    for (const row of result.wengines.invalid)
+      result.rejectedIds.wengines.add((row as ICachedWengine | null)?.id)
+    super.importZOOD({ ...zood, wengines }, result)
   }
   override toCache(
     storageObj: IWengine,

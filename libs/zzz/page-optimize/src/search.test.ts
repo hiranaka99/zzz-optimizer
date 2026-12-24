@@ -146,6 +146,7 @@ function setup(filters: Partial<OptConfig> = {}) {
       filters,
       ...getEligibleEquipment(
         agent,
+        [agent],
         filters,
         database.discs.values,
         database.wengines.values

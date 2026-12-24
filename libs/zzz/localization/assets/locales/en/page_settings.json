@@ -108,6 +108,22 @@
       "delNotInImport": "Treat the import as your full inventory. If it contains any valid discs, delete discs missing from the import."
     },
     "hintPaste": "...or paste your data below.",
+    "rejected": {
+      "reasons": "Reasons",
+      "removed": "Invalid discs don't count as present in the import. A disc you still own can be removed if its entry was rejected.",
+      "leftOut": "Left out",
+      "leftOutHint": "These Agents and W-Engines will not be uploaded. The rest of the file will.",
+      "missing": "missing",
+      "setKey": "Unknown set:",
+      "slotKey": "Unknown slot:",
+      "rarity": "Unknown rarity:",
+      "mainStatKey": "Unknown main stat:",
+      "mainStatSlot": "Main stat not possible in slot {{slot}}:",
+      "substats": "Main stat is also a substat:",
+      "characterKey": "Unknown Agent:",
+      "wengineKey": "Unknown W-Engine:",
+      "row": "Entry could not be read"
+    },
     "dbSource": "Data source:",
     "replaceDatabase": "Update Database"
   }

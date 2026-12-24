@@ -516,7 +516,7 @@ test.each([1, 4])(
   }
 )
 
-const filters: Parameters<typeof getEligibleEquipment>[1] = {
+const filters: Parameters<typeof getEligibleEquipment>[2] = {
   levelLow: 12,
   levelHigh: 15,
   useEquipped: false,
@@ -533,6 +533,7 @@ const filters: Parameters<typeof getEligibleEquipment>[1] = {
 test('a level filter that empties a slot prevents both grouped and rainbow searches', () => {
   const equipment = getEligibleEquipment(
     'Anby',
+    ['Anby'],
     { ...filters, optWengine: false, levelHigh: 14 },
     allDiscSlotKeys.map((slot) => ({
       ...disc(slot, 'AstralVoice'),
@@ -575,8 +576,11 @@ test('specialty counts follow the level and owner filters but not the chosen spe
     { ...engine, id: 'high' },
     { ...engine, id: 'attack', level: 55, key: 'TheBrimstone' },
   ]
-  const count = (change: Partial<typeof filters>) =>
-    countWenginesBySpecialty('Anby', { ...filters, ...change }, wengines)
+  const count = (
+    change: Partial<typeof filters>,
+    squad: CharacterKey[] = ['Anby']
+  ) =>
+    countWenginesBySpecialty('Anby', squad, { ...filters, ...change }, wengines)
   const counts = { attack: 1, stun: 2, anomaly: 0, support: 0, defense: 0 }
   expect(count({})).toMatchObject(counts)
   expect(count({ wEngineTypes: [] })).toEqual(count({}))
@@ -584,11 +588,16 @@ test('specialty counts follow the level and owner filters but not the chosen spe
     ...counts,
     stun: 3,
   })
+  // Billy's own W-Engine leaves the count when Billy joins the squad.
+  expect(count({ useEquippedWengine: true }, ['Anby', 'Billy'])).toEqual(
+    count({})
+  )
   // Each count is what choosing only that specialty would allow.
   for (const type of allSpecialtyKeys)
     expect(
       getEligibleEquipment(
         'Anby',
+        ['Anby'],
         { ...filters, wEngineTypes: [type] },
         [],
         wengines
@@ -601,6 +610,7 @@ test('only eligible equipment can appear in the ranked builds', async () => {
   discs[0].location = 'Anby'
   const equipment = getEligibleEquipment(
     'Anby',
+    ['Anby'],
     filters,
     [
       ...discs,
@@ -667,6 +677,157 @@ test('only eligible equipment can appear in the ranked builds', async () => {
     },
   ])
 })
+
+// Lighter wears the best gear, which gives the squad 15% DMG
+// (disc_SwingJazz_gen.json) and 25% DEF reduction (wengine_SpectralGaze_gen.json,
+// phase 1). Taking his discs would lose the 15%.
+test.each([
+  { option: 'discs', options: { useEquipped: true } },
+  { option: 'W-Engines', options: { useEquippedWengine: true } },
+  {
+    option: 'discs and W-Engines',
+    options: { useEquipped: true, useEquippedWengine: true },
+  },
+  { option: 'nothing equipped', options: {} },
+])(
+  'a search allowed to use $option leaves out squad members’ gear and scores what equipping it gives',
+  async ({ options }) => {
+    const key = 'Koleda'
+    const members = [key, 'Lighter'] as const
+    const wengines: ICachedWengine[] = [
+      { ...engine, id: 'Lighter', key: 'SpectralGaze', location: 'Lighter' },
+      { ...engine, id: 'Billy', location: 'Billy' },
+      { ...engine, id: key, level: 50, modification: 4, location: key },
+    ]
+    await loadFormulaSheets(
+      members,
+      wengines.map((w) => w.key)
+    )
+    const worn = (
+      location: CharacterKey,
+      slot: DiscSlotKey,
+      setKey: DiscSetKey,
+      upgrades: number
+    ): ICachedDisc => ({
+      ...disc(slot, setKey),
+      id: `${location}-${slot}`,
+      substats: [{ key: 'crit_dmg_', upgrades }],
+      location,
+    })
+    const discs = allDiscSlotKeys.flatMap((slot) => [
+      worn('Lighter', slot, slot <= '4' ? 'SwingJazz' : 'AstralVoice', 6),
+      // Billy, who isn't in the squad, has nothing for slots 4 to 6
+      ...(slot <= '3' ? [worn('Billy', slot, 'PufferElectro', 4)] : []),
+      worn(key, slot, 'BranchBladeSong', 1),
+    ])
+    const view = (squad: readonly CharacterKey[], build?: string[]) => {
+      /** Who wears it once `build` is equipped */
+      const wearer = ({ id, location }: ICachedDisc | ICachedWengine) =>
+        !build
+          ? location
+          : build.includes(id)
+            ? key
+            : location !== key && location
+      return zzzCalculatorWithEntries([
+        ...teamData(squad),
+        ...squad.flatMap((member) =>
+          withMember(
+            member,
+            ...charTagMapNodeEntries({
+              ...initialCharacterData(member),
+              level: 60,
+              promotion: 5,
+              core: 6,
+            }),
+            ...wengineTagMapNodeEntries(
+              wengines.find((w) => wearer(w) === member)
+            ),
+            ...discsToTagMapNodeEntries(
+              discs.filter((d) => wearer(d) === member)
+            )
+          )
+        ),
+        ...withPreset(
+          'preset0',
+          ...squad.flatMap((member) => [
+            conditionalEntries('SwingJazz', member, null)('chain_or_ult', 1),
+            conditionalEntries(
+              'SpectralGaze',
+              member,
+              null
+            )('hit_aftershock_electric', 1),
+          ]),
+          own.common.critMode.add('avg')
+        ),
+        enemy.common.def.add(953),
+        enemy.common.unstun_.add(1),
+      ])
+    }
+    const tag = formulaCatalog[key]!['standardDmgInst'].dims['standardDmg']
+    /** The best build, checked against the score once it is equipped */
+    const search = async (squad: readonly CharacterKey[]) => {
+      const cfg = createOptimizeConfig({
+        ...getEligibleEquipment(
+          key,
+          squad,
+          {
+            levelLow: 0,
+            levelHigh: 15,
+            useEquipped: false,
+            slot4: [...discSlotToMainStatKeys[4]],
+            slot5: [...discSlotToMainStatKeys[5]],
+            slot6: [...discSlotToMainStatKeys[6]],
+            optWengine: true,
+            wlevelLow: 0,
+            wlevelHigh: 60,
+            useEquippedWengine: false,
+            wEngineTypes: ['stun'],
+            ...options,
+          },
+          discs,
+          wengines
+        ),
+        characterKey: key,
+        calc: view(squad),
+        frames: [{ tag, multiplier: 1 }],
+        allowRainbow: true,
+        setFilter2: [],
+        setFilter4: [],
+        statFilters: [],
+        numWorkers: 1,
+        numOfBuilds: 1,
+        setProgress: () => {},
+      })
+      const [{ ids, value }] = await new Solver(cfg!).results
+      expect(value).toBeCloseTo(
+        view(squad, ids)
+          .withTag({ src: key, dst: key, preset: 'preset0' })
+          .compute(read(tag, undefined)).val,
+        6
+      )
+      return ids
+    }
+    const { useEquipped, useEquippedWengine } = options
+    const gearOf = (wengine: string, slots1To3: string, slots4To6: string) => [
+      wengine,
+      ...allDiscSlotKeys.map(
+        (slot) => `${slot <= '3' ? slots1To3 : slots4To6}-${slot}`
+      ),
+    ]
+    expect(await search(members)).toEqual(
+      gearOf(
+        useEquippedWengine ? 'Billy' : key,
+        useEquipped ? 'Billy' : key,
+        key
+      )
+    )
+    // Without Lighter in the squad, a search can use his gear
+    const discOwner = useEquipped ? 'Lighter' : key
+    expect(await search([key])).toEqual(
+      gearOf(useEquippedWengine ? 'Lighter' : key, discOwner, discOwner)
+    )
+  }
+)
 
 test('coordinator requests preserve differently ordered sums across presets', () => {
   const count = own.common.count.sheet('AstralVoice')

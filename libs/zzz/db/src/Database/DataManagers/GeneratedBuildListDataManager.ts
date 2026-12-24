@@ -5,6 +5,7 @@ import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
 import { z } from 'zod'
 import type { DiscIds, IZZZDatabase, ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
+import type { ImportResult } from '../exim'
 import { conditionalSchema, critModeKeys } from './TeamDataManager'
 
 // JSON omits unequipped slots when their value is undefined.
@@ -94,7 +95,7 @@ export class GeneratedBuildListDataManager extends DataManager<
     this.set(id, { ...data })
     return id
   }
-  override importZOOD(zood: IZZZDatabase) {
+  override importZOOD(zood: IZZZDatabase, { rejectedIds }: ImportResult) {
     // Imported lists replace a whole run. Merging with the existing ID as a
     // partial update would assign its target to an unrelated legacy score.
     const lists = zood[this.dataKey]
@@ -103,7 +104,19 @@ export class GeneratedBuildListDataManager extends DataManager<
       const id = entry?.id
       if (typeof id !== 'string' || !id) continue
       const list = this.validate(entry)
-      if (list) this.setValidated(id, list, this.get(id) ? 'update' : 'new')
+      if (!list) continue
+      const builds = list.builds.map(({ value, wengineId, discIds }) => ({
+        value,
+        wengineId: rejectedIds.wengines.has(wengineId) ? undefined : wengineId,
+        discIds: objKeyMap(allDiscSlotKeys, (slot) =>
+          rejectedIds.discs.has(discIds[slot]) ? undefined : discIds[slot]
+        ),
+      }))
+      this.setValidated(
+        id,
+        { ...list, builds },
+        this.get(id) ? 'update' : 'new'
+      )
     }
   }
   private removals: { discs: Set<string>; wengines: Set<string> } | undefined

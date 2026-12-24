@@ -10,6 +10,8 @@ import {
 import { range, shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { getSlotSummary, type SlotSummary } from '@genshin-optimizer/zzz/db'
 import {
+  downloadDatabase,
+  downloadJSON,
   useDatabaseContext,
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
@@ -174,33 +176,9 @@ function DataCard({
     save()
   }
 
-  const download = (backup = false) => {
-    const date = new Date()
-    const dateStr = date
-      .toISOString()
-      .split('.')[0]
-      .replace('T', '_')
-      .replaceAll(':', '-')
-    const JSONStr = backup
-      ? mainDB.liveImport.backupJSON()
-      : JSON.stringify(databases[index].exportZOOD())
-    if (!JSONStr) return
-    const filename = `${name.trim().replaceAll(' ', '_')}_${backup ? 'before-sync_' : ''}${dateStr}.json`
-    const blob = new Blob([JSONStr], {
-      type: 'application/json;charset=utf-8',
-    })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.download = filename
-    a.href = url
-    try {
-      document.body.appendChild(a)
-      a.click()
-    } finally {
-      a.remove()
-      // Let the browser start reading the download before releasing the URL.
-      window.setTimeout(() => URL.revokeObjectURL(url), 0)
-    }
+  const downloadBackup = () => {
+    const JSONStr = mainDB.liveImport.backupJSON()
+    if (JSONStr) downloadJSON(`${name.trim()}_before-sync`, JSONStr)
   }
 
   const onSwap = () => {
@@ -344,7 +322,7 @@ function DataCard({
                 <Button
                   fullWidth
                   disabled={!hasData}
-                  onClick={() => download()}
+                  onClick={() => downloadDatabase(databases[index])}
                   startIcon={<Download />}
                 >
                   {t('DatabaseCard.button.download')}
@@ -365,7 +343,7 @@ function DataCard({
                 <Grid size={2}>
                   <Button
                     fullWidth
-                    onClick={() => download(true)}
+                    onClick={downloadBackup}
                     startIcon={<Download />}
                   >
                     {t('liveImport.downloadBackup')}

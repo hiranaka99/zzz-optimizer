@@ -2,21 +2,131 @@ import {
   createTestDBStorage,
   DBLocalStorage,
 } from '@genshin-optimizer/common/database'
+import { ModalWrapper } from '@genshin-optimizer/common/ui'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
 import { theme } from '@genshin-optimizer/zzz/theme'
-import { CharacterSingleSelectionModal } from '@genshin-optimizer/zzz/ui/character'
+import {
+  CharacterEditorDialog,
+  CharacterSingleSelectionModal,
+} from '@genshin-optimizer/zzz/ui/character'
 import { WengineSelectionModal } from '@genshin-optimizer/zzz/ui/wengine'
-import { ThemeProvider } from '@mui/material'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { Dialog, ThemeProvider } from '@mui/material'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { createInstance } from 'i18next'
-import { Suspense } from 'react'
+import {
+  type ComponentType,
+  lazy,
+  type ReactNode,
+  StrictMode,
+  Suspense,
+  useState,
+} from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
 import Header from './Header'
+
+/**
+ * Opens a new app, since each page is imported only once. `loadPage` returns a
+ * page's component, or throws like the import of a file that isn't there.
+ */
+async function openApp(
+  path: string,
+  loadPage: (name: string) => () => ReactNode
+) {
+  vi.resetModules()
+  for (const name of ['discs', 'wengines', 'settings'])
+    vi.doMock(`@genshin-optimizer/zzz/page-${name}`, () => ({
+      default: loadPage(name),
+    }))
+  const { default: App } = (await import('./App.js')) as unknown as {
+    default: ComponentType
+  }
+  location.hash = `#/${path}`
+  return render(<App />, { wrapper: StrictMode })
+}
+
+/** Leaves the app's document, as a reload does. */
+function closeApp({ unmount }: { unmount: () => void }) {
+  window.dispatchEvent(new Event('pagehide'))
+  unmount()
+}
+
+/** How Chrome reports a script that a release has removed. */
+const missingFile = () => {
+  throw new TypeError(
+    'Failed to fetch dynamically imported module: https://optimizer.example/assets/page-1a2b3c4d.js'
+  )
+}
+
+/** A part that a page only loads once it renders. */
+const missingPart = () =>
+  lazy(async (): Promise<{ default: ComponentType }> => missingFile())
+
+/** Counts the reloads that are requested, since jsdom can't do them. */
+function stubReload() {
+  const reload = vi.fn()
+  const address = location
+  vi.stubGlobal(
+    'location',
+    new Proxy({} as Location, {
+      get: (_, key) =>
+        key === 'reload' ? reload : Reflect.get(address, key, address),
+      set: (_, key, value) => Reflect.set(address, key, value, address),
+    })
+  )
+  return reload
+}
+
+/** Waits long enough for a failed load to have requested a reload. */
+async function expectNoReload(reload: ReturnType<typeof vi.fn>, earlier = 0) {
+  await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  expect(reload).toHaveBeenCalledTimes(earlier)
+}
+
+function openPage(path: string) {
+  const links = within(screen.getByRole('banner')).getAllByRole('tab')
+  fireEvent.click(links.find((l) => l.getAttribute('href') === `#/${path}`)!)
+}
+
+/** Uses the message's download button and reads the file it offers. */
+async function downloadFrom(message: HTMLElement) {
+  const createObjectURL = vi.fn((_: Blob) => 'blob:download')
+  vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static override createObjectURL = createObjectURL
+      static override revokeObjectURL() {}
+    }
+  )
+  const click = vi
+    .spyOn(HTMLAnchorElement.prototype, 'click')
+    .mockImplementation(() => {})
+  fireEvent.click(
+    within(message).getByRole('button', { name: 'Download database' })
+  )
+  expect(click).toHaveBeenCalledOnce()
+  const reader = new FileReader()
+  const contents = new Promise<string>((resolve, reject) => {
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = reject
+  })
+  reader.readAsText(createObjectURL.mock.calls[0][0])
+  return {
+    name: (click.mock.contexts[0] as HTMLAnchorElement).download,
+    json: JSON.parse(await contents),
+  }
+}
 
 describe('App', () => {
   beforeEach(() => {
@@ -188,5 +298,517 @@ describe('App', () => {
     expect(header.textContent).toContain('Renamed')
     act(() => database.clear())
     expect(header.textContent).toContain('Database 2')
+  })
+
+  describe('when a page fails', () => {
+    beforeEach(() => {
+      // The apps of earlier tests still listen for their document to close.
+      window.dispatchEvent(new Event('pagehide'))
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      onTestFinished(() => {
+        vi.restoreAllMocks()
+        localStorage.clear()
+        sessionStorage.clear()
+        location.hash = ''
+      })
+    })
+
+    it('reloads once by itself, without a message, when the page cannot be loaded', async () => {
+      const reload = stubReload()
+      await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.getByRole('progressbar')).toBeTruthy()
+      expect(screen.getByRole('banner')).toBeTruthy()
+    })
+
+    it('keeps the header and footer around a message when the reload did not help', async () => {
+      vi.stubGlobal('fetch', () => Promise.reject(new Error('Offline')))
+      localStorage.setItem('i18nextLng', 'de')
+      const reload = stubReload()
+      const app = await openApp('settings', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      closeApp(app)
+
+      await openApp('settings', missingFile)
+      const message = await screen.findByRole('alert')
+      expect(reload).toHaveBeenCalledOnce()
+      expect(message.textContent).toContain('This page could not be loaded.')
+      expect(
+        within(message).getByRole('button', { name: 'Reload' })
+      ).toBeTruthy()
+      expect(
+        within(message).getByRole('button', { name: 'Download database' })
+      ).toBeTruthy()
+      expect(screen.getByRole('banner').textContent).toContain(
+        'Zenless Optimizer'
+      )
+      expect(screen.getByRole('contentinfo').textContent).toContain('HoYoverse')
+    })
+
+    it('reloads once when a part that the page needs keeps failing', async () => {
+      const reload = stubReload()
+      const loadPage = () => {
+        const Part = missingPart()
+        const OtherPart = missingPart()
+        return () => (
+          <>
+            The page
+            <Suspense fallback={null}>
+              <Part />
+            </Suspense>
+            <Suspense fallback={null}>
+              <OtherPart />
+            </Suspense>
+          </>
+        )
+      }
+      const app = await openApp('discs', loadPage)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      expect(screen.queryByRole('alert')).toBeNull()
+      closeApp(app)
+
+      await openApp('discs', loadPage)
+      const message = await screen.findByRole('alert')
+      expect(message.textContent).toContain('This page could not be loaded.')
+      expect(reload).toHaveBeenCalledOnce()
+    })
+
+    it('reloads once when a part that opens on a click keeps failing', async () => {
+      const reload = stubReload()
+      const loadPage = () => {
+        const Part = missingPart()
+        return () => {
+          const [show, setShow] = useState(false)
+          return (
+            <>
+              <button type="button" onClick={() => setShow(true)}>
+                Open
+              </button>
+              <Suspense fallback={null}>{show && <Part />}</Suspense>
+            </>
+          )
+        }
+      }
+      const app = await openApp('discs', loadPage)
+      fireEvent.click(await screen.findByText('Open'))
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      closeApp(app)
+
+      await openApp('discs', loadPage)
+      fireEvent.click(await screen.findByText('Open'))
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      expect(reload).toHaveBeenCalledOnce()
+    })
+
+    it('can reload once again after a page has loaded', async () => {
+      const reload = stubReload()
+      const app = await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      closeApp(app)
+
+      await openApp('discs', (name) =>
+        name === 'discs' ? () => 'The discs page' : missingFile()
+      )
+      await screen.findByText('The discs page')
+      openPage('wengines')
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(2))
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('can reload once again after a page has loaded and then thrown', async () => {
+      const reload = stubReload()
+      const app = await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      closeApp(app)
+
+      await openApp('discs', (name) =>
+        name === 'discs'
+          ? () => {
+              const [broken, setBroken] = useState(false)
+              if (broken) throw new Error('Broken page')
+              return (
+                <button type="button" onClick={() => setBroken(true)}>
+                  Break
+                </button>
+              )
+            }
+          : missingFile()
+      )
+      fireEvent.click(await screen.findByText('Break'))
+      await screen.findByRole('alert')
+      openPage('wengines')
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(2))
+    })
+
+    it('can reload once again after the player closed a page that had loaded', async () => {
+      const reload = stubReload()
+      const app = await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      closeApp(app)
+      const fixed = await openApp('discs', () => () => 'The discs page')
+      await screen.findByText('The discs page')
+      closeApp(fixed)
+
+      await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(2))
+    })
+
+    it('does not reload again for another page that fails right after the first', async () => {
+      const reload = stubReload()
+      const app = await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      closeApp(app)
+      const loadPage = vi.fn(missingFile)
+      await openApp('discs', loadPage)
+      await screen.findByRole('alert')
+      openPage('wengines')
+      await waitFor(() => expect(loadPage).toHaveBeenLastCalledWith('wengines'))
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      await expectNoReload(reload, 1)
+    })
+
+    it('shows the message without reloading while offline', async () => {
+      const reload = stubReload()
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      const app = await openApp('discs', missingFile)
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      await expectNoReload(reload)
+      closeApp(app)
+
+      // The connection is back, so this one hasn't been tried yet.
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+      await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+    })
+
+    it.each<[string, (props: { children: ReactNode }) => ReactNode]>([
+      ['MUI dialog', ({ children }) => <Dialog open>{children}</Dialog>],
+      [
+        'bare MUI modal',
+        ({ children }) => (
+          <ModalWrapper open>
+            <div>{children}</div>
+          </ModalWrapper>
+        ),
+      ],
+      ['native dialog', ({ children }) => <dialog open>{children}</dialog>],
+    ])(
+      'shows the message without reloading while a %s is open',
+      async (_, Editor) => {
+        const reload = stubReload()
+        await openApp('discs', () => {
+          const Part = missingPart()
+          return () => {
+            const [show, setShow] = useState(false)
+            return (
+              <Editor>
+                <button type="button" onClick={() => setShow(true)}>
+                  Open
+                </button>
+                <Suspense fallback={null}>{show && <Part />}</Suspense>
+              </Editor>
+            )
+          }
+        })
+        fireEvent.click(await screen.findByText('Open'))
+        expect(await screen.findByRole('alert')).toBeTruthy()
+        await expectNoReload(reload)
+      }
+    )
+
+    it('reloads when the open dialog is only waiting for the missing part', async () => {
+      vi.stubGlobal('fetch', async () => Response.json({}))
+      const reload = stubReload()
+      await openApp('discs', () => {
+        const Part = missingPart()
+        return () => (
+          <CharacterEditorDialog characterKey="Anby" onClose={() => {}}>
+            <Part />
+          </CharacterEditorDialog>
+        )
+      })
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('reloads when the player leaves an open dialog for a page that is missing', async () => {
+      const reload = stubReload()
+      await openApp('discs', (name) =>
+        name === 'discs'
+          ? () => (
+              <Dialog open>
+                <input aria-label="Level" />
+              </Dialog>
+            )
+          : missingFile()
+      )
+      await screen.findByLabelText('Level')
+      // The browser's Back button, since the dialog covers the header.
+      act(() => {
+        location.hash = '#/wengines'
+        window.dispatchEvent(new PopStateEvent('popstate'))
+      })
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it("reloads while the phone's menu closes behind a tapped page", async () => {
+      const reload = stubReload()
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('max-width'),
+        addEventListener() {},
+        removeEventListener() {},
+      }))
+      await openApp('discs', (name) =>
+        name === 'discs' ? () => 'The discs page' : missingFile()
+      )
+      await screen.findByText('The discs page')
+      fireEvent.click(screen.getByLabelText('open drawer'))
+      const menu = await screen.findByRole('dialog')
+      fireEvent.click(within(menu).getByText('W-Engines'))
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('shows the message when a loaded editor goes back to loading', async () => {
+      vi.stubGlobal('fetch', async () => Response.json({}))
+      const reload = stubReload()
+      await openApp('discs', () => {
+        const Part = missingPart()
+        return () => {
+          const [show, setShow] = useState(false)
+          return (
+            <CharacterEditorDialog characterKey="Anby" onClose={() => {}}>
+              <input aria-label="Level" onChange={() => setShow(true)} />
+              {show && <Part />}
+            </CharacterEditorDialog>
+          )
+        }
+      })
+      fireEvent.change(await screen.findByLabelText('Level'), {
+        target: { value: '60' },
+      })
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      await expectNoReload(reload)
+    })
+
+    it.each<[string, ('getItem' | 'setItem')[]]>([
+      ['blocked', ['getItem', 'setItem']],
+      ['full', ['setItem']],
+    ])(
+      'shows the message without reloading while the tab storage is %s',
+      async (_, methods) => {
+        const reload = stubReload()
+        for (const method of methods) {
+          const original: (...args: string[]) => unknown =
+            Storage.prototype[method]
+          vi.spyOn(Storage.prototype, method).mockImplementation(function (
+            this: Storage,
+            ...args: string[]
+          ) {
+            // i18next reads its own entry while the app starts.
+            if (this === sessionStorage && args[0] !== 'i18nextLng')
+              throw new Error('No storage')
+            return original.apply(this, args) as string
+          })
+        }
+        await openApp('discs', missingFile)
+        expect(await screen.findByRole('alert')).toBeTruthy()
+        await expectNoReload(reload)
+      }
+    )
+
+    it('shows the message if the requested reload never happens', async () => {
+      const reload = stubReload()
+      await openApp('discs', missingFile)
+      vi.useFakeTimers()
+      onTestFinished(() => {
+        vi.useRealTimers()
+      })
+      await act(() => vi.advanceTimersByTimeAsync(5_000))
+      expect(reload).toHaveBeenCalledOnce()
+      expect(screen.queryByRole('alert')).toBeNull()
+      await act(() => vi.advanceTimersByTimeAsync(10_000))
+      expect(screen.getByRole('alert')).toBeTruthy()
+      expect(reload).toHaveBeenCalledOnce()
+    })
+
+    it.each([
+      ['its code throws', 'Cannot read properties of undefined'],
+      ['its data is missing', 'Failed to fetch'],
+    ])(
+      'shows the message without reloading when a page loads but %s',
+      async (_, error) => {
+        const reload = stubReload()
+        await openApp('discs', () => {
+          throw new TypeError(error)
+        })
+        const message = await screen.findByRole('alert')
+        expect(message.textContent).toContain('An unexpected error occurred.')
+        await expectNoReload(reload)
+      }
+    )
+
+    it('requests no reload and shows no message when the pages load', async () => {
+      const reload = stubReload()
+      await openApp('discs', (name) => () => `The ${name} page`)
+      await screen.findByText('The discs page')
+      openPage('wengines')
+      await screen.findByText('The wengines page')
+      await expectNoReload(reload)
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('reloads only when asked after a page throws while rendering', async () => {
+      const reload = stubReload()
+      await openApp('discs', () => () => {
+        throw new Error('Broken sheet')
+      })
+      const message = await screen.findByRole('alert')
+      expect(message.textContent).toContain('An unexpected error occurred.')
+      expect(screen.getByRole('banner')).toBeTruthy()
+      expect(screen.getByRole('contentinfo')).toBeTruthy()
+      expect(reload).not.toHaveBeenCalled()
+      fireEvent.click(within(message).getByRole('button', { name: 'Reload' }))
+      expect(reload).toHaveBeenCalledOnce()
+    })
+
+    it('opens another page after an error, and the failed page once it can load', async () => {
+      let online = false
+      await openApp('discs', (name) => {
+        if (name === 'discs' && !online) throw new Error('Offline')
+        return () => `The ${name} page`
+      })
+      await screen.findByRole('alert')
+      openPage('wengines')
+      expect(await screen.findByText('The wengines page')).toBeTruthy()
+      expect(screen.queryByRole('alert')).toBeNull()
+
+      online = true
+      openPage('discs')
+      expect(await screen.findByText('The discs page')).toBeTruthy()
+    })
+
+    it('clears the error when the active database changes', async () => {
+      let broken = true
+      await openApp('discs', () => () => {
+        if (broken) throw new Error('Broken inventory')
+        return 'Working page'
+      })
+      await screen.findByRole('alert')
+      broken = false
+      // Another tab swaps the slots.
+      localStorage.setItem('zzz_dbIndex', '2')
+      localStorage.setItem('zzz_dbMeta', '{"name":"Second slot"}')
+      localStorage.setItem('zzz_databaseRevision', 'other')
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent('storage', { key: 'zzz_databaseRevision' })
+        )
+      })
+      expect(await screen.findByText('Working page')).toBeTruthy()
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.getByRole('banner').textContent).toContain('Second slot')
+    })
+
+    it('downloads the active database even when Settings cannot be loaded', async () => {
+      const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+      db.dbMeta.set({ name: 'My inventory' })
+      db.wengines.new({
+        key: 'BashfulDemon',
+        level: 60,
+        modification: 5,
+        phase: 2,
+        location: 'Anby',
+        lock: true,
+      })
+      db.chars.getOrCreate('Anby')
+      db.discs.new({
+        setKey: 'WoodpeckerElectro',
+        slotKey: '1',
+        rarity: 'S',
+        level: 15,
+        mainStatKey: 'hp',
+        substats: [{ key: 'crit_', upgrades: 2 }],
+        location: 'Anby',
+        lock: true,
+        trash: false,
+      })
+      await openApp('settings', () => {
+        throw new Error('Missing file')
+      })
+      const { name, json } = await downloadFrom(
+        await screen.findByRole('alert')
+      )
+      expect(name).toMatch(/^My_inventory_.*\.json$/)
+      const restored = new ZzzDatabase(2, createTestDBStorage())
+      restored.importZOOD(json, false, false)
+      expect(restored.wengines.values).toEqual(db.wengines.values)
+      expect(restored.discs.values).toHaveLength(1)
+      expect(restored.discs.values).toEqual(db.discs.values)
+      expect(restored.chars.get('Anby')).toEqual(db.chars.get('Anby'))
+      expect(restored.dbMeta.get().name).toBe('My inventory')
+    })
+
+    it('fills the window when the database cannot be opened, and downloads the stored entries of this app only', async () => {
+      const entries = {
+        zzz_db_ver: '999',
+        zzz_dbIndex: '2',
+        zzz_disc_0: '{"setKey":"FromTheFuture"}',
+        zzz_extraDatabase_1: 'H4sIdamaged',
+        zzzLiveImportEnabled: 'true',
+        zzzLiveImportBackup_2: '{"name":"Before 🎵\ud800"}',
+        i18nextLng: 'en',
+      }
+      for (const [key, value] of Object.entries({
+        ...entries,
+        dbMeta: '{"name":"Another optimizer"}',
+        zzzz: 'Another site',
+      }))
+        localStorage.setItem(key, value)
+      await openApp('discs', (name) => () => `The ${name} page`)
+      const message = screen.getByRole('alert')
+      expect(message.textContent).toContain('An unexpected error occurred.')
+      expect(
+        within(message).getByRole('button', { name: 'Reload' })
+      ).toBeTruthy()
+      expect(screen.queryByRole('banner')).toBeNull()
+      const { name, json } = await downloadFrom(message)
+      expect(name).toMatch(/\.json$/)
+      expect(json).toEqual(entries)
+    })
+
+    it('downloads the active database after the header fails', async () => {
+      const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+      db.dbMeta.set({ name: 'My inventory' })
+      vi.doMock('./Header', () => ({
+        default: () => {
+          throw new Error('Broken header')
+        },
+      }))
+      onTestFinished(() => {
+        vi.doUnmock('./Header')
+      })
+      await openApp('discs', (name) => () => `The ${name} page`)
+      const message = screen.getByRole('alert')
+      expect(screen.queryByRole('contentinfo')).toBeNull()
+      const { json } = await downloadFrom(message)
+      expect(json).toEqual(db.exportZOOD())
+    })
+
+    it('downloads the stored entries when the active database cannot be exported', async () => {
+      await openApp('discs', () => () => {
+        throw new Error('Broken inventory')
+      })
+      const message = await screen.findByRole('alert')
+      const { ZzzDatabase } = await import('@genshin-optimizer/zzz/db')
+      vi.spyOn(ZzzDatabase.prototype, 'exportZOOD').mockImplementation(() => {
+        throw new Error('Broken inventory')
+      })
+      const { json } = await downloadFrom(message)
+      expect(json).toEqual({ ...localStorage })
+      expect(json).toHaveProperty('zzz_dbMeta')
+    })
   })
 })

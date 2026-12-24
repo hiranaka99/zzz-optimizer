@@ -37,17 +37,36 @@ type WengineRangeFilters = Pick<
   'wlevelLow' | 'wlevelHigh' | 'useEquippedWengine'
 >
 
+/**
+ * Whether a search may use gear that `wearer` has on. A search counts the buffs
+ * of the squad's gear in every score, so it can't take that gear away as well.
+ */
+const mayUseGearOf = (
+  wearer: ICachedDisc['location'],
+  characterKey: CharacterKey,
+  squad: readonly CharacterKey[],
+  useEquipped: boolean
+) =>
+  !wearer || wearer === characterKey || (useEquipped && !squad.includes(wearer))
+
 const inWengineRange = (
   characterKey: CharacterKey,
+  squad: readonly CharacterKey[],
   filters: WengineRangeFilters,
   { level, location }: ICachedWengine
 ) =>
   level >= filters.wlevelLow &&
   level <= filters.wlevelHigh &&
-  (!location || location === characterKey || filters.useEquippedWengine)
+  mayUseGearOf(location, characterKey, squad, filters.useEquippedWengine)
 
+/**
+ * The gear that a search for `characterKey` may use.
+ * @param squad The Agents that the search calculates with, whose gear is left
+ * out. It can include `characterKey`, who keeps their own.
+ */
 export function getEligibleEquipment(
   characterKey: CharacterKey,
+  squad: readonly CharacterKey[],
   filters: EquipmentFilters,
   discs: readonly ICachedDisc[],
   wengines: readonly ICachedWengine[]
@@ -56,7 +75,8 @@ export function getEligibleEquipment(
   for (const disc of discs) {
     const { level, location, slotKey, mainStatKey } = disc
     if (level < filters.levelLow || level > filters.levelHigh) continue
-    if (location && location !== characterKey && !filters.useEquipped) continue
+    if (!mayUseGearOf(location, characterKey, squad, filters.useEquipped))
+      continue
     if (
       (slotKey === '4' || slotKey === '5' || slotKey === '6') &&
       !filters[`slot${slotKey}`].includes(mainStatKey)
@@ -69,7 +89,7 @@ export function getEligibleEquipment(
     missingSlot: missingDiscSlot(discsBySlot),
     wengines: wengines.filter((wengine) =>
       filters.optWengine
-        ? inWengineRange(characterKey, filters, wengine) &&
+        ? inWengineRange(characterKey, squad, filters, wengine) &&
           filters.wEngineTypes.includes(getWengineStat(wengine.key).type)
         : wengine.location === characterKey
     ),
@@ -79,12 +99,13 @@ export function getEligibleEquipment(
 /** What choosing each specialty would allow, whichever are chosen now. */
 export function countWenginesBySpecialty(
   characterKey: CharacterKey,
+  squad: readonly CharacterKey[],
   filters: WengineRangeFilters,
   wengines: readonly ICachedWengine[]
 ) {
   const counts = objKeyMap(allSpecialtyKeys, () => 0)
   for (const wengine of wengines)
-    if (inWengineRange(characterKey, filters, wengine))
+    if (inWengineRange(characterKey, squad, filters, wengine))
       counts[getWengineStat(wengine.key).type]++
   return counts
 }

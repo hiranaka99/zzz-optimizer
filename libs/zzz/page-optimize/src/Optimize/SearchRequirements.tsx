@@ -1,6 +1,10 @@
 import { getUnitStr } from '@genshin-optimizer/common/util'
-import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
-import { anyDiscRules, type ICachedDisc } from '@genshin-optimizer/zzz/db'
+import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
+import {
+  anyDiscRules,
+  type ICachedDisc,
+  type ICachedWengine,
+} from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
@@ -164,18 +168,20 @@ export function SearchRequirements({
   targetRef,
   targetMessage,
   missingWengine,
-  hasWengines,
   missingSlots,
+  squad,
   discs,
+  wengines,
   discFilters,
   wengineFilters,
 }: {
   targetRef: TriggerRef
   targetMessage: ReactNode
   missingWengine: boolean
-  hasWengines: boolean
   missingSlots: DiscSlotKey[]
+  squad: readonly CharacterKey[]
   discs: readonly ICachedDisc[]
+  wengines: readonly ICachedWengine[]
   discFilters: TriggerRef
   wengineFilters: TriggerRef
 }) {
@@ -190,12 +196,21 @@ export function SearchRequirements({
   )
   const absent = missingSlots.filter((slot) => !owned.has(slot))
   const excluded = missingSlots.filter((slot) => owned.has(slot))
+  // What the same filters would allow if the squad's gear weren't left out.
+  const withSquadGear = useMemo(
+    () => getEligibleEquipment(key, [], optConfig, discs, wengines),
+    [key, optConfig, discs, wengines]
+  )
+  const wornBySquad = excluded.filter(
+    (slot) => withSquadGear.discsBySlot[slot].length
+  )
+  const filteredOut = excluded.filter((slot) => !wornBySquad.includes(slot))
   // Other filters, such as the disc level, may be what excludes them.
   const allowAnyHelps = useMemo(() => {
     const filters = { ...optConfig, ...anyDiscRules() }
-    const { discsBySlot } = getEligibleEquipment(key, filters, discs, [])
+    const { discsBySlot } = getEligibleEquipment(key, squad, filters, discs, [])
     return (slot: DiscSlotKey) => !!discsBySlot[slot].length
-  }, [key, optConfig, discs])
+  }, [key, squad, optConfig, discs])
   return (
     <Box role="status">
       <Stack component="ul" spacing={0.5} sx={{ m: 0, p: 0 }}>
@@ -207,7 +222,7 @@ export function SearchRequirements({
         )}
         {missingWengine && (
           <Requirement>
-            {!hasWengines ? (
+            {!wengines.length ? (
               <>
                 <Typography>{t('emptyWengines')}</Typography>
                 <Button
@@ -221,7 +236,13 @@ export function SearchRequirements({
               </>
             ) : optConfig.optWengine ? (
               <>
-                <Typography>{t('missingWengine')}</Typography>
+                <Typography>
+                  {t(
+                    withSquadGear.wengines.length
+                      ? 'missingWengineSquad'
+                      : 'missingWengine'
+                  )}
+                </Typography>
                 <OpenControl trigger={wengineFilters}>
                   {t('adjustWengineFilters')}
                 </OpenControl>
@@ -261,12 +282,22 @@ export function SearchRequirements({
         )}
         {!!excluded.length && (
           <Requirement>
-            <Typography>
-              {t('missingDisc', {
-                count: excluded.length,
-                slots: excluded.join(', '),
-              })}
-            </Typography>
+            {!!filteredOut.length && (
+              <Typography>
+                {t('missingDisc', {
+                  count: filteredOut.length,
+                  slots: filteredOut.join(', '),
+                })}
+              </Typography>
+            )}
+            {!!wornBySquad.length && (
+              <Typography>
+                {t('missingDiscSquad', {
+                  count: wornBySquad.length,
+                  slots: wornBySquad.join(', '),
+                })}
+              </Typography>
+            )}
             <OpenControl trigger={discFilters}>
               {t('adjustDiscFilters')}
             </OpenControl>
