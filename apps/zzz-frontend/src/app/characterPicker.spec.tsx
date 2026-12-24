@@ -2,7 +2,13 @@ import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { fireEvent, screen } from '@testing-library/react'
-import { renderOptimize, renderRoster } from './characterTestUtils'
+import {
+  preloadOptimize,
+  renderOptimize,
+  renderRoster,
+} from './characterTestUtils'
+
+preloadOptimize()
 
 const total = allCharacterKeys.length
 

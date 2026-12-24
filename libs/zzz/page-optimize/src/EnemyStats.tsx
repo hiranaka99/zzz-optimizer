@@ -23,7 +23,7 @@ import type { Attribute, Tag } from '@genshin-optimizer/zzz/formula'
 import * as enemyMeta from '@genshin-optimizer/zzz/formula/meta/common/enemy'
 import { TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
 import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
-import { DeleteForever } from '@mui/icons-material'
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import {
   Box,
   CardContent,
@@ -201,7 +201,7 @@ function EnemyStatDisplay({
                     onClick={onDelete}
                     edge="end"
                   >
-                    <DeleteForever fontSize="small" />
+                    <DeleteForeverIcon fontSize="small" />
                   </IconButton>
                 </InputAdornment>
               ),

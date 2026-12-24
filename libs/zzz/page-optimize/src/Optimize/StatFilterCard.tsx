@@ -25,12 +25,10 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import { getTagLabel } from '@genshin-optimizer/zzz/formula-ui'
 import { AttributeName, StatDisplay } from '@genshin-optimizer/zzz/ui/character'
-import {
-  CheckBox,
-  CheckBoxOutlineBlank,
-  DeleteForever,
-  Tune,
-} from '@mui/icons-material'
+import CheckBoxIcon from '@mui/icons-material/CheckBox'
+import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
+import TuneIcon from '@mui/icons-material/Tune'
 import {
   Box,
   Button,
@@ -79,7 +77,7 @@ export const StatFilterCard = memo(function StatFilterCard({
             fontWeight: 'bold',
           }}
         >
-          <Tune fontSize="small" />
+          <TuneIcon fontSize="small" />
           {t('statLimits.title')}
         </Typography>
       </CardContent>
@@ -249,7 +247,7 @@ function StatFilterItem({
             size="small"
             sx={{ minWidth: 44, minHeight: 44 }}
           >
-            {valueDisabled ? <CheckBoxOutlineBlank /> : <CheckBox />}
+            {valueDisabled ? <CheckBoxOutlineBlankIcon /> : <CheckBoxIcon />}
           </Button>
           <Typography>
             <StatDisplay statKey={tag.q} />
@@ -333,7 +331,7 @@ function StatFilterItem({
             onClick={delTarget}
             sx={{ minWidth: 44, height: 44, p: 0 }}
           >
-            <DeleteForever />
+            <DeleteForeverIcon />
           </Button>
         </Box>
       </CardContent>

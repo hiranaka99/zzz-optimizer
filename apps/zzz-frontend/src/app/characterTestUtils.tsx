@@ -3,7 +3,7 @@ import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageCharacter from '@genshin-optimizer/zzz/page-characters'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
-import { render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -39,11 +39,32 @@ beforeAll(async () => {
   })
 })
 
+const importOptimize = () => import('@genshin-optimizer/zzz/page-optimize')
+
+/** Loads the Optimize page, and with it most of the character editor, before
+ * the file's first test. Loading it took up to 33 s next to the other suites with
+ * nothing compiled yet, and busier runs were over twice as slow (#667). */
+export function preloadOptimize() {
+  beforeAll(async () => {
+    await importOptimize()
+  }, 120000)
+}
+
+/** Waits for the sheets of a newly shown agent. On a busy machine they can take
+ * about as long as the default 1s wait of the `findBy` queries. */
+export async function settleSheets() {
+  await act(async () => {
+    await vi.dynamicImportSettled()
+  })
+}
+
 export async function renderOptimize(database: ZzzDatabase) {
-  const { default: PageOptimize } = (await import(
-    '@genshin-optimizer/zzz/page-optimize'
-  )) as unknown as { default: React.ComponentType }
-  return renderPage(database, <PageOptimize />, '/optimize')
+  const { default: PageOptimize } = (await importOptimize()) as unknown as {
+    default: React.ComponentType
+  }
+  const view = renderPage(database, <PageOptimize />, '/optimize')
+  await settleSheets()
+  return view
 }
 
 export function renderRoster(

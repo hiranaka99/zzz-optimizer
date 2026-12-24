@@ -3,7 +3,14 @@ import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { getCharStat } from '@genshin-optimizer/zzz/stats/character'
 import { fireEvent, screen, within } from '@testing-library/react'
-import { renderOptimize, renderRoster } from './characterTestUtils'
+import {
+  preloadOptimize,
+  renderOptimize,
+  renderRoster,
+  settleSheets,
+} from './characterTestUtils'
+
+preloadOptimize()
 
 function filterBy(label: string) {
   fireEvent.click(
@@ -164,6 +171,7 @@ it('allows changing the Optimize agent and choosing or clearing a teammate other
   expect(screen.queryByRole('button', { name: 'None' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: /Nicole/ }))
   expect(database.dbMeta.get().optCharKey).toBe('Nicole')
+  await settleSheets()
   fireEvent.click(
     await screen.findByRole('button', { name: 'Add First Teammate' })
   )
