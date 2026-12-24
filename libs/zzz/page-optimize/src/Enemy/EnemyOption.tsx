@@ -12,12 +12,19 @@ import { Fragment, memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { resKeys } from './enemyPreset'
 
-/** One choice of the picker. A section can add the level of its fight. */
+/** Where an enemy appears, to tell the choices of a section apart. */
+type FightLabel = { level: number; names: string[] }
+
+/** One choice of the picker. A section can add the fight and its level. */
 export type EnemyOption = {
   enemy: EnemyChoice
   /** Stored with the pick. `enemy.values` have to be for this level. */
   level?: number
+  fight?: FightLabel
 }
+
+/** An enemy of a newer game version, which the table has no values for. */
+export type UnknownEnemy = { name: string; fight: FightLabel }
 
 /**
  * Styles for a list of `EnemyOptionRow`. There are hundreds of rows, so they
@@ -40,6 +47,7 @@ export const enemyOptionSx = (theme: Theme) => ({
     containIntrinsicSize: 'auto 88px',
     '&:hover': { bgcolor: 'action.hover' },
     '&[aria-selected="true"]': { bgcolor: 'action.selected' },
+    '&[aria-disabled="true"]': { cursor: 'default', bgcolor: 'transparent' },
     '&[data-active]': {
       outline: '2px solid currentColor',
       outlineOffset: -2,
@@ -117,6 +125,35 @@ function EnemyValuesText({ values }: { values: EnemyValues }) {
   )
 }
 
+function FightText({ fight: { level, names } }: { fight: FightLabel }) {
+  const { t } = useTranslation('page_optimize')
+  return (
+    <div data-label>
+      {[t('enemyPicker.level', { level }), names.join(', ')]
+        .filter(Boolean)
+        .join(' · ')}
+    </div>
+  )
+}
+
+/** Only says that the enemy exists. It can't be picked. */
+export function UnknownEnemyRow({ name, fight }: UnknownEnemy) {
+  const { t } = useTranslation('page_optimize')
+  return (
+    <div
+      role="option"
+      tabIndex={-1}
+      aria-selected={false}
+      aria-disabled
+      onMouseDown={(event) => event.preventDefault()}
+    >
+      <div data-name>{name}</div>
+      <FightText fight={fight} />
+      <div>{t('enemyPicker.unknown')}</div>
+    </div>
+  )
+}
+
 /** An enemy with the values that picking it fills in. */
 export const EnemyOptionRow = memo(function EnemyOptionRow({
   id,
@@ -131,7 +168,7 @@ export const EnemyOptionRow = memo(function EnemyOptionRow({
   active: boolean
   onPick: (option: EnemyOption) => void
 }) {
-  const { name, values } = option.enemy
+  const { enemy, fight } = option
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: The combobox owns focus and handles keyboard selection via aria-activedescendant.
     <div
@@ -144,8 +181,9 @@ export const EnemyOptionRow = memo(function EnemyOptionRow({
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => onPick(option)}
     >
-      <div data-name>{name}</div>
-      <EnemyValuesText values={values} />
+      <div data-name>{enemy.name}</div>
+      {fight && <FightText fight={fight} />}
+      <EnemyValuesText values={enemy.values} />
     </div>
   )
 })

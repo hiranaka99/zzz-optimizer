@@ -125,18 +125,22 @@ function parseFights({ modes, zone }: Record<string, unknown>) {
   const zones = (modes === undefined ? [zone] : values(modes).map(zoneOf))
     .flatMap(values)
     .map(record)
-    .map((zone) => ({ ...zone, enemies: enemiesOf(zone) }))
+    .map((zone) => ({ zone, enemies: enemiesOf(zone) }))
     // The last frontier of Shiyu Defense only groups the rooms that follow it.
-    .filter(({ enemies, child }) => enemies.length || !values(child).length)
+    .filter(
+      ({ zone, enemies }) =>
+        enemies.length || !optionalValues(zone['child']).length
+    )
   if (!zones.length) throw new Error('No fights')
 
-  const fights = zones.map(({ name, monster_level: level, enemies }) => {
+  const fights = zones.map(({ zone, enemies }) => {
+    const { name, monster_level: level } = zone
     if (!enemies.length) throw new Error('No enemies')
     if (!isInteger(level) || level > 200) throw new Error('Unexpected level')
     return { name: plainText(name), level, enemies }
   })
   const buffs = new Map<string, FightBuff>()
-  zones.forEach(({ layer_buff, selectable_buff }, i) => {
+  zones.forEach(({ zone: { layer_buff, selectable_buff } }, i) => {
     // Without a buff the enemies are still right, so this skips what is odd.
     for (const buff of [layer_buff, selectable_buff].flatMap(optionalValues)) {
       const { title, desc } = isRecord(buff) ? buff : {}
