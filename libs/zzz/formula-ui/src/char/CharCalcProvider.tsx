@@ -1,10 +1,9 @@
-import { notEmpty, objKeyMap, toDecimal } from '@genshin-optimizer/common/util'
+import { notEmpty, objKeyMap } from '@genshin-optimizer/common/util'
 import type {
   CalcMeta,
   Calculator,
   Tag,
 } from '@genshin-optimizer/game-opt/engine'
-import { presets } from '@genshin-optimizer/game-opt/engine'
 import { CalcContext } from '@genshin-optimizer/game-opt/formula-ui'
 import type {
   FormulaText,
@@ -23,12 +22,10 @@ import {
   TagDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
-import { constant } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   allDiscSetKeys,
   allDiscSlotKeys,
-  isWengineKey,
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import type { DiscIds, ICachedCharacter, Team } from '@genshin-optimizer/zzz/db'
@@ -43,30 +40,34 @@ import {
   useStableTeamSlice,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
-import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
   candidateEquipmentEntries,
   charTagMapNodeEntries,
   conditionalEntries,
-  discsToTagMapNodeEntries,
   enemy,
   own,
   ownBuff,
   teamData,
-  wengineTagMapNodeEntries,
   withMember,
   withPreset,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
+import type { ICharacter, IWengine } from '@genshin-optimizer/zzz/zood'
 import type { ReactNode } from 'react'
 import { createContext, useContext, useMemo, useState } from 'react'
+import {
+  agentCalculator,
+  equippedEngines,
+  memberEntries,
+  type SquadMember,
+  squadSettings,
+} from '../agentCalculator'
 import { FullTagDisplay, StatSourceName, TagDisplay } from '../components'
 import { formulaText } from '../formulaText'
 import { nestedStats } from '../nestedStats'
 import { readTeamSheets } from '../teamSheets'
 
 const EMPTY_WENGINES: readonly WengineKey[] = []
-const EMPTY_ENTRIES: TagMapNodeEntries = []
 const EMPTY_DISC_IDS: DiscIds = objKeyMap(allDiscSlotKeys, () => undefined)
 
 export function CharCalcProvider({
@@ -84,7 +85,7 @@ export function CharCalcProvider({
   discIds: DiscIds
   children: ReactNode
 }) {
-  const shared = useTeamEntries(character, team)
+  const shared = useTeamInputs(character, team)
   return (
     <TeamEntriesContext.Provider value={shared}>
       <BuildCalcProvider
@@ -98,86 +99,21 @@ export function CharCalcProvider({
   )
 }
 
-// Keep the original entry order. Only the main Agent's equipment differs
-// between the equipped calculation and each expanded build.
-function useTeamEntries(character: ICachedCharacter, team: Team) {
-  const {
-    key,
-    level,
-    promotion,
-    basic,
-    dodge,
-    special,
-    chain,
-    assist,
-    core,
-    mindscape,
-    potential,
-  } = character
-  const base = useMemo(
-    () =>
-      withMember(
-        key,
-        ...charTagMapNodeEntries({
-          key,
-          level,
-          promotion,
-          basic,
-          dodge,
-          special,
-          chain,
-          assist,
-          core,
-          mindscape,
-          potential,
-        })
-      ),
-    [
-      key,
-      level,
-      promotion,
-      basic,
-      dodge,
-      special,
-      chain,
-      assist,
-      core,
-      mindscape,
-      potential,
-    ]
-  )
-  const teammates = useFullTeammateMemberEntries(team, key)
+// Everything but the main Agent's equipment, which is all that differs between
+// the equipped calculation and each expanded build.
+function useTeamInputs(agent: ICachedCharacter, team: Team) {
+  const character = useStableValue(characterStats(agent))
+  const teammates = useTeammates(team, character.key)
   const members = useStableTeamSlice(team, teamCharacterKeys)
-  const topology = useMemo(() => teamData(members), [members])
-  const inputs = useStableTeamSlice(team, calculatorInputs)
+  const squad = useStableTeamSlice(team, squadSettings)
   return useMemo(
-    () => ({
-      key,
-      members,
-      base,
-      teammates,
-      before: [...topology, ...base],
-      after: [
-        ...teammates,
-        ...enemyStatEntries(inputs),
-        ...inputs.frames.flatMap((frame, index) =>
-          presetFrameEntries(frame, presets[index] ?? 'preset0', key)
-        ),
-      ],
-      teammateEngines: equippedEngines(teammates),
-    }),
-    [key, members, topology, base, teammates, inputs]
-  )
-}
-
-function equippedEngines(entries: TagMapNodeEntries): WengineKey[] {
-  return entries.flatMap(({ tag }) =>
-    tag.q === 'count' && isWengineKey(tag.sheet) ? [tag.sheet] : []
+    () => ({ character, members, teammates, squad }),
+    [character, members, teammates, squad]
   )
 }
 
 export const TeamEntriesContext = createContext<ReturnType<
-  typeof useTeamEntries
+  typeof useTeamInputs
 > | null>(null)
 
 export function BuildCalcProvider({
@@ -192,37 +128,27 @@ export function BuildCalcProvider({
   children: ReactNode
 }) {
   const shared = useContext(TeamEntriesContext)!
-  const { wengineKey, wengineTagEntries, discTagEntries } =
-    useEquipmentTagEntries(wengineId, discIds)
-  const wengineKeys = useMemo(
-    () =>
-      wengineKey
-        ? [wengineKey, ...shared.teammateEngines]
-        : shared.teammateEngines,
-    [wengineKey, shared.teammateEngines]
+  const gear = useGear(wengineId, discIds)
+  const agent = useMemo(
+    () => ({ character: shared.character, ...gear }),
+    [shared.character, gear]
   )
-  readSheets(shared.members, wengineKeys)
+  readSheets(shared.members, equippedEngines([agent, ...shared.teammates]))
   const calc = useMemo(
     () =>
-      zzzCalculatorWithEntries([
-        ...shared.before,
-        ...withMember(shared.key, ...wengineTagEntries, ...discTagEntries),
-        ...shared.after,
-      ]),
-    [shared, wengineTagEntries, discTagEntries]
+      agentCalculator({
+        agent,
+        teammates: shared.teammates,
+        squad: shared.squad,
+      }),
+    [agent, shared]
   )
   // ZZZ conditional labels depend on their selected value or Mindscape.
   // Buff discovery also needs the squad and gear, but never live field values.
   // biome-ignore lint/correctness/useExhaustiveDependencies: frame edits don't change this structure.
   const structure = useMemo(
     () => calc as Calculator,
-    [
-      shared.members,
-      shared.base,
-      shared.teammates,
-      wengineTagEntries,
-      discTagEntries,
-    ]
+    [shared.members, shared.teammates, agent]
   )
   // New map per calc so formula tooltips do not reuse stale nodes after gear/opt changes.
   const formulaTextCache = useMemo(() => calc && new Map(), [calc])
@@ -238,80 +164,11 @@ export function BuildCalcProvider({
   )
 }
 
-function calculatorInputs(team: Team) {
-  const frames = team.frames.length ? team.frames : [getTeamFrame0(team)]
-  return {
-    enemyDef: team.enemyDef,
-    enemyStunMultiplier: team.enemyStunMultiplier,
-    frames: frames.map(
-      ({ critMode, conditionals, bonusStats, enemyStats }) => ({
-        critMode,
-        conditionals,
-        bonusStats,
-        enemyStats,
-      })
-    ),
-  }
-}
-
-type CalculatorInputs = ReturnType<typeof calculatorInputs>
-
-function enemyStatEntries(team: CalculatorInputs): TagMapNodeEntries {
-  return [
-    enemy.common.def.add(team.enemyDef),
-    enemy.common.stun_.add(team.enemyStunMultiplier / 100),
-    enemy.common.unstun_.add(1),
-  ]
-}
-
-function presetFrameEntries(
-  frame: CalculatorInputs['frames'][number],
-  preset: (typeof presets)[number],
-  characterKey: CharacterKey
-): TagMapNodeEntries {
-  return [
-    ...withPreset(preset, ownBuff.common.critMode.add(frame.critMode)),
-    ...frame.conditionals.flatMap(({ sheet, src, dst, condKey, condValue }) =>
-      withPreset(
-        preset,
-        conditionalEntries(sheet, src, dst)(condKey, condValue)
-      )
-    ),
-    ...frame.bonusStats
-      .filter(({ disabled }) => !disabled)
-      .flatMap(({ tag, value }) =>
-        withPreset(preset, {
-          // bonusStats apply to own*; needs { src: key, dst: never }.
-          tag: { ...tag, src: characterKey, sheet: 'agg', et: 'own' },
-          value: constant(toDecimal(value, tag.q ?? '')),
-        })
-      ),
-    ...frame.enemyStats.flatMap(({ tag, value }) =>
-      withPreset(preset, {
-        tag: { ...tag, qt: 'common', et: 'enemy', sheet: 'agg' },
-        value: constant(toDecimal(value, tag.q ?? '')),
-      })
-    ),
-  ]
-}
-
-function useFullTeammateMemberEntries(
-  team: Team,
-  mainCharacterKey: CharacterKey
-) {
+function useTeammates(team: Team, mainCharacterKey: CharacterKey) {
   // Optimize page teammate slots are indexed 1 and 2 in team.teammates.
-  const slot1Entries = useTeammateMemberEntries(
-    team.teammates[1]?.characterKey,
-    mainCharacterKey
-  )
-  const slot2Entries = useTeammateMemberEntries(
-    team.teammates[2]?.characterKey,
-    mainCharacterKey
-  )
-  return useMemo(
-    () => [...slot1Entries, ...slot2Entries],
-    [slot1Entries, slot2Entries]
-  )
+  const slot1 = useTeammate(team.teammates[1]?.characterKey, mainCharacterKey)
+  const slot2 = useTeammate(team.teammates[2]?.characterKey, mainCharacterKey)
+  return useMemo(() => [slot1, slot2].filter(notEmpty), [slot1, slot2])
 }
 
 /** How ZZZ prints tags, formulas and their sources in the shared sheet UI. */
@@ -341,31 +198,65 @@ export function ZzzSheetUiProviders({
   )
 }
 
-function useTeammateMemberEntries(
+function useTeammate(
   teammateKey: CharacterKey | undefined,
   mainCharacterKey: CharacterKey
-) {
+): SquadMember | undefined {
   // Load teammate build so team-buff formulas can resolve with src = teammateKey.
   const character = useCharacter(teammateKey)
-  const { wengineTagEntries, discTagEntries } = useEquipmentTagEntries(
+  const stats = useStableValue(
+    character && character.key !== mainCharacterKey
+      ? characterStats(character)
+      : undefined
+  )
+  const gear = useGear(
     character?.equippedWengine,
     character?.equippedDiscs ?? EMPTY_DISC_IDS
   )
-  return useMemo(() => {
-    if (!character || !teammateKey || teammateKey === mainCharacterKey)
-      return EMPTY_ENTRIES
-    return memberAndEquipmentEntries(
-      character,
-      wengineTagEntries,
-      discTagEntries
-    )
-  }, [
-    character,
-    teammateKey,
-    mainCharacterKey,
-    wengineTagEntries,
-    discTagEntries,
-  ])
+  return useMemo(() => stats && { character: stats, ...gear }, [stats, gear])
+}
+
+// Equipping, moving or locking gear replaces a record without changing any of
+// the stats its calculator sees. Compare only those.
+function characterStats({
+  key,
+  level,
+  promotion,
+  basic,
+  dodge,
+  special,
+  chain,
+  assist,
+  core,
+  mindscape,
+  potential,
+}: ICharacter): ICharacter {
+  return {
+    key,
+    level,
+    promotion,
+    basic,
+    dodge,
+    special,
+    chain,
+    assist,
+    core,
+    mindscape,
+    potential,
+  }
+}
+
+const wengineStats = ({ key, level, modification, phase }: IWengine) => ({
+  key,
+  level,
+  modification,
+  phase,
+})
+
+function useStableValue<Value>(value: Value) {
+  const key = JSON.stringify(value)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the serialized value defines equality across records.
+  return useMemo(() => value, [key])
 }
 
 // A disc shared by several builds can move or be locked without changing
@@ -386,39 +277,16 @@ function useDiscStats(discIds: DiscIds) {
   return discs
 }
 
-function useEquipmentTagEntries(
+function useGear(
   wengineId: string | undefined,
   discIds: DiscIds
-) {
-  const { key, level, modification, phase } = useWengine(wengineId) ?? {}
+): Omit<SquadMember, 'character'> {
+  const equipped = useWengine(wengineId)
+  const wengine = useStableValue(equipped && wengineStats(equipped))
   const discs = useDiscStats(discIds)
-  const wengineTagEntries = useMemo(
-    () =>
-      key &&
-      level !== undefined &&
-      modification !== undefined &&
-      phase !== undefined
-        ? wengineTagMapNodeEntries({ key, level, modification, phase })
-        : EMPTY_ENTRIES,
-    [key, level, modification, phase]
-  )
-  const discTagEntries = useMemo(
-    () => discsToTagMapNodeEntries(Object.values(discs).filter(notEmpty)),
-    [discs]
-  )
-  return { wengineKey: key, wengineTagEntries, discTagEntries }
-}
-
-function memberAndEquipmentEntries(
-  character: ICachedCharacter,
-  wengineTagEntries: TagMapNodeEntries,
-  discTagEntries: TagMapNodeEntries
-): TagMapNodeEntries {
-  return withMember(
-    character.key,
-    ...charTagMapNodeEntries(character),
-    ...wengineTagEntries,
-    ...discTagEntries
+  return useMemo(
+    () => ({ wengine, discs: Object.values(discs).filter(notEmpty) }),
+    [wengine, discs]
   )
 }
 
@@ -441,7 +309,7 @@ export function CharCalcMockCountProvider({
 }) {
   const members = useStableTeamSlice(team, teamCharacterKeys)
   const conditionals = useStableTeamSlice(team, previewConditionals)
-  const teammates = useFullTeammateMemberEntries(team, character.key)
+  const teammates = useTeammates(team, character.key)
   readTeamSheets(members, [...wengineKeys, ...equippedEngines(teammates)])
   const calc = useMemo(
     () =>
@@ -466,7 +334,7 @@ export function CharCalcMockCountProvider({
           own.wengine.phase.add(1),
           ...wengineKeys.map((key) => own.common.count.sheet(key).add(1))
         ),
-        ...teammates,
+        ...teammates.flatMap(memberEntries),
         // TODO: Get enemy values from db
         ownBuff.common.critMode.add('avg'),
         enemy.common.def.add(900),
