@@ -35,6 +35,8 @@ export type BuildEquipPlan = {
   slots: { incoming: Equipment; displaced?: Equipment | undefined }[]
   /** The build has nothing for these, so the agent's gear stays. */
   kept: Slot[]
+  /** The slots that each affected agent ends up without gear in. */
+  empty: Partial<Record<CharacterKey, Slot[]>>
 }
 
 /**
@@ -52,11 +54,16 @@ export function planBuildEquip(
   const slots: BuildEquipPlan['slots'] = []
   const items: Equipment[] = []
   const kept: Slot[] = []
+  const empty: BuildEquipPlan['empty'] = {}
+  const leaveEmpty = (owner: CharacterKey, slot: Slot) => {
+    empty[owner] = [...(empty[owner] ?? []), slot]
+  }
   for (const slot of [...allDiscSlotKeys, 'wengine'] as const) {
     const manager = slot === 'wengine' ? db.wengines : db.discs
     const id = slot === 'wengine' ? build.wengineId : build.discIds[slot]
     if (!id && allowEmptySlots) {
       kept.push(slot)
+      if (!occupant(character, slot)) leaveEmpty(agent, slot)
       continue
     }
     const incoming = manager.get(id)
@@ -76,10 +83,12 @@ export function planBuildEquip(
         ('slotKey' in displaced && displaced.slotKey !== slot))
     )
       return
-    if (incoming !== displaced) slots.push({ incoming, displaced })
+    if (incoming === displaced) continue
+    slots.push({ incoming, displaced })
+    if (incoming.location && !displaced) leaveEmpty(incoming.location, slot)
   }
   if (!items.length) return
-  return { agent, build, allowEmptySlots, slots, items, kept }
+  return { agent, build, allowEmptySlots, slots, items, kept, empty }
 }
 
 export function wornGear(character: ICachedCharacter): BuildGear {

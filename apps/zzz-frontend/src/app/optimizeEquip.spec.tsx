@@ -91,6 +91,12 @@ function equip() {
   fireEvent.click(screen.getByRole('button', { name: 'Equip build 1' }))
 }
 
+/** The texts of the changed slots in the open review, in order */
+const reviewRows = () =>
+  within(screen.getByRole('dialog'))
+    .getAllByRole('listitem')
+    .map((row) => row.textContent)
+
 it('keeps saved build buttons idle during filter edits and reviews the current owner', async () => {
   const { database, discIds, wengineId } = setupBuild()
   const config = database.optConfigs.keys[0]
@@ -124,7 +130,7 @@ it('keeps saved build buttons idle during filter edits and reviews the current o
   })
   fireEvent.click(screen.getByRole('button', { name: /Review build 1/ }))
   expect(
-    within(await screen.findByRole('dialog')).getByText('Billy')
+    within(await screen.findByRole('dialog')).getByText('Worn by Billy')
   ).toBeTruthy()
 }, 20000)
 
@@ -285,8 +291,13 @@ it('shows previous transfers, blocks a missing piece on confirm and returns to s
   fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
   const dialog = screen.getByRole('dialog')
   expect(dialog.textContent).toMatch(/Previous result.*Turbo Volt.*DMG/)
-  expect(dialog.textContent).toMatch(/Billy.*Slot 1.*Astral Voice.*Swing Jazz/)
-  expect(dialog.textContent).toMatch(/Jane.*Demara Battery Mark II.*Steam Oven/)
+  const rows = reviewRows()
+  expect(rows[0]).toMatch(
+    /Slot 1.*Astral Voice.*Worn by Billy.*Swing Jazz.*Goes to Billy/
+  )
+  expect(rows[6]).toMatch(
+    /Demara Battery Mark II.*Worn by Jane.*Steam Oven.*Goes to Jane/
+  )
   act(() => {
     database.discs.remove(discIds[6])
   })
@@ -367,13 +378,24 @@ it('previews transfers and empty slots, cancels without changes and confirms eve
   const before = database.exportZOOD()
   equip()
   const dialog = screen.getByRole('dialog', { name: /equip build 1 on Anby/i })
-  expect(dialog.textContent).toMatch(/Anby.*Steam Oven.*Demara Battery Mark II/)
-  expect(dialog.textContent).toMatch(
-    /Billy.*Slot 1.*Astral Voice.*Swing Jazz.*Slot 6.*Bloodwing Nocturne.*Empty/
+  const rows = reviewRows()
+  expect(rows).toHaveLength(7)
+  expect(rows[0]).toMatch(
+    /Slot 1.*Astral Voice · Lv\. 15.*Worn by Billy.*Replaces Swing Jazz · Lv\. 0.*Goes to Billy/
   )
-  expect(dialog.textContent).toMatch(
-    /Jane.*W-Engine.*Demara Battery Mark II.*Steam Oven/
+  expect(rows[1]).toMatch(
+    /Slot 2.*Astral Voice · Lv\. 15.*In the inventory.*Fills an empty slot/
   )
+  expect(rows[5]).toMatch(
+    /Slot 6.*Bloodwing Nocturne · Lv\. 15.*Worn by Billy.*Fills an empty slot/
+  )
+  expect(rows[6]).toMatch(
+    /W-Engine.*Demara Battery Mark II · Lv\. 60 · Phase 1.*Worn by Jane.*Replaces Steam Oven · Lv\. 1 · Phase 1.*Goes to Jane/
+  )
+  expect(within(dialog).getAllByText(/will have an empty slot/)).toHaveLength(1)
+  expect(
+    within(dialog).getByText('Billy will have an empty slot: Disc 6')
+  ).toBeTruthy()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(database.exportZOOD()).toEqual(before)
@@ -394,6 +416,44 @@ it('previews transfers and empty slots, cancels without changes and confirms eve
   expect(database.wengines.getStorage(wengineId).location).toBe('Anby')
   for (const id of Object.values(discIds))
     expect(database.discs.getStorage(id).location).toBe('Anby')
+}, 30000)
+
+it('shows the stats of both discs, and only the slots that change', async () => {
+  const { database, discIds, wengineId, oldDisc } = setupBuild(true)
+  for (const slot of ['2', '3', '4', '5', '6'] as const)
+    database.discs.set(discIds[slot], { location: 'Anby' })
+  database.wengines.set(wengineId, { location: 'Anby' })
+  database.discs.set(discIds[1], { location: '' })
+  database.discs.set(oldDisc, {
+    level: 3,
+    substats: [
+      { key: 'pen', upgrades: 1 },
+      { key: 'anomProf', upgrades: 1 },
+      { key: 'crit_dmg_', upgrades: 2 },
+    ],
+  })
+  database.optConfigs.newOrSetGeneratedBuildList(database.optConfigs.keys[0], {
+    buildDate: 1,
+    builds: [{ discIds, wengineId, value: 42 }],
+  })
+  await renderOptimize(database)
+  fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
+  const [row, ...others] = within(screen.getByRole('dialog')).getAllByRole(
+    'listitem'
+  )
+  expect(others).toHaveLength(0)
+  expect(row.textContent).toMatch(
+    /Slot 1.*In the inventory.*2200.*6\.0% \+1.*9\.6% \+1.*Swing Jazz.*Goes to the inventory/
+  )
+  const stats = within(row)
+    .getAllByRole('img')
+    .map((image) => image.getAttribute('aria-label'))
+    .filter(Boolean)
+  expect(stats).toEqual([
+    ...['HP', 'ATK', 'DEF', 'CRIT Rate', 'CRIT DMG'],
+    ...['HP', 'PEN', 'Anomaly Proficiency', 'CRIT DMG'],
+  ])
+  expect(screen.queryByText(/will have an empty slot/)).toBeNull()
 }, 30000)
 
 it('undoes all swaps once from Setup and refreshes the build comparison', async () => {

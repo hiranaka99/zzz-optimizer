@@ -397,6 +397,27 @@ it('equips a build by name, marks the one worn now, and undoes it', async () => 
   expect(list().getByRole('button', { name: 'Equip Old' })).toBeTruthy()
 }, 60000)
 
+it('names the slots that stay empty apart from those that keep their gear', async () => {
+  const { database, worn, better } = setup()
+  database.discs.set(worn[5], { location: '' })
+  database.discs.set(worn[6], { location: '' })
+  database.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'Part',
+    gear: { discIds: { ...better, 4: undefined, 5: undefined, 6: undefined } },
+  })
+  await renderOptimize(database)
+  click('Equip Part')
+  const dialog = within(screen.getByRole('dialog'))
+  expect(dialog.getAllByRole('listitem')).toHaveLength(3)
+  expect(
+    dialog.getByText('Anby will have empty slots: Disc 5, Disc 6')
+  ).toBeTruthy()
+  expect(
+    dialog.getByText(/keep their current gear: Disc 4, W-Engine$/)
+  ).toBeTruthy()
+}, 60000)
+
 it('reviews pieces of others and the empty slots that keep their gear', async () => {
   const { database, worn, better, wengineId } = setup()
   database.discs.set(better[1], { location: 'Billy' })
@@ -409,7 +430,9 @@ it('reviews pieces of others and the empty slots that keep their gear', async ()
   const before = database.exportZOOD()
   click('Equip Part')
   const dialog = screen.getByRole('dialog', { name: 'Equip Part on Anby?' })
-  expect(dialog.textContent).toMatch(/Billy.*Slot 1.*Lv\. 15.*Lv\. 0/)
+  expect(dialog.textContent).toMatch(
+    /Slot 1.*Lv\. 15.*Worn by Billy.*Lv\. 0.*Goes to Billy/
+  )
   expect(dialog.textContent).toMatch(
     /keep their current gear: Disc 5, Disc 6, W-Engine/
   )

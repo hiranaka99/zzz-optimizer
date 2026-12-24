@@ -1,4 +1,3 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   applyBuildEquip,
   type BuildEquipPlan,
@@ -11,9 +10,12 @@ import {
   useInventoryLocked,
   useOutdated,
 } from '@genshin-optimizer/zzz/db-ui'
+import { CompactDiscCard } from '@genshin-optimizer/zzz/ui/disc'
+import { CompactWengineCard } from '@genshin-optimizer/zzz/ui/wengine'
 import CheckIcon from '@mui/icons-material/Check'
 import CheckroomIcon from '@mui/icons-material/Checkroom'
 import {
+  Box,
   Button,
   Dialog,
   DialogActions,
@@ -181,11 +183,17 @@ export function EquipBuild({
           onClose={() => setPreview(undefined)}
           fullWidth
           maxWidth="sm"
+          // The gear cards need this room on a 320px screen.
+          slotProps={{
+            paper: {
+              sx: { mx: { xs: 1, sm: 4 }, width: { xs: 'calc(100% - 16px)' } },
+            },
+          }}
         >
           <DialogTitle id={titleId}>
             {t('equipTitle', { name, agent })}
           </DialogTitle>
-          <DialogContent dividers>
+          <DialogContent dividers sx={{ px: { xs: 2, sm: 3 } }}>
             {previous && (
               <Typography sx={{ mb: 2, overflowWrap: 'anywhere' }}>
                 {t('reviewPrevious', { search: previous })}
@@ -211,20 +219,99 @@ export function EquipBuild({
   )
 }
 
+/** What changes in each slot, and what the Agents involved are left without. */
 function TransferPreview({ plan }: { plan: BuildEquipPlan }) {
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const kept = plan.kept.filter(
+    (slot) => !plan.empty[plan.agent]?.includes(slot)
+  )
+  return (
+    <Stack spacing={2}>
+      {Object.entries(plan.empty).map(([agent, slots]) => (
+        <Typography key={agent}>
+          {t('equipLeavesEmpty', {
+            count: slots.length,
+            agent: t(`charNames_gen:${agent}`),
+            slots: slotNames(t, slots),
+          })}
+        </Typography>
+      ))}
+      <Stack component="ul" spacing={2} sx={{ m: 0, p: 0, listStyle: 'none' }}>
+        {plan.slots.map((slot) => (
+          <SwapRow key={slot.incoming.id} {...slot} />
+        ))}
+      </Stack>
+      {!!kept.length && (
+        <Typography variant="body2">
+          {t('equipKeptSlots', {
+            slots: slotNames(t, kept),
+          })}
+        </Typography>
+      )}
+    </Stack>
+  )
+}
+
+function SwapRow({ incoming, displaced }: BuildEquipPlan['slots'][number]) {
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const { location } = incoming
+  const agent = location && t(`charNames_gen:${location}`)
+  return (
+    <li>
+      <Typography
+        component="h3"
+        variant="subtitle1"
+        sx={{ fontWeight: 'bold' }}
+      >
+        {'slotKey' in incoming
+          ? t('equipSlot', { slot: incoming.slotKey })
+          : t('equipEngineSlot')}
+      </Typography>
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 1,
+          gridTemplateColumns: {
+            xs: 'minmax(0, 1fr)',
+            sm: 'repeat(2, minmax(0, 1fr))',
+          },
+        }}
+      >
+        <Piece
+          item={incoming}
+          place={agent ? t('equipWornBy', { agent }) : t('equipInInventory')}
+        />
+        {displaced ? (
+          <Piece
+            item={displaced}
+            replaced
+            place={agent ? t('equipGoesTo', { agent }) : t('equipToInventory')}
+          />
+        ) : (
+          <Typography variant="body2">{t('equipFillsEmpty')}</Typography>
+        )}
+      </Box>
+    </li>
+  )
+}
+
+/** The card has the set and phase only as pictures, so they are also in words. */
+function Piece({
+  item,
+  place,
+  replaced = false,
+}: {
+  item: BuildEquipPlan['items'][number]
+  place: string
+  replaced?: boolean
+}) {
   const { t } = useTranslation([
     'page_optimize',
-    'charNames_gen',
     'discNames_gen',
     'wengineNames_gen',
   ])
-  const owners = new Set<CharacterKey>([plan.agent])
-  for (const { incoming } of plan.slots)
-    if (incoming.location) owners.add(incoming.location)
-
-  function label(item: BuildEquipPlan['slots'][number]['displaced']) {
-    if (!item) return t('emptySlot')
-    return 'slotKey' in item
+  const name =
+    'slotKey' in item
       ? t('equipDisc', {
           name: t(`discNames_gen:${item.setKey}`),
           level: item.level,
@@ -234,43 +321,18 @@ function TransferPreview({ plan }: { plan: BuildEquipPlan }) {
           level: item.level,
           phase: item.phase,
         })
-  }
   return (
-    <Stack spacing={2}>
-      {[...owners].map((owner) => (
-        <Stack key={owner} spacing={0.5}>
-          <Typography
-            component="h3"
-            variant="subtitle1"
-            sx={{ fontWeight: 'bold' }}
-          >
-            {t(`charNames_gen:${owner}`)}
-          </Typography>
-          {plan.slots.map(({ incoming, displaced }) => {
-            const target = owner === plan.agent
-            if (!target && incoming.location !== owner) return null
-            return (
-              <Typography key={incoming.id} variant="body2">
-                <strong>
-                  {'slotKey' in incoming
-                    ? t('equipSlot', { slot: incoming.slotKey })
-                    : t('equipEngineSlot')}
-                </strong>{' '}
-                {t('equipExchange', {
-                  before: label(target ? displaced : incoming),
-                  after: label(target ? incoming : displaced),
-                })}
-              </Typography>
-            )
-          })}
-        </Stack>
-      ))}
-      {!!plan.kept.length && (
-        <Typography variant="body2">
-          {t('equipKeptSlots', {
-            slots: slotNames(t, plan.kept),
-          })}
+    <Stack spacing={0.5} sx={{ justifyContent: 'space-between' }}>
+      <div>
+        <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
+          {replaced ? t('equipReplaces', { name }) : name}
         </Typography>
+        <Typography variant="body2">{place}</Typography>
+      </div>
+      {'slotKey' in item ? (
+        <CompactDiscCard disc={item} slotKey={item.slotKey} />
+      ) : (
+        <CompactWengineCard wengineId={item.id} />
       )}
     </Stack>
   )
