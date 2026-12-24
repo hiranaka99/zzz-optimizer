@@ -44,7 +44,7 @@ export class CharacterDataManager extends DataManager<
   override validate(obj: unknown) {
     return parseCharacter(obj)
   }
-  override importZOOD(
+  importZOOD(
     zood: IZenlessObjectDescription & IZZZDatabase,
     result: ImportResult
   ) {

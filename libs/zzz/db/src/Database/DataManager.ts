@@ -3,7 +3,7 @@ import {
   hydrateRecord,
 } from '@genshin-optimizer/common/database'
 import type { IZenlessObjectDescription, IZZZDatabase, ZzzDatabase } from '..'
-import type { ImportResult } from './exim'
+import type { UploadedGear } from './exim'
 export class DataManager<
   CacheKey extends string,
   DataKey extends string,
@@ -44,6 +44,10 @@ export class DataManager<
   replace(id: CacheKey, value: StorageValue) {
     return this.setValidated(id, value, this.get(id) ? 'update' : 'new')
   }
+  /** A reload only finds records whose ID has this prefix. */
+  canReload(id: string) {
+    return id.startsWith(`${this.goKeySingle}_`)
+  }
   hydrate(keys: readonly string[]) {
     for (const key of keys) {
       const id = this.toCacheKey(key)
@@ -67,14 +71,6 @@ export class DataManager<
       ...this.deCache(value),
       id,
     }))
-  }
-  importZOOD(
-    zood: IZenlessObjectDescription & IZZZDatabase,
-    _result: ImportResult
-  ) {
-    const entries = zood[this.dataKey]
-    if (entries && Array.isArray(entries))
-      entries.forEach((ele) => ele.id && this.set(ele.id, ele))
   }
   override get goKeySingle() {
     const key = this.dataKey
@@ -118,6 +114,12 @@ export class EquipmentDataManager<
   }
   override saveStorage() {
     for (const id of this.keys) this.saveStorageEntry(id, this.get(id)!)
+  }
+
+  /** Other tools number their gear on their own, so their IDs match nothing. */
+  protected uploadedIds(row: { id?: unknown }, native: boolean): UploadedGear {
+    const fileId = String(row.id ?? '')
+    return { fileId, id: native && this.canReload(fileId) ? fileId : undefined }
   }
 
   // Check before toCache, which can move the previous occupant or change a

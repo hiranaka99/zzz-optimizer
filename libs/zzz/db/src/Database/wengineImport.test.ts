@@ -1,8 +1,13 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import type { DiscIds } from '../Interfaces'
-import { ZzzDatabase } from './Database'
-import { currentDBVersion } from './migrate'
+import type { ZzzDatabase } from './Database'
+import {
+  importFile,
+  newDatabase,
+  squadWithResults,
+  type UploadOptions,
+  upload,
+} from './uploadTestUtils'
 
 const engine: IWengine = {
   key: 'DeepSeaVisitor',
@@ -14,46 +19,22 @@ const engine: IWengine = {
 }
 const other: IWengine = { ...engine, key: 'HellfireGears' }
 
-function newDatabase(...wengines: Partial<IWengine>[]) {
-  const db = new ZzzDatabase(1, createTestSandboxStorage())
+function withEngines(...wengines: Partial<IWengine>[]) {
+  const db = newDatabase()
   for (const wengine of wengines) db.wengines.new({ ...engine, ...wengine })
   return db
 }
 
-/** An upload as parsed from JSON, so it can hold values the types rule out. */
-function upload(wengines: unknown, more: object = {}) {
-  return JSON.parse(
-    JSON.stringify({
-      format: 'ZOD',
-      dbVersion: currentDBVersion,
-      version: 1,
-      source: 'Zenless Optimizer',
-      wengines,
-      ...more,
-    })
-  )
-}
+const fileOf = (wengines: unknown, more: object = {}) =>
+  upload({ wengines, ...more })
 
-type Options = { keep?: boolean; ignoreDups?: boolean }
-
-/** Imports the file, and checks that the preview and a reload agree with it. */
-function importFile(
+/** Imports the file and returns the counts of the preview. */
+function importEngines(
   db: ZzzDatabase,
-  file: Parameters<ZzzDatabase['importZOOD']>[0],
-  { keep = false, ignoreDups = false }: Options = {}
+  file: Parameters<typeof importFile>[1],
+  options?: UploadOptions
 ) {
-  const { importedDatabase, importResult } = db.previewZOOD(
-    file,
-    keep,
-    ignoreDups
-  )
-  expect(db.importZOOD(file, keep, ignoreDups)).toEqual(importResult)
-  const reloaded = new ZzzDatabase(1, db.storage)
-  for (const { wengines, generatedBuildList } of [importedDatabase, reloaded]) {
-    expect(wengines.values).toEqual(db.wengines.values)
-    expect(generatedBuildList.values).toEqual(db.generatedBuildList.values)
-  }
-  const { wengines } = importResult
+  const { wengines } = importFile(db, file, options)
   return {
     import: wengines.import,
     beforeMerge: wengines.beforeMerge,
@@ -81,8 +62,8 @@ describe('a different W-Engine under the ID of a stored one', () => {
   const held = { location: 'Anby', lock: true } as const
 
   it('leaves the stored one with its Agent and adds the other', () => {
-    const db = newDatabase(held)
-    const counts = importFile(db, upload([{ ...other, id: id(0) }]), {
+    const db = withEngines(held)
+    const counts = importEngines(db, fileOf([{ ...other, id: id(0) }]), {
       keep: true,
     })
     expect(db.wengines.values).toEqual([
@@ -102,9 +83,9 @@ describe('a different W-Engine under the ID of a stored one', () => {
   })
 
   it('removes the stored one with the delete option only if nothing matches it', () => {
-    const unmatched = newDatabase(held)
+    const unmatched = withEngines(held)
     const file = [{ ...other, id: id(0) }]
-    expect(importFile(unmatched, upload(file))).toMatchObject({
+    expect(importEngines(unmatched, fileOf(file))).toMatchObject({
       new: 1,
       remove: 1,
       notInImport: 0,
@@ -112,9 +93,9 @@ describe('a different W-Engine under the ID of a stored one', () => {
     expect(unmatched.wengines.values).toEqual([{ ...other, id: id(0) }])
     expect(unmatched.chars.get('Anby')?.equippedWengine).toBe('')
 
-    const matched = newDatabase(held)
+    const matched = withEngines(held)
     file.push({ ...engine, ...held, id: id(1) })
-    expect(importFile(matched, upload(file))).toMatchObject({
+    expect(importEngines(matched, fileOf(file))).toMatchObject({
       new: 1,
       unchanged: 1,
       remove: 0,
@@ -137,9 +118,9 @@ describe('matching W-Engines', () => {
     (_, old, change) => {
       for (const file of [{ id: id(0) }, {}, { id: 'other' }])
         for (const keep of [false, true]) {
-          const db = newDatabase({ ...old, location: 'Anby' })
+          const db = withEngines({ ...old, location: 'Anby' })
           const uploaded = { ...engine, ...change, location: 'Anby' }
-          const counts = importFile(db, upload([{ ...uploaded, ...file }]), {
+          const counts = importEngines(db, fileOf([{ ...uploaded, ...file }]), {
             keep,
           })
           expect(db.wengines.values).toEqual([{ ...uploaded, id: id(0) }])
@@ -153,10 +134,10 @@ describe('matching W-Engines', () => {
     { phase: 2, level: 40 },
     { phase: 2, level: 50, modification: 4 },
   ] as const)('does not take %o for a stored copy that has more', (change) => {
-    const db = newDatabase({ phase: 2, level: 50, modification: 5 })
+    const db = withEngines({ phase: 2, level: 50, modification: 5 })
     const stored = db.wengines.values[0]
-    const file = upload([{ ...engine, ...change, id: id(0) }])
-    importFile(db, file, { keep: true })
+    const file = fileOf([{ ...engine, ...change, id: id(0) }])
+    importEngines(db, file, { keep: true })
     expect(db.wengines.get(id(0))).toEqual(stored)
     expect(db.wengines.size).toBe(2)
   })
@@ -164,9 +145,9 @@ describe('matching W-Engines', () => {
   it('removes the copy that was used up for a phase only with the delete option', () => {
     for (const row of [{ id: id(1) }, {}])
       for (const keep of [false, true]) {
-        const db = newDatabase({}, {})
-        const file = upload([{ ...engine, phase: 2, ...row }])
-        const counts = importFile(db, file, { keep })
+        const db = withEngines({}, {})
+        const file = fileOf([{ ...engine, phase: 2, ...row }])
+        const counts = importEngines(db, file, { keep })
         expect(db.wengines.values.map(({ phase }) => phase).sort()).toEqual(
           keep ? [1, 2] : [2]
         )
@@ -180,10 +161,10 @@ describe('matching W-Engines', () => {
   })
 
   it('matches by ID, then identical copies, then upgrades, whatever the order of the file', () => {
-    const db = newDatabase({ level: 50, modification: 4 }, {}, { phase: 3 })
-    const counts = importFile(
+    const db = withEngines({ level: 50, modification: 4 }, {}, { phase: 3 })
+    const counts = importEngines(
       db,
-      upload([
+      fileOf([
         { ...engine, phase: 2 },
         engine,
         { ...engine, phase: 3, id: id(2) },
@@ -194,10 +175,10 @@ describe('matching W-Engines', () => {
   })
 
   it('upgrades the closest stored copy, so that every copy in the file finds one', () => {
-    const db = newDatabase({ level: 1, modification: 0 }, {})
-    const counts = importFile(
+    const db = withEngines({ level: 1, modification: 0 }, {})
+    const counts = importEngines(
       db,
-      upload([
+      fileOf([
         { ...engine, phase: 2 },
         { ...engine, level: 10, modification: 1 },
       ])
@@ -208,10 +189,10 @@ describe('matching W-Engines', () => {
 
   it('prefers the copy that the same Agent holds', () => {
     for (const change of [{}, { phase: 2 }] as const) {
-      const db = newDatabase({}, { location: 'Nicole' }, { location: 'Anby' })
-      importFile(
+      const db = withEngines({}, { location: 'Nicole' }, { location: 'Anby' })
+      importEngines(
         db,
-        upload([
+        fileOf([
           { ...engine, ...change },
           { ...engine, ...change, location: 'Anby' },
         ])
@@ -225,20 +206,20 @@ describe('matching W-Engines', () => {
 
   it('keeps the locks of identical copies when a file without IDs is uploaded again', () => {
     const rows = [engine, { ...engine, lock: true }]
-    const db = newDatabase(...rows)
+    const db = withEngines(...rows)
     const before = db.wengines.values
-    importFile(db, upload(rows))
+    importEngines(db, fileOf(rows))
     expect(db.wengines.values).toEqual(before)
-    importFile(db, upload([...rows].reverse()))
+    importEngines(db, fileOf([...rows].reverse()))
     expect(db.wengines.values).toEqual(before)
   })
 })
 
 describe('the Agents that hold W-Engines', () => {
   it('stay the same if no W-Engine in the file has an owner', () => {
-    const db = newDatabase({}, { location: 'Anby' }, { location: 'Nicole' })
+    const db = withEngines({}, { location: 'Anby' }, { location: 'Nicole' })
     const rows = [{ ...engine, phase: 2 }, { ...engine, phase: 2 }, other]
-    importFile(db, upload(rows))
+    importEngines(db, fileOf(rows))
     expect(db.wengines.values).toEqual([
       { ...engine, phase: 2, location: 'Anby', id: id(1) },
       { ...engine, phase: 2, location: 'Nicole', id: id(2) },
@@ -250,9 +231,9 @@ describe('the Agents that hold W-Engines', () => {
   it.each(['Nicole', 'NewAgent'])(
     'follow the file if one has an owner, here %s',
     (location) => {
-      const db = newDatabase({ location: 'Anby' }, { key: 'SteamOven' })
+      const db = withEngines({ location: 'Anby' }, { key: 'SteamOven' })
       const rows = [engine, { ...engine, key: 'SteamOven', location }]
-      importFile(db, upload(rows))
+      importEngines(db, fileOf(rows))
       expect(db.wengines.get(id(0))?.location).toBe('')
       expect(db.chars.get('Anby')?.equippedWengine).toBe('')
       expect(db.wengines.get(id(1))?.location).toBe(
@@ -262,8 +243,8 @@ describe('the Agents that hold W-Engines', () => {
   )
 
   it('do not pass on a replaced W-Engine that the file does not mention', () => {
-    const db = newDatabase({ location: 'Anby' }, { ...other, location: 'Ben' })
-    importFile(db, upload([{ ...other, location: 'Anby' }]), { keep: true })
+    const db = withEngines({ location: 'Anby' }, { ...other, location: 'Ben' })
+    importEngines(db, fileOf([{ ...other, location: 'Anby' }]), { keep: true })
     expect(db.wengines.values.map(({ location }) => location)).toEqual([
       '',
       'Anby',
@@ -278,9 +259,9 @@ describe('import options', () => {
     (keep) => {
       for (const ignoreDups of [false, true])
         for (const rows of [undefined, [], [{ ...engine, key: 'NewEngine' }]]) {
-          const db = newDatabase({ location: 'Anby', lock: true }, other)
+          const db = withEngines({ location: 'Anby', lock: true }, other)
           const before = db.wengines.values
-          const counts = importFile(db, upload(rows), { keep, ignoreDups })
+          const counts = importEngines(db, fileOf(rows), { keep, ignoreDups })
           expect(db.wengines.values).toEqual(before)
           expect(counts).toEqual({
             import: rows?.length ?? 0,
@@ -298,12 +279,12 @@ describe('import options', () => {
   it.each([false, true])(
     'adds every W-Engine as a new copy without duplicate detection (keep: %s)',
     (keep) => {
-      const db = newDatabase({}, other)
-      const file = upload([
+      const db = withEngines({}, other)
+      const file = fileOf([
         { ...engine, id: id(0) },
         { ...engine, phase: 2 },
       ])
-      const counts = importFile(db, file, { keep, ignoreDups: true })
+      const counts = importEngines(db, file, { keep, ignoreDups: true })
       expect(db.wengines.values).toEqual([
         { ...engine, id: id(0) },
         { ...other, id: id(1) },
@@ -328,15 +309,15 @@ describe('IDs in the file', () => {
     ['with the same ID twice', undefined, { id: id(0) }, { id: id(0) }],
   ])('stores W-Engines %s', (_, source, first, second) => {
     // The stored W-Engine would match by ID if the ID counted.
-    const db = newDatabase({ lock: true })
-    const file = upload(
+    const db = withEngines({ lock: true })
+    const file = fileOf(
       [
         { ...other, ...first },
         { ...engine, ...second },
       ],
       { ...(source && { source }) }
     )
-    importFile(db, file, { keep: true })
+    importEngines(db, file, { keep: true })
     expect(db.wengines.values).toEqual([
       { ...engine, id: id(0) },
       { ...other, id: id(1) },
@@ -344,7 +325,7 @@ describe('IDs in the file', () => {
   })
 
   it('keeps those of a complete backup in an empty slot', () => {
-    const source = newDatabase(
+    const source = withEngines(
       { location: 'Anby', lock: true },
       other,
       {},
@@ -355,8 +336,8 @@ describe('IDs in the file', () => {
       'zzz_generatedBuildList_0',
       results(id(0), id(3))
     )
-    const db = newDatabase()
-    importFile(db, JSON.parse(JSON.stringify(source.exportZOOD())))
+    const db = withEngines()
+    importEngines(db, JSON.parse(JSON.stringify(source.exportZOOD())))
     expect(db.wengines.values).toEqual(source.wengines.values)
     expect(db.chars.values).toEqual(source.chars.values)
     expect(db.generatedBuildList.values).toEqual(
@@ -368,8 +349,8 @@ describe('IDs in the file', () => {
 describe('saved results after an upload', () => {
   const list = 'zzz_generatedBuildList_file'
   const file = (rows: object[], ids: string[], source?: string) =>
-    upload(rows, {
-      generatedBuildList: [{ ...results(...ids), id: list }],
+    fileOf(rows, {
+      ...squadWithResults({ ...results(...ids), id: list }),
       ...(source && { source }),
     })
 
@@ -381,14 +362,14 @@ describe('saved results after an upload', () => {
     'mean the same W-Engines as before (keep: %s, ignoreDups: %s)',
     (keep, ignoreDups) => {
       // Each ID means a different W-Engine in the file.
-      const db = newDatabase({}, other, { key: 'SteamOven' })
+      const db = withEngines({}, other, { key: 'SteamOven' })
       const local = db.generatedBuildList.new(results(id(0), id(1), id(2)))
       const rows = [
         { ...other, phase: 2, id: id(0) },
         { ...engine, id: id(1) },
         { ...engine, key: 'TheVault', id: id(2) },
       ]
-      importFile(db, file(rows, [id(0), id(1), id(2)]), { keep, ignoreDups })
+      importEngines(db, file(rows, [id(0), id(1), id(2)]), { keep, ignoreDups })
       const names = (key: string) =>
         resultIds(db, key)?.map((id) => db.wengines.get(id)?.key)
       expect(names(list)).toEqual([
@@ -406,12 +387,12 @@ describe('saved results after an upload', () => {
   )
 
   it('follow the W-Engines of another tool, whose IDs are not used', () => {
-    const db = newDatabase()
+    const db = withEngines()
     const rows = [
       { ...other, id: 'b' },
       { ...engine, id: 'a' },
     ]
-    importFile(db, file(rows, ['a', 'b'], 'Scanner'))
+    importEngines(db, file(rows, ['a', 'b'], 'Scanner'))
     expect(resultIds(db, list)).toEqual([id(1), id(0)])
     expect(db.wengines.get(id(1))?.key).toBe('DeepSeaVisitor')
   })

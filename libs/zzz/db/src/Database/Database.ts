@@ -379,6 +379,8 @@ export class ZzzDatabase extends Database {
 
     try {
       this.dbMeta.batchEdits(() => {
+        // Each manager needs its place in this sequence, also a new one:
+        // Agents, then gear, then the squads that refer to both.
         this.chars.importZOOD(zood, result)
         if (merge) merge(this.discs, result)
         else this.discs.importZOOD(zood, result)

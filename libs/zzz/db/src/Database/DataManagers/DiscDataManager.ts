@@ -13,7 +13,7 @@ import type {
 import { zzzSource } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
-import { type ImportResult, namesOwner } from '../exim'
+import { type ImportResult, namesOwner, type UploadedGear } from '../exim'
 import {
   type DiscBucket,
   discGroup,
@@ -27,12 +27,24 @@ import { prioritizeLocation } from './prioritizeLocation'
 export { discGroup } from './discMatching'
 
 /** A valid disc from a file. */
-type UploadedDisc = {
-  disc: IDisc
-  /** Its ID in the file. */
-  fileId: string
-  /** The same ID, if it can match or become a stored one. */
-  id: string | undefined
+type UploadedDisc = UploadedGear & { disc: IDisc }
+
+const flags = (lock: boolean, trash: boolean) => `${lock}:${trash}`
+
+/** Where one import stands in the copies of the index, which imports share. */
+class ImportProgress {
+  /** The last copy that may still be unmatched. */
+  readonly tails = new Map<string[], number>()
+  /** Unmatched copies by their flags. Matched ones are dropped from the end. */
+  readonly byFlags = new Map<string[], Map<string, string[]>>()
+  constructor(private readonly hasEquipment: boolean) {}
+  /** A file without owners moves nothing, so there a worn copy is the same. */
+  identical(a: ICachedDisc, b: ICachedDisc) {
+    return (
+      (!this.hasEquipment || !a.location === !b.location) &&
+      !discStatsChanged(a, b)
+    )
+  }
 }
 
 export function discStatsChanged(old: IDisc, disc: IDisc) {
@@ -248,7 +260,7 @@ export class DiscDataManager extends EquipmentDataManager<
     this.copyIds = undefined
     return old
   }
-  override importZOOD(
+  importZOOD(
     zood: IZenlessObjectDescription & IZZZDatabase,
     result: ImportResult
   ) {
@@ -271,8 +283,7 @@ export class DiscDataManager extends EquipmentDataManager<
         hasEquipment ||= namesOwner(row)
         valid.push({
           disc: deepFreeze(parsed.disc, 3),
-          fileId: String((row as ICachedDisc).id ?? ''),
-          id: native ? (row as ICachedDisc).id : undefined,
+          ...this.uploadedIds(row as ICachedDisc, native),
         })
       } else {
         const copy = structuredClone(row)
@@ -326,7 +337,7 @@ export class DiscDataManager extends EquipmentDataManager<
     }
 
     const buckets = result.ignoreDups ? undefined : new Map(this.buckets)
-    const tails = new Map<string[], number>()
+    const progress = new ImportProgress(hasEquipment)
     const importOrder = new Set<string>()
     // The ID in the file of each stored disc that is already imported.
     const fileIds = new Map<string, string>()
@@ -337,7 +348,7 @@ export class DiscDataManager extends EquipmentDataManager<
       let matchedId: string | undefined
       const bucket = buckets?.get(discGroup(disc))
       if (bucket) {
-        const match = this.importMatch(disc, id, bucket, unmatched, tails)
+        const match = this.importMatch(disc, id, bucket, unmatched, progress)
         if (match) {
           const isUpgrade = match.level < disc.level
           isUpgrade
@@ -468,12 +479,57 @@ export class DiscDataManager extends EquipmentDataManager<
     return groups
   }
 
+  /**
+   * Flags are the last tie-breaker, between identical copies. Otherwise those
+   * would swap their locks each time the same file is uploaded.
+   */
+  private preferFlags(
+    { lock, trash }: IDisc,
+    match: ICachedDisc,
+    find: (flags: string) => ICachedDisc | undefined
+  ) {
+    if (match.lock === lock && match.trash === trash) return match
+    const same = find(flags(lock, trash))
+    if (same || match.lock === lock) return same ?? match
+    return find(flags(lock, !trash)) ?? match
+  }
+  /** The newest unmatched copy that is identical to `match`, by flags. */
+  private findCopy(
+    match: ICachedDisc,
+    copies: string[],
+    unmatched: Set<string>,
+    progress: ImportProgress
+  ) {
+    return (wanted: string) => {
+      let lists = progress.byFlags.get(copies)
+      if (!lists) {
+        lists = new Map()
+        for (const id of copies) {
+          if (!unmatched.has(id)) continue
+          const { lock, trash } = this.get(id)!
+          const list = lists.get(flags(lock, trash))
+          if (list) list.push(id)
+          else lists.set(flags(lock, trash), [id])
+        }
+        progress.byFlags.set(copies, lists)
+      }
+      const list = lists.get(wanted)
+      if (!list) return undefined
+      while (list.length && !unmatched.has(list[list.length - 1])) list.pop()
+      for (let i = list.length - 1; i >= 0; i--) {
+        const copy = unmatched.has(list[i]) && this.get(list[i])
+        if (copy && progress.identical(copy, match)) return copy
+      }
+      return undefined
+    }
+  }
+
   private importMatch(
     disc: IDisc,
     id: string | undefined,
     bucket: DiscBucket,
     unmatched: Set<string>,
-    tails: Map<string[], number>
+    progress: ImportProgress
   ) {
     // Native IDs win, followed by the sole occupant at the requested
     // location (even an upgrade there beats an unrelated duplicate).
@@ -495,20 +551,27 @@ export class DiscDataManager extends EquipmentDataManager<
     }
     const copies = bucket.copies(disc)
     if (copies) {
+      const prefer = (match: ICachedDisc) =>
+        this.preferFlags(
+          disc,
+          match,
+          this.findCopy(match, copies, unmatched, progress)
+        )
       if (copies.length) {
         // Unassigned copies are consumed newest-first. Skip a consumed
         // suffix just once even for a file with thousands of identical rows.
         if (!disc.location && copies.length > 1) {
-          let i = tails.get(copies) ?? copies.length - 1
+          let i = progress.tails.get(copies) ?? copies.length - 1
           while (i >= 0 && !unmatched.has(copies[i])) i--
-          tails.set(copies, i)
+          progress.tails.set(copies, i)
           for (; i >= 0; i--) {
             if (!unmatched.has(copies[i])) continue
             const candidate = this.get(copies[i])!
-            if (!candidate.location) return candidate
+            if (!candidate.location) return prefer(candidate)
           }
         }
-        for (const key of copies) if (unmatched.has(key)) return this.get(key)
+        for (const key of copies)
+          if (unmatched.has(key)) return prefer(this.get(key)!)
       }
       if (bucket.minLevel >= disc.level) return
     }
@@ -518,7 +581,18 @@ export class DiscDataManager extends EquipmentDataManager<
       copies,
       unmatched
     )
-    return duplicated[0] ?? upgraded[0]
+    const candidates = duplicated.length ? duplicated : upgraded
+    const match = candidates[0]
+    return (
+      match &&
+      this.preferFlags(disc, match, (wanted) =>
+        candidates.find(
+          (copy) =>
+            flags(copy.lock, copy.trash) === wanted &&
+            progress.identical(copy, match)
+        )
+      )
+    )
   }
 
   private groupMatches(

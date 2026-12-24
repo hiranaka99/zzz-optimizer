@@ -499,7 +499,10 @@ function previewSection(heading: string) {
     .getAllByText(heading, { exact: false, selector: 'p' })
     .map((title) => title.closest<HTMLElement>('.MuiCard-root')!)
     .find((card) => within(card).queryByText(/^Merged Total:/))!
-  return Array.from(card.querySelectorAll('p'), (line) => line.textContent)
+  // The heading starts with an icon.
+  return Array.from(card.querySelectorAll('p'), (line) =>
+    line.textContent?.trim()
+  )
 }
 
 it('previews new, updated and unchanged Agents as they are stored after confirming', {
@@ -525,7 +528,7 @@ it('previews new, updated and unchanged Agents as they are stored after confirmi
     ],
   })
   const lines = [
-    'Characters: 5',
+    'Agents: 5',
     'New: 2 / 5',
     'Unchanged: 1 / 5',
     'Updated: 1 / 5',
@@ -533,11 +536,11 @@ it('previews new, updated and unchanged Agents as they are stored after confirmi
     'Merged Total: 4 -> 6',
     'Invalid: 1 / 5',
   ]
-  expect(previewSection('Characters:')).toEqual(lines)
+  expect(previewSection('Agents:')).toEqual(lines)
   // Deleting is on, and only applies to the disc.
   expect(screen.getByText(/^Removed:/).textContent).toBe('Removed: 1')
   fireEvent.click(screen.getByText('Delete items not in import'))
-  expect(previewSection('Characters:')).toEqual(lines)
+  expect(previewSection('Agents:')).toEqual(lines)
   fireEvent.click(screen.getByText('Delete items not in import'))
 
   fireEvent.click(screen.getByText('Update Database'))
@@ -774,7 +777,7 @@ it('names unknown Agents and W-Engines as invalid', async () => {
       .map((list) => list.textContent)
   ).toEqual(['Unknown W-Engine: NewEngine × 2', 'Unknown Agent: NewAgent'])
   expect(previewSection('W-Engines:')).toContain('Invalid: 2 / 3')
-  expect(previewSection('Characters:')).toContain('Invalid: 1 / 2')
+  expect(previewSection('Agents:')).toContain('Invalid: 1 / 2')
 })
 
 // The storage event can arrive before or after the save notices the change.

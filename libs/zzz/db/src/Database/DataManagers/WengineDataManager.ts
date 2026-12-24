@@ -9,7 +9,12 @@ import {
 import type { ICachedWengine } from '../../Interfaces/IDbWengine'
 import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
-import { type ImportResult, namesOwner, takeKnownRows } from '../exim'
+import {
+  type ImportResult,
+  namesOwner,
+  takeKnownRows,
+  type UploadedGear,
+} from '../exim'
 import { prioritizeLocation } from './prioritizeLocation'
 
 export function wengineStatsChanged(old: IWengine, wengine: IWengine) {
@@ -22,13 +27,7 @@ export function wengineStatsChanged(old: IWengine, wengine: IWengine) {
 }
 
 /** A valid W-Engine from a file. */
-type UploadedWengine = {
-  wengine: IWengine
-  /** Its ID in the file. */
-  fileId: string
-  /** The same ID, if it can match or become a stored one. */
-  id: string | undefined
-}
+type UploadedWengine = UploadedGear & { wengine: IWengine }
 
 const sameAgent = (a: IWengine, b: IWengine) =>
   !!a.location && a.location === b.location
@@ -45,7 +44,7 @@ export class WengineDataManager extends EquipmentDataManager<
   override validate(obj: unknown): IWengine | undefined {
     return parseWengine(obj)
   }
-  override importZOOD(
+  importZOOD(
     zood: IZenlessObjectDescription & IZZZDatabase,
     result: ImportResult
   ) {
@@ -58,18 +57,12 @@ export class WengineDataManager extends EquipmentDataManager<
       result.rejectedIds.wengines.add((row as ICachedWengine | null)?.id)
     result.wengines.import = known.length + result.wengines.invalid.length
     const native = zood.source === zzzSource
-    const rows = known.map((row): UploadedWengine => {
-      const fileId = String(row.id ?? '')
-      return {
+    const rows = known.map(
+      (row): UploadedWengine => ({
         wengine: this.validate(row)!,
-        fileId,
-        // A reload only finds W-Engines whose ID has this prefix.
-        id:
-          native && fileId.startsWith(`${this.goKeySingle}_`)
-            ? fileId
-            : undefined,
-      }
-    })
+        ...this.uploadedIds(row, native),
+      })
+    )
     this.mergeWengines(rows, known.some(namesOwner), result)
   }
   private mergeWengines(

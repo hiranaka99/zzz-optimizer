@@ -4,6 +4,7 @@ import type { DiscIds } from '../Interfaces'
 import { ZzzDatabase } from './Database'
 import { initialWengine } from './DataManagers/WengineDataManager'
 import { currentDBVersion } from './migrate'
+import { newDatabase, squadWithResults, upload } from './uploadTestUtils'
 
 const disc = {
   setKey: 'SwingJazz',
@@ -15,23 +16,6 @@ const disc = {
   location: '',
   lock: false,
   trash: false,
-}
-
-/** An upload as parsed from JSON, so it can hold values the types rule out. */
-function upload(data: object, source = 'Zenless Optimizer') {
-  return JSON.parse(
-    JSON.stringify({
-      format: 'ZOD',
-      dbVersion: currentDBVersion,
-      version: 1,
-      source,
-      ...data,
-    })
-  )
-}
-
-function newDatabase() {
-  return new ZzzDatabase(1, createTestSandboxStorage())
 }
 
 describe('reading unknown values from storage', () => {
@@ -304,17 +288,15 @@ describe('saved results in an upload with unknown gear', () => {
           { id: 'zzz_wengine_0', key: 'NewEngine', level: 60 },
           { id: 'zzz_wengine_1', key: 'SteamOven', level: 60 },
         ],
-        generatedBuildList: [
-          {
-            id: fileList,
-            buildDate: 1,
-            builds: ['zzz_wengine_0', 'zzz_wengine_1'].map((wengineId) => ({
-              value: 1,
-              wengineId,
-              discIds: { 5: 'zzz_disc_0', 6: 'zzz_disc_1' },
-            })),
-          },
-        ],
+        ...squadWithResults({
+          id: fileList,
+          buildDate: 1,
+          builds: ['zzz_wengine_0', 'zzz_wengine_1'].map((wengineId) => ({
+            value: 1,
+            wengineId,
+            discIds: { 5: 'zzz_disc_0', 6: 'zzz_disc_1' },
+          })),
+        }),
       },
       source
     )

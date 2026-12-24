@@ -1,24 +1,8 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
-import { ZzzDatabase } from './Database'
-import { currentDBVersion } from './migrate'
+import { newDatabase, upload } from './uploadTestUtils'
 
-/** An upload as parsed from JSON, from a tool that gives its rows no IDs. */
-function upload(data: object) {
-  return JSON.parse(
-    JSON.stringify({
-      format: 'ZOD',
-      dbVersion: currentDBVersion,
-      version: 1,
-      source: 'Scanner',
-      ...data,
-    })
-  )
-}
-
-function newDatabase() {
-  return new ZzzDatabase(1, createTestSandboxStorage())
-}
+/** A file from a tool that gives its rows no IDs. */
+const scan = (data: object) => upload(data, 'Scanner')
 
 const anby = {
   key: 'Anby',
@@ -53,7 +37,7 @@ describe('uploading Agents', () => {
     const db = newDatabase()
     const nicole = { ...anby, key: 'Nicole', level: 40, promotion: 3 }
     db.importZOOD(
-      upload({ characters: [anby, { ...nicole, id: 'agent_7' }] }),
+      scan({ characters: [anby, { ...nicole, id: 'agent_7' }] }),
       false,
       false
     )
@@ -68,7 +52,7 @@ describe('uploading Agents', () => {
       db.chars.set(key, { ...anby, key })
     for (const slotKey of ['1', '2'] as const)
       db.discs.new({ ...disc(slotKey), location: 'Nicole' })
-    const file = upload({
+    const file = scan({
       characters: [
         { ...anby, basic: 6 },
         // The last row of an Agent wins.
@@ -125,7 +109,7 @@ describe('uploading Agents', () => {
       const db = newDatabase()
       db.chars.set('Nicole', { ...anby, key: 'Nicole' })
       const { characters } = db.importZOOD(
-        upload({ characters: [anby], discs: [disc('1')] }),
+        scan({ characters: [anby], discs: [disc('1')] }),
         keepNotInImport,
         ignoreDups
       )
@@ -148,7 +132,7 @@ describe('uploading Agents', () => {
       const value = field === 'promotion' ? 5 : values[field] - 1
       const row = { ...anby, [field]: value }
       const { characters } = db.importZOOD(
-        upload({ characters: [row] }),
+        scan({ characters: [row] }),
         false,
         false
       )
@@ -163,13 +147,13 @@ describe('uploading Agents', () => {
     db.chars.set('Anby', anby)
     const { potential, ...row } = anby
     const { characters } = db.importZOOD(
-      upload({ characters: [row] }),
+      scan({ characters: [row] }),
       false,
       false
     )
     expect(characters.unchanged).toEqual([anby])
     db.importZOOD(
-      upload({ characters: [{ ...row, mindscape: 3 }] }),
+      scan({ characters: [{ ...row, mindscape: 3 }] }),
       false,
       false
     )

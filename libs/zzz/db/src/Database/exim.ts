@@ -78,6 +78,14 @@ export type SquadImportResult = {
   replacedNotes: CharacterKey[]
 }
 
+/** The IDs of a valid disc or W-Engine from a file. */
+export type UploadedGear = {
+  /** Its ID in the file. */
+  fileId: string
+  /** The same ID, if it can match or become a stored one. */
+  id: string | undefined
+}
+
 /** The known rows of an upload. The others are added to `result`. */
 export function takeKnownRows<T>(
   rows: unknown,

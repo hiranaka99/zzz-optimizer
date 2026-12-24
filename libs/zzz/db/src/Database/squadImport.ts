@@ -4,8 +4,11 @@ import type { IZZZDatabase } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import type { DataManager } from './DataManager'
 import type { GeneratedBuildList } from './DataManagers/GeneratedBuildListDataManager'
-import type { OptConfig } from './DataManagers/OptConfigDataManager'
-import type { Team } from './DataManagers/TeamDataManager'
+import {
+  defaultOptConfig,
+  type OptConfig,
+} from './DataManagers/OptConfigDataManager'
+import { initialTeam, type Team } from './DataManagers/TeamDataManager'
 import type { ImportResult } from './exim'
 
 type Records<T> = ReadonlyMap<string, T>
@@ -54,6 +57,7 @@ export function importSquads(
   importNotes(db, zood, result)
 
   const { teams, optConfigs, generatedBuildList } = db
+  const isEmpty = !teams.size && !optConfigs.size && !generatedBuildList.size
   const lists = readRows(zood[generatedBuildList.dataKey], (row) =>
     generatedBuildList.readUpload(row, result)
   )
@@ -86,27 +90,31 @@ export function importSquads(
   const incoming = new Map<CharacterKey, Team>()
   for (const [key, team] of squads) {
     const old = teams.get(key)
+    const oldKey = old && comparisonKey(db, old, stored)
     if (!old) counts.new.push(key)
-    else if (content(db, old, stored) === content(db, team, uploaded)) {
+    else if (oldKey === comparisonKey(db, team, uploaded)) {
       counts.unchanged.push(key)
       continue
+    } else if (untouchedKeys(db, key).includes(oldKey!)) {
+      // The player has no squad for this Agent yet.
+      counts.new.push(key)
+      counts.beforeMerge--
     } else if (result.keepNotInImport) {
       counts.kept.push(key)
       continue
     } else counts.replaced.push(key)
     incoming.set(key, team)
   }
-  counts.notInImport = teams.size + counts.new.length - squads.size
+  counts.notInImport = counts.beforeMerge + counts.new.length - squads.size
 
   // Replaced squads take their settings and results with them, unless other
   // squads use the same ones.
-  const [replaced, staying] = [true, false].map((replaced) =>
+  const storedSquads = (replaced: boolean) =>
     teams.entries
       .filter(([key]) => incoming.has(key) === replaced)
       .map(([, team]) => team)
-  )
-  const oldConfigs = configIds(replaced)
-  for (const id of configIds(staying)) oldConfigs.delete(id)
+  const oldConfigs = configIds(storedSquads(true))
+  for (const id of configIds(storedSquads(false))) oldConfigs.delete(id)
   const oldLists = listIds([...oldConfigs].map((id) => optConfigs.get(id)))
   for (const id of listIds(
     optConfigs.entries.flatMap(([id, config]) =>
@@ -115,23 +123,20 @@ export function importSquads(
   ))
     oldLists.delete(id)
 
-  const newConfigIds = assignIds(
-    optConfigs,
-    configs,
-    configIds(incoming.values()),
-    readReferences(zood[teams.dataKey]),
-    oldConfigs
-  )
-  const newLists = listIds(
-    [...newConfigIds.keys()].map((id) => configs.get(id))
-  )
-  const newListIds = assignIds(
-    generatedBuildList,
-    lists,
-    newLists,
-    listIds(configs.values()),
-    oldLists
-  )
+  // Records that nothing in the file uses only matter to restore a complete
+  // backup. In a slot with squads they would pile up with each file.
+  const newConfigs = configIds(incoming.values())
+  if (isEmpty) {
+    const used = readReferences(zood[teams.dataKey])
+    for (const id of configs.keys()) if (!used.has(id)) newConfigs.add(id)
+  }
+  const newLists = listIds([...newConfigs].map((id) => configs.get(id)))
+  if (isEmpty) {
+    const used = listIds(configs.values())
+    for (const id of lists.keys()) if (!used.has(id)) newLists.add(id)
+  }
+  const newConfigIds = assignIds(optConfigs, configs, newConfigs, oldConfigs)
+  const newListIds = assignIds(generatedBuildList, lists, newLists, oldLists)
 
   // In the order of the file, so that a restored backup is the same again.
   for (const [id, list] of lists)
@@ -191,27 +196,19 @@ function readReferences(teams: unknown): Set<unknown> {
   return ids
 }
 
-/**
- * The stored ID for each record of the file that will be stored: those that
- * are `needed`, and those that nothing in the file uses if their ID is free.
- * The latter is for complete backups. Giving them other IDs would add them
- * again on each upload.
- */
+/** The stored ID for each `needed` record. It keeps its own if that is free. */
 function assignIds<T>(
   manager: DataManager<string, 'optConfigs' | 'generatedBuildList', T, T>,
   records: Records<T>,
   needed: ReadonlySet<string>,
-  used: ReadonlySet<unknown>,
   replaced: ReadonlySet<string>
 ) {
   const ids = new Map<string, string>()
   const taken = new Set([...manager.keys, ...records.keys()])
   for (const id of records.keys()) {
+    if (!needed.has(id)) continue
     const isFree =
-      // A reload only finds records whose ID has this prefix.
-      id.startsWith(`${manager.goKeySingle}_`) &&
-      (!manager.get(id) || replaced.has(id))
-    if (!needed.has(id) && (used.has(id) || !isFree)) continue
+      manager.canReload(id) && (!manager.get(id) || replaced.has(id))
     const storedId = isFree ? id : manager.generateKey(taken)
     taken.add(storedId)
     ids.set(id, storedId)
@@ -235,8 +232,19 @@ function gearStats(gear: (IDisc | IWengine) | undefined) {
   )
 }
 
-/** A squad with everything that belongs to it, to compare without IDs. */
-function content(db: ZzzDatabase, team: Team, { config, list }: Source) {
+/**
+ * The squads the app creates by itself, for an Agent whose sheet or Optimize
+ * page is opened.
+ */
+function untouchedKeys(db: ZzzDatabase, key: CharacterKey) {
+  const team = initialTeam(key)
+  return [undefined, defaultOptConfig(key)].map((config) =>
+    comparisonKey(db, team, { config: () => config, list: () => undefined })
+  )
+}
+
+/** Equal for squads with the same settings, results and gear, whatever their IDs. */
+function comparisonKey(db: ZzzDatabase, team: Team, { config, list }: Source) {
   const teammates = team.teammates.map(({ characterKey, optConfigId }) => {
     const settings = config(optConfigId)
     const results = list(settings?.generatedBuildListId)
