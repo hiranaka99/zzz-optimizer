@@ -14,6 +14,7 @@ const initCharMeta: ICharMeta = deepFreeze({
 const charMetaSchema = z.object({
   description: zodString(''),
   collapsedOptCategories: z.array(z.string()).catch([]),
+  keepGear: z.boolean().optional().catch(undefined),
 })
 
 export class CharMetaDataManager extends DataManager<
