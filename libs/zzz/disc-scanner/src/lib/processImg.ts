@@ -1,6 +1,9 @@
 import { levenshteinDistance } from '@genshin-optimizer/common/util'
 import type { DiscSetKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
-import { discSlotToMainStatKeys } from '@genshin-optimizer/zzz/consts'
+import {
+  discMaxLevel,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import type { ReactNode } from 'react'
 import { statMapEngMap } from './enStringMap'
@@ -148,13 +151,19 @@ export async function processEntry(
     }
   }
   let { level, rarity } = parseLvlRarity(setLvlTexts)
-  if (!rarity || !level) {
+  if (!rarity && level === undefined) {
     retProcessed.texts.push(
       'Could not detect rarity + level, assuming S Lv.15/15'
     )
-    rarity = 'S'
-    level = 15
+  } else if (!rarity) {
+    retProcessed.texts.push('Could not detect rarity, assuming S')
+  } else if (level === undefined) {
+    retProcessed.texts.push(
+      `Could not detect level, assuming Lv.${discMaxLevel[rarity]}`
+    )
   }
+  rarity ??= 'S'
+  level ??= discMaxLevel[rarity]
   let mainStatKey = parseMainStatKeys(mainStatTexts, slotKey)
   if (!mainStatKey) {
     mainStatKey = discSlotToMainStatKeys[slotKey ?? '1'][0]
