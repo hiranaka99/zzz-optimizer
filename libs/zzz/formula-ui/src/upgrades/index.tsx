@@ -2,6 +2,7 @@ import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
 import page_optimize from '../../../localization/assets/locales/en/page_optimize.json'
 import upgrades from '../../../localization/assets/locales/en/upgrades.json'
 
+// package.json lists this module, as a build would leave this out otherwise.
 registerEnglish({ upgrades, page_optimize })
 
 export { AgentTargetProvider } from './AgentTargetProvider'

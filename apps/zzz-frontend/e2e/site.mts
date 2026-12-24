@@ -98,7 +98,7 @@ class Site {
    * puts it down to the right page. Playwright's `networkidle` happens once per
    * document, so on a slow machine it can be over before the content appears.
    */
-  private async settle() {
+  async settle() {
     const start = performance.now()
     await expect
       .poll(() => Math.min(this.quietFor(), performance.now() - start), {

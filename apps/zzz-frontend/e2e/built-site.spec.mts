@@ -19,6 +19,30 @@ test('A search finds a build', async ({ site }) => {
   await site.search()
 })
 
+test('Selected discs are compared for each agent', async ({ site }) => {
+  const { page } = site
+  await site.open('Discs')
+  await page.getByRole('button', { name: 'Select discs' }).click()
+  for (const checkbox of (await page.getByRole('checkbox').all()).slice(0, 2)) {
+    // With the keyboard
+    await checkbox.focus()
+    await page.keyboard.press('Space')
+  }
+  await page.getByRole('button', { name: 'Upgrade candidates' }).press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Upgrade candidates' })
+  await expect(dialog.getByRole('status')).toHaveText(
+    /^2 discs checked for 1 agent\./
+  )
+  await dialog
+    .getByRole('link', { name: 'Open Anby in Optimize' })
+    .first()
+    .click()
+  await expect(
+    page.getByRole('button', { name: /Basic Attack: Turbo Volt/ }).first()
+  ).toBeVisible()
+  await site.settle()
+})
+
 test('The icons load and the addresses name this site', async ({ site }) => {
   const { page } = site
   await site.open('Home')

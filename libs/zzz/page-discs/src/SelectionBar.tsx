@@ -59,6 +59,7 @@ export function SelectionBar({
         variant="text"
         color="secondary"
         disabled={!ids.length}
+        aria-label={t('selection.clearLabel')}
         onClick={onClear}
       >
         {t('selection.clear')}
