@@ -13,7 +13,7 @@ import type {
 import { zzzSource } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
-import type { ImportResult } from '../exim'
+import { type ImportResult, namesOwner } from '../exim'
 import {
   type DiscBucket,
   discGroup,
@@ -259,9 +259,7 @@ export class DiscDataManager extends EquipmentDataManager<
       const parsed = parseUploadedDisc(row, (row) => this.validate(row))
       // Scanner IDs can conflict with native duplicate resolution.
       if (parsed.disc) {
-        // An owner this app doesn't know still says who wears the disc.
-        const owner: unknown = row.location
-        hasEquipment ||= typeof owner === 'string' && !!owner
+        hasEquipment ||= namesOwner(row)
         valid.push({
           disc: deepFreeze(parsed.disc, 3),
           id: native ? (row as ICachedDisc).id : undefined,

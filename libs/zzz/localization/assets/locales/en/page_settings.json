@@ -102,17 +102,20 @@
     },
     "hint": "Load your JSON file here...",
     "tooltip": {
-      "ignoreDup": "Add imported discs to your inventory without checking for upgrades or duplicates.",
-      "detectDup": "Match imported discs to your inventory and merge upgrades and duplicates.",
-      "keepNotInImport": "Assume the import is a partial inventory. Nothing will be deleted.",
-      "delNotInImport": "Treat the import as your full inventory. If it contains any valid discs, delete discs missing from the import."
+      "ignoreDup": "Add imported discs and W-Engines to your inventory without checking for upgrades or duplicates.",
+      "detectDup": "Match imported discs and W-Engines to your inventory and merge upgrades and duplicates.",
+      "keepNotInImport": "Assume the import is a partial inventory. No discs or W-Engines will be deleted.",
+      "delNotInImport": "Treat the import as your full inventory. If it contains any valid discs, delete discs missing from the import. The same applies to W-Engines."
     },
     "hintPaste": "...or paste your data below.",
     "rejected": {
       "reasons": "Reasons",
-      "removed": "Invalid discs don't count as present in the import. A disc you still own can be removed if its entry was rejected.",
+      "removed": {
+        "discs": "Invalid discs don't count as present in the import. A disc you still own can be removed if its entry was rejected.",
+        "wengines": "Invalid W-Engines don't count as present in the import. A W-Engine you still own can be removed if its entry was rejected."
+      },
       "leftOut": "Left out",
-      "leftOutHint": "These Agents and W-Engines will not be uploaded. The rest of the file will.",
+      "leftOutHint": "These Agents will not be uploaded. The rest of the file will.",
       "missing": "missing",
       "setKey": "Unknown set:",
       "slotKey": "Unknown slot:",

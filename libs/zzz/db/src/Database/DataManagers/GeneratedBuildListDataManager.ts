@@ -58,6 +58,13 @@ export class GeneratedBuildListDataManager extends DataManager<
     super(database, 'generatedBuildList')
   }
   override validate(obj: unknown): GeneratedBuildList | undefined {
+    return this.read(obj, (wengineId) => wengineId)
+  }
+  /** `storedId` translates the W-Engine IDs of `obj` to those stored here. */
+  private read(
+    obj: unknown,
+    storedId: (wengineId: string) => string | undefined
+  ): GeneratedBuildList | undefined {
     const result = generatedBuildListSchema.safeParse(obj)
     if (!result.success) return undefined
 
@@ -67,7 +74,7 @@ export class GeneratedBuildListDataManager extends DataManager<
     // Validate builds with database lookups
     const builds: GeneratedBuild[] = rawBuilds.map((build) => {
       const { discIds: discIdsRaw, value } = build
-      let { wengineId } = build
+      let wengineId = build.wengineId && storedId(build.wengineId)
 
       // Validate wengineId exists in database
       if (wengineId && !this.database.wengines.get(wengineId))
@@ -95,7 +102,10 @@ export class GeneratedBuildListDataManager extends DataManager<
     this.set(id, { ...data })
     return id
   }
-  override importZOOD(zood: IZZZDatabase, { rejectedIds }: ImportResult) {
+  override importZOOD(
+    zood: IZZZDatabase,
+    { rejectedIds, wengineIds }: ImportResult
+  ) {
     // Imported lists replace a whole run. Merging with the existing ID as a
     // partial update would assign its target to an unrelated legacy score.
     const lists = zood[this.dataKey]
@@ -103,11 +113,15 @@ export class GeneratedBuildListDataManager extends DataManager<
     for (const entry of lists) {
       const id = entry?.id
       if (typeof id !== 'string' || !id) continue
-      const list = this.validate(entry)
+      const list = this.read(entry, (wengineId) =>
+        rejectedIds.wengines.has(wengineId)
+          ? undefined
+          : (wengineIds.get(wengineId) ?? wengineId)
+      )
       if (!list) continue
       const builds = list.builds.map(({ value, wengineId, discIds }) => ({
         value,
-        wengineId: rejectedIds.wengines.has(wengineId) ? undefined : wengineId,
+        wengineId,
         discIds: objKeyMap(allDiscSlotKeys, (slot) =>
           rejectedIds.discs.has(discIds[slot]) ? undefined : discIds[slot]
         ),

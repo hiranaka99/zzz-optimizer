@@ -503,16 +503,106 @@ it('names unknown Agents and W-Engines that an upload leaves out', async () => {
       { id: '3', key: 'SteamOven' },
     ],
   })
-  expect(listItems('Left out')).toEqual([
-    'Unknown Agent: NewAgent',
-    'Unknown W-Engine: NewEngine × 2',
-  ])
+  expect(listItems('Left out')).toEqual(['Unknown Agent: NewAgent'])
   expect(
     screen.getByText(
-      'These Agents and W-Engines will not be uploaded. The rest of the file will.'
+      'These Agents will not be uploaded. The rest of the file will.'
     )
   ).toBeTruthy()
-  expect(screen.queryByText(/^Invalid:/)).toBeNull()
+  expect(listItems('Reasons')).toEqual(['Unknown W-Engine: NewEngine × 2'])
+  expect(wengineCounts()).toContain('Invalid: 2 / 3')
+})
+
+/** The counts in the W-Engine section of the upload preview. */
+function wengineCounts() {
+  const heading = screen.getByText(/^W-Engines: \d/)
+  const section = within(heading.closest<HTMLElement>('.MuiCard-root')!)
+  return section
+    .getAllByText(/^[\w -]+:/, { selector: 'p' })
+    .map(({ textContent }) => textContent)
+}
+
+it('previews what an upload does to W-Engines and stores exactly that', {
+  timeout: 30000,
+}, async () => {
+  const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+  const engine = {
+    key: 'SteamOven',
+    level: 60,
+    modification: 5,
+    phase: 1,
+    location: '',
+    lock: false,
+  } as const
+  db.wengines.new({ ...engine, location: 'Anby', lock: true })
+  db.wengines.new({ ...engine, key: 'TheVault' })
+  db.wengines.new({ ...engine, key: 'HellfireGears' })
+  settings()
+  await previewUpload({
+    wengines: [
+      { ...engine, key: 'DeepSeaVisitor', id: 'zzz_wengine_0' },
+      { ...engine, phase: 2 },
+      { ...engine, key: 'TheVault' },
+      { ...engine, key: 'NewEngine' },
+    ],
+  })
+  const removals =
+    "Invalid W-Engines don't count as present in the import. A W-Engine you still own can be removed if its entry was rejected."
+  expect(wengineCounts()).toEqual([
+    'W-Engines: 4',
+    'New: 1 / 4',
+    'Unchanged: 1 / 4',
+    'Upgraded: 1 / 4',
+    'Removed: 1',
+    'Merged Total: 3 -> 3',
+    'Invalid: 1 / 4',
+  ])
+  expect(screen.getByText(removals)).toBeTruthy()
+  const option = screen.getByText('Delete items not in import')
+  const dups = screen.getByText('Detect Updates/Dupes')
+  const tooltip = async (button: HTMLElement) => {
+    fireEvent.mouseOver(button)
+    const text = (await screen.findByRole('tooltip')).textContent
+    fireEvent.mouseLeave(button)
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+    return text
+  }
+  expect(await tooltip(option)).toBe(
+    'Treat the import as your full inventory. If it contains any valid discs, delete discs missing from the import. The same applies to W-Engines.'
+  )
+  expect(await tooltip(dups)).toBe(
+    'Match imported discs and W-Engines to your inventory and merge upgrades and duplicates.'
+  )
+  fireEvent.click(dups)
+  expect(await tooltip(dups)).toBe(
+    'Add imported discs and W-Engines to your inventory without checking for upgrades or duplicates.'
+  )
+  expect(wengineCounts()).toContain('New: 3 / 4')
+  fireEvent.click(dups)
+  fireEvent.click(option)
+  expect(await tooltip(option)).toBe(
+    'Assume the import is a partial inventory. No discs or W-Engines will be deleted.'
+  )
+  expect(wengineCounts()).toEqual([
+    'W-Engines: 4',
+    'New: 1 / 4',
+    'Unchanged: 1 / 4',
+    'Upgraded: 1 / 4',
+    'Not in Import: 1',
+    'Merged Total: 3 -> 4',
+    'Invalid: 1 / 4',
+  ])
+  fireEvent.click(screen.getByText('Update Database'))
+  await waitFor(
+    () =>
+      expect(savedSlot(1).wengines.values).toEqual([
+        { ...engine, phase: 2, location: 'Anby', id: 'zzz_wengine_0' },
+        { ...engine, key: 'TheVault', id: 'zzz_wengine_1' },
+        { ...engine, key: 'HellfireGears', id: 'zzz_wengine_2' },
+        { ...engine, key: 'DeepSeaVisitor', id: 'zzz_wengine_3' },
+      ]),
+    slowWait
+  )
 })
 
 // The storage event can arrive before or after the save notices the change.

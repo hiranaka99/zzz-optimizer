@@ -29,10 +29,10 @@ export function newImportResult(
     type: 'ZZZ',
     source,
     discs: newCounter(),
-    // TODO: count the rest, too
-    wengines: { invalid: [], invalidReasons: [] },
+    wengines: newCounter(),
     characters: newCounter(),
     rejectedIds: { discs: new Set(), wengines: new Set() },
+    wengineIds: new Map(),
     keepNotInImport,
     ignoreDups,
   }
@@ -68,18 +68,24 @@ export function takeKnownRows<T>(
   })
 }
 
+/** Whether a row says who wears it, even if this app doesn't know the Agent. */
+export function namesOwner(row: { location?: unknown }) {
+  return typeof row.location === 'string' && !!row.location
+}
+
 export type ImportResult = {
   type: 'ZZZ'
   source: string
   discs: ImportResultCounter<IDisc>
-  // TODO: count the rest, too
-  wengines: Pick<ImportResultCounter<IWengine>, 'invalid' | 'invalidReasons'>
+  wengines: ImportResultCounter<IWengine>
   characters: ImportResultCounter<ICharacter>
   /**
    * IDs that rejected gear has in the file. Saved results in the file mean
    * that gear, never other gear with the same ID.
    */
   rejectedIds: Record<'discs' | 'wengines', Set<unknown>>
+  /** The stored ID of each W-Engine in the file, by its ID in the file. */
+  wengineIds: Map<string, string>
   keepNotInImport: boolean
   ignoreDups: boolean
 }

@@ -271,7 +271,7 @@ function ZOODUploadInfo({
   importedDatabase: ZzzDatabase
 }) {
   const { t } = useTranslation('page_settings')
-  const leftOut = [...characters.invalidReasons, ...wengines.invalidReasons]
+  const leftOut = characters.invalidReasons
   return (
     <CardThemed>
       <CardContent sx={{ py: 1 }}>
@@ -295,14 +295,18 @@ function ZOODUploadInfo({
                 type="discs"
               />
             </Grid>
-            {/* <Grid item flexGrow={1}>
+            <Grid
+              sx={{
+                flexGrow: 1,
+              }}
+            >
               <MergeResult
                 result={wengines}
-                dbTotal={importedDatabase.wengines.values.length}
+                dbTotal={importedDatabase.wengines.size}
                 type="wengines"
               />
             </Grid>
-            <Grid item flexGrow={1}>
+            {/* <Grid item flexGrow={1}>
               <MergeResult
                 result={characters}
                 dbTotal={importedDatabase.chars.values.length}
@@ -462,7 +466,7 @@ function MergeResult({
         )}
         {!!result.remove.length && !!result.invalid.length && (
           <Typography sx={{ color: 'warning.main' }}>
-            {t('uploadCard.rejected.removed')}
+            {t(`uploadCard.rejected.removed.${type}`)}
           </Typography>
         )}
         {'notInImport' in result && !!result.notInImport && (
