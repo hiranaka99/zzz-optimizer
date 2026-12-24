@@ -13,24 +13,17 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import { useEquippedOptTargetValue } from '@genshin-optimizer/zzz/formula-ui'
 import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined'
-import PushPinIcon from '@mui/icons-material/PushPin'
-import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import {
-  Box,
-  Button,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material'
-import { memo, useCallback, useMemo, useState } from 'react'
+import { IconButton, Stack, Tooltip, Typography } from '@mui/material'
+import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { countConditionals, idleFourPiece } from '../assumptions'
 import { useSearchState } from '../useSearch'
 import { BuildRow } from './BuildRow'
 import { Comparison, changeText, type PinnedBuild } from './BuildSummary'
+import { CurrentScore } from './CurrentScore'
 import { EquipBuild, type PreviousSearch } from './EquipBuild'
+import { type Pin, PinButton } from './PinButton'
 import { SaveBuild } from './SaveBuild'
 
 /**
@@ -39,9 +32,14 @@ import { SaveBuild } from './SaveBuild'
 const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   current,
   generatedBuildList,
+  pinned,
+  onPin,
 }: {
   current: boolean
   generatedBuildList: GeneratedBuildList
+  pinned?: PinnedBuild
+  /** Missing if there is no other build to compare. */
+  onPin?: (pin: Pin | undefined) => void
 }) {
   const { t } = useTranslation('page_optimize')
   const baseValue = useEquippedOptTargetValue()
@@ -61,25 +59,6 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     : t('unknownMetric')
   const valueLabel =
     target?.sheet === 'stat' && targetLabel ? targetLabel : metric
-  // A rank belongs to one run
-  const [pin, setPin] = useState<{ run: number; index: number }>()
-  const pinnedIndex = pin?.run === buildDate ? pin.index : undefined
-  const pinned = useMemo(
-    () =>
-      pinnedIndex !== undefined && builds[pinnedIndex]
-        ? { build: builds[pinnedIndex], number: pinnedIndex + 1 }
-        : undefined,
-    [builds, pinnedIndex]
-  )
-  const onPin = useCallback(
-    (index: number) =>
-      setPin((pin) =>
-        pin?.run === buildDate && pin.index === index
-          ? undefined
-          : { run: buildDate, index }
-      ),
-    [buildDate]
-  )
   const previous = useMemo(() => {
     if (current) return undefined
     const parts = [targetLabel ?? t('unknownTarget'), metric]
@@ -115,29 +94,6 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
           {t('partialSearch')}
         </Typography>
       )}
-      {pinned && (
-        <Box
-          sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: 1,
-          }}
-        >
-          <Typography role="status">
-            {t('comparingWith', { number: pinned.number })}
-          </Typography>
-          <Button
-            variant="outlined"
-            color="inherit"
-            size="small"
-            sx={{ minHeight: { xs: 44, sm: 32 } }}
-            onClick={() => setPin(undefined)}
-          >
-            {t('compareWithEquipped')}
-          </Button>
-        </Box>
-      )}
       {/* A rank belongs to its run. Invalidating a missing item must keep an
           open review mounted so confirmation can report the conflict. */}
       {builds.map((build, i) => (
@@ -153,7 +109,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
           tied={rounded.indexOf(rounded[i]) !== rounded.lastIndexOf(rounded[i])}
           best={builds[0]}
           pinned={pinned}
-          onPin={builds.length > 1 ? onPin : undefined}
+          onPin={onPin}
         />
       ))}
     </Stack>
@@ -169,10 +125,9 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
 }: ResultScoreProps & {
   previous?: PreviousSearch
   list: GeneratedBuildList
-  onPin?: (index: number) => void
+  onPin?: (pin: Pin | undefined) => void
 }) {
   const { build, index, tied, pinned } = score
-  const isPinned = pinned?.build === build
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
   const discs = useDiscs(build.discIds)
@@ -195,7 +150,7 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
       build={build}
       title={title}
       name={name}
-      score={<ResultScore {...score} />}
+      score={<ResultScore {...score} current={!previous} />}
       tied={tied}
       pinned={pinned}
       discs={discs}
@@ -205,18 +160,12 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
       actions={
         <>
           {onPin && (
-            <Tooltip
-              title={t(isPinned ? 'unpinBuild' : 'pinBuild', { number })}
-            >
-              <IconButton
-                aria-pressed={isPinned}
-                color={isPinned ? 'success' : 'default'}
-                sx={{ width: 44, height: 44 }}
-                onClick={() => onPin(index)}
-              >
-                {isPinned ? <PushPinIcon /> : <PushPinOutlinedIcon />}
-              </IconButton>
-            </Tooltip>
+            <PinButton
+              pin={{ list: 'results', run: list.buildDate, index }}
+              name={name}
+              isPinned={pinned?.build === build}
+              onPin={onPin}
+            />
           )}
           <SaveBuild
             gear={build}
@@ -269,7 +218,8 @@ function ResultScore({
   baseValue,
   best,
   pinned,
-}: ResultScoreProps) {
+  current,
+}: ResultScoreProps & { current: boolean }) {
   const { t } = useTranslation('page_optimize')
   const { equippedDiscs, equippedWengine } = useCharacterContext()!
   const isEquipped = (other: GeneratedBuild) =>
@@ -282,13 +232,21 @@ function ResultScore({
         <strong>{score}</strong>
       </Typography>
       {pinned ? (
-        pinned.build !== build && (
+        pinned.build !== build &&
+        (pinned.value !== undefined ? (
           <Comparison
             value={build.value}
-            base={pinned.build.value}
-            label={t('vsBuild', { number: pinned.number })}
+            base={pinned.value}
+            label={t('vsBuild', { name: pinned.name })}
           />
-        )
+        ) : (
+          // The scores of a search don't compare with a saved build's.
+          <CurrentScore
+            build={build}
+            pinned={pinned}
+            show={current ? 'change' : 'now'}
+          />
+        ))
       ) : (
         <>
           {baseValue !== undefined && Number.isFinite(baseValue) && (
@@ -305,7 +263,9 @@ function ResultScore({
               <Comparison
                 value={build.value}
                 base={best.value}
-                label={t('vsBuild', { number: 1 })}
+                label={t('vsBuild', {
+                  name: t('buildNumberInText', { number: 1 }),
+                })}
                 muted
               />
             )}

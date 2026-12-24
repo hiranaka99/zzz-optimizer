@@ -7,7 +7,7 @@ import {
   type DiscSetKey,
   statKeyTextMap,
 } from '@genshin-optimizer/zzz/consts'
-import type { BuildGear, GeneratedBuild } from '@genshin-optimizer/zzz/db'
+import type { BuildGear } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
   type useDiscs,
@@ -26,8 +26,15 @@ import { Box, Typography } from '@mui/material'
 import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 
-/** The result that the other rows are compared with, instead of equipped gear. */
-export type PinnedBuild = { build: GeneratedBuild; number: number }
+/** The build that the other rows are compared with, instead of equipped gear. */
+export type PinnedBuild = {
+  build: BuildGear
+  title: string
+  /** The title as it reads within a sentence. */
+  name: string
+  /** What a result scored in its search. Saved builds have no such score. */
+  value?: number
+}
 
 export type BuildSummaryProps = BuildEquipment & {
   build: BuildGear
@@ -240,7 +247,7 @@ function EquipmentSummary({
             <WengineName wKey={wengine.key} />
           </Box>
         )}
-        {wengine && wengine.id !== base.wengineId && (
+        {(build.wengineId || '') !== (base.wengineId || '') && (
           <Box sx={changedSx}>{t('wengineChanged')}</Box>
         )}
       </Typography>

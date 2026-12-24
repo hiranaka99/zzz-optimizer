@@ -444,6 +444,8 @@ it('saves the gear that a result replaces, to equip again after leaving the page
   expect(before).toBe(`Before (${date})`)
   expect(score(before!)).toContain(before)
   expect(list().getByText(/last 5 .*Rename/)).toBeTruthy()
+  click(`Compare the other builds with ${before}`)
+  expect(screen.getByText(`Comparing with ${before}.`)).toBeTruthy()
   click(`Equip ${before}`)
   expect(wears(reopened)).toEqual({ discIds: worn, wengineId })
   expect(await list().findByText(`Equipped ${before} on Anby.`)).toBeTruthy()

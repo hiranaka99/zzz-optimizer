@@ -1,8 +1,4 @@
-import {
-  getUnitStr,
-  objKeyMap,
-  valueString,
-} from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import {
   maxCopies,
@@ -13,12 +9,9 @@ import {
   useCharacterContext,
   useDatabaseContext,
   useDiscs,
-  useSavedBuilds,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
-  BuildCalcProvider,
-  OptTargetSelectedLabel,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -39,27 +32,29 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import {
-  memo,
-  Suspense,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
-import type { TFunction } from 'i18next'
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionHeading } from '../SectionHeading'
 import { BuildRow } from './BuildRow'
-import { Comparison } from './BuildSummary'
+import type { PinnedBuild } from './BuildSummary'
+import { CurrentScore } from './CurrentScore'
 import { EquipBuild, EquipConfirmation } from './EquipBuild'
+import { type Pin, PinButton } from './PinButton'
 import { BuildNameDialog, SaveBuild } from './SaveBuild'
+import { savedBuildName, savedTime } from './savedBuildName'
 
 /** Everything in it works while Live Import locks the inventory. */
-export const SavedBuilds = memo(function SavedBuilds() {
+export const SavedBuilds = memo(function SavedBuilds({
+  builds,
+  pinned,
+  onPin,
+}: {
+  builds: SavedBuild[]
+  pinned?: PinnedBuild
+  /** Missing if there is no other build to compare. */
+  onPin?: (pin: Pin | undefined) => void
+}) {
   const { t } = useTranslation('page_optimize')
-  const builds = useSavedBuilds(useCharacterContext()!.key)
   const baseValue = useEquippedOptTargetValue()
   const section = useRef<HTMLElement>(null)
   const deleted = useRef(false)
@@ -103,6 +98,8 @@ export const SavedBuilds = memo(function SavedBuilds() {
           key={build.id}
           saved={build}
           baseValue={baseValue}
+          pinned={pinned}
+          onPin={onPin}
           onDelete={() => {
             deleted.current = true
           }}
@@ -146,21 +143,23 @@ function SaveEquippedGear() {
 function SavedBuildRow({
   saved,
   baseValue,
+  pinned,
+  onPin,
   onDelete,
 }: {
   saved: SavedBuild
   /** The equipped gear's value for the current target. */
   baseValue: number | undefined
+  pinned?: PinnedBuild
+  onPin?: (pin: Pin | undefined) => void
   onDelete: () => void
 }) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
   const { gear } = saved
-  const name = saved.automatic
-    ? // The date tells the copies apart, also in the names of the buttons.
-      t('savedCopy', { date: savedTime(t, saved.savedDate) })
-    : saved.name || t('unnamedBuild')
+  const isPinned = pinned?.build === gear
+  const name = savedBuildName(t, saved)
   const discs = useDiscs(gear.discIds)
   const wengine = useWengine(gear.wengineId)
   // The plan reads the current gear of the build and Agent from the database.
@@ -183,18 +182,15 @@ function SavedBuildRow({
       discs={discs}
       wengine={wengine}
       dim={tag && ref?.dim}
+      pinned={pinned}
       score={
         <>
           <Typography sx={{ fontWeight: 'bold' }}>{name}</Typography>
-          {/* A new W-Engine loads its sheet first */}
-          <Suspense fallback={null}>
-            <BuildCalcProvider
-              discIds={gear.discIds}
-              wengineId={gear.wengineId}
-            >
-              <CurrentScore baseValue={baseValue} />
-            </BuildCalcProvider>
-          </Suspense>
+          <CurrentScore
+            build={gear}
+            pinned={isPinned ? undefined : pinned}
+            equippedValue={pinned ? undefined : baseValue}
+          />
           {!!emptySlots.length && (
             <Typography variant="body2" sx={{ color: 'warning.light' }}>
               {plan
@@ -207,6 +203,14 @@ function SavedBuildRow({
       }
       actions={
         <>
+          {onPin && (
+            <PinButton
+              pin={{ list: 'saved', id: saved.id }}
+              name={name}
+              isPinned={isPinned}
+              onPin={onPin}
+            />
+          )}
           <RenameBuild id={saved.id} name={name} />
           <DeleteBuild id={saved.id} name={name} onDelete={onDelete} />
           <EquipBuild plan={plan} build={gear} name={name} saved />
@@ -215,38 +219,6 @@ function SavedBuildRow({
     />
   )
 }
-
-/** Scores the gear of the calculator around it for the current target. */
-function CurrentScore({ baseValue }: { baseValue: number | undefined }) {
-  const { t } = useTranslation('page_optimize')
-  const { ref, tag } = useResolvedOptTarget()
-  const value = useEquippedOptTargetValue()
-  if (!ref || !tag || value === undefined || !Number.isFinite(value))
-    return null
-  const unit = getUnitStr(tag.q ?? '')
-  return (
-    <>
-      <Typography component="div">
-        {ref.sheet === 'stat' ? (
-          <OptTargetSelectedLabel formulaRef={ref} inline />
-        ) : (
-          t([`metric.${ref.dim}`, 'unknownMetric'])
-        )}{' '}
-        <strong>{valueString(value, unit)}</strong>
-      </Typography>
-      {baseValue !== undefined && Number.isFinite(baseValue) && (
-        <Comparison
-          value={value}
-          base={baseValue}
-          label={t('vsEquipped', { score: valueString(baseValue, unit) })}
-        />
-      )}
-    </>
-  )
-}
-
-const savedTime = (t: TFunction<'page_optimize'>, date: number) =>
-  date ? new Date(date).toLocaleString() : t('unknownTime')
 
 /** When it was saved, and which search found it. */
 function SavedFrom({ saved: { savedDate, search } }: { saved: SavedBuild }) {

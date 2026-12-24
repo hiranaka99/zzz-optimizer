@@ -677,10 +677,12 @@ describe('the copy of the gear that an equip replaces', () => {
       let writes = 0
       for (const method of ['set', 'setString'] as const) {
         const write = db.storage[method].bind(db.storage)
-        vi.spyOn(db.storage, method).mockImplementation((key, value) => {
-          if (++writes === failing) throw Error('full')
-          write(key, value)
-        })
+        vi.spyOn(db.storage, method).mockImplementation(
+          (key: string, value: string) => {
+            if (++writes === failing) throw Error('full')
+            write(key, value)
+          }
+        )
       }
       expectUnchanged(db, discs[6], 'failed')
       expect(writes).toBeGreaterThanOrEqual(failing)
