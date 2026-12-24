@@ -179,6 +179,9 @@ export function getDiscMainStatVal(
 }
 
 /**
+ * Sets with equal entries count as equally good 2-pieces in the default
+ * filters. The hits an effect is limited to can't be entered here (Shadow
+ * Harmony), so don't give two such sets the same entry unless the hits match.
  * TODO: use dm pipeline
  */
 export const disc2pEffect: Record<

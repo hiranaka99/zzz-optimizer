@@ -13,18 +13,24 @@ import type {
   StatFilter,
   StatFilterTag,
 } from '@genshin-optimizer/zzz/db'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
+import {
+  defaultOptConfig,
+  initialCharacterData,
+} from '@genshin-optimizer/zzz/db'
 import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
 import {
   calculatorForWengines,
   charTagMapNodeEntries,
   conditionalEntries,
+  discsToTagMapNodeEntries,
+  enemy,
   loadFormulaSheets,
   own,
   teamData,
   withMember,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
+import * as Ellen from '@genshin-optimizer/zzz/formula/meta/char/Ellen'
 import { afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { createOptimizeConfig } from './config'
@@ -32,6 +38,7 @@ import {
   type BuildSolver,
   type BuildSolverArgs,
   createBuildSolver,
+  getEligibleEquipment,
   LIMIT_TOLERANCE,
 } from './index'
 import type { OptimizeRequest } from './request'
@@ -165,6 +172,77 @@ test('builds name their gear and keep the solver order for ties, with progress',
     }))
   ).toEqual(await reference.results)
   expect(progress).toEqual({ ...reference.progress, best: 6 })
+})
+
+test('Ellen’s default search pairs her best discs, though the game doesn’t recommend their set', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  solver = createBuildSolver()
+  const key = 'Ellen'
+  await loadFormulaSheets([key], ['DeepSeaVisitor'])
+  const mainStats = { '4': 'crit_', '5': 'ice_dmg_', '6': 'atk_' } as const
+  const piece = (
+    slot: DiscSlotKey,
+    setKey: DiscSetKey,
+    upgrades: number
+  ): ICachedDisc => ({
+    ...disc(slot, setKey),
+    ...(slot >= '4' && {
+      mainStatKey: mainStats[slot as keyof typeof mainStats],
+    }),
+    substats: [{ key: 'crit_dmg_', upgrades }],
+  })
+  const discs = [
+    ...(['1', '2', '3', '4'] as const).map((slot) =>
+      piece(slot, 'WoodpeckerElectro', 1)
+    ),
+    ...(['5', '6'] as const).flatMap((slot) => [
+      piece(slot, 'PolarMetal', 1),
+      piece(slot, 'NotesFromTheChained', 3),
+      // Better substats, but not a 2-piece that her defaults allow
+      piece(slot, 'SwingJazz', 5),
+    ]),
+  ]
+  const filters = defaultOptConfig(key)
+  const builds = await solver.findBuilds(
+    {
+      characterKey: key,
+      calc: zzzCalculatorWithEntries([
+        ...teamData([key]),
+        ...withMember(
+          key,
+          ...charTagMapNodeEntries({
+            ...initialCharacterData(key),
+            level: 60,
+            promotion: 5,
+          }),
+          ...discsToTagMapNodeEntries([]),
+          own.common.critMode.add('avg')
+        ),
+        enemy.common.def.add(953),
+        enemy.common.unstun_.add(1),
+      ]).withTag({ src: key, dst: key }),
+      target: Ellen.formulas.standardDmgInst.tag,
+      statFilters: filters.statFilters,
+      setFilter2: filters.setFilter2,
+      setFilter4: filters.setFilter4,
+      allowRainbow: filters.allowRainbow,
+      ...getEligibleEquipment(key, [key], filters, discs, [
+        { ...engine('engine', 'DeepSeaVisitor'), location: key },
+      ]),
+      numWorkers: 1,
+      numOfBuilds: filters.maxBuildsToShow,
+    },
+    () => {}
+  )
+  const pair = (setKey: DiscSetKey) =>
+    objKeyMap(allDiscSlotKeys, (slot) =>
+      slot >= '5' ? `${setKey}-${slot}` : `WoodpeckerElectro-${slot}`
+    )
+  expect(builds.map(({ discIds }) => discIds)).toEqual([
+    pair('NotesFromTheChained'),
+    pair('PolarMetal'),
+  ])
+  expect(builds[0].value).toBeGreaterThan(builds[1].value)
 })
 
 test('stopping asks the worker for its best builds, and only while it searches', async () => {
