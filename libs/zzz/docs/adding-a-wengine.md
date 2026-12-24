@@ -24,7 +24,7 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
    - Gate every buff on the specialty with `cmpSpecialtyAndEquipped` and `showSpecialtyAndEquipped`.
      _Done when_ every effect in the description has a buff.
 
-5. **Formula meta.** Run `nx run zzz-formula:gen-file`. It writes `libs/zzz/formula/src/meta/wengine/<Key>/` and updates the saved-team validation catalogs. The first run after a CRLF checkout can normalize generated files to LF. Subsequent runs skip byte-identical files.
+5. **Formula meta.** Run `nx run zzz-formula:gen-file`. It writes `libs/zzz/formula/src/meta/wengine/<Key>/` and updates the saved-team validation catalogs. Runs skip byte-identical files.
    _Done when_ `meta/wengine/<Key>/conditionals.ts` and `buffs.ts` list everything the sheet registers.
 
 6. **UI sheet.** Run `nx g @genshin-optimizer/zzz/formula-ui:gen-sheet wengine <Key>`. Import the sheet metadata from `@genshin-optimizer/zzz/formula/meta/wengine/<Key>`. In `libs/zzz/formula-ui/src/wengine/sheets/<Key>.tsx`, add phase text, a `fields` block for the passives, and one `conditional` block per conditional.

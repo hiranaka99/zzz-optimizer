@@ -9,7 +9,7 @@ node tools/scripts/zzz-generators.cjs
 
 The tests compare each output byte with the checked-in LF version, then set the modification times to a fixed past date and repeat. They vary Weeping Cradle's base ATK and stack limit in temporary copies and check that invalid Biome configuration rejects both executors.
 
-For a comparison, copy `tools/scripts/zzz-generators.cjs` and `tools/scripts/run-zzz-generator.cjs` to the same paths in the baseline checkout. Run the benchmark in both checkouts with identical input files, dependencies and machine settings. Check the output file counts and SHA-256 digests before comparing timings. On Windows, the first real generation after a CRLF checkout can still normalize outputs to LF.
+For a comparison, copy `tools/scripts/zzz-generators.cjs` and `tools/scripts/run-zzz-generator.cjs` to the same paths in the baseline checkout. Run the benchmark in both checkouts with identical input files, dependencies and machine settings. Check the output file counts and SHA-256 digests before comparing timings.
 
 Each timed run includes a fresh Node process, executor imports, formatting, output writes and process exit. Fixture setup and output verification are outside the timer. The benchmark discards two warm-ups and reports the median of seven runs. For each run it records the following measurements.
 
