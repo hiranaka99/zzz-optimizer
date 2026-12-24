@@ -30,7 +30,7 @@ export type EnemyChoice = EnemyId & {
   /** The same for variants of a name that have the same values. */
   key: string
   name: string
-  /** Whether the game tags a variant with this name as a boss. */
+  /** Whether the game tags a variant with this name as a boss of any kind. */
   boss: boolean
   values: EnemyValues
 }

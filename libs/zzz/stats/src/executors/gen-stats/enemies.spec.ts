@@ -25,7 +25,7 @@ describe('Enemy table', () => {
   })
 
   // HakushinData c89ce79 monster/20007.json, Stats.Defence 54. The level curve
-  // is 11.84 at 50 and 15.88 from 60, see getEnemy.
+  // is 11.84 at 50 and 15.88 from 60, see defAt.
   it('calculates DEF for the level of the fight', () => {
     const def = (level?: number) =>
       getEnemy({ monsterId: 20007, variantId: 11454 }, level)?.values.def
@@ -62,6 +62,21 @@ describe('Enemy table', () => {
     expect(
       new Set(thanatos.choices.map(({ values }) => JSON.stringify(values))).size
     ).toBe(4)
+  })
+
+  // HakushinData c89ce79, Tag in monster/<id>.json.
+  it.each([
+    ['Notorious - Hati', 'only Boss', true],
+    ['Kusarikku', 'only MainStoryBoss', true],
+    ['Dead End Butcher', 'only MainStoryBoss', true],
+    ['Wandering Hunter', 'MainStoryBoss and EtherBarrierBoss', true],
+    ['Sanguine Sweeper', 'only MainStoryBoss', true],
+    ['Flame Cantor', 'Bookemon_Boss, of the board game', false],
+    ['Heavy Striker', 'none of them', false],
+  ])('groups %s by its tags: %s', (name, _, boss) => {
+    expect(getAllEnemies().find((enemy) => enemy.name === name)!.boss).toBe(
+      boss
+    )
   })
 
   it('resolves every listed choice to itself', () => {

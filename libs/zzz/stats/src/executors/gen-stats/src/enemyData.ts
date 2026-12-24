@@ -17,6 +17,11 @@ export type LeftOutEnemy = {
 const isPlaceholder = (name: string) =>
   !name || name.includes('_') || name === 'Random Enemy Card'
 
+// Some bosses only have the second tag, such as Kusarikku. The other tags with
+// "Boss" in HakushinData c89ce79 come with one of these two, except for
+// "Bookemon_Boss" on "Flame Cantor", an enemy of the board game.
+const bossTags = ['Boss', 'MainStoryBoss']
+
 function toValues(stats: Partial<MonsterStats> = {}) {
   const values = [
     stats.Defence,
@@ -75,7 +80,7 @@ export function getEnemyTable(): {
       if (!values.has(signature)) values.set(signature, values.size)
       const enemy = enemies.get(name) ?? [name, 0, []]
       enemies.set(name, enemy)
-      if (Tag?.includes('Boss')) enemy[1] = 1
+      if (Tag?.some((tag) => bossTags.includes(tag))) enemy[1] = 1
       enemy[2].push([monsterId, variantId, values.get(signature)!])
     }
   return {
