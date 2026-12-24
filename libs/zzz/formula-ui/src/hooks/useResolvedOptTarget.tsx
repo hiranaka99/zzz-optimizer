@@ -73,15 +73,21 @@ export function ResolvedOptTargetProvider({
  * gear can enable a hit that is inactive with the equipped gear.
  */
 export function BuildOptTargetProvider({ children }: { children: ReactNode }) {
-  const { ref, recommended } = useResolvedOptTarget()
+  const { hits, recommended } = useResolvedOptTarget()
   const key = useCharacterContext()!.key
   const { rows, statRows } = useCharCatalogRows(key, useZzzCalcContext())
   const target = useMemo(
     () => ({
-      ...resolveOptTarget(key, recommended ? undefined : ref, rows),
+      ...resolveOptTarget(
+        key,
+        recommended
+          ? []
+          : hits.flatMap(({ ref, count }) => (ref ? [{ ref, count }] : [])),
+        rows
+      ),
       statRows,
     }),
-    [key, ref, recommended, rows, statRows]
+    [key, hits, recommended, rows, statRows]
   )
   return (
     <ResolvedOptTargetContext.Provider value={target}>
