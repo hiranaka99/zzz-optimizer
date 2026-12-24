@@ -465,7 +465,7 @@ function otherTabEvent(key: string) {
 }
 
 const databaseChanged =
-  'This database changed while the upload was saving, so nothing was uploaded. Check the updated preview, then select Update Database again.'
+  'Your saved databases changed while the upload was saving, so nothing was uploaded. Check the preview, then select Update Database again.'
 
 const refusals = [
   { slot: 1, state: 'active', when: 'before', event: true },
@@ -474,40 +474,92 @@ const refusals = [
   { slot: 2, state: 'inactive', when: 'after', event: false },
 ] as const
 
+const savedDiscs = (slot: 1 | 2) =>
+  savedSlot(slot).discs.values.map(({ slotKey }) => slotKey)
+
+/** Upload to `target` while another tab edits `changed`. */
+async function refuseUpload(target: 1 | 2, changed: 1 | 2, event: boolean) {
+  const editInactive = await prepareInactiveEdit()
+  const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+  settings()
+  const button = await openUpload(target)
+  expect(screen.queryByText('Removed:')).toBeNull()
+  fireEvent.click(button)
+  if (changed === 1) editAsOtherTab(savedSlot(1))
+  else editInactive()
+  changeRevision(event)
+  await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+  expect(alert.mock.calls).toEqual([[databaseChanged]])
+  expect(savedSlot(changed).dbMeta.get().name).toBe('Other tab')
+  expect(savedDiscs(changed)).toEqual(['2'])
+  return { alert, button }
+}
+
+/** The refused file is still loaded, and a second click saves it. */
+async function expectRetrySaves(button: HTMLButtonElement, target: 1 | 2) {
+  expect(screen.getByText('import.json')).toBeTruthy()
+  expect(button.disabled).toBe(false)
+  fireEvent.click(button)
+  await waitFor(
+    () => expect(savedSlot(target).dbMeta.get().name).toBe('Uploaded'),
+    slowWait
+  )
+  expect(savedDiscs(target)).toEqual(['1'])
+  await waitFor(() => expect(screen.queryByText('import.json')).toBeNull())
+}
+
 it.each(refusals)(
   'reports an upload refused because another tab changed the $state slot, when the page reloads it $when the save notices',
   {
     timeout: 30000,
   },
   async ({ slot, event }) => {
-    const editInactive = await prepareInactiveEdit()
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
-    settings()
-    const button = await openUpload(slot)
-    expect(screen.queryByText('Removed:')).toBeNull()
-    fireEvent.click(button)
-    if (slot === 1) editAsOtherTab(savedSlot(1))
-    else editInactive()
-    changeRevision(event)
-    await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
-    expect(alert.mock.calls).toEqual([[databaseChanged]])
-    const saved = () => savedSlot(slot)
-    expect(saved().dbMeta.get().name).toBe('Other tab')
-    expect(saved().discs.values.map(({ slotKey }) => slotKey)).toEqual(['2'])
-    // The file is still loaded, and would now delete the other tab's new disc.
-    expect(screen.getByText('import.json')).toBeTruthy()
+    const { alert, button } = await refuseUpload(slot, slot, event)
+    // The upload would now delete the other tab's new disc.
     expect(screen.getByText('Removed:')).toBeTruthy()
-    expect(button.disabled).toBe(false)
-    fireEvent.click(button)
-    await waitFor(
-      () => expect(saved().dbMeta.get().name).toBe('Uploaded'),
-      slowWait
-    )
-    expect(saved().discs.values.map(({ slotKey }) => slotKey)).toEqual(['1'])
-    await waitFor(() => expect(screen.queryByText('import.json')).toBeNull())
+    await expectRetrySaves(button, slot)
     expect(alert).toHaveBeenCalledOnce()
   }
 )
+
+it.each(refusals)(
+  'reports an upload to the $state slot refused because another tab changed a different slot, when the page reloads it $when the save notices',
+  {
+    timeout: 30000,
+  },
+  async ({ slot, event }) => {
+    const changed = slot === 1 ? 2 : 1
+    const { alert, button } = await refuseUpload(slot, changed, event)
+    expect(savedSlot(slot).dbMeta.get().name).toBe(`Database ${slot}`)
+    expect(savedDiscs(slot)).toEqual([])
+    // The other tab's new disc isn't in this slot's preview.
+    expect(screen.queryByText('Removed:')).toBeNull()
+    await expectRetrySaves(button, slot)
+    expect(savedSlot(changed).dbMeta.get().name).toBe('Other tab')
+    expect(savedDiscs(changed)).toEqual(['2'])
+    expect(alert).toHaveBeenCalledOnce()
+  }
+)
+
+// Live Import also edits the active slot in this tab, which reloads nothing.
+it('reports an upload to the inactive slot refused because this tab changed the active slot', {
+  timeout: 30000,
+}, async () => {
+  const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+  settings()
+  const button = await openUpload(2)
+  fireEvent.click(button)
+  const name = screen.getByDisplayValue('Database 1')
+  fireEvent.change(name, { target: { value: 'This tab' } })
+  fireEvent.blur(name)
+  await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+  expect(alert.mock.calls).toEqual([[databaseChanged]])
+  expect(savedSlot(2).dbMeta.get().name).toBe('Database 2')
+  expect(savedDiscs(2)).toEqual([])
+  await expectRetrySaves(button, 2)
+  expect(savedSlot(1).dbMeta.get().name).toBe('This tab')
+  expect(alert).toHaveBeenCalledOnce()
+})
 
 it('keeps the refused file loaded when another tab swaps the slots', {
   timeout: 30000,

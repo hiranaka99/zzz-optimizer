@@ -400,7 +400,7 @@ function MergeResult({
 
 type PendingUpload = {
   controller: AbortController
-  /** Unset if the save is refused because the database changed. */
+  /** Unset if the save is refused because a saved database changed. */
   endedBy?: 'user' | 'liveImport'
 }
 
