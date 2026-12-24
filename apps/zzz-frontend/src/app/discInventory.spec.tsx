@@ -16,6 +16,8 @@ import {
   DiscEditor,
   DiscEditorSnackbarProvider,
 } from '@genshin-optimizer/zzz/ui/disc-editor'
+// The editor imports its body on demand. Load it before the tests start.
+import '@genshin-optimizer/zzz/ui/disc-editor-body'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import { getContrastRatio, ThemeProvider } from '@mui/material'
 import {
@@ -141,6 +143,8 @@ it('keeps focus in the Disc Editor when dismissing and selecting a substat', asy
       </DiscEditorSnackbarProvider>
     )
   )
+  // Inside `act`, React shows the loaded editor without its 300 ms pause.
+  await act(() => vi.dynamicImportSettled())
   const picker = await screen.findByRole(
     'button',
     { name: 'Substat 4' },
