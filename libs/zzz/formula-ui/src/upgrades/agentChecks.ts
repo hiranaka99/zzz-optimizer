@@ -74,31 +74,12 @@ export function readAgentChecks(
     .filter(notEmpty)
 }
 
-export const hasGear = ({ wengine, equipped }: AgentCheck) =>
+/** Whether there is a build to compare discs with */
+export const hasGear = ({
+  wengine,
+  equipped,
+}: Pick<UpgradeSetup, 'wengine' | 'equipped'>) =>
   !!wengine || Object.values(equipped).some(Boolean)
-
-// These say nothing about the stats or the wearer of a piece.
-const unusedFields = new Set(['lock', 'trash'])
-const signature = (check: AgentCheck) =>
-  JSON.stringify(check, (field, value) =>
-    unusedFields.has(field) ? undefined : value
-  )
-
-/** Keeps the object of each Agent for whom nothing that counts has changed. */
-export function keepAgentChecks(
-  previous: readonly AgentCheck[],
-  next: AgentCheck[]
-): readonly AgentCheck[] {
-  const old = new Map(previous.map((check) => [check.key, check]))
-  const kept = next.map((check) => {
-    const before = old.get(check.key)
-    return before && signature(before) === signature(check) ? before : check
-  })
-  return kept.length === previous.length &&
-    kept.every((check, i) => check === previous[i])
-    ? previous
-    : kept
-}
 
 export type AgentUpgrades = {
   check: AgentCheck

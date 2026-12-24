@@ -19,6 +19,16 @@ type FinishedDisc = Omit<DiscStats, 'substats'> & { substats: Substat[] }
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/EquipmentRarityTemplateTb.json#L293-L297
  */
 const levelsPerRoll = 3
+/**
+ * The most substats that a disc can have, and what a roll does before then: it
+ * adds a missing substat, and raises one only once there are four.
+ *
+ * Unverified: the game says only that a roll "generates" or "enhances" a random
+ * sub-stat, and its tables have neither the number nor the order. Both are from
+ * a guide: https://beebom.com/zenless-zone-zero-how-get-upgrade-drive-discs
+ * (texts: https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/TextMap/TextMap_ENTemplateTb.json#L126091-L126098).
+ * `method.assumeOrder` in upgrades.json tells the player about the order.
+ */
 const maxSubstats = 4
 
 /**
@@ -99,7 +109,7 @@ export function scoreRolls(
     })
   }
 
-  // A disc gains its missing substats before a roll can raise one.
+  // Missing substats come first, see `maxSubstats`.
   const gained = Math.min(rolls, Math.max(0, maxSubstats - known.length))
   if (!gained) {
     add(known, rolls)

@@ -24,7 +24,7 @@ import {
 import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
 import { Box, Typography } from '@mui/material'
 import { memo, type ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 
 /**
  * One upgrade candidate as a list item: which disc it is, and what it does for
@@ -53,6 +53,7 @@ export const UpgradeRow = memo(function UpgradeRow({
       tabIndex={-1}
       sx={{
         listStyle: 'none',
+        borderRadius: '12px',
         p: 1,
         display: 'grid',
         gap: 1,
@@ -97,7 +98,13 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
   return (
     <>
       <Typography variant="body2">
-        {t('row.level', { rarity, level, max: discMaxLevel[rarity] })} ·{' '}
+        <Trans
+          t={t}
+          i18nKey="row.level"
+          values={{ rarity, level, max: discMaxLevel[rarity] }}
+          components={{ strong: <strong /> }}
+        />
+        {' · '}
         <strong>
           <StatDisplay statKey={mainStatKey} showPercent disableIcon />
         </strong>
@@ -131,20 +138,26 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
 function ComparedWith({ upgrade }: { upgrade: Upgrade }) {
   const { t } = useTranslation('upgrades')
   const { disc, equipped, kind } = upgrade
-  const compared = !equipped
-    ? t('row.emptySlot')
+  const key = !equipped
+    ? 'emptySlot'
     : equipped.id === disc.id
-      ? t('row.itself', { level: equipped.level })
-      : !isMaxLevel(equipped) &&
-        t('row.unfinished', {
-          level: equipped.level,
-          max: discMaxLevel[equipped.rarity],
-        })
+      ? 'itself'
+      : !isMaxLevel(equipped) && 'unfinished'
   return (
     <>
-      {compared && (
+      {key && (
         <Typography variant="body2" sx={{ color: 'info.light' }}>
-          {compared}
+          <Trans
+            t={t}
+            i18nKey={`row.${key}`}
+            values={
+              equipped && {
+                level: equipped.level,
+                max: discMaxLevel[equipped.rarity],
+              }
+            }
+            components={{ strong: <strong /> }}
+          />
         </Typography>
       )}
       {kind === 'unknown' && (

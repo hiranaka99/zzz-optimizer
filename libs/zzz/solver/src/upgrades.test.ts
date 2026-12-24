@@ -20,21 +20,21 @@ import {
   ownBuff,
   Read,
   teamData,
+  wengineTagMapNodeEntries,
   withMember,
   withPreset,
-  wengineTagMapNodeEntries,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
 import * as Ellen from '@genshin-optimizer/zzz/formula/meta/char/Ellen'
 import { beforeAll, describe, expect, test } from 'vitest'
 import {
   compareUpgrades,
-  createUpgradeCheck,
   findUpgrades,
   getUpgradeDiscs,
   type Upgrade,
   type UpgradeSetup,
 } from './index'
+import { createDiscScorer } from './upgrades'
 
 const key = 'Ellen'
 const engine = { ...maxedDevWengine('DeepSeaVisitor'), id: 'engine' }
@@ -181,8 +181,8 @@ describe('a disc’s best and worst case equal the target with that disc equippe
       level: slot === '1' ? 9 : 0,
       ...(slot === '4' && { mainStatKey: 'atk_' as const }),
     })
-    const check = createUpgradeCheck(setup(equipped))
-    const result = check(candidate)
+    const score = createDiscScorer(setup(equipped))
+    const result = score(candidate)
     if (result.kind !== 'rolled') throw new Error('Expected rolls')
     const values = finishedValues(equipped, candidate)
     close(result.best, Math.max(...values))
@@ -200,10 +200,10 @@ test('a 4-piece set counts: completing it is worth more than the same disc of an
     'WoodpeckerElectro',
     'SoulRock'
   )
-  const check = createUpgradeCheck(setup(equipped))
+  const score = createDiscScorer(setup(equipped))
   const [same, other] = [
-    check(disc('4', 'WoodpeckerElectro')),
-    check(disc('4', 'SoulRock')),
+    score(disc('4', 'WoodpeckerElectro')),
+    score(disc('4', 'SoulRock')),
   ]
   if (same.kind !== 'exact' || other.kind !== 'exact')
     throw new Error('Expected finished discs')
@@ -215,7 +215,7 @@ test('a 4-piece set counts: completing it is worth more than the same disc of an
 test('the unfinished disc that the Agent wears is compared with itself as it is now', () => {
   const equipped = wear('PolarMetal')
   const worn = { ...equipped['1']!, level: 12 }
-  const result = createUpgradeCheck(setup({ '1': worn }))(worn)
+  const result = createDiscScorer(setup({ '1': worn }))(worn)
   if (result.kind !== 'rolled') throw new Error('Expected rolls')
   close(result.current, equippedValue({ '1': worn }))
   // Slot 1 is HP, which this hit doesn't use: CRIT and PEN rolls help it, but

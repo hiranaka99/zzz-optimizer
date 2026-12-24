@@ -26,6 +26,7 @@ import { useCharacterNames } from '@genshin-optimizer/zzz/ui/character'
 import CloseIcon from '@mui/icons-material/Close'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import UpgradeIcon from '@mui/icons-material/Upgrade'
 import {
   Box,
   Button,
@@ -37,7 +38,7 @@ import {
   Typography,
 } from '@mui/material'
 import { memo, Suspense, useId, useMemo, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 /** What the selected discs would do for each Agent. Works only while open. */
@@ -65,6 +66,7 @@ export function UpgradesModal({
           disableTypography
           title={
             <Typography id={titleId} component="h2" variant="h6">
+              <UpgradeIcon sx={{ verticalAlign: 'text-top', mr: 1 }} />
               {t('title')}
             </Typography>
           }
@@ -151,7 +153,7 @@ function Results({ discIds }: { discIds: readonly string[] }) {
       <LeftOut
         missingGear={checks.filter((check) => !hasGear(check))}
         missingTarget={inactive}
-        filtered={work.filter(
+        excluded={work.filter(
           (check) => !check.discs.length && !inactive.includes(check)
         )}
         failed={failed}
@@ -159,10 +161,14 @@ function Results({ discIds }: { discIds: readonly string[] }) {
       <UpgradeResults
         status={status}
         progress={done ? undefined : finished.length / work.length}
-        progressText={t('agents.progress', {
-          done: finished.length,
-          total: work.length,
-        })}
+        progressText={
+          <Trans
+            t={t}
+            i18nKey="agents.progress"
+            values={{ done: finished.length, total: work.length }}
+            components={{ strong: <strong /> }}
+          />
+        }
         items={rows}
       >
         {({ agent, upgrade }) => (
@@ -175,7 +181,12 @@ function Results({ discIds }: { discIds: readonly string[] }) {
       </UpgradeResults>
       {done && hidden > 0 && (
         <Typography variant="body2" color="text.secondary">
-          {t('agents.notListed', { count: hidden })}
+          <Trans
+            t={t}
+            i18nKey="agents.notListed"
+            count={hidden}
+            components={{ strong: <strong /> }}
+          />
         </Typography>
       )}
     </>
@@ -185,15 +196,15 @@ function Results({ discIds }: { discIds: readonly string[] }) {
 /** Names the Agents without results, and what they are missing. */
 function LeftOut(
   reasons: Record<
-    'missingGear' | 'missingTarget' | 'filtered' | 'failed',
+    'missingGear' | 'missingTarget' | 'excluded' | 'failed',
     AgentCheck[]
   >
 ) {
   const { t } = useTranslation('upgrades')
   const { names } = useCharacterNames()
   const titleId = useId()
-  const { missingGear, missingTarget, filtered, failed } = reasons
-  const notes = Object.entries({ missingGear, missingTarget, filtered, failed })
+  const { missingGear, missingTarget, excluded, failed } = reasons
+  const notes = Object.entries({ missingGear, missingTarget, excluded, failed })
     .filter(([, checks]) => checks.length)
     .map(([reason, checks]) => [
       reason,
@@ -225,6 +236,8 @@ const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
   const [open, setOpen] = useState(false)
   const basisId = useId()
   const { key } = agent.check
+  // Optimize opens the Agent that was chosen there last, also in a new tab.
+  const chooseAgent = () => database.dbMeta.set({ optCharKey: key })
   const { ref, tag } = agent.target
   if (!ref || !tag) return null
   return (
@@ -279,8 +292,11 @@ const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
               color="inherit"
               component={Link}
               to="/optimize"
-              // Optimize opens the Agent that was chosen there last.
-              onClick={() => database.dbMeta.set({ optCharKey: key })}
+              onClick={chooseAgent}
+              onAuxClick={({ button }) => {
+                // The middle one, which opens a new tab
+                if (button === 1) chooseAgent()
+              }}
               sx={{ textDecoration: 'underline' }}
             >
               {t('row.open', { agent: names[key] })}

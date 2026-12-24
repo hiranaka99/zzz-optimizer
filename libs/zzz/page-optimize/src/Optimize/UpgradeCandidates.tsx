@@ -17,10 +17,12 @@ import {
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
+  hasGear,
   UpgradeBasis,
   UpgradeMethod,
   UpgradeResults,
   UpgradeRow,
+  useUnchanged,
   useUpgradeWork,
 } from '@genshin-optimizer/zzz/formula-ui/upgrades'
 import {
@@ -32,6 +34,7 @@ import {
 } from '@genshin-optimizer/zzz/solver'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import UpgradeIcon from '@mui/icons-material/Upgrade'
 import { Box, Button, CardContent, Stack, Typography } from '@mui/material'
 import { type RefObject, useContext, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -59,6 +62,7 @@ export function UpgradeCandidates(props: Props) {
             color="inherit"
             aria-expanded={open}
             aria-controls={open ? contentId : undefined}
+            startIcon={<UpgradeIcon />}
             endIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
             onClick={() => setOpen(!open)}
             sx={{ minHeight: 44, font: 'inherit' }}
@@ -87,14 +91,26 @@ function Candidates({ targetRef, openSetup }: Props) {
   const equipped = useDiscs(equippedDiscs)
   const wengine = useWengine(equippedWengine)
   const discs = useUpgradeDiscs()
+  // `calc` is already the same until a number changes.
+  const [build] = useUnchanged(
+    useMemo(
+      () => [{ key, wengine, equipped, discs }],
+      [key, wengine, equipped, discs]
+    )
+  )
   const setup = useMemo<UpgradeSetup | undefined>(
     () =>
       calc &&
-      tag && { characterKey: key, calc, target: tag, wengine, equipped },
-    [key, calc, tag, wengine, equipped]
+      tag && {
+        characterKey: build.key,
+        calc,
+        target: tag,
+        wengine: build.wengine,
+        equipped: build.equipped,
+      },
+    [build, calc, tag]
   )
-  const hasGear = !!wengine || Object.values(equipped).some(Boolean)
-  if (!setup || !hasGear)
+  if (!setup || !hasGear(build))
     return (
       <Stack role="status" spacing={1} sx={{ alignItems: 'flex-start' }}>
         {!setup && (
@@ -107,7 +123,7 @@ function Candidates({ targetRef, openSetup }: Props) {
             }}
           />
         )}
-        {!hasGear && (
+        {!hasGear(build) && (
           <Missing
             message={t('missingGear')}
             action={t('chooseGear')}
@@ -127,7 +143,7 @@ function Candidates({ targetRef, openSetup }: Props) {
         />
       )}
       <UpgradeMethod />
-      <Results setup={setup} discs={discs} />
+      <Results setup={setup} discs={build.discs} />
     </>
   )
 }
@@ -158,7 +174,6 @@ function Missing({
   )
 }
 
-/** The candidates. It stays the same array until one of them changes. */
 function useUpgradeDiscs() {
   const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
@@ -177,19 +192,10 @@ function useUpgradeDiscs() {
     setFilter4,
     allowRainbow,
   })
-  const discs = useMemo(
+  return useMemo(
     () => getUpgradeDiscs(key, members, protectedAgents, filters, inventory),
     [key, members, protectedAgents, filters, inventory]
   )
-  const [stable, setStable] = useState(discs)
-  if (
-    stable === discs ||
-    (stable.length === discs.length &&
-      stable.every((disc, i) => disc === discs[i]))
-  )
-    return stable
-  setStable(discs)
-  return discs
 }
 
 type Work = { setup: UpgradeSetup; discs: readonly ICachedDisc[] }

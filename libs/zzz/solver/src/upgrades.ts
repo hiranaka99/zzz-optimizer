@@ -81,7 +81,7 @@ export type Upgrade = RollResult & {
  * Prepares an Agent's target once, as a search does, so that it can be scored
  * for many discs without a new calculator for each result.
  */
-export function createUpgradeCheck({
+export function createDiscScorer({
   characterKey,
   calc,
   target,
@@ -140,12 +140,12 @@ export async function* findUpgrades(
     return !signal.aborted
   }
   if (!discs.length || !(await nextStep())) return
-  const check = createUpgradeCheck(setup)
+  const score = createDiscScorer(setup)
   let next = 0
   while (next < discs.length && (await nextStep())) {
     const end = performance.now() + stepMs
     const found: Upgrade[] = []
-    do found.push(check(discs[next++]))
+    do found.push(score(discs[next++]))
     while (next < discs.length && performance.now() < end)
     yield found
   }
@@ -158,32 +158,36 @@ export async function* findUpgrades(
 export const relativeGain = (value: number, current: number) =>
   current ? (value - current) / Math.abs(current) : value
 
+/** The value to expect, unless the odds are unknown, and the best possible one. */
+function outcomes(upgrade: Upgrade): {
+  expected: number | undefined
+  best: number
+} {
+  switch (upgrade.kind) {
+    case 'exact':
+      return { expected: upgrade.value, best: upgrade.value }
+    case 'rolled':
+      return { expected: upgrade.average, best: upgrade.best }
+    case 'unknown':
+      return { expected: undefined, best: upgrade.best }
+  }
+}
+
 /** Whether a disc can beat the equipped build, at least in its best case. */
 export const canBeat = (upgrade: Upgrade) =>
-  isBetter(
-    upgrade.kind === 'exact' ? upgrade.value : upgrade.best,
-    upgrade.current
-  )
-
-/** The value to expect from a disc, unless its odds are unknown. */
-const expected = (upgrade: Upgrade) =>
-  upgrade.kind === 'exact'
-    ? upgrade.value
-    : upgrade.kind === 'rolled'
-      ? upgrade.average
-      : undefined
+  isBetter(outcomes(upgrade).best, upgrade.current)
 
 /**
  * Sorts by average gain, largest first. A disc whose odds are unknown has none,
  * so those come last, by best case. Works across Agents.
  */
 export function compareUpgrades(a: Upgrade, b: Upgrade) {
-  const [x, y] = [expected(a), expected(b)]
-  if (x !== undefined && y !== undefined)
-    return relativeGain(y, b.current) - relativeGain(x, a.current)
-  if (x !== undefined) return -1
-  if (y !== undefined) return 1
-  return bestCase(b) - bestCase(a)
+  const [x, y] = [outcomes(a), outcomes(b)]
+  if (x.expected !== undefined && y.expected !== undefined)
+    return (
+      relativeGain(y.expected, b.current) - relativeGain(x.expected, a.current)
+    )
+  if (x.expected !== undefined) return -1
+  if (y.expected !== undefined) return 1
+  return relativeGain(y.best, b.current) - relativeGain(x.best, a.current)
 }
-const bestCase = (upgrade: Upgrade) =>
-  upgrade.kind === 'unknown' ? relativeGain(upgrade.best, upgrade.current) : 0

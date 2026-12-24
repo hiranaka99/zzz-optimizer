@@ -21,7 +21,7 @@ export const InventoryStyles = styled(LocationOptionsProvider)(({ theme }) => ({
     '&.rankS': { '--rank-color': theme.palette.rankS.main },
     '&.rankA': { '--rank-color': theme.palette.rankA.main },
     '&.rankB': { '--rank-color': theme.palette.rankB.main },
-    '&.selected': { borderColor: theme.palette.info.main },
+    '&.selected': { borderColor: theme.palette.success.main },
     '& .art': {
       position: 'relative',
       borderRadius: '50%',
@@ -204,7 +204,7 @@ export const InventoryStyles = styled(LocationOptionsProvider)(({ theme }) => ({
       height: 20,
       margin: 0,
       cursor: 'inherit',
-      accentColor: theme.palette.info.main,
+      accentColor: theme.palette.success.main,
       '&:focus-visible': {
         outline: '2px solid currentColor',
         outlineOffset: 2,

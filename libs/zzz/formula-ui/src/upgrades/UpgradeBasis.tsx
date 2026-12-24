@@ -96,11 +96,23 @@ export function UpgradeBasis({
             {' · '}
           </>
         )}
-        {t('basis.def', { value: team.enemyDef })}
+        <Trans
+          t={t}
+          i18nKey="basis.def"
+          values={{ value: team.enemyDef }}
+          components={{ strong: <strong /> }}
+        />
         {' · '}
-        {stunned
-          ? t('basis.stunned', { value: team.enemyStunMultiplier })
-          : t('basis.notStunned')}
+        {stunned ? (
+          <Trans
+            t={t}
+            i18nKey="basis.stunned"
+            values={{ value: team.enemyStunMultiplier }}
+            components={{ strong: <strong /> }}
+          />
+        ) : (
+          t('basis.notStunned')
+        )}
         {enemyStats.map(({ tag, value }, i) => (
           <Typography
             key={`${tag.q}:${tag.attribute}:${i}`}
@@ -111,8 +123,10 @@ export function UpgradeBasis({
             <TagDisplay
               tag={{ ...tag, qt: 'common', et: 'enemy', sheet: 'agg' }}
             />{' '}
-            {value}
-            {getUnitStr(tag.q)}
+            <strong>
+              {value}
+              {getUnitStr(tag.q)}
+            </strong>
           </Typography>
         ))}
       </dd>

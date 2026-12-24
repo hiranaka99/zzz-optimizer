@@ -144,7 +144,8 @@ export const test = base.extend<{ site: Site }>({
     )
     // Only fills an empty storage, so a reload keeps what the app saved.
     await context.addInitScript((entries) => {
-      if (localStorage.length) return
+      // A new tab starts with an empty page, which has no storage.
+      if (location.protocol === 'about:' || localStorage.length) return
       for (const [key, value] of Object.entries(entries))
         localStorage.setItem(key, JSON.stringify(value))
     }, seed)

@@ -13,8 +13,8 @@
     "squad": "Squad",
     "enemy": "Enemy",
     "enemyChanged": "{{name}} (values changed)",
-    "def": "DEF {{value}}",
-    "stunned": "Stunned, with a {{value}}% Stun DMG Multiplier",
+    "def": "DEF <strong>{{value}}</strong>",
+    "stunned": "Stunned, with a <strong>{{value}}%</strong> Stun DMG Multiplier",
     "notStunned": "Not stunned"
   },
   "method": {
@@ -23,12 +23,13 @@
     "maxLevel": "Every disc counts as it would be at its maximum level. Set effects count too, including a set that the swap breaks. Your equipped discs count as they are now. Stat limits aren’t checked.",
     "chances": "The chance and the average cover every way the remaining rolls can fall.",
     "assumeOdds": "They assume that each of a disc’s four substats is equally likely to be raised. The game doesn’t state the odds, so this is unverified.",
-    "newSubstat": "The odds of gaining a new substat are unknown. A disc with fewer than four substats shows only its best and worst case and comes last."
+    "newSubstat": "The odds of gaining a new substat are unknown. A disc with fewer than four substats shows only its best and worst case and comes last.",
+    "assumeOrder": "Both cases assume that a disc gains its missing substats before a roll raises one. The game doesn’t state this either, so it is unverified."
   },
   "checking": "Checking discs…",
   "progress": "Checked discs",
   "failed": "Could not compare the discs. Close and reopen this section to try again.",
-  "noDiscs": "No disc in your inventory passes this agent’s disc filters.",
+  "noDiscs": "No disc in your inventory passes as a candidate. Each one is left out by the disc filters, worn by another agent, or already worn by this agent at its maximum level.",
   "checked_one": "{{count}} disc checked.",
   "checked_other": "{{count}} discs checked.",
   "better_zero": "None can beat the equipped build.",
@@ -38,7 +39,7 @@
   "showMore": "Show {{count}} more",
   "row": {
     "slot": "Slot {{slot}}",
-    "level": "{{rarity}}-Rank · Lv. {{level}}/{{max}}",
+    "level": "{{rarity}}-Rank · Lv. <strong>{{level}}/{{max}}</strong>",
     "wornBy": "Worn by {{agent}}",
     "gain": "Gain",
     "average": "Average gain",
@@ -49,15 +50,15 @@
     "open": "Open {{agent}} in Optimize",
     "worst": "Worst case",
     "emptySlot": "Compared with an empty slot.",
-    "itself": "Already equipped. Compared with itself as it is now, at Lv. {{level}}.",
-    "unfinished": "The equipped disc counts as it is now, at Lv. {{level}} of {{max}}.",
+    "itself": "Already equipped. Compared with itself as it is now, at Lv. <strong>{{level}}</strong>.",
+    "unfinished": "The equipped disc counts as it is now, at Lv. <strong>{{level}}</strong> of <strong>{{max}}</strong>.",
     "unknownOdds": "It still gains a substat, and the odds for that are unknown."
   },
   "agents": {
     "intro": "Compares each selected disc with the one that each of your agents wears in the same slot. Every agent counts with their own target, squad, enemy and disc filters.",
     "noDiscs": "The selected discs are no longer in your inventory.",
     "noAgents": "You have no agents to check discs for.",
-    "progress": "{{done}} of {{total}} agents",
+    "progress": "<strong>{{done}}</strong> of <strong>{{total}}</strong> agents",
     "checked": "{{discs}} checked for {{agents}}.",
     "discs_one": "{{count}} disc",
     "discs_other": "{{count}} discs",
@@ -66,12 +67,12 @@
     "better_zero": "None can beat a disc they wear.",
     "better_one": "{{count}} possible upgrade.",
     "better_other": "{{count}} possible upgrades.",
-    "notListed_one": "{{count}} more comparison isn’t listed, as even the best case doesn’t beat the equipped disc. A full search may still use the disc.",
-    "notListed_other": "{{count}} more comparisons aren’t listed, as even the best case doesn’t beat the equipped disc. A full search may still use those discs.",
+    "notListed_one": "<strong>{{count}}</strong> more comparison isn’t listed, as even the best case doesn’t beat the equipped disc. A full search may still use the disc.",
+    "notListed_other": "<strong>{{count}}</strong> more comparisons aren’t listed, as even the best case doesn’t beat the equipped disc. A full search may still use those discs.",
     "leftOut": "Agents left out",
     "missingGear": "No gear to compare with: {{agents}}",
     "missingTarget": "No active optimization target: {{agents}}",
-    "filtered": "Disc filters leave out every selected disc: {{agents}}",
+    "excluded": "No disc to compare, as each one is left out by the disc filters, worn by another agent, or already worn by this agent at its maximum level: {{agents}}",
     "failed": "Could not be checked. Close and reopen to try again: {{agents}}"
   }
 }

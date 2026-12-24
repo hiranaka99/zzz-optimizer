@@ -1,9 +1,8 @@
 import { useBoolState } from '@genshin-optimizer/common/react-util'
-import { useInventoryDiscs } from '@genshin-optimizer/zzz/db-ui'
 import UpgradeIcon from '@mui/icons-material/Upgrade'
 import { Box, Button, LinearProgress, Typography } from '@mui/material'
 import { lazy, Suspense, useMemo } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 
 const UpgradesModal = lazy(() =>
   import('./UpgradesModal.js').then(({ UpgradesModal }) => ({
@@ -21,12 +20,7 @@ export function SelectionBar({
 }) {
   const { t } = useTranslation('disc')
   const [show, onShow, onHide] = useBoolState()
-  const discs = useInventoryDiscs()
-  // Live Import can remove a selected disc.
-  const ids = useMemo(
-    () => discs.flatMap(({ id }) => (selected.has(id) ? [id] : [])),
-    [discs, selected]
-  )
+  const ids = useMemo(() => [...selected], [selected])
   return (
     <Box
       sx={{
@@ -42,9 +36,16 @@ export function SelectionBar({
         variant="body2"
         sx={{ fontVariantNumeric: 'tabular-nums' }}
       >
-        {ids.length
-          ? t('selection.count', { count: ids.length })
-          : t('selection.hint')}
+        {ids.length ? (
+          <Trans
+            t={t}
+            i18nKey="selection.count"
+            count={ids.length}
+            components={{ strong: <strong /> }}
+          />
+        ) : (
+          t('selection.hint')
+        )}
       </Typography>
       <Button
         size="small"

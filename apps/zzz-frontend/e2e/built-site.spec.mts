@@ -22,6 +22,13 @@ test('A search finds a build', async ({ site }) => {
 test('Selected discs are compared for each agent', async ({ site }) => {
   const { page } = site
   await site.open('Discs')
+  // The links below have to replace the Agent that Optimize showed last.
+  await page.evaluate(() => {
+    const meta = JSON.parse(localStorage.getItem('zzz_dbMeta')!)
+    meta.optCharKey = 'Billy'
+    localStorage.setItem('zzz_dbMeta', JSON.stringify(meta))
+  })
+  await page.reload()
   await page.getByRole('button', { name: 'Select discs' }).click()
   for (const checkbox of (await page.getByRole('checkbox').all()).slice(0, 2)) {
     // With the keyboard
@@ -33,13 +40,19 @@ test('Selected discs are compared for each agent', async ({ site }) => {
   await expect(dialog.getByRole('status')).toHaveText(
     /^2 discs checked for 1 agent\./
   )
-  await dialog
+  const link = dialog
     .getByRole('link', { name: 'Open Anby in Optimize' })
     .first()
-    .click()
-  await expect(
-    page.getByRole('button', { name: /Basic Attack: Turbo Volt/ }).first()
-  ).toBeVisible()
+  const target = /Basic Attack: Turbo Volt/
+  const newTab = page.context().waitForEvent('page')
+  await link.click({ button: 'middle' })
+  const tab = await newTab
+  await expect(tab.getByRole('button', { name: target }).first()).toBeVisible()
+  await site.settle()
+  await tab.close()
+
+  await link.click()
+  await expect(page.getByRole('button', { name: target }).first()).toBeVisible()
   await site.settle()
 })
 

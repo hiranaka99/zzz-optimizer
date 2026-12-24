@@ -4,12 +4,9 @@ import {
   useDatabaseContext,
   useProtectedAgents,
 } from '@genshin-optimizer/zzz/db-ui'
-import { useMemo, useState } from 'react'
-import {
-  type AgentCheck,
-  keepAgentChecks,
-  readAgentChecks,
-} from './agentChecks'
+import { useMemo } from 'react'
+import { type AgentCheck, readAgentChecks } from './agentChecks'
+import { useUnchanged } from './useUnchanged'
 
 /**
  * What to check these discs against, for each Agent in the roster. An edit
@@ -45,12 +42,5 @@ export function useAgentChecks(
       optConfigs,
     ]
   )
-  const [last, setLast] = useState<{
-    next: AgentCheck[]
-    kept: readonly AgentCheck[]
-  }>({ next, kept: next })
-  if (last.next === next) return last.kept
-  const kept = keepAgentChecks(last.kept, next)
-  setLast({ next, kept })
-  return kept
+  return useUnchanged(next)
 }

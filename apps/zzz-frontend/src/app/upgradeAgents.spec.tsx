@@ -1,24 +1,25 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import {
-  type CharacterKey,
-  type DiscSlotKey,
-  discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import {
   type ICachedDisc,
   initialWengine,
-  loadLiveImport,
   type OptConfig,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
-import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
 import PageDiscs from '@genshin-optimizer/zzz/page-discs'
 import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 import { heavyStriker } from './enemyPickerTestUtils'
-import { renderOptimize, testApp } from './optimizeTestUtils'
+import {
+  addDisc,
+  linkEmptyInventory,
+  renderOptimize,
+  testApp,
+  upgradeRows,
+  upgradesChecked,
+} from './optimizeTestUtils'
 
 const waitOptions = { timeout: 30000 }
 
@@ -34,24 +35,8 @@ function setup(...agents: CharacterKey[]) {
     database.teams.getOrCreate(key)
     database.teams.setTeammateOptConfigId(key, key, database.optConfigs.new())
   }
-  const add = (slotKey: DiscSlotKey, change: Partial<ICachedDisc> = {}) =>
-    database.discs.new({
-      slotKey,
-      setKey: 'SwingJazz',
-      rarity: 'S',
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      level: 0,
-      substats: [
-        { key: 'crit_', upgrades: 1 },
-        { key: 'crit_dmg_', upgrades: 1 },
-        { key: 'pen', upgrades: 1 },
-        { key: 'anomProf', upgrades: 1 },
-      ],
-      location: '',
-      lock: false,
-      trash: false,
-      ...change,
-    })
+  const add = (slotKey: DiscSlotKey, change?: Partial<ICachedDisc>) =>
+    addDisc(database, slotKey, change)
   return { database, add }
 }
 
@@ -82,13 +67,6 @@ async function openCheck(...slots: DiscSlotKey[]) {
   })
   return screen.findByRole('dialog', { name: 'Upgrade candidates' })
 }
-/** Waits longer than the default second, which a busy machine can need. */
-const checked = (text: RegExp) =>
-  screen.findByText(text, undefined, waitOptions)
-const rows = () =>
-  within(screen.getByRole('list', { name: 'Discs by average gain' }))
-    .getAllByRole('listitem')
-    .map((row) => row.textContent!)
 
 // The first check imports the calculator. On a busy machine that takes seconds,
 // so keep it out of the first test's time limit.
@@ -97,7 +75,7 @@ beforeAll(async () => {
   add('2')
   const { unmount } = await renderDiscs(database)
   await openCheck('2')
-  await checked(/^1 disc checked/)
+  await upgradesChecked(/^1 disc checked/)
   unmount()
 }, 60000)
 
@@ -111,8 +89,8 @@ it('checks the selected discs against every Agent, and ranks all rows together',
   add('1')
   await renderDiscs(database)
   await openCheck('2', '4')
-  await checked(/^2 discs checked for 2 agents\./)
-  const list = rows()
+  await upgradesChecked(/^2 discs checked for 2 agents\./)
+  const list = upgradeRows()
   expect(list).toHaveLength(4)
   for (const row of ['Miyabi, Slot 2', 'Miyabi, Slot 4', 'Billy, Slot 2'])
     expect(list.filter((text) => text.includes(row))).toHaveLength(1)
@@ -125,12 +103,14 @@ it('checks the selected discs against every Agent, and ranks all rows together',
 const saved = (database: ZzzDatabase) =>
   JSON.stringify(database.storage.entries)
 const row = (name: string) => {
-  const found = rows().filter((text) => text.includes(name))
+  const found = upgradeRows().filter((text) => text.includes(name))
   expect(found).toHaveLength(1)
   return found[0]
 }
 const note = () =>
   screen.getByRole('group', { name: 'Agents left out' }).textContent
+const nothingToCompare =
+  'No disc to compare, as each one is left out by the disc filters, worn by another agent, or already worn by this agent at its maximum level: '
 /** The numbers of a row, without who and what they are for */
 const numbers = (text: string) =>
   text.match(/(Gain|Average gain|Best case)\+.*%/)![0]
@@ -167,8 +147,8 @@ it('shows the same numbers as each Agent’s Optimize page, and writes nothing',
 
   const view = await renderDiscs(database)
   await openCheck('4', '5', '6')
-  await checked(/^3 discs checked for 5 agents\./)
-  const here = rows()
+  await upgradesChecked(/^3 discs checked for 5 agents\./)
+  const here = upgradeRows()
   expect(saved(database)).toBe(before)
   view.unmount()
 
@@ -181,8 +161,8 @@ it('shows the same numbers as each Agent’s Optimize page, and writes nothing',
         screen.getByRole('button', { name: 'Upgrade candidates' })
       )
     })
-    await checked(/^\d+ discs? checked/)
-    for (const text of rows()) {
+    await upgradesChecked(/^\d+ discs? checked/)
+    for (const text of upgradeRows()) {
       if (text.includes('Worn by')) continue
       const slot = text.match(/Slot \d/)![0]
       const mine = here.filter((other) => other.includes(`${key}, ${slot}`))
@@ -216,12 +196,22 @@ it('names the Agents that it leaves out, and what they are missing', async () =>
   add('2')
   await renderDiscs(database)
   await openCheck('2')
-  await checked(/^1 disc checked for 1 agent\./)
-  expect(rows()).toHaveLength(1)
+  await upgradesChecked(/^1 disc checked for 1 agent\./)
+  expect(upgradeRows()).toHaveLength(1)
   expect(row('Miyabi, Slot 2')).toBeTruthy()
   expect(note()).toContain('No gear to compare with: Nicole')
   expect(note()).toContain('No active optimization target: Billy')
-  expect(note()).toContain('Disc filters leave out every selected disc: Yanagi')
+  expect(note()).toContain(`${nothingToCompare}Yanagi`)
+}, 30000)
+
+it('doesn’t blame only the filters for a finished disc that the Agent wears', async () => {
+  const { database, add } = setup('Miyabi', 'Billy')
+  add('2', { level: 15, location: 'Miyabi' })
+  await renderDiscs(database)
+  await openCheck('2')
+  await upgradesChecked(/^1 disc checked for 0 agents\./)
+  // The disc passes the filters of both, but neither can gain from it.
+  expect(note()).toContain(`${nothingToCompare}Miyabi, Billy`)
 }, 30000)
 
 it('follows the disc filters of each Agent, and the default ones without a search', async () => {
@@ -244,18 +234,18 @@ it('follows the disc filters of each Agent, and the default ones without a searc
   const before = saved(database)
   await renderDiscs(database)
   await openCheck('2', '4')
-  await checked(/^2 discs checked/)
+  await upgradesChecked(/^2 discs checked/)
   const pairs = () =>
-    rows()
+    upgradeRows()
       .map((text) => text.match(/(\w+), Slot \d/)![0])
       .sort()
   // Slot 4 with DEF does nothing for these targets, so it is only counted.
   expect(pairs()).toEqual(['Billy, Slot 2', 'Yanagi, Slot 2'])
   // Swing Jazz and DEF aren't recommended for Ellen.
-  expect(note()).toMatch(/Disc filters leave out every selected disc: .*Ellen/)
-  expect(
-    screen.getByText(/^2 more comparisons aren’t listed.*full search may/)
-  ).toBeTruthy()
+  expect(note()).toContain(`${nothingToCompare}Ellen`)
+  expect(screen.getByRole('dialog').textContent).toMatch(
+    /2 more comparisons aren’t listed.*full search may/
+  )
   expect(saved(database)).toBe(before)
 }, 30000)
 
@@ -269,7 +259,7 @@ it('shows the target of each row, looks up the squad and enemy, and opens Optimi
   add('2')
   await renderDiscs(database)
   await openCheck('2')
-  await checked(/^1 disc checked for 2 agents/)
+  await upgradesChecked(/^1 disc checked for 2 agents/)
   expect(row('Anby, Slot 2')).toMatch(/Target Basic Attack: Turbo Volt.*DMG/)
   expect(row('Billy, Slot 2')).toMatch(/Target .+DMG/)
   const lookUp = screen.getByRole('button', {
@@ -287,11 +277,17 @@ it('shows the target of each row, looks up the squad and enemy, and opens Optimi
     /EnemyHeavy Striker \(values changed\) · DEF 953 · Not stunned/
   )
 
-  await act(async () => {
-    fireEvent.click(
-      screen.getByRole('link', { name: 'Open Billy in Optimize' })
-    )
-  })
+  const link = screen.getByRole('link', { name: 'Open Billy in Optimize' })
+  const auxClick = (button: number) =>
+    fireEvent(link, new MouseEvent('auxclick', { bubbles: true, button }))
+  database.dbMeta.set({ optCharKey: 'Anby' })
+  auxClick(2)
+  expect(database.dbMeta.get().optCharKey).toBe('Anby')
+  // A middle click opens a new tab, which reads the saved Agent.
+  auxClick(1)
+  expect(database.dbMeta.get().optCharKey).toBe('Billy')
+  database.dbMeta.set({ optCharKey: 'Anby' })
+  await act(async () => fireEvent.click(link))
   expect(database.dbMeta.get().optCharKey).toBe('Billy')
   expect(
     await screen.findByRole('tab', { name: 'Setup' }, waitOptions)
@@ -305,8 +301,8 @@ it('drops only the work that an edit outdates, and all of it for another selecti
   const other = add('1')
   await renderDiscs(database)
   await openCheck('2')
-  await checked(/^1 disc checked for 2 agents/)
-  const list = rows()
+  await upgradesChecked(/^1 disc checked for 2 agents/)
+  const list = upgradeRows()
 
   // Neither the lock nor another disc changes a number.
   act(() => {
@@ -314,18 +310,19 @@ it('drops only the work that an edit outdates, and all of it for another selecti
     add('3')
   })
   expect(screen.queryByText('Checking discs…')).toBeNull()
-  expect(rows()).toEqual(list)
+  expect(upgradeRows()).toEqual(list)
 
   // Hold the timers between the steps, however fast or slow the machine is.
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   onTestFinished(() => void vi.useRealTimers())
   await act(async () => void database.teams.set('Billy', { enemyDef: 0 }))
   expect(screen.getByText('Checking discs…')).toBeTruthy()
-  expect(screen.getByText('1 of 2 agents')).toBeTruthy()
+  const progress = screen.getByRole('progressbar', { name: 'Checked discs' })
   expect(
-    screen.getByRole('progressbar', { name: 'Checked discs' })
-  ).toBeTruthy()
-  expect(rows()).toEqual(list.filter((text) => text.includes('Miyabi,')))
+    document.getElementById(progress.getAttribute('aria-describedby')!)!
+      .textContent
+  ).toBe('1 of 2 agents')
+  expect(upgradeRows()).toEqual(list.filter((text) => text.includes('Miyabi,')))
 
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   await act(async () => void (await vi.runAllTimersAsync()))
@@ -334,8 +331,8 @@ it('drops only the work that an edit outdates, and all of it for another selecti
   select('1')
   fireEvent.click(screen.getByRole('button', { name: 'Upgrade candidates' }))
   await screen.findByRole('dialog')
-  await checked(/^1 disc checked for 2 agents/)
-  expect(rows().join()).not.toContain('Slot 2')
+  await upgradesChecked(/^1 disc checked for 2 agents/)
+  expect(upgradeRows().join()).not.toContain('Slot 2')
 
   // Another tab or an import can remove a selected disc.
   act(() => void database.discs.remove(other))
@@ -348,26 +345,8 @@ it('drops only the work that an edit outdates, and all of it for another selecti
 }, 30000)
 
 it('works while Live Import locks the inventory', async () => {
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal(
-    'WebSocket',
-    class {
-      close() {}
-    }
-  )
-  localStorage.setItem('zzzLiveImportEnabled', 'true')
-  onTestFinished(() => localStorage.removeItem('zzzLiveImportEnabled'))
-  await loadLiveImport()
   const { database, add } = setup()
-  const empty = {
-    ...initial.steps.at(-1)!.message,
-    agents: [],
-    discs: [],
-    wengines: [],
-  }
-  const review = database.liveImport.preview(empty)
-  if (typeof review === 'string') throw Error(review)
-  expect(database.liveImport.apply(empty, review)).toBe('applied')
+  await linkEmptyInventory(database)
   database.chars.getOrCreate('Miyabi')
   database.wengines.new({
     ...initialWengine('DemaraBatteryMarkII'),
@@ -385,10 +364,46 @@ it('works while Live Import locks the inventory', async () => {
   expect(database.canEditInventory()).toBe(false)
   const before = saved(database)
   await openCheck('2', '1')
-  await checked(/^2 discs checked for 1 agent/)
+  await upgradesChecked(/^2 discs checked for 1 agent/)
   expect(row('Miyabi, Slot 2')).toBeTruthy()
   expect(saved(database)).toBe(before)
 }, 60000)
+
+const selection = () =>
+  screen
+    .getAllByRole('status')
+    .map(({ textContent }) => textContent)
+    .find((text) => text?.includes('selected'))
+
+it('drops a deleted disc from the selection, also if a new disc gets its ID', async () => {
+  const { database, add } = setup('Anby')
+  add('1')
+  const last = add('2')
+  await renderDiscs(database)
+  fireEvent.click(screen.getByRole('button', { name: 'Select discs' }))
+  select('1')
+  select('2')
+  act(() => void database.discs.remove(last))
+  expect(selection()).toBe('1 disc selected.')
+  act(() => expect(add('3')).toBe(last))
+  const added = await screen.findByRole<HTMLInputElement>('checkbox', {
+    name: /Slot 3/,
+  })
+  expect(added.checked).toBe(false)
+  expect(selection()).toBe('1 disc selected.')
+
+  // Both at once, as a fast import could.
+  select('3')
+  act(() => {
+    database.discs.remove(last)
+    expect(add('4')).toBe(last)
+  })
+  expect(
+    (await screen.findByRole<HTMLInputElement>('checkbox', { name: /Slot 4/ }))
+      .checked
+  ).toBe(false)
+  expect(selection()).toBe('1 disc selected.')
+}, 30000)
 
 it('selects discs with a checkbox each, and leaves none selected afterwards', async () => {
   const { database, add } = setup('Anby')
@@ -405,7 +420,7 @@ it('selects discs with a checkbox each, and leaves none selected afterwards', as
   expect(check.disabled).toBe(true)
   select('1')
   select('2')
-  expect(screen.getByText('2 discs selected.')).toBeTruthy()
+  expect(selection()).toBe('2 discs selected.')
   // The selection stays while the filters hide a disc.
   act(() =>
     database.displayDisc.set({
@@ -416,9 +431,9 @@ it('selects discs with a checkbox each, and leaves none selected afterwards', as
     })
   )
   expect(await screen.findAllByRole('checkbox')).toHaveLength(1)
-  expect(screen.getByText('2 discs selected.')).toBeTruthy()
+  expect(selection()).toBe('2 discs selected.')
   select('1')
-  expect(screen.getByText('1 disc selected.')).toBeTruthy()
+  expect(selection()).toBe('1 disc selected.')
   fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
   expect(check.disabled).toBe(true)
   select('1')

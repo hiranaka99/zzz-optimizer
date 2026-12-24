@@ -5,16 +5,22 @@ import {
 import {
   type ICachedDisc,
   initialWengine,
-  loadLiveImport,
   type OptConfig,
   type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
-import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
 import { enemyAttributes, getEnemy } from '@genshin-optimizer/zzz/stats/enemies'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 import { enemyRow, heavyStriker } from './enemyPickerTestUtils'
-import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
+import {
+  addDisc,
+  linkEmptyInventory,
+  renderOptimize,
+  setupAnby,
+  targetTurboVolt,
+  upgradeRows,
+  upgradesChecked,
+} from './optimizeTestUtils'
 
 // The first render imports the sheets and the Optimize panel. On a busy machine
 // that takes seconds, so keep it out of the first test's time limit.
@@ -39,24 +45,8 @@ function setup(filters: Partial<OptConfig> = {}) {
     ...initialWengine('DemaraBatteryMarkII'),
     location: 'Anby',
   })
-  const add = (slotKey: DiscSlotKey, change: Partial<ICachedDisc> = {}) =>
-    database.discs.new({
-      slotKey,
-      setKey: 'SwingJazz',
-      rarity: 'S',
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      level: 0,
-      substats: [
-        { key: 'crit_', upgrades: 1 },
-        { key: 'crit_dmg_', upgrades: 1 },
-        { key: 'pen', upgrades: 1 },
-        { key: 'anomProf', upgrades: 1 },
-      ],
-      location: '',
-      lock: false,
-      trash: false,
-      ...change,
-    })
+  const add = (slotKey: DiscSlotKey, change?: Partial<ICachedDisc>) =>
+    addDisc(database, slotKey, change)
   return { database, configId, add }
 }
 
@@ -72,15 +62,8 @@ async function clickOpen() {
     fireEvent.click(toggle)
   })
 }
-/** Waits longer than the default second, which a busy machine can need. */
 const checked = (count: number | string) =>
-  screen.findByText(new RegExp(`^${count} discs? checked`), undefined, {
-    timeout: 30000,
-  })
-const rows = () =>
-  within(screen.getByRole('list', { name: 'Discs by average gain' }))
-    .getAllByRole('listitem')
-    .map((row) => row.textContent!)
+  upgradesChecked(new RegExp(`^${count} discs? checked`))
 
 it('ranks unlevelled, partly levelled and finished discs, and says what the numbers mean', async () => {
   const { database, add } = setup()
@@ -98,7 +81,7 @@ it('ranks unlevelled, partly levelled and finished discs, and says what the numb
   const before = JSON.stringify(database.storage.entries)
   await openCandidates(database)
   await checked(5)
-  const list = rows()
+  const list = upgradeRows()
   expect(list).toHaveLength(5)
 
   expect(list[0]).toMatch(/Slot 2.*Swing Jazz.*S-Rank · Lv\. 15\/15/)
@@ -158,7 +141,7 @@ it('gives the gain that equipping the disc brings, and says what each disc is co
   add('3')
   await openCandidates(database)
   await checked(3)
-  const find = (name: RegExp) => rows().find((row) => name.test(row))!
+  const find = (name: RegExp) => upgradeRows().find((row) => name.test(row))!
   const finished = find(/Slot 2.*Lv\. 15\/15/)
   expect(finished).toContain(
     'The equipped disc counts as it is now, at Lv. 6 of 15.'
@@ -192,15 +175,15 @@ it('follows the search’s disc filters, except for its level range', async () =
   add('4', { mainStatKey: 'atk_', location: 'Billy' })
   await openCandidates(database)
   await checked(2)
-  expect(rows().join()).not.toMatch(/DEF|Billy/)
+  expect(upgradeRows().join()).not.toMatch(/DEF|Billy/)
   const change = (filters: Partial<OptConfig>) =>
     act(async () => void database.optConfigs.set(configId, filters))
   await change({ useEquipped: true })
   await checked(3)
-  expect(rows().join()).toContain('Worn by Billy')
+  expect(upgradeRows().join()).toContain('Worn by Billy')
   await change({ setFilter4: ['SwingJazz'], setFilter2: ['ThunderMetal'] })
   await checked(2)
-  expect(rows().join()).not.toContain('Chaos Jazz')
+  expect(upgradeRows().join()).not.toContain('Chaos Jazz')
   await change({ slot4: ['crit_'] })
   expect(
     await screen.findByText(/No disc in your inventory passes/)
@@ -273,12 +256,12 @@ it('works through hundreds of discs step by step, and drops old work when the se
     screen.queryByRole('progressbar', { name: 'Checked discs' })
   ).toBeNull()
   expect(targetNow()).toBeGreaterThan(old)
-  expect(rows()).toHaveLength(20)
+  expect(upgradeRows()).toHaveLength(20)
 
   // The next rows take the focus, so the keyboard continues there.
   const more = screen.getByRole('button', { name: 'Show 20 more' })
   await act(async () => fireEvent.click(more))
-  expect(rows()).toHaveLength(40)
+  expect(upgradeRows()).toHaveLength(40)
   const list = screen.getByRole('list', { name: 'Discs by average gain' })
   expect(document.activeElement).toBe(list.children[20])
 
@@ -287,6 +270,49 @@ it('works through hundreds of discs step by step, and drops old work when the se
     screen.queryByRole('list', { name: 'Discs by average gain' })
   ).toBeNull()
 }, 60000)
+
+it('keeps the list when a piece of gear is locked, but not when the gear changes', async () => {
+  const { database, add } = setup()
+  const worn = add('1', { level: 6, location: 'Anby' })
+  const candidate = add('2')
+  await openCandidates(database)
+  await checked(2)
+  const list = upgradeRows()
+  const engine = database.wengines.keys[0]
+  for (const lock of [
+    () => database.discs.set(worn, { lock: true }),
+    () => database.discs.set(candidate, { lock: true }),
+    () => database.discs.set(candidate, { trash: true }),
+    () => database.wengines.set(engine, { lock: true }),
+    // Not a candidate, as another Agent's gear is left out
+    () => add('3', { location: 'Billy' }),
+  ]) {
+    await act(async () => void lock())
+    expect(screen.queryByText('Checking discs…')).toBeNull()
+    expect(upgradeRows()).toEqual(list)
+  }
+  expect(database.discs.get(worn)?.lock).toBe(true)
+  expect(database.wengines.get(engine)?.lock).toBe(true)
+
+  act(() => void database.discs.set(candidate, { level: 3 }))
+  expect(screen.getByText('Checking discs…')).toBeTruthy()
+  await checked(2)
+  expect(upgradeRows().join()).toMatch(/Slot 2.*Lv\. 3\/15/)
+  act(() => void database.wengines.set(engine, { level: 50 }))
+  expect(screen.getByText('Checking discs…')).toBeTruthy()
+  await checked(2)
+}, 30000)
+
+it('gives every reason why there is nothing to compare', async () => {
+  const { database, add } = setup()
+  add('2', { level: 15, location: 'Anby' })
+  await openCandidates(database)
+  expect(
+    await screen.findByText(
+      /^No disc in your inventory passes.*disc filters.*worn by another agent.*already worn by this agent at its maximum level/
+    )
+  ).toBeTruthy()
+}, 30000)
 
 it('names the picked enemy without comparing the discs again', async () => {
   const { database, add } = setup()
@@ -325,27 +351,9 @@ it('names the picked enemy without comparing the discs again', async () => {
 }, 30000)
 
 it('works while Live Import locks the inventory', async () => {
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal(
-    'WebSocket',
-    class {
-      close() {}
-    }
-  )
-  localStorage.setItem('zzzLiveImportEnabled', 'true')
-  onTestFinished(() => localStorage.removeItem('zzzLiveImportEnabled'))
-  await loadLiveImport()
   const { database, add } = setup()
   add('2')
-  const empty = {
-    ...initial.steps.at(-1)!.message,
-    agents: [],
-    discs: [],
-    wengines: [],
-  }
-  const review = database.liveImport.preview(empty)
-  if (typeof review === 'string') throw Error(review)
-  expect(database.liveImport.apply(empty, review)).toBe('applied')
+  await linkEmptyInventory(database)
   add('2')
   database.wengines.new({
     ...initialWengine('DemaraBatteryMarkII'),
@@ -355,6 +363,6 @@ it('works while Live Import locks the inventory', async () => {
   expect(database.canEditInventory()).toBe(false)
   const before = JSON.stringify(database.storage.entries)
   await checked('\\d+')
-  expect(rows().length).toBeGreaterThan(0)
+  expect(upgradeRows().length).toBeGreaterThan(0)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
 }, 60000)

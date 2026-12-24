@@ -20,6 +20,7 @@ export function UpgradeMethod() {
             <Typography key={key} component="li" variant="body2">
               {t(`method.${key}`)}
               {key === 'chances' && ` ${t('method.assumeOdds')}`}
+              {key === 'newSubstat' && ` ${t('method.assumeOrder')}`}
             </Typography>
           )
         )}

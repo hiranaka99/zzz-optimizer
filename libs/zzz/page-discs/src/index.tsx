@@ -13,7 +13,7 @@ import {
 import ChecklistIcon from '@mui/icons-material/Checklist'
 import { Box, Button } from '@mui/material'
 
-import { lazy, Suspense, useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SelectionBar } from './SelectionBar'
 
@@ -34,12 +34,21 @@ export default function PageDiscs() {
   const [selected, setSelected] = useState(noDiscs)
   const onSelect = useCallback((id: string, checked: boolean) => {
     setSelected((old) => {
+      if (old.has(id) === checked) return old
       const next = new Set(old)
       if (checked) next.add(id)
       else next.delete(id)
       return next
     })
   }, [])
+  // A new disc can get the ID of a deleted one.
+  useEffect(
+    () =>
+      database.discs.followAny((id, reason) => {
+        if (reason === 'remove') onSelect(id, false)
+      }),
+    [database, onSelect]
+  )
   if (locked && show) onClose()
   const onAddNew = useCallback(() => {
     setDisc({})
