@@ -487,40 +487,74 @@ it('counts rejected discs in the upload preview, names what is unknown and warns
   expect(screen.queryByText('Removed:')).toBeNull()
   expect(screen.queryByText(warning)).toBeNull()
   expect(screen.getByText(/^Invalid:/)).toBeTruthy()
-  expect(screen.queryByText('Left out')).toBeNull()
 })
 
-it('names unknown Agents and W-Engines that an upload leaves out', async () => {
+/** The lines of a section of the upload preview, without its heading. */
+function previewSection(heading: string) {
+  const card = screen
+    .getAllByText(heading, { exact: false, selector: 'p' })
+    .map((title) => title.closest<HTMLElement>('.MuiCard-root')!)
+    .find((card) => within(card).queryByText(/^Merged Total:/))!
+  return Array.from(card.querySelectorAll('p'), (line) => line.textContent)
+}
+
+it('previews new, updated and unchanged Agents as they are stored after confirming', {
+  timeout: 30000,
+}, async () => {
+  const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+  for (const key of ['Anby', 'Billy', 'Nicole', 'Koleda'] as const)
+    db.chars.getOrCreate(key)
+  db.discs.new({ ...disc, setKey: 'SwingJazz' })
   settings()
   await previewUpload({
     characters: [
-      { id: 'NewAgent', key: 'NewAgent' },
-      { id: 'Anby', key: 'Anby' },
+      { key: 'Anby', level: 50, promotion: 4 },
+      { key: 'Billy' },
+      { key: 'Ellen', level: 30, promotion: 2, basic: 3, mindscape: 1 },
+      { key: 'NewAgent' },
     ],
-    wengines: [
-      { id: '1', key: 'NewEngine' },
-      { id: '2', key: 'NewEngine' },
-      { id: '3', key: 'SteamOven' },
+    discs: [
+      { ...disc, location: 'Billy' },
+      { ...disc, slotKey: '2', mainStatKey: 'atk', location: 'Billy' },
+      { ...disc, setKey: 'NewSet' },
+      { ...disc, slotKey: '3', mainStatKey: 'def', location: 'Grace' },
     ],
   })
-  expect(listItems('Left out')).toEqual(['Unknown Agent: NewAgent'])
-  expect(
-    screen.getByText(
-      'These Agents will not be uploaded. The rest of the file will.'
-    )
-  ).toBeTruthy()
-  expect(listItems('Reasons')).toEqual(['Unknown W-Engine: NewEngine × 2'])
-  expect(wengineCounts()).toContain('Invalid: 2 / 3')
-})
+  const lines = [
+    'Characters: 5',
+    'New: 2 / 5',
+    'Unchanged: 1 / 5',
+    'Updated: 1 / 5',
+    'Not in Import (kept): 2',
+    'Merged Total: 4 -> 6',
+    'Invalid: 1 / 5',
+  ]
+  expect(previewSection('Characters:')).toEqual(lines)
+  // Deleting is on, and only applies to the disc.
+  expect(screen.getByText(/^Removed:/).textContent).toBe('Removed: 1')
+  fireEvent.click(screen.getByText('Delete items not in import'))
+  expect(previewSection('Characters:')).toEqual(lines)
+  fireEvent.click(screen.getByText('Delete items not in import'))
 
-/** The counts in the W-Engine section of the upload preview. */
-function wengineCounts() {
-  const heading = screen.getByText(/^W-Engines: \d/)
-  const section = within(heading.closest<HTMLElement>('.MuiCard-root')!)
-  return section
-    .getAllByText(/^[\w -]+:/, { selector: 'p' })
-    .map(({ textContent }) => textContent)
-}
+  fireEvent.click(screen.getByText('Update Database'))
+  await waitFor(() => expect(savedSlot(1).chars.size).toBe(6), slowWait)
+  const { chars } = savedSlot(1)
+  expect([...chars.keys].sort()).toEqual([
+    'Anby',
+    'Billy',
+    'Ellen',
+    'Grace',
+    'Koleda',
+    'Nicole',
+  ])
+  expect(chars.get('Anby')?.level).toBe(50)
+  expect(chars.get('Billy')?.level).toBe(60)
+  expect(chars.get('Ellen')).toMatchObject({
+    level: 30,
+    basic: 3,
+    mindscape: 1,
+  })
+})
 
 it('previews what an upload does to W-Engines and stores exactly that', {
   timeout: 30000,
@@ -548,16 +582,16 @@ it('previews what an upload does to W-Engines and stores exactly that', {
   })
   const removals =
     "Invalid W-Engines don't count as present in the import. A W-Engine you still own can be removed if its entry was rejected."
-  expect(wengineCounts()).toEqual([
+  expect(previewSection('W-Engines:')).toEqual([
     'W-Engines: 4',
     'New: 1 / 4',
     'Unchanged: 1 / 4',
     'Upgraded: 1 / 4',
     'Removed: 1',
+    removals,
     'Merged Total: 3 -> 3',
     'Invalid: 1 / 4',
   ])
-  expect(screen.getByText(removals)).toBeTruthy()
   const option = screen.getByText('Delete items not in import')
   const dups = screen.getByText('Detect Updates/Dupes')
   const tooltip = async (button: HTMLElement) => {
@@ -577,13 +611,13 @@ it('previews what an upload does to W-Engines and stores exactly that', {
   expect(await tooltip(dups)).toBe(
     'Add imported discs and W-Engines to your inventory without checking for upgrades or duplicates.'
   )
-  expect(wengineCounts()).toContain('New: 3 / 4')
+  expect(previewSection('W-Engines:')).toContain('New: 3 / 4')
   fireEvent.click(dups)
   fireEvent.click(option)
   expect(await tooltip(option)).toBe(
     'Assume the import is a partial inventory. No discs or W-Engines will be deleted.'
   )
-  expect(wengineCounts()).toEqual([
+  expect(previewSection('W-Engines:')).toEqual([
     'W-Engines: 4',
     'New: 1 / 4',
     'Unchanged: 1 / 4',
@@ -603,6 +637,29 @@ it('previews what an upload does to W-Engines and stores exactly that', {
       ]),
     slowWait
   )
+})
+
+it('names unknown Agents and W-Engines as invalid', async () => {
+  settings()
+  await previewUpload({
+    characters: [
+      { id: 'NewAgent', key: 'NewAgent' },
+      { id: 'Anby', key: 'Anby' },
+    ],
+    wengines: [
+      { id: '1', key: 'NewEngine' },
+      { id: '2', key: 'NewEngine' },
+      { id: '3', key: 'SteamOven' },
+    ],
+  })
+  // One list for each section.
+  expect(
+    screen
+      .getAllByRole('list', { name: 'Reasons' })
+      .map((list) => list.textContent)
+  ).toEqual(['Unknown W-Engine: NewEngine × 2', 'Unknown Agent: NewAgent'])
+  expect(previewSection('W-Engines:')).toContain('Invalid: 2 / 3')
+  expect(previewSection('Characters:')).toContain('Invalid: 1 / 2')
 })
 
 // The storage event can arrive before or after the save notices the change.

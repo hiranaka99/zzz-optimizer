@@ -81,8 +81,10 @@
     "new": "New:",
     "unchanged": "Unchanged:",
     "upgraded": "Upgraded:",
+    "updated": "Updated:",
     "removed": "Removed:",
     "notInImport": "Not in Import:",
+    "notInImportKept": "Not in Import (kept):",
     "dbTotal": "Merged Total:",
     "invalid": "Invalid:"
   },
@@ -114,8 +116,6 @@
         "discs": "Invalid discs don't count as present in the import. A disc you still own can be removed if its entry was rejected.",
         "wengines": "Invalid W-Engines don't count as present in the import. A W-Engine you still own can be removed if its entry was rejected."
       },
-      "leftOut": "Left out",
-      "leftOutHint": "These Agents will not be uploaded. The rest of the file will.",
       "missing": "missing",
       "setKey": "Unknown set:",
       "slotKey": "Unknown slot:",

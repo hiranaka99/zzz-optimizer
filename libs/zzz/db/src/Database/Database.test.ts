@@ -644,7 +644,12 @@ describe('Drive Disc import previews', () => {
     const keys = db.discs.keys
     const writes = vi.spyOn(storage, 'set')
     const removals = vi.spyOn(storage, 'remove')
-    const input = { ...testDatabaseJson, discs: [disc], teams: [] }
+    const input = {
+      ...testDatabaseJson,
+      characters: [],
+      discs: [disc],
+      teams: [],
+    }
     for (const keep of [true, false]) {
       const { importedDatabase, importResult } = db.previewZOOD(
         input,

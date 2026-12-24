@@ -32,7 +32,6 @@ import {
   Fragment,
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -271,7 +270,6 @@ function ZOODUploadInfo({
   importedDatabase: ZzzDatabase
 }) {
   const { t } = useTranslation('page_settings')
-  const leftOut = characters.invalidReasons
   return (
     <CardThemed>
       <CardContent sx={{ py: 1 }}>
@@ -306,37 +304,19 @@ function ZOODUploadInfo({
                 type="wengines"
               />
             </Grid>
-            {/* <Grid item flexGrow={1}>
+            <Grid
+              sx={{
+                flexGrow: 1,
+              }}
+            >
               <MergeResult
                 result={characters}
-                dbTotal={importedDatabase.chars.values.length}
+                dbTotal={importedDatabase.chars.size}
                 type="chars"
               />
-            </Grid> */}
-          </Grid>
-          {!!leftOut.length && (
-            <Grid size={12}>
-              <LeftOut reasons={leftOut} />
             </Grid>
-          )}
+          </Grid>
         </Grid>
-      </CardContent>
-    </CardThemed>
-  )
-}
-
-function LeftOut({ reasons }: { reasons: RejectReason[][] }) {
-  const { t } = useTranslation('page_settings')
-  const id = useId()
-  return (
-    <CardThemed bgt="light">
-      <CardContent sx={{ py: 1 }}>
-        <Typography id={id}>{t('uploadCard.rejected.leftOut')}</Typography>
-      </CardContent>
-      <Divider />
-      <CardContent>
-        <Typography>{t('uploadCard.rejected.leftOutHint')}</Typography>
-        <Reasons reasons={reasons} aria-labelledby={id} />
       </CardContent>
     </CardThemed>
   )
@@ -357,8 +337,7 @@ function Reasons({
   ...labels
 }: {
   reasons: RejectReason[][]
-  'aria-label'?: string
-  'aria-labelledby'?: string
+  'aria-label': string
 }) {
   const { t } = useTranslation('page_settings')
   const lines = useMemo(() => {
@@ -427,6 +406,8 @@ function MergeResult({
 }) {
   const { t } = useTranslation('page_settings')
   const total = result.import
+  // Agents take their values from the file, even lower ones, and always stay.
+  const isAgents = type === 'chars'
   return (
     <CardThemed bgt="light">
       <CardContent sx={{ py: 1 }}>
@@ -448,7 +429,13 @@ function MergeResult({
             <strong>{result.unchanged.length}</strong> / {total}
           </Typography>
         )}
-        {'upgraded' in result && (
+        {isAgents && (
+          <Typography>
+            <Trans t={t} i18nKey="count.updated" />{' '}
+            <strong>{result.update.length}</strong> / {total}
+          </Typography>
+        )}
+        {!isAgents && 'upgraded' in result && (
           <Typography>
             <Trans t={t} i18nKey="count.upgraded" />{' '}
             <strong>{result.upgraded.length}</strong> / {total}
@@ -471,7 +458,10 @@ function MergeResult({
         )}
         {'notInImport' in result && !!result.notInImport && (
           <Typography>
-            <Trans t={t} i18nKey="count.notInImport" />{' '}
+            <Trans
+              t={t}
+              i18nKey={isAgents ? 'count.notInImportKept' : 'count.notInImport'}
+            />{' '}
             <strong>{result.notInImport}</strong>
           </Typography>
         )}
