@@ -9,8 +9,9 @@ const data: TagMapNodeEntries = [
   ownBuff.formula.anomBuildup_mult_.add(
     sum(percent(1), own.final.anomBuildup_)
   ),
-  // Enemy Anomaly Buildup RES Multiplier. More than 100% RES, after what the
-  // hit ignores, leaves no buildup.
+  // Enemy Anomaly Buildup RES Multiplier. The floor is the app's own (#734), so
+  // that more than 100% RES, after what the hit ignores, never counts as negative
+  // buildup.
   ownBuff.formula.enemyAnomBuildupRes_mult_.add(
     max(
       sum(

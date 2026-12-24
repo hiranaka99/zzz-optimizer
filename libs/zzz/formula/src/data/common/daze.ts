@@ -7,7 +7,8 @@ const data: TagMapNodeEntries = [
   ownBuff.formula.daze_mult_.add(
     sum(percent(1), own.final.dazeInc_, prod(-1, own.final.dazeRed_))
   ),
-  // Enemy Daze Resistance Multiplier. More than 100% RES leaves no Daze.
+  // Enemy Daze Resistance Multiplier. The floor is the app's own (#734), so that
+  // more than 100% RES never counts as negative Daze.
   ownBuff.formula.enemyDazeRes_mult_.add(
     max(sum(percent(1), prod(-1, enemy.common.dazeRes_)), 0)
   ),

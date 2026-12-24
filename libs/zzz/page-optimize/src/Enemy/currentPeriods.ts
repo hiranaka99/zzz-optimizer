@@ -1,7 +1,6 @@
-// The enemies of the endgame modes change every two weeks, but the app only
-// with a release. So the browser reads the current ones from the host that the
-// data import uses. Requests hold nothing about the player, and nothing in an
-// answer is trusted.
+// The enemies of the endgame modes change more often than the app is released.
+// So the browser reads the current ones from the host that the data import uses.
+// Requests hold nothing about the player, and nothing in an answer is trusted.
 
 const host = 'https://static.nanoka.cc'
 /** For all requests together. */
