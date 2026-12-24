@@ -3,6 +3,7 @@ import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { ZzzDatabase } from '../Database'
 import {
   countedHits,
+  getTeamEnemy,
   getTeamTarget,
   maxTargetHits,
   missingTargetHits,
@@ -179,7 +180,8 @@ describe('writing the target of a squad', () => {
         ],
         enemyStats: [{ tag: { q: 'resRed_' }, value: 30 }],
       },
-      entries[1],
+      // Only the first hit follows Enemy is Stunned. This one keeps its state.
+      { ...entries[1], stunned: true },
     ])
   })
 })
@@ -288,5 +290,211 @@ describe('the counts that a total uses', () => {
     expect(counted).toHaveLength(2)
     expect(counted).toEqual(expect.arrayContaining([basic, chains]))
     expect(countedHits([chains, basic])).toEqual(counted)
+  })
+})
+
+describe('whether the enemy is Stunned for each hit', () => {
+  const three = [
+    { ref: turboVolt, multiplier: 4, ...shared },
+    { ref: chain, multiplier: 1, ...other },
+    { ref: anomaly, multiplier: 2, ...other },
+  ]
+  type Squad = ReturnType<typeof squad>
+  const names = new Map<string, string>([
+    [turboVolt.name, 'basic'],
+    [chain.name, 'chain'],
+    [anomaly.name, 'anomaly'],
+  ])
+  const enemyIsStunned = ({ target }: Squad) =>
+    target().settings.conditionals.some(
+      ({ condKey, condValue }) => condKey === 'isStunned' && !!condValue
+    )
+  /** The hits in order. Those with a Stunned enemy have a star. */
+  const states = (squad: Squad) => {
+    const all = enemyIsStunned(squad)
+    return squad
+      .target()
+      .hits.map(
+        ({ ref, stunned = all }) =>
+          `${names.get(ref.name)}${stunned ? '*' : ''}`
+      )
+      .join(' ')
+  }
+  const setStunned = ({ teams }: Squad, index: number, stunned: boolean) =>
+    teams.setTargetHits('Anby', (hits) =>
+      hits.map((hit, i) => (i === index ? { ...hit, stunned } : hit))
+    )
+  const switchEnemy = ({ teams }: Squad, on: boolean) =>
+    teams.setConditional('Anby', 'enemy', 'isStunned', 'Anby', null, +on)
+  const move = ({ teams }: Squad, from: number, to: number) =>
+    teams.setTargetHits('Anby', (hits) => {
+      const rest = hits.filter((_, i) => i !== from)
+      return [...rest.slice(0, to), hits[from], ...rest.slice(to)]
+    })
+  const remove = ({ teams }: Squad, index: number) =>
+    teams.setTargetHits('Anby', (hits) => hits.filter((_, i) => i !== index))
+
+  it('is the shared state for a list from before hits had their own', () => {
+    const saved = squad(...three)
+    expect(states(saved)).toBe('basic* chain* anomaly*')
+    for (const hit of saved.target().hits)
+      expect(hit).not.toHaveProperty('stunned')
+    // The same format as before, also after an edit
+    remove(saved, 2)
+    expect(saved.saved()).toEqual(three.slice(0, 2))
+  })
+
+  it('is on every hit as soon as they differ, and saved only where it differs', () => {
+    const test = squad(...three)
+    setStunned(test, 1, false)
+    expect(test.target()).toEqual({
+      hits: [
+        { ref: turboVolt, count: 4, stunned: true },
+        { ref: chain, count: 1, stunned: false },
+        { ref: anomaly, count: 2, stunned: true },
+      ],
+      settings: shared,
+    })
+    expect(test.saved()).toEqual([
+      three[0],
+      { ...three[1], stunned: false },
+      three[2],
+    ])
+    setStunned(test, 1, true)
+    expect(test.saved()).toEqual(three)
+  })
+
+  it('starts with the state of the first hit', () => {
+    const test = squad(...three.slice(0, 2))
+    setStunned(test, 1, false)
+    test.teams.setTargetHits('Anby', (hits) => [
+      ...hits,
+      { ref: anomaly, count: 1 },
+    ])
+    expect(states(test)).toBe('basic* chain anomaly*')
+    switchEnemy(test, false)
+    test.teams.setTargetHits('Anby', (hits) => [
+      ...hits,
+      { ref: chain, count: 1 },
+    ])
+    expect(states(test)).toBe('basic chain anomaly* chain')
+  })
+
+  it('changes only for the first hit with Enemy is Stunned, and the other way round', () => {
+    const test = squad(...three)
+    switchEnemy(test, false)
+    expect(states(test)).toBe('basic chain* anomaly*')
+    switchEnemy(test, true)
+    expect(states(test)).toBe('basic* chain* anomaly*')
+    setStunned(test, 0, false)
+    expect(states(test)).toBe('basic chain* anomaly*')
+    expect(enemyIsStunned(test)).toBe(false)
+    setStunned(test, 0, true)
+    expect(test.target().settings).toEqual(shared)
+  })
+
+  it('stays with each hit through moves, removals, switches and other settings', () => {
+    const test = squad(...three)
+    const { teams } = test
+    const steps: [() => unknown, string][] = [
+      [() => setStunned(test, 1, false), 'basic* chain anomaly*'],
+      [() => move(test, 1, 0), 'chain basic* anomaly*'],
+      [() => switchEnemy(test, true), 'chain* basic* anomaly*'],
+      [() => switchEnemy(test, false), 'chain basic* anomaly*'],
+      [() => move(test, 0, 2), 'basic* anomaly* chain'],
+      [() => setStunned(test, 1, false), 'basic* anomaly chain'],
+      [() => remove(test, 0), 'anomaly chain'],
+      [() => switchEnemy(test, true), 'anomaly* chain'],
+      [() => teams.setTargetHit('Anby', turboVolt), 'basic* chain'],
+      [
+        () => teams.setTargetSettings('Anby', { conditionals: [] }),
+        'basic chain',
+      ],
+      [
+        () => teams.setFrame0('Anby', { conditionals: [stunned] as never }),
+        'basic* chain',
+      ],
+      [() => remove(test, 0), 'chain'],
+      // The enemy settings decide for a single hit.
+      [() => switchEnemy(test, true), 'chain*'],
+      [() => teams.setTargetHits('Anby', []), ''],
+    ]
+    for (const [step, expected] of steps) {
+      step()
+      expect(states(test)).toBe(expected)
+      // The page never has a choice between two sources for the first hit.
+      const [first] = test.target().hits
+      expect(first?.stunned ?? enemyIsStunned(test)).toBe(enemyIsStunned(test))
+      expect(test.saved()[0]).not.toHaveProperty('stunned')
+    }
+    expect(enemyIsStunned(test)).toBe(true)
+  })
+
+  it('doesn’t change with the enemy, its undo or another conditional', () => {
+    const test = squad(...three)
+    setStunned(test, 1, false)
+    const { teams } = test
+    const before = 'basic* chain anomaly*'
+    const enemy = getTeamEnemy(teams.get('Anby')!)
+    teams.setEnemy('Anby', { ...enemy, enemyDef: 700, enemyStats: [] })
+    expect(states(test)).toBe(before)
+    teams.setEnemy('Anby', enemy)
+    expect(states(test)).toBe(before)
+    teams.setConditional(
+      'Anby',
+      'WoodpeckerElectro',
+      'crit_basic_dodge_ex',
+      'Anby',
+      null,
+      3
+    )
+    expect(test.target().settings.conditionals).toHaveLength(2)
+    expect(states(test)).toBe(before)
+    // Another hit comes first, and only its state replaces the shared one.
+    move(test, 1, 0)
+    expect(test.target().settings.conditionals).toMatchObject([
+      { condKey: 'crit_basic_dodge_ex' },
+    ])
+  })
+
+  it('ignores a leftover state of a single hit and of the first one', () => {
+    const [first, second] = three
+    const alone = squad({ ...first, stunned: false })
+    expect(states(alone)).toBe('basic*')
+    expect(alone.target().hits).toEqual([{ ref: turboVolt, count: 4 }])
+    expect(
+      states(squad({ ...first, stunned: false }, { ...second, stunned: false }))
+    ).toBe('basic* chain')
+    expect(states(squad(first, { ...second, stunned: 'yes' }))).toBe(
+      'basic* chain*'
+    )
+  })
+
+  it('stays with the hit that comes first because the one before no longer exists', () => {
+    const gone = { ...turboVolt, name: 'NotARealFormula_0' }
+    const test = squad(
+      { ...three[0], ref: gone },
+      { ...three[1], stunned: false },
+      three[2]
+    )
+    expect(states(test)).toBe('chain anomaly*')
+    expect(enemyIsStunned(test)).toBe(false)
+    switchEnemy(test, true)
+    expect(states(test)).toBe('chain* anomaly*')
+    switchEnemy(test, false)
+    expect(states(test)).toBe('chain anomaly*')
+    test.teams.setTargetHits('Anby', (hits) => [...hits])
+    expect(states(test)).toBe('chain anomaly*')
+    expect(test.saved()).toHaveLength(2)
+  })
+
+  it('is part of what a total adds up', () => {
+    const twice = [
+      { ref: chain, count: 1, stunned: true },
+      { ref: chain, count: 1, stunned: false },
+    ]
+    const counted = countedHits(twice)
+    expect(countedHits([...twice].reverse())).toEqual(counted)
+    expect(countedHits([twice[0], twice[0]])).not.toEqual(counted)
   })
 })

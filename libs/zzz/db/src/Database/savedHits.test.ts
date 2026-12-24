@@ -164,6 +164,20 @@ describe('the hits that search results and saved builds are for', () => {
     })
   })
 
+  it('keep whether the enemy was Stunned for each of them', () => {
+    const states = (...stunned: unknown[]) =>
+      load({
+        ...list,
+        hits: list.hits.map((hit, i) => ({ ...hit, stunned: stunned[i] })),
+      }).hits
+    expect(states(true, false)).toMatchObject([
+      { ref: sharp, count: 4, stunned: true },
+      { ref: sharp, count: 1.5, stunned: false },
+    ])
+    for (const hit of states('yes', undefined)!)
+      expect(hit).not.toHaveProperty('stunned')
+  })
+
   it('are left out of a list for one hit, as before', () => {
     const { hits: _, ...single } = list
     expect(load(single)).not.toHaveProperty('hits')

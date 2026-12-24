@@ -196,6 +196,11 @@ const optFrameSchema = z.object({
   conditionals: z.array(conditionalSchema).catch([]),
   enemyStats: z.array(enemyStatSchema).catch([]),
   description: z.string().optional(),
+  /**
+   * Whether the enemy is Stunned for this hit. Missing means the shared state,
+   * from the conditionals of the first entry. That is all the first hit has.
+   */
+  stunned: z.boolean().optional().catch(undefined),
 })
 
 /** Zod persist shape. `ref` is untrusted until `validateFormulaRef`. */
@@ -210,6 +215,11 @@ export type OptFrame = Omit<ParsedOptFrame, 'ref'> & {
 export type TargetHit = {
   ref: FormulaRef
   count: number
+  /**
+   * Whether the enemy is Stunned for this hit. Missing means as in the shared
+   * settings. If the hits of a target differ in it, all of them have it.
+   */
+  stunned?: boolean | undefined
 }
 
 /** How many hits a target can have. */
@@ -286,7 +296,9 @@ export class TeamDataManager extends DataManager<
     const teammates = this.validateTeammates(rawTeammates, key)
     if (!teammates) return undefined
 
-    const frames = rawFrames.map((frame) => this.validateOptFrame(frame, key))
+    const valid = rawFrames.map((frame) => this.validateOptFrame(frame, key))
+    // If the first hit no longer exists, the next one brings its own state.
+    const frames = withStunnedStates(valid, stunnedStates(valid, key), key)
 
     return {
       teammates,
@@ -356,6 +368,7 @@ export class TeamDataManager extends DataManager<
       conditionals: rawConditionals,
       enemyStats: rawEnemyStats,
       description,
+      stunned,
     } = raw
 
     const ref =
@@ -373,6 +386,7 @@ export class TeamDataManager extends DataManager<
       conditionals,
       enemyStats,
       description,
+      ...(stunned !== undefined && { stunned }),
     }
   }
 
@@ -646,8 +660,8 @@ export class TeamDataManager extends DataManager<
 
   /**
    * Replaces the hits of the target. The shared settings stay as they are,
-   * whichever hit comes first. Nothing changes if a new hit or count is
-   * invalid, or if the hits can't be added up.
+   * whichever hit comes first, except that they take its Stunned state. Nothing
+   * changes if a new hit or count is invalid, or if the hits can't be added up.
    */
   setTargetHits(
     teamKey: CharacterKey,
@@ -656,9 +670,10 @@ export class TeamDataManager extends DataManager<
       | ((hits: readonly TargetHit[]) => readonly TargetHit[] | false)
   ) {
     return this.set(teamKey, (team) => {
-      const hits =
-        typeof update === 'function' ? update(getTeamTarget(team).hits) : update
+      const { hits: old, settings } = getTeamTarget(team)
+      const hits = typeof update === 'function' ? update(old) : update
       if (hits === false || !canCombine(hits)) return false
+      const shared = isEnemyStunned(settings.conditionals, teamKey)
       const frames: OptFrame[] = []
       for (const { ref: raw, count } of hits) {
         const ref = this.validTargetRef(raw)
@@ -669,7 +684,8 @@ export class TeamDataManager extends DataManager<
       }
       if (!frames.length)
         return { frames: [{ ...getTeamFrame0(team), ref: undefined }] }
-      return { frames }
+      const states = hits.map(({ stunned = shared }) => stunned)
+      return { frames: withStunnedStates(frames, states, teamKey) }
     })
   }
 
@@ -794,8 +810,85 @@ function getTeamFrame0(team: Team): OptFrame {
   return team.frames[0] ?? emptyFrame()
 }
 
+/** Shared settings only change the Stunned state of the first hit. */
 function patchFrame0(team: Team, patch: Partial<OptFrame>): OptFrame[] {
-  return [{ ...getTeamFrame0(team), ...patch }, ...team.frames.slice(1)]
+  const key = getMainCharacterKey(team)
+  const frames = [{ ...getTeamFrame0(team), ...patch }, ...team.frames.slice(1)]
+  const states = stunnedStates(team.frames, key)
+  states[firstHit(frames)] = isEnemyStunned(frames[0].conditionals, key)
+  return withStunnedStates(frames, states, key)
+}
+
+const isStunnedRow = ({
+  sheet,
+  condKey,
+}: Pick<TeamConditional, 'sheet' | 'condKey'>) =>
+  sheet === 'enemy' && condKey === 'isStunned'
+
+/** Whether **Enemy is Stunned** is on for the Agent that the squad is for */
+export const isEnemyStunned = (
+  conditionals: readonly TeamConditional[],
+  key: CharacterKey
+) =>
+  conditionals.some(
+    (row) => isStunnedRow(row) && row.src === key && !!row.condValue
+  )
+
+/** The same conditionals with **Enemy is Stunned** switched on or off */
+export const withEnemyStunned = (
+  conditionals: TeamConditional[],
+  stunned: boolean,
+  key: CharacterKey
+): TeamConditional[] =>
+  isEnemyStunned(conditionals, key) === stunned
+    ? conditionals
+    : [
+        ...conditionals.filter((row) => !isStunnedRow(row)),
+        ...(stunned
+          ? [
+              {
+                sheet: 'enemy',
+                src: key,
+                dst: null,
+                condKey: 'isStunned',
+                condValue: 1,
+              } as const,
+            ]
+          : []),
+      ]
+
+/** The place of the first hit. Only a hit that no longer exists can precede it. */
+const firstHit = (frames: readonly OptFrame[]) =>
+  Math.max(
+    0,
+    frames.findIndex(({ ref }) => ref)
+  )
+
+/** Whether the enemy is Stunned for each entry of a saved list */
+function stunnedStates(frames: readonly OptFrame[], key: CharacterKey) {
+  const shared = !!frames[0] && isEnemyStunned(frames[0].conditionals, key)
+  return frames.map(({ stunned = shared }, i) => (i ? stunned : shared))
+}
+
+/**
+ * Saves whether the enemy is Stunned for each entry. All writes of it go through
+ * here: the shared conditional holds the state of the first hit, and any other
+ * hit has its own only if it differs from that.
+ */
+function withStunnedStates(
+  frames: OptFrame[],
+  states: readonly boolean[],
+  key: CharacterKey
+): OptFrame[] {
+  const first = firstHit(frames)
+  const shared = states[first]
+  return frames.map(({ stunned: _, ...frame }, i) => ({
+    ...frame,
+    ...(!i && {
+      conditionals: withEnemyStunned(frame.conditionals, shared, key),
+    }),
+    ...(i && i !== first && states[i] !== shared && { stunned: states[i] }),
+  }))
 }
 
 /** The target of a squad, as it is saved. Everything reads it from here. */
@@ -812,16 +905,21 @@ const canCombine = (hits: readonly TargetHit[]) =>
 
 export function getTeamTarget(team: Team): TeamTarget {
   const { critMode, conditionals, bonusStats, enemyStats } = getTeamFrame0(team)
-  let hits = team.frames.flatMap(({ ref, multiplier }) =>
-    ref ? [{ ref, count: multiplier }] : []
+  const key = getMainCharacterKey(team)
+  const states = stunnedStates(team.frames, key)
+  let hits = team.frames.flatMap(({ ref, multiplier }, i) =>
+    ref ? [{ ref, count: multiplier, stunned: states[i] }] : []
   )
   // Only an edited file has such a list.
   if (!canCombine(hits)) {
     const damage = hits.filter(({ ref }) => isDamageRef(ref))
     hits = damage.length ? damage.slice(0, maxTargetHits) : [hits[0]]
   }
+  const shared = isEnemyStunned(conditionals, key)
+  const differ =
+    hits.length > 1 && hits.some(({ stunned }) => stunned !== shared)
   return {
-    hits,
+    hits: differ ? hits : hits.map(({ stunned: _, ...hit }) => hit),
     settings: { critMode, conditionals, bonusStats, enemyStats },
   }
 }
@@ -847,10 +945,12 @@ export function countedHits<T extends CountedHit>(hits: readonly T[]): T[] {
   return rows.map(({ hit }) => hit)
 }
 
-type CountedHit = Pick<TargetHit, 'count'> & { ref?: FormulaRef | undefined }
+type CountedHit = Pick<TargetHit, 'count' | 'stunned'> & {
+  ref?: FormulaRef | undefined
+}
 
 // Has everything of a hit that its share of the total depends on.
-const hitKey = ({ ref, count }: CountedHit) =>
+const hitKey = ({ ref, count, stunned }: CountedHit) =>
   JSON.stringify([
     ref?.sheet,
     ref?.name,
@@ -859,7 +959,18 @@ const hitKey = ({ ref, count }: CountedHit) =>
     ref?.damageType2,
     ref?.attribute,
     count,
+    // Hits with the same state keep the order from before they could differ.
+    ...(stunned === undefined ? [] : [stunned]),
   ])
+
+/**
+ * For how many hits of a target the enemy is Stunned
+ * @param shared The state of the hits that don't say so themselves
+ */
+export const countStunned = (
+  hits: readonly Pick<TargetHit, 'stunned'>[],
+  shared: boolean
+) => hits.filter(({ stunned = shared }) => stunned).length
 
 /** Saved rows are never changed in place, so this stays as it is. */
 export function getTeamEnemy(team: Team): TeamEnemy {

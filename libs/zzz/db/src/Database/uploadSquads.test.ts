@@ -3,6 +3,7 @@ import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
 import type { DiscIds } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import { defaultOptConfig } from './DataManagers/OptConfigDataManager'
+import { getTeamTarget } from './DataManagers/TeamDataManager'
 import { content, importFile, newDatabase } from './uploadTestUtils'
 
 const disc: IDisc = {
@@ -382,6 +383,33 @@ describe.each([true, false])(
       })
       if (keep) expect(squadStorage(db)).toEqual(expect.arrayContaining(before))
     })
+  }
+)
+
+it.each([true, false])(
+  'brings the Stunned state of each hit with a new squad (keep: %s)',
+  (keep) => {
+    const other = newDatabase()
+    const hit = (name: string, stunned: boolean) => ({
+      ref: { sheet: 'Anby', name, dim: 'standardDmg' },
+      count: 2,
+      stunned,
+    })
+    const hits = [
+      hit('BasicAttackTurboVolt_0', true),
+      hit('BasicAttackTurboVolt_0', false),
+      hit('ChainAttackElectroEngine_0', true),
+    ]
+    other.teams.getOrCreate('Anby')
+    other.teams.setTargetHits('Anby', hits)
+    expect(getTeamTarget(other.teams.get('Anby')!).hits).toEqual(hits)
+    const db = newDatabase()
+    importFile(db, file(other), { keep })
+    expect(db.teams.get('Anby')).toEqual(other.teams.get('Anby'))
+    expect(getTeamTarget(db.teams.get('Anby')!).hits).toEqual(hits)
+    expect(importFile(db, file(other), { keep }).squads.unchanged).toEqual([
+      'Anby',
+    ])
   }
 )
 

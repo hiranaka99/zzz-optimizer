@@ -48,6 +48,9 @@ export type SearchedHit = Omit<TargetHit, 'ref'> & {
   ref?: FormulaRef | undefined
 }
 
+/** Its `ref` is untrusted until `checkTarget`. */
+type SavedHit = Omit<SearchedHit, 'ref'> & { ref?: unknown }
+
 const buildSearchSchema = z.object({
   buildDate: dateSchema,
   // The dimension belongs to the original formula, even if the player
@@ -61,6 +64,8 @@ const buildSearchSchema = z.object({
       z.object({
         ref: z.unknown().optional(),
         count: z.number().positive().catch(1),
+        /** Only if the hits differed in it. Otherwise see `conditionals`. */
+        stunned: z.boolean().optional().catch(undefined),
       })
     )
     .min(2)
@@ -219,12 +224,13 @@ export class GeneratedBuildListDataManager extends DataManager<
   }: {
     target?: unknown
     targetLabel?: string | undefined
-    hits?: readonly { ref?: unknown; count: number }[] | undefined
+    hits?: readonly SavedHit[] | undefined
   }): Pick<GeneratedBuildList, 'target' | 'targetLabel' | 'hits'> {
     const target = this.database.validateFormulaRef(rawTarget)
-    const hits = rawHits?.map(({ ref, count }) => ({
+    const hits = rawHits?.map(({ ref, count, stunned }) => ({
       ref: this.database.validateFormulaRef(ref),
       count,
+      ...(stunned !== undefined && { stunned }),
     }))
     const known = target || hits?.some(({ ref }) => ref)
     return {
