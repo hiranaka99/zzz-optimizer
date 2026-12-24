@@ -82,24 +82,34 @@ export function parseSet(texts: string[]): DiscSetKey | undefined {
   }
   return undefined
 }
-export function parseLvlRarity(texts: string[]) {
-  let level = -1,
-    maxLvl = -1
+const findRarity = (maxLvl: number) =>
+  Object.entries(discMaxLevel).find(([, max]) => maxLvl === max)?.[0] as
+    | DiscRarityKey
+    | undefined
+/** Either value is undefined if it wasn't read. Level 0 is a value. */
+export function parseLvlRarity(texts: string[]): {
+  level: number | undefined
+  rarity: DiscRarityKey | undefined
+} {
+  // Both numbers as the game shows them. Stray characters around them don't matter.
   for (const text of texts) {
     const match = /Lv.\s*([01][0-9])\/([01][0-9])/.exec(text)
-    if (match) {
-      level = Number.parseInt(match[1])
-      maxLvl = Number.parseInt(match[2])
-      break
-    }
+    const rarity = match && findRarity(Number.parseInt(match[2]))
+    if (rarity) return { level: Number.parseInt(match[1]), rarity }
   }
-  if (level === -1 || maxLvl === -1)
-    return { level: undefined, rarity: undefined }
-  const rarity = Object.entries(discMaxLevel).find(
-    ([, max]) => maxLvl === max
-  )?.[0] as DiscRarityKey
-  if (!rarity) return { level: undefined, rarity: undefined }
-  return { level, rarity }
+  // Read the two numbers separately, as either may be garbled. A number that
+  // runs on into other characters is not read, as it may be a longer one.
+  for (const text of texts) {
+    const maxLvl = /Lv[^/]*\/\s*(\d{1,2})(?!\w)/.exec(text)
+    const rarity = maxLvl ? findRarity(Number.parseInt(maxLvl[1])) : undefined
+    const lvl = /Lv[^\w/]*([01]\d)(?!\s*\w)/.exec(text)
+    let level = lvl ? Number.parseInt(lvl[1]) : undefined
+    // A level the disc can't have was misread.
+    if (level !== undefined && level > discMaxLevel[rarity ?? 'S'])
+      level = undefined
+    if (level !== undefined || rarity) return { level, rarity }
+  }
+  return { level: undefined, rarity: undefined }
 }
 export function parseMainStatKeys(texts: string[], slotKey?: DiscSlotKey) {
   const keys = slotKey ? discSlotToMainStatKeys[slotKey] : allDiscMainStatKeys
