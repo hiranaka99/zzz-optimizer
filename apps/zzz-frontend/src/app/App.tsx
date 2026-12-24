@@ -17,14 +17,16 @@ import {
   ThemeProvider,
   useMediaQuery,
 } from '@mui/material'
-import { Suspense } from 'react'
+import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import '../styles.scss'
 import { CharactersRoute } from './CharactersRoute'
+import { ErrorBoundary } from './ErrorBoundary'
+import { ErrorMessage } from './ErrorMessage'
 import Footer from './Footer'
 import Header from './Header'
-import { lazyPage } from './pages'
+import { lazyPage, renewFailedPages } from './pages'
 
 const PageHome = lazyPage('/')
 const PageDiscs = lazyPage('/discs')
@@ -43,16 +45,43 @@ export default function App() {
       {/* https://mui.com/guides/interoperability/#css-injection-order-2 */}
       <ThemeProvider theme={theme}>
         <CssBaseline enableColorScheme />
-        <DatabaseProvider>
-          <LiveImportProvider>
-            <HashRouter basename="/">
-              <Content />
-              <PageScrollTop />
-            </HashRouter>
-          </LiveImportProvider>
-        </DatabaseProvider>
+        {/* The inner one still has the database for the download. */}
+        <WindowErrorBoundary>
+          <DatabaseProvider>
+            <WindowErrorBoundary>
+              <LiveImportProvider>
+                <HashRouter basename="/">
+                  <Content />
+                  <PageScrollTop />
+                </HashRouter>
+              </LiveImportProvider>
+            </WindowErrorBoundary>
+          </DatabaseProvider>
+        </WindowErrorBoundary>
       </ThemeProvider>
     </StyledEngineProvider>
+  )
+}
+
+/** For errors that the page boundary, inside the app frame, can't catch. */
+function WindowErrorBoundary({ children }: { children: ReactNode }) {
+  return (
+    <ErrorBoundary
+      fallback={(error) => (
+        <Box
+          sx={{
+            display: 'grid',
+            placeItems: 'center',
+            minHeight: '100vh',
+            p: 2,
+          }}
+        >
+          <ErrorMessage error={error} />
+        </Box>
+      )}
+    >
+      {children}
+    </ErrorBoundary>
   )
 }
 
@@ -79,7 +108,8 @@ function Content() {
   const { t } = useTranslation('ui')
   const { database } = useDatabaseContext()
   const locked = useInventoryLocked()
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
   return (
     <Box
       sx={{
@@ -100,29 +130,35 @@ function Content() {
       >
         {/* Content */}
         <Container maxWidth={false} sx={{ px: { xs: 0.5, sm: 1, md: 3 } }}>
-          <Suspense
-            fallback={
-              <Skeleton
-                role="progressbar"
-                aria-label={t('pageTitle')}
-                variant="rectangular"
-                width="100%"
-                height="65vh"
-              />
-            }
+          <ErrorBoundary
+            resetKeys={[location, database]}
+            onError={renewFailedPages}
+            fallback={(error) => <ErrorMessage error={error} />}
           >
-            {locked && pathname !== '/settings' && pathname !== '/' && (
-              <InventoryNotice />
-            )}
-            <Routes key={database.dbIndex}>
-              <Route index element={<PageHome />} />
-              <Route path="/discs" element={<PageDiscs />} />
-              <Route path="/optimize" element={<PageOptimize />} />
-              <Route path="/characters/*" element={<CharactersRoute />} />
-              <Route path="/wengines" element={<PageWengines />} />
-              <Route path="/settings" element={<PageSettings />} />
-            </Routes>
-          </Suspense>
+            <Suspense
+              fallback={
+                <Skeleton
+                  role="progressbar"
+                  aria-label={t('pageTitle')}
+                  variant="rectangular"
+                  width="100%"
+                  height="65vh"
+                />
+              }
+            >
+              {locked && pathname !== '/settings' && pathname !== '/' && (
+                <InventoryNotice />
+              )}
+              <Routes key={database.dbIndex}>
+                <Route index element={<PageHome />} />
+                <Route path="/discs" element={<PageDiscs />} />
+                <Route path="/optimize" element={<PageOptimize />} />
+                <Route path="/characters/*" element={<CharactersRoute />} />
+                <Route path="/wengines" element={<PageWengines />} />
+                <Route path="/settings" element={<PageSettings />} />
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
         </Container>
       </Box>
 
