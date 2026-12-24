@@ -480,6 +480,26 @@ it('stops a search early with its best builds and says that better ones may exis
   expect(run()).not.toMatch(/Optimize again/)
 }, 30000)
 
+it('marks results as from a previous search once the enemy’s DEF changes', async () => {
+  const { buildIds } = await openSearch(1)
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  await afterPaint()
+  await act(async () =>
+    Worker.mock.instances[0].report(60, [{ ids: buildIds, value: 2000 }])
+  )
+  expect(screen.getByText('1 build found')).toBeTruthy()
+  expect(screen.queryByText(/previous search/i)).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  const def = screen.getByLabelText('Enemy DEF')
+  fireEvent.change(def, { target: { value: '500' } })
+  fireEvent.blur(def)
+  fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  expect(screen.getByText(/previous search/i)).toBeTruthy()
+}, 30000)
+
 it('keeps results current after equipping one, and compares builds with a pinned one', async () => {
   const { database, discIds, buildIds } = await openSearch(1)
   const [engine] = buildIds

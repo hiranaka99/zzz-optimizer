@@ -215,7 +215,6 @@ export type TeammateDatum = z.infer<typeof teammateDatumSchema>
 const teamSchema = z.object({
   teammates: z.array(teammateDatumSchema).catch([]),
   frames: z.array(optFrameSchema).catch([]),
-  enemyLvl: z.number().catch(80),
   enemyDef: z.number().catch(953),
   enemyStunMultiplier: z.number().catch(150),
 })
@@ -241,7 +240,6 @@ export class TeamDataManager extends DataManager<
     const {
       teammates: rawTeammates,
       frames: rawFrames,
-      enemyLvl,
       enemyDef,
       enemyStunMultiplier,
     } = result.data
@@ -254,7 +252,6 @@ export class TeamDataManager extends DataManager<
     return {
       teammates,
       frames,
-      enemyLvl,
       enemyDef,
       enemyStunMultiplier,
     }
@@ -719,7 +716,6 @@ export function initialTeam(mainKey: CharacterKey): Team {
   return {
     teammates: [{ characterKey: mainKey, optConfigId: undefined }],
     frames: [emptyFrame0()],
-    enemyLvl: 80,
     enemyDef: 953,
     enemyStunMultiplier: 150,
   }

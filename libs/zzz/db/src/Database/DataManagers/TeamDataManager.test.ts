@@ -328,7 +328,6 @@ describe('TeamDataManager', () => {
           enemyStats: [],
         },
       ],
-      enemyLvl: 60,
       enemyDef: 0,
       enemyStunMultiplier: 1,
     }
@@ -525,13 +524,40 @@ describe('TeamDataManager', () => {
     })
   })
 
+  // No formula read the enemy's level (#728)
+  it.each([60, 80, '80', null])(
+    'loads an older team with enemy level %j and saves it without',
+    (enemyLvl) => {
+      const storage = createTestSandboxStorage()
+      storage.set(`zzz_team_${mainKey}`, {
+        teammates: [{ characterKey: mainKey }],
+        frames: [],
+        enemyLvl,
+        enemyDef: 800,
+        enemyStunMultiplier: 175,
+      })
+      const db = new ZzzDatabase(1, storage, validation)
+      expect(db.teams.get(mainKey)).toEqual({
+        id: mainKey,
+        teammates: [{ characterKey: mainKey }],
+        frames: [],
+        enemyDef: 800,
+        enemyStunMultiplier: 175,
+      })
+      const saved = () => storage.getString(`zzz_team_${mainKey}`)
+      expect(saved()).not.toContain('enemyLvl')
+      db.teams.set(mainKey, { enemyDef: 900 })
+      expect(saved()).toContain('900')
+      expect(saved()).not.toContain('enemyLvl')
+    }
+  )
+
   it('should reject more than 3 teammates', () => {
     const invalid = {
       teammates: allCharacterKeys.slice(0, 4).map((characterKey) => ({
         characterKey,
       })),
       frames: [],
-      enemyLvl: 60,
       enemyDef: 0,
       enemyStunMultiplier: 1,
     }
@@ -543,7 +569,6 @@ describe('TeamDataManager', () => {
     const invalid = {
       teammates: [{ characterKey: mainKey, optConfigId: 'INVALID_ID' }],
       frames: [],
-      enemyLvl: 60,
       enemyDef: 0,
       enemyStunMultiplier: 1,
     }
@@ -566,7 +591,6 @@ describe('TeamDataManager', () => {
           enemyStats: [],
         },
       ],
-      enemyLvl: 60,
       enemyDef: 0,
       enemyStunMultiplier: 1,
     }
@@ -594,7 +618,6 @@ describe('TeamDataManager', () => {
           enemyStats: [],
         },
       ],
-      enemyLvl: 60,
       enemyDef: 0,
       enemyStunMultiplier: 1,
     }
@@ -710,7 +733,6 @@ describe('TeamDataManager', () => {
           enemyStats: [],
         },
       ],
-      enemyLvl: 60,
       enemyDef: 0,
       enemyStunMultiplier: 1,
     })
@@ -740,7 +762,6 @@ describe('TeamDataManager', () => {
           enemyStats: [],
         },
       ],
-      enemyLvl: 60,
       enemyDef: 0,
       enemyStunMultiplier: 1,
     }
@@ -761,7 +782,6 @@ describe('TeamDataManager', () => {
           enemyStats: [],
         },
       ],
-      enemyLvl: 60,
       enemyDef: 0,
       enemyStunMultiplier: 1,
     }
@@ -782,7 +802,6 @@ describe('TeamDataManager', () => {
           enemyStats: [],
         },
       ],
-      enemyLvl: 60,
       enemyDef: 0,
       enemyStunMultiplier: 1,
     })
