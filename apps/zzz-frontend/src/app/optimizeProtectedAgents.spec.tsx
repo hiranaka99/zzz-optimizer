@@ -249,14 +249,12 @@ it('marks the results as previous, or says why a running search stopped', async 
   await pressEscape()
   await pressEscape()
 
-  // It never answers, so the search goes on until an edit stops it.
-  vi.stubGlobal(
-    'Worker',
-    class {
-      postMessage() {}
-      terminate() {}
-    }
-  )
+  // It never answers, so the search goes on until an edit stops it. The page
+  // keeps the worker of the first search, so a new one wouldn't be used.
+  vi.spyOn(SolverWorker.prototype, 'postMessage').mockImplementation(() => {})
+  onTestFinished(() => {
+    vi.restoreAllMocks()
+  })
   optimize()
   await screen.findByRole('progressbar')
   await openList()
