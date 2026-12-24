@@ -809,7 +809,7 @@ it('swaps and unequips both gear types without moving unmatched local items to a
   })
 })
 
-it('keeps links with their slots through swaps, omits them from files and unlinks without deleting plans', () => {
+it('keeps links with their slots through swaps, omits them from files and unlinks without deleting plans', async () => {
   const { db, choices, list } = setup()
   approve(db, choices)
   expect(JSON.stringify(db.exportZOOD())).not.toContain(snapshot.account.id)
@@ -826,7 +826,7 @@ it('keeps links with their slots through swaps, omits them from files and unlink
   expect(unlinked.liveImport.apply(next)).toBe('review-required')
   expect(unlinked.generatedBuildList.get(list)).toBeDefined()
   approve(unlinked, choices)
-  unlinked.clear()
+  expect(await unlinked.deleteData()).toBeTruthy()
   expect(new ZzzDatabase(1, db.storage).liveImport.accountId).toBeUndefined()
 })
 
