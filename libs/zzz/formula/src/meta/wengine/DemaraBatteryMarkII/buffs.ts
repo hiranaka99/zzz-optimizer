@@ -12,15 +12,15 @@ export const buffs = {
       name: 'passive_electric_dmg_',
     },
   },
-  enerRegen_: {
+  enerGenRate_: {
     sheet: 'DemaraBatteryMarkII',
-    name: 'enerRegen_',
+    name: 'enerGenRate_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'enerRegen_',
+      q: 'enerGenRate_',
       sheet: 'DemaraBatteryMarkII',
-      name: 'enerRegen_',
+      name: 'enerGenRate_',
     },
   },
 } as const

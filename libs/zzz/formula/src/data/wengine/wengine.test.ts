@@ -344,7 +344,8 @@ describe('Disc sheets test', () => {
     const char = convert(ownTag, { et: 'own', src: characterKey })
 
     expect(calc.compute(char.final.dmg_.electric).val).toBeCloseTo(0.24)
-    expect(calc.compute(char.combat.enerRegen_).val).toBeCloseTo(0.275)
+    expect(calc.compute(char.combat.enerGenRate_).val).toBeCloseTo(0.275)
+    expect(calc.compute(char.combat.enerRegen_).val).toBeCloseTo(0)
   })
 
   it('DragonfireMirage', () => {

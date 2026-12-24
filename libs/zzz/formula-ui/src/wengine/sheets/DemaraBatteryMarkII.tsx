@@ -34,7 +34,7 @@ const sheet: UISheetElement = {
         label: ch('cond'),
         metadata: cond.dodgeCounterOrAssistHit,
         fields: [
-          tagToTagField(buff.enerRegen_.tag),
+          tagToTagField(buff.enerGenRate_.tag),
           {
             title: 'Duration', // TODO: L10n,
             fieldValue: dm.duration,

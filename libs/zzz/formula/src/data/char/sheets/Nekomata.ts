@@ -168,13 +168,16 @@ const sheet = register(
       )
     )
   ),
+  // Energy Generation Rate, not Energy Regen. ZZZ 3.4:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1653
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/TsubakiAbility/Tsubaki_Talent_02.json#L109
   registerBuff(
-    'm2_enerRegen_',
-    ownBuff.combat.enerRegen_.add(
+    'm2_enerGenRate_',
+    ownBuff.combat.enerGenRate_.add(
       cmpGE(
         char.mindscape,
         2,
-        one_enemy_onField.ifOn(percent(dm.m2.enerRegen_))
+        one_enemy_onField.ifOn(percent(dm.m2.enerGenRate_))
       )
     )
   ),

@@ -464,7 +464,7 @@ export const conditionalCatalog = {
     prophecy: 0,
   },
   VortexHatchet: { entering: 0 },
-  WeepingCradle: { attack: 0, stacks: 1 },
+  WeepingCradle: { attack: 0, offField: 0, stacks: 1 },
   WeepingGemini: { anomaly_stack: 5 },
   WhiteWaterBallad: { activateExtendVeil: 0, inEtherVeil: 0 },
   WoodpeckerElectro: { crit_basic_dodge_ex: 4 },

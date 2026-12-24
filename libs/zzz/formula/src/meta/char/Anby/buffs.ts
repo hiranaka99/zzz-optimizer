@@ -11,15 +11,15 @@ export const buffs = {
       name: 'core_after3rdBasic_dazeInc_',
     },
   },
-  m1_after4thHit_energyRegen_: {
+  m1_after4thHit_enerGenRate_: {
     sheet: 'Anby',
-    name: 'm1_after4thHit_energyRegen_',
+    name: 'm1_after4thHit_enerGenRate_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'enerRegen_',
+      q: 'enerGenRate_',
       sheet: 'Anby',
-      name: 'm1_after4thHit_energyRegen_',
+      name: 'm1_after4thHit_enerGenRate_',
     },
   },
   m2_stunned_basic_dmg_: {

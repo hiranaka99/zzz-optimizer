@@ -3,7 +3,7 @@ import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as WeepingCradle from '@genshin-optimizer/zzz/formula/meta/wengine/WeepingCradle'
 import dm from '@genshin-optimizer/zzz/stats/wengine/WeepingCradle'
-import { trans } from '../../util'
+import { tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'WeepingCradle'
@@ -23,6 +23,14 @@ const sheet: UISheetElement = {
           {(phase) => chg(`phaseDescs.${phase - 1}`)}
         </PhaseWrapper>
       ),
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('cond_offField'),
+        metadata: cond.offField,
+        fields: [tagToTagField(buff.cond_enerRegen.tag)],
+      },
     },
     {
       type: 'conditional',

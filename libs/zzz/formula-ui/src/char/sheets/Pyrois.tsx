@@ -4,7 +4,7 @@ import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly
 import dm from '@genshin-optimizer/zzz/stats/char/Pyrois'
 import { trans } from '../../util'
 import { contaminatedAttributeDocument } from '../anomalyDocuments'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Pyrois'
 const [, ch] = trans('char', key)
@@ -30,7 +30,7 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('sunflare'),
         metadata: cond.sunflare,
         fields: [
-          buffField('core_sunflare_enerRegen_'),
+          fieldForBuff(buff.core_sunflare_enerGenRate_),
           buffField('core_sunflare_common_dmg_'),
         ],
       },
