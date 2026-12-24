@@ -110,3 +110,11 @@ it('accepts missing HP up to 75%', () => {
   fireEvent.change(sliders[0], { target: { value: 75 } })
   expect(update).toHaveBeenLastCalledWith(key, 'missingHp', key, null, 75)
 })
+
+// HakushinData c89ce79, character/1051.json:1949
+it('shows the Mindscape 4 Max HP in Ether Veil: Wellspring', () => {
+  const view = yidhariSheet({ mindscape: 4, conds: { etherVeil: 1 } })
+  expect(
+    rows(view, 'Max HP while Yidhari is inside any Ether Veil: Wellspring')
+  ).toEqual([{ section: 'Blooming in Silence', value: 5 }])
+})

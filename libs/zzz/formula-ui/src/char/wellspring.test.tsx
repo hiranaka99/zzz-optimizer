@@ -16,6 +16,14 @@ beforeAll(async () => {
   await loadTeamSheets(['Yidhari', 'Lucia', 'Zhao'], [])
 })
 
+/** The sources of the Max HP below Yidhari's Sheer Force */
+const maxHpSources = (on: Source[], mindscape = 0) =>
+  openPanel('Yidhari', 'BasicAttackCrushingStrike_0:sheerDmg', {
+    mindscape,
+    squad: ['Lucia', 'Zhao'],
+    team: on.map((key) => conditionalEntries(key, key, null)(toggles[key], 1)),
+  }).follow(/^Sheer Force/, /^From HP/, /^Final HP/, /HP%/)
+
 // ZZZ 3.4, HakushinData c89ce79, character/1451.json:1825, 1051.json:1232 and
 // 1341.json:1625
 it.each<{ on: Source[]; source: string }>([
@@ -30,18 +38,18 @@ it.each<{ on: Source[]; source: string }>([
 ])(
   "lists the Max HP once below Yidhari's Sheer Force with $on on",
   ({ on, source }) => {
-    const { follow } = openPanel(
-      'Yidhari',
-      'BasicAttackCrushingStrike_0:sheerDmg',
-      {
-        squad: ['Lucia', 'Zhao'],
-        team: on.map((key) =>
-          conditionalEntries(key, key, null)(toggles[key], 1)
-        ),
-      }
-    )
-    expect(follow(/^Sheer Force/, /^From HP/, /^Final HP/, /HP%/)).toEqual([
+    expect(maxHpSources(on)).toEqual([
       `${source} Ether Veil: Wellspring is active 5%`,
     ])
+  }
+)
+
+// ZZZ 3.4, https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1051.json#L1949
+it.each<Source>(['Lucia', 'Yidhari', 'Zhao'])(
+  "names Yidhari's Mindscape 4 Max HP after any Wellspring with %s's on",
+  (on) => {
+    expect(maxHpSources([on], 4)).toContain(
+      'Yidhari · Mindscape 4 Max HP while Yidhari is inside any Ether Veil: Wellspring 5%'
+    )
   }
 )
