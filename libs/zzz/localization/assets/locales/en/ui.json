@@ -58,7 +58,9 @@
   "sortMap": {
     "name": "Name",
     "level": "Level",
-    "rarity": "Rarity"
+    "rarity": "Rarity",
+    "set": "Set",
+    "slot": "Slot"
   },
   "phase": "Phase {{value}}",
   "selectlevel": "Select level",

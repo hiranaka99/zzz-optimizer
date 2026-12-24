@@ -17,13 +17,7 @@ import { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 
-export const discSortKeys = [
-  'rarity',
-  'level',
-  'discsetkey',
-  'efficiency',
-  'mefficiency',
-] as const
+export const discSortKeys = ['level', 'set', 'slot'] as const
 export type DiscSortKey = (typeof discSortKeys)[number]
 
 const filterOptionSchema = z.object({
@@ -38,9 +32,6 @@ const filterOptionSchema = z.object({
   showEquipped: zodBoolean(true),
   showInventory: zodBoolean(true),
   locked: zodFilteredArray(['locked', 'unlocked'] as const),
-  rvLow: zodClampedNumber(0, 900, 0),
-  rvHigh: zodClampedNumber(0, 900, 900),
-  useMaxRV: zodBoolean(),
   lines: zodFilteredArray([1, 2, 3, 4] as const),
 })
 export type FilterOption = z.infer<typeof filterOptionSchema>
@@ -52,8 +43,7 @@ export function initialFilterOption(): FilterOption {
 const displayDiscSchema = z.object({
   filterOption: zodObjectSchema(filterOptionSchema),
   ascending: zodBoolean(),
-  sortType: zodEnumWithDefault(discSortKeys, 'rarity'),
-  effFilter: zodFilteredArray(allDiscSubStatKeys),
+  sortType: zodEnumWithDefault(discSortKeys, 'level'),
 })
 export type IDisplayDisc = z.infer<typeof displayDiscSchema>
 
@@ -74,7 +64,11 @@ export class DisplayDiscEntry extends DataEntry<
   }
   override validate(obj: unknown): IDisplayDisc | undefined {
     const result = displayDiscSchema.safeParse(obj)
-    return result.success ? result.data : undefined
+    if (!result.success) return undefined
+    const { sortType, ascending } = result.data
+    // The stored direction was chosen for another order if that no longer exists.
+    const known = sortType === (obj as Partial<IDisplayDisc>).sortType
+    return { ...result.data, ascending: known && ascending }
   }
   override set(
     value:

@@ -39,7 +39,9 @@ import {
   Suspense,
   useCallback,
   useDeferredValue,
+  useEffect,
   useMemo,
+  useRef,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveFilterChip } from '../Components'
@@ -58,6 +60,7 @@ import {
   DiscRowTooltip,
 } from './DiscRowCard'
 import { DiscSetMultiAutocomplete } from './DiscSetMultiAutocomplete'
+import { DiscSortButton, useDiscSort } from './DiscSort'
 import { DiscSetName, useDiscInventoryLabels } from './DiscTrans'
 import { FilterPopoverButton } from './FilterPopoverButton'
 import { SubstatMultiAutocomplete } from './SubstatMultiAutocomplete'
@@ -120,10 +123,28 @@ export const DiscInventory = memo(function DiscInventory({
   const totalDiscsNum = allDiscs.length
   const { filterOption } = discDisplayState
   const { filterOption: deferredFilterOption } = deferredDiscDisplayState
-  const discs = useMemo(
-    () => allDiscs.filter(filterFunction(deferredFilterOption, filterConfigs)),
-    [allDiscs, deferredFilterOption, filterConfigs]
+  const compareDiscs = useDiscSort(deferredDiscDisplayState)
+  // Sort first, so that changing a filter doesn't sort again.
+  const sortedDiscs = useMemo(
+    () => [...allDiscs].sort(compareDiscs),
+    [allDiscs, compareDiscs]
   )
+  const discs = useMemo(
+    () =>
+      sortedDiscs.filter(filterFunction(deferredFilterOption, filterConfigs)),
+    [sortedDiscs, deferredFilterOption, filterConfigs]
+  )
+
+  // A new order starts at the first disc. Added and changed discs move to
+  // their place without scrolling the page.
+  const { sortType, ascending } = discDisplayState
+  const order = `${sortType} ${ascending}`
+  const previousOrder = useRef(order)
+  useEffect(() => {
+    if (previousOrder.current === order) return
+    previousOrder.current = order
+    if (window.scrollY) window.scrollTo(0, 0)
+  }, [order])
 
   const discIds = useMemo(() => discs.map((disc) => disc.id), [discs])
   const filterOptionDispatch = useCallback(
@@ -315,15 +336,28 @@ export const DiscInventory = memo(function DiscInventory({
         <Stack
           direction="row"
           spacing={{ xs: 1, sm: 0.5 }}
+          useFlexGap
           sx={{
             alignItems: 'center',
+            flexWrap: { xs: 'wrap', sm: 'nowrap' },
+            justifyContent: 'space-between',
             ml: 'auto',
             width: { xs: '100%', sm: 'auto' },
-            '& > [role="status"]': { flexGrow: 1 },
             '& > button': { flexShrink: 0 },
           }}
         >
-          {count}
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{
+              alignItems: 'center',
+              width: { xs: '100%', sm: 'auto' },
+              '& > [role="status"]': { flexGrow: 1 },
+            }}
+          >
+            {count}
+            <DiscSortButton compact />
+          </Stack>
           <Button
             size="small"
             color="secondary"
