@@ -3,6 +3,7 @@ export {
   isTagField,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 export * from './abilityTag'
+export * from './agentCalculator'
 export * from './catalogListing'
 export * from './catalogRowField'
 export * from './char'

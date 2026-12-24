@@ -81,12 +81,26 @@ export type DiscInventoryProps = {
   onAdd?: () => void
   onEdit?: (id: string) => void
   onShowDup?: () => void
+  /** More buttons for the command bar */
+  actions?: ReactNode
+  /** Shows a checkbox on each disc */
+  selection?: DiscSelection | undefined
+  /** Stays in view below the command bar's controls */
+  selectionBar?: ReactNode
+}
+
+export type DiscSelection = {
+  ids: ReadonlySet<string>
+  onSelect: (id: string, selected: boolean) => void
 }
 
 export const DiscInventory = memo(function DiscInventory({
   onAdd,
   onEdit,
   onShowDup,
+  actions,
+  selection,
+  selectionBar,
 }: DiscInventoryProps) {
   const { t } = useTranslation([
     'disc',
@@ -146,11 +160,14 @@ export const DiscInventory = memo(function DiscInventory({
     <>
       <CommandBar
         chips={
-          chips.length > 0 && (
-            <Box sx={{ maxHeight: '25dvh', overflowY: 'auto' }}>
-              <ActiveFilterChips chips={chips} onClearAll={onReset} />
-            </Box>
-          )
+          <>
+            {chips.length > 0 && (
+              <Box sx={{ maxHeight: '25dvh', overflowY: 'auto' }}>
+                <ActiveFilterChips chips={chips} onClearAll={onReset} />
+              </Box>
+            )}
+            {selectionBar}
+          </>
         }
         sx={{
           '& .MuiButton-outlined.MuiButton-colorSecondary, & .MuiButton-text.MuiButton-colorSecondary':
@@ -316,6 +333,7 @@ export const DiscInventory = memo(function DiscInventory({
           >
             {t('duplicates')}
           </Button>
+          {actions}
           <Button
             disabled={locked}
             size="small"
@@ -387,6 +405,8 @@ export const DiscInventory = memo(function DiscInventory({
                 labels={labels}
                 onEdit={onEdit}
                 onMove={moveDisc}
+                selected={!!selection?.ids.has(disc.id)}
+                onSelect={selection?.onSelect}
               />
             )}
           />

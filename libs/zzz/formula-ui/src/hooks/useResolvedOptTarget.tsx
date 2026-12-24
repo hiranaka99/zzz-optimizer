@@ -1,4 +1,3 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   getMainCharacterKey,
   getTeamFrame0,
@@ -10,13 +9,7 @@ import {
   useDatabaseContext,
   useStableTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
-import {
-  type FormulaRef,
-  lookupFormulaRef,
-  moveCombinedAbloomTarget,
-  recommendedTarget,
-  sameFormula,
-} from '@genshin-optimizer/zzz/formula'
+import { moveCombinedAbloomTarget } from '@genshin-optimizer/zzz/formula'
 import {
   createContext,
   type ReactNode,
@@ -24,7 +17,7 @@ import {
   useLayoutEffect,
   useMemo,
 } from 'react'
-import { dimReadForDisplay } from '../catalogListing'
+import { resolveOptTarget } from '../agentCalculator'
 import { useCharCatalogRows } from './useCharCatalogRows'
 import { useZzzCalcContext } from './useZzzCalcContext'
 
@@ -49,35 +42,11 @@ function useFrameTarget(team: Team) {
   useLayoutEffect(() => {
     if (chosen !== saved) database.teams.setFrame0(key, { ref: chosen })
   }, [chosen, saved, database, key])
-  const raw = useMemo(() => chosen ?? recommendedTarget(key), [chosen, key])
-  return useLiveTarget(key, calc, raw, !chosen)
-}
-
-/** What this calculator lists for the target. */
-function useLiveTarget(
-  key: CharacterKey | undefined,
-  calc: ReturnType<typeof useZzzCalcContext>,
-  raw: FormulaRef | undefined,
-  recommended: boolean
-) {
   const { rows, statRows } = useCharCatalogRows(key, calc)
-  return useMemo(() => {
-    const looked = lookupFormulaRef(raw)
-    const row =
-      looked && rows.find(({ entry }) => sameFormula(entry, looked.ref))
-    const live = row && dimReadForDisplay(row, looked.ref.dim, looked.ref)
-    return {
-      statRows,
-      ref: looked?.ref,
-      /** The player hasn't chosen a target, so this is the recommended one */
-      recommended,
-      tag: live?.tag,
-      entry: looked?.entry,
-      calcRead: live?.read,
-      dims: row ? [...row.reads.keys()] : [],
-      reads: row?.reads,
-    }
-  }, [raw, recommended, rows, statRows])
+  return useMemo(
+    () => ({ ...resolveOptTarget(key, chosen, rows), statRows }),
+    [key, chosen, rows, statRows]
+  )
 }
 
 export const ResolvedOptTargetContext = createContext<ReturnType<
@@ -106,8 +75,15 @@ export function ResolvedOptTargetProvider({
  */
 export function BuildOptTargetProvider({ children }: { children: ReactNode }) {
   const { ref, recommended } = useResolvedOptTarget()
-  const key = useCharacterContext()?.key
-  const target = useLiveTarget(key, useZzzCalcContext(), ref, recommended)
+  const key = useCharacterContext()!.key
+  const { rows, statRows } = useCharCatalogRows(key, useZzzCalcContext())
+  const target = useMemo(
+    () => ({
+      ...resolveOptTarget(key, recommended ? undefined : ref, rows),
+      statRows,
+    }),
+    [key, ref, recommended, rows, statRows]
+  )
   return (
     <ResolvedOptTargetContext.Provider value={target}>
       {children}

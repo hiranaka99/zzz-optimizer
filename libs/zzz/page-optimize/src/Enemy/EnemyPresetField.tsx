@@ -1,4 +1,9 @@
-import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
+import { getTeamEnemy } from '@genshin-optimizer/zzz/db'
+import {
+  useCharacterContext,
+  usePickedEnemy,
+  useTeamSlice,
+} from '@genshin-optimizer/zzz/db-ui'
 import ManageSearchIcon from '@mui/icons-material/ManageSearch'
 import { Button, Stack, Typography } from '@mui/material'
 import { useContext, useState } from 'react'
@@ -6,13 +11,12 @@ import { useTranslation } from 'react-i18next'
 import { enemyPickerId } from '../optimizeSections'
 import { EnemyPicker } from './EnemyPicker'
 import { PickEnemyContext } from './EnemyPickSession'
-import { usePickedEnemy } from './useEnemies'
 
 /** The picked enemy by name, and the button to pick one. */
 export function EnemyPresetField() {
   const { t } = useTranslation('page_optimize')
   const { key } = useCharacterContext()!
-  const picked = usePickedEnemy(key)
+  const picked = usePickedEnemy(useTeamSlice(key, getTeamEnemy))
   const pick = useContext(PickEnemyContext)
   const [open, setOpen] = useState(false)
   return (

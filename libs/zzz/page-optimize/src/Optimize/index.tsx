@@ -73,6 +73,7 @@ import { SearchAssumptions } from './SearchAssumptions'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { compactCount, LongSearchWarning } from './SearchSize'
 import { StatFilterCard } from './StatFilterCard'
+import { UpgradeCandidates } from './UpgradeCandidates'
 import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
 
@@ -346,6 +347,7 @@ function OptimizeWrapper({
           </Stack>
         </CardContent>
       </CardThemed>
+      <UpgradeCandidates targetRef={targetRef} openSetup={openSetup} />
       {buildsHeading}
       <EquipConfirmation builds={generatedBuildList?.builds} />
       {current && results && (

@@ -114,6 +114,17 @@
   "addNew": "Add New Disc",
   "addDisc": "Add disc",
   "duplicates": "Duplicates",
+  "selection": {
+    "start": "Select discs",
+    "select": "Select",
+    "hint": "Select discs to check them against all your agents.",
+    "count_one": "<strong>{{count}}</strong> disc selected.",
+    "count_other": "<strong>{{count}}</strong> discs selected.",
+    "clear": "Clear",
+    "clearLabel": "Clear selection",
+    "check": "Upgrade candidates",
+    "loading": "Loading upgrade candidates"
+  },
   "filterSet": "Set",
   "filterSubstats": "Substats",
   "chips": {

@@ -5,10 +5,13 @@ import {
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import {
+  type ICachedDisc,
   initialWengine,
+  loadLiveImport,
   type OptConfig,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
+import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
 import {
   DatabaseContext,
   LiveImportProvider,
@@ -23,12 +26,13 @@ import {
   type RenderResult,
   render,
   screen,
+  within,
 } from '@testing-library/react'
 import { createInstance } from 'i18next'
-import { Suspense } from 'react'
+import { type ReactNode, Suspense } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
-import { vi } from 'vitest'
+import { expect, onTestFinished, vi } from 'vitest'
 import char_Anby_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Anby_gen.json'
 import char_Aria_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Aria_gen.json'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
@@ -46,6 +50,7 @@ import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/p
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
+import upgrades from '../../../../libs/zzz/localization/assets/locales/en/upgrades.json'
 import wengine_CannonRotor from '../../../../libs/zzz/localization/assets/locales/en/wengine_CannonRotor.json'
 import wengine_JoyauDore from '../../../../libs/zzz/localization/assets/locales/en/wengine_JoyauDore.json'
 import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
@@ -107,6 +112,63 @@ export function targetTurboVolt(database: ZzzDatabase) {
   })
 }
 
+/** Adds an S-Rank disc that nobody wears, by default at Lv. 0 with four substats. */
+export const addDisc = (
+  database: ZzzDatabase,
+  slotKey: DiscSlotKey,
+  change: Partial<ICachedDisc> = {}
+) =>
+  database.discs.new({
+    slotKey,
+    setKey: 'SwingJazz',
+    rarity: 'S',
+    mainStatKey: discSlotToMainStatKeys[slotKey][0],
+    level: 0,
+    substats: [
+      { key: 'crit_', upgrades: 1 },
+      { key: 'crit_dmg_', upgrades: 1 },
+      { key: 'pen', upgrades: 1 },
+      { key: 'anomProf', upgrades: 1 },
+    ],
+    location: '',
+    lock: false,
+    trash: false,
+    ...change,
+  })
+
+/** Links the inventory to a game without any gear, until the test ends. */
+export async function linkEmptyInventory(database: ZzzDatabase) {
+  vi.stubGlobal('origin', 'http://localhost:4200')
+  vi.stubGlobal(
+    'WebSocket',
+    class {
+      close() {}
+    }
+  )
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  onTestFinished(() => localStorage.removeItem('zzzLiveImportEnabled'))
+  await loadLiveImport()
+  const empty = {
+    ...initial.steps.at(-1)!.message,
+    agents: [],
+    discs: [],
+    wengines: [],
+  }
+  const review = database.liveImport.preview(empty)
+  if (typeof review === 'string') throw Error(review)
+  expect(database.liveImport.apply(empty, review)).toBe('applied')
+}
+
+/** The upgrade candidates are done. A busy machine can need more than the default second. */
+export const upgradesChecked = (text: RegExp) =>
+  screen.findByText(text, undefined, { timeout: 30000 })
+
+/** The texts of the upgrade candidates, in order */
+export const upgradeRows = () =>
+  within(screen.getByRole('list', { name: 'Discs by average gain' }))
+    .getAllByRole('listitem')
+    .map((row) => row.textContent!)
+
 /** A theme that calls `renderCard` whenever the header of a gear card renders */
 export function trackCards(renderCard: () => void): typeof theme {
   return {
@@ -125,11 +187,8 @@ export function trackCards(renderCard: () => void): typeof theme {
   }
 }
 
-export async function renderOptimize(
-  database: ZzzDatabase,
-  openBuilds = true,
-  testTheme = theme
-): Promise<RenderResult & { switchDatabase: (next: ZzzDatabase) => void }> {
+/** The providers of the app for a page with calculations, and its texts. */
+export async function testApp(testTheme = theme) {
   if (typeof ResizeObserver === 'undefined')
     vi.stubGlobal(
       'ResizeObserver',
@@ -158,6 +217,7 @@ export async function renderOptimize(
         page_characters,
         page_wengine,
         ui,
+        upgrades,
         page_optimize,
         disc,
         discNames_gen,
@@ -179,24 +239,31 @@ export async function renderOptimize(
       },
     },
   })
-  const page = (database: ZzzDatabase) => (
+  return (database: ZzzDatabase, page: ReactNode, address = '/') => (
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[address]}>
         <ThemeProvider theme={testTheme}>
           <DatabaseContext.Provider
             value={{ database, databases: [database], setDatabase: () => {} }}
           >
             <LiveImportProvider>
               {/* As in the app, where a loading sheet hides the page. */}
-              <Suspense fallback={null}>
-                <PageOptimize />
-              </Suspense>
+              <Suspense fallback={null}>{page}</Suspense>
             </LiveImportProvider>
           </DatabaseContext.Provider>
         </ThemeProvider>
       </MemoryRouter>
     </I18nextProvider>
   )
+}
+
+export async function renderOptimize(
+  database: ZzzDatabase,
+  openBuilds = true,
+  testTheme = theme
+): Promise<RenderResult & { switchDatabase: (next: ZzzDatabase) => void }> {
+  const app = await testApp(testTheme)
+  const page = (database: ZzzDatabase) => app(database, <PageOptimize />)
   const view = render(page(database))
   // Cold team sheets can suspend the whole page beyond the default 1s wait.
   const builds = await screen.findByRole(

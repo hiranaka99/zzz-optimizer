@@ -154,6 +154,10 @@ _Avoid_: Boss (some enemies in Shiyu Defense aren't bosses)
 One attempt to find the best builds for an Agent's optimization target, from its start until its results are stored, or it is stopped or fails.
 _Avoid_: Run, optimization, session
 
+**Upgrade candidate**:
+A Drive Disc that could replace the one an Agent wears in the same slot, judged by what it does for their optimization target at its maximum level. Candidates follow the disc filters and gear rules of the Agent's Search, except for its level range. A disc the Agent already wears is one too until it is at its maximum level.
+_Avoid_: Better disc (it may turn out worse), recommendation
+
 **Protected Agent**:
 An Agent whose gear the player keeps: no other Agent's Search uses their Drive Discs or W-Engine, even when equipped gear is allowed. Their own Search still does. The other squad members' gear is left out of a Search as well, but that alone doesn't make them protected.
 _Avoid_: Locked Agent (a lock is the in-game mark on a piece of gear), excluded Agent

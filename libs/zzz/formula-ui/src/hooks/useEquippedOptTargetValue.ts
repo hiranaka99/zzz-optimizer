@@ -2,6 +2,7 @@ import type { Read } from '@genshin-optimizer/game-opt/engine'
 import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { useCallback, useMemo } from 'react'
+import { agentValue } from '../agentCalculator'
 import { useResolvedOptTarget } from './useResolvedOptTarget'
 import { useZzzCalcContext } from './useZzzCalcContext'
 
@@ -11,9 +12,7 @@ export function useEquippedValue() {
   const calc = useZzzCalcContext()
   return useCallback(
     (read: Read<Tag>): number | undefined =>
-      key &&
-      calc?.withTag({ src: key, dst: key, preset: 'preset0' }).compute(read)
-        .val,
+      key && calc && agentValue(calc, key, read),
     [key, calc]
   )
 }

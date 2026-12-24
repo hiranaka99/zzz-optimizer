@@ -1,6 +1,7 @@
 import type { CandidateGroup } from '@genshin-optimizer/game-opt/solver'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSetKeys, allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import type { OptConfig } from '@genshin-optimizer/zzz/db'
 import type { CreateSolverConfigArgs } from './config'
 
 export function rainbowFilter({
@@ -85,4 +86,37 @@ export function rainbowFilter({
       }
     }
   return result
+}
+
+/**
+ * The sets that a build can contain under the set rules, whichever discs are
+ * owned. `rainbowFilter` applies the same rules to an inventory.
+ */
+export function setsInBuilds({
+  setFilter2,
+  setFilter4,
+  allowRainbow,
+}: Pick<
+  OptConfig,
+  'setFilter2' | 'setFilter4' | 'allowRainbow'
+>): ReadonlySet<DiscSetKey> {
+  const all = new Set(allDiscSetKeys)
+  const pairs = setFilter2.length ? setFilter2 : allDiscSetKeys
+  const fours = setFilter4.length ? setFilter4 : allDiscSetKeys
+  if (allowRainbow) {
+    // One rule alone leaves discs of any set, and so does one set that meets
+    // both. Otherwise the four and the pair take all six slots.
+    const free =
+      !setFilter2.length ||
+      !setFilter4.length ||
+      fours.some((key) => pairs.includes(key))
+    return free ? all : new Set([...fours, ...pairs])
+  }
+  // Four of one set and a pair of another.
+  return new Set(
+    fours.flatMap((four) => {
+      const others = pairs.filter((pair) => pair !== four)
+      return others.length ? [four, ...others] : []
+    })
+  )
 }

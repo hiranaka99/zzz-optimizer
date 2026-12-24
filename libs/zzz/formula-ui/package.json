@@ -4,6 +4,7 @@
   "generators": "./generators.json",
   "type": "commonjs",
   "sideEffects": [
-    "./src/sheetLocales.mts"
+    "./src/sheetLocales.mts",
+    "./src/upgrades/index.tsx"
   ]
 }
