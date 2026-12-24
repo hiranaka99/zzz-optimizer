@@ -405,7 +405,7 @@ const disc = {
   level: 0,
   slotKey: '1',
   mainStatKey: 'hp',
-  substats: [],
+  substats: [] as [],
   location: '',
   lock: false,
   trash: false,
@@ -467,12 +467,14 @@ function otherTabEvent(key: string) {
 const databaseChanged =
   'This database changed while the upload was saving, so nothing was uploaded. Check the updated preview, then select Update Database again.'
 
-it.each([
+const refusals = [
   { slot: 1, state: 'active', when: 'before', event: true },
   { slot: 1, state: 'active', when: 'after', event: false },
   { slot: 2, state: 'inactive', when: 'before', event: true },
   { slot: 2, state: 'inactive', when: 'after', event: false },
-] as const)(
+] as const
+
+it.each(refusals)(
   'reports an upload refused because another tab changed the $state slot, when the page reloads it $when the save notices',
   {
     timeout: 30000,
@@ -528,7 +530,7 @@ it('keeps the refused file loaded when another tab swaps the slots', {
 const liveImportTookOver =
   'Live Import now manages this inventory, so nothing was uploaded. Turn off Live Import in Settings to upload a file.'
 
-function setLiveImport(on: boolean) {
+function stubLiveImport({ enabled }: { enabled: boolean }) {
   vi.stubGlobal('origin', 'http://localhost:4200')
   vi.stubGlobal(
     'WebSocket',
@@ -536,7 +538,7 @@ function setLiveImport(on: boolean) {
       close() {}
     }
   )
-  if (on) localStorage.setItem('zzzLiveImportEnabled', 'true')
+  if (enabled) localStorage.setItem('zzzLiveImportEnabled', 'true')
 }
 
 const linked = (slot: number) =>
@@ -560,18 +562,13 @@ async function expectLiveImportRefusal(
   expect(savedSlot(slot).discs.size).toBe(0)
 }
 
-it.each([
-  { slot: 1, state: 'active', when: 'before', event: true },
-  { slot: 1, state: 'active', when: 'after', event: false },
-  { slot: 2, state: 'inactive', when: 'before', event: true },
-  { slot: 2, state: 'inactive', when: 'after', event: false },
-] as const)(
+it.each(refusals)(
   'reports an upload refused because Live Import was turned on for the $state slot, when the page hears of it $when the save notices',
   {
     timeout: 30000,
   },
   async ({ slot, event }) => {
-    setLiveImport(false)
+    stubLiveImport({ enabled: false })
     // Link the live slot, or store a linked backup for the inactive one.
     const storage =
       slot === 1 ? new DBLocalStorage(localStorage) : new SandboxStorage()
@@ -597,7 +594,7 @@ it.each([
     timeout: 30000,
   },
   async (_when, event) => {
-    setLiveImport(true)
+    stubLiveImport({ enabled: true })
     savedSlot(1).dbMeta.set({ name: 'Linked' })
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
     settings()
@@ -607,6 +604,29 @@ it.each([
     await expectLiveImportRefusal(alert, 1)
   }
 )
+
+it('closes the dialog as Live Import locks the slot, before the upload can be confirmed', {
+  timeout: 30000,
+}, async () => {
+  stubLiveImport({ enabled: false })
+  localStorage.setItem('zzz_liveImport', linked(1))
+  settings()
+  const button = await openUpload(1)
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  const lockText = i18n.t('ui:liveImport.lockedInventory')
+  let clickable: boolean | undefined
+  await waitFor(() => {
+    // Outside act, so React's passive effects are still pending when the lock
+    // shows. A click could then start an upload the closing dialog discards.
+    if (clickable === undefined && !screen.queryByText(lockText))
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
+      )
+    screen.getByText(lockText)
+    clickable ??= button.isConnected
+  }, slowWait)
+  expect(clickable).toBe(false)
+})
 
 it.each([
   ['closes the dialog', () => fireEvent.keyDown(paste(), { key: 'Escape' })],

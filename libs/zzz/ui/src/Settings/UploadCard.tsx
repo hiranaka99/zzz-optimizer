@@ -398,6 +398,12 @@ function MergeResult({
   )
 }
 
+type PendingUpload = {
+  controller: AbortController
+  /** Unset if the save is refused because the database changed. */
+  endedBy?: 'user' | 'liveImport'
+}
+
 function ZOUploadAction({
   index,
   importedDatabase,
@@ -427,44 +433,42 @@ function ZOUploadAction({
   )
   const locked = useInventoryLocked({ accountId })
   const [status, setStatus] = useState<'idle' | 'saving' | 'refused'>('idle')
-  // The latest upload, unless the user cancelled it.
-  const pending = useRef<AbortController | null>(null)
+  const pending = useRef<PendingUpload | null>(null)
   // A layout effect, so this runs before the button for a new preview can be
   // clicked. A passive one can run after the click and abort that upload.
   useLayoutEffect(
-    () => () => pending.current?.abort(),
-    [importedDatabase, locked]
+    () => () => pending.current?.controller.abort(),
+    [importedDatabase]
   )
   // Only the user changes these or closes the dialog. A new preview without
   // such a change means that the database was reloaded.
   useLayoutEffect(
     () => () => {
-      pending.current?.abort()
-      pending.current = null
+      if (pending.current) pending.current.endedBy ??= 'user'
     },
     [parsed, keepNotInImport, ignoreDups]
   )
+  useLayoutEffect(() => {
+    if (!locked || status === 'refused') return
+    if (pending.current) pending.current.endedBy ??= 'liveImport'
+    reset()
+  }, [locked, reset, status])
+  // Report once the reloaded database and its preview are on screen.
   useEffect(() => {
-    if (status === 'idle' && locked) reset()
     if (status !== 'refused') return
-    // Report once the reloaded database and its preview are on screen. The save
-    // can notice Live Import before this page hears that another tab enabled it.
-    const liveImport = locked || (accountId && active.liveImportEnabled())
     setStatus('idle')
-    if (liveImport) reset()
-    alert(
-      t(
-        liveImport
-          ? 'uploadCard.error.liveImport'
-          : 'uploadCard.error.databaseChanged'
-      )
-    )
+    // The save can notice Live Import before this page hears of it.
+    if (locked || (accountId && active.liveImportEnabled())) {
+      reset()
+      alert(t('uploadCard.error.liveImport'))
+    } else alert(t('uploadCard.error.databaseChanged'))
   }, [accountId, active, locked, reset, status, t])
   const replaceDB = useCallback(async () => {
     if (!importedDatabase) return
     const controller = new AbortController()
-    pending.current = controller
     const { signal } = controller
+    const upload: PendingUpload = { controller }
+    pending.current = upload
     let refused = false
     setStatus('saving')
     try {
@@ -476,10 +480,16 @@ function ZOUploadAction({
       refused = signal.aborted
       if (!refused) alert(t('liveImport.failed'))
     }
-    // The save can notice another tab's change before its storage event.
-    if (refused && !signal.aborted && !active.isCurrent()) reloadDatabases?.()
-    const cancelled = pending.current !== controller
-    setStatus(refused && !cancelled ? 'refused' : 'idle')
+    if (refused && !upload.endedBy) {
+      // The save can notice another tab's change before its storage event.
+      if (!signal.aborted && !active.isCurrent()) reloadDatabases?.()
+      setStatus('refused')
+      return
+    }
+    setStatus('idle')
+    // The dialog has already closed.
+    if (refused && upload.endedBy === 'liveImport')
+      alert(t('uploadCard.error.liveImport'))
   }, [
     active,
     database,

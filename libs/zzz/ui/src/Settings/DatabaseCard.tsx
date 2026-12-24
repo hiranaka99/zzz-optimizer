@@ -39,7 +39,7 @@ export function DatabaseCard() {
   const { t } = useTranslation('page_settings')
   const { database, databases } = useDatabaseContext()
   // Kept above the cards, which remount when another tab swaps the slots.
-  const [uploadSlot, setUploadSlot] = useState<number>()
+  const [uploadIndex, setUploadIndex] = useState<number>()
 
   return (
     <CardThemed bgt="light">
@@ -47,12 +47,12 @@ export function DatabaseCard() {
         <Typography variant="subtitle1">{t('DatabaseCard.title')}</Typography>
       </CardContent>
       <Divider />
-      {uploadSlot !== undefined && (
+      {uploadIndex !== undefined && (
         <Suspense fallback={null}>
-          <ModalWrapper open onClose={() => setUploadSlot(undefined)}>
+          <ModalWrapper open onClose={() => setUploadIndex(undefined)}>
             <UploadCard
-              index={uploadSlot}
-              onClose={() => setUploadSlot(undefined)}
+              index={uploadIndex}
+              onClose={() => setUploadIndex(undefined)}
             />
           </ModalWrapper>
         </Suspense>
@@ -62,12 +62,12 @@ export function DatabaseCard() {
           {range(0, 3).map((i) => (
             <Grid key={i} size={1}>
               {database.dbIndex === i + 1 ? (
-                <ActiveDataCard onUpload={() => setUploadSlot(i)} />
+                <ActiveDataCard onUpload={() => setUploadIndex(i)} />
               ) : (
                 <DataCard
                   index={i}
                   summary={getSlotSummary(databases, i)}
-                  onUpload={() => setUploadSlot(i)}
+                  onUpload={() => setUploadIndex(i)}
                 />
               )}
             </Grid>
