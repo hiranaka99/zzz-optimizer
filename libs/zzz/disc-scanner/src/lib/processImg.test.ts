@@ -127,6 +127,7 @@ describe('level and rarity', () => {
     ['Lv. 00/9', 0, 'B'],
     ['Lv. 00/09', 0, 'B'],
     ['Lv. 09/9', 9, 'B'],
+    ['Lv. 00 / 9', 0, 'B'],
   ])('reads %s without a message', async (text, level, rarity) => {
     const { disc, texts } = await scanLevel(text)
     expect(disc).toMatchObject({ level, rarity })
@@ -141,11 +142,14 @@ describe('level and rarity', () => {
     ['Lv.03/15', 3, 'S'],
     ['x Lv. 03/15S', 3, 'S'],
     ['Lv. 03/150', 3, 'S'],
-  ])('still reads %s as before', async (text, level, rarity) => {
-    const { disc, texts } = await scanLevel(text)
-    expect(disc).toMatchObject({ level, rarity })
-    expect(texts).toEqual([])
-  })
+  ])(
+    'reads %s, also with other spacing or stray characters',
+    async (text, level, rarity) => {
+      const { disc, texts } = await scanLevel(text)
+      expect(disc).toMatchObject({ level, rarity })
+      expect(texts).toEqual([])
+    }
+  )
 
   it.each([
     ['Lv. 00/1S', 0],

@@ -91,6 +91,7 @@ export function parseLvlRarity(texts: string[]): {
   level: number | undefined
   rarity: DiscRarityKey | undefined
 } {
+  // Both numbers as the game shows them. Stray characters around them don't matter.
   for (const text of texts) {
     const match = /Lv.\s*([01][0-9])\/([01][0-9])/.exec(text)
     const rarity = match && findRarity(Number.parseInt(match[2]))

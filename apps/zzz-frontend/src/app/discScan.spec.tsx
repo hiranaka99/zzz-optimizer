@@ -32,7 +32,7 @@ const wait = { timeout: 10_000 }
 
 // The text on the next scanned card. Its set effect repeats the set's name.
 let setName = ''
-const upgradedStats = [
+const upgradedCard = [
   'Lv. 12/15',
   'Main Stat',
   'CRIT Rate 19.2%',
@@ -42,8 +42,8 @@ const upgradedStats = [
   'HP +1 224',
   'DEF +1 30',
 ]
-let statTexts = upgradedStats
-const cardText = () => [`${setName} [4]`, ...statTexts]
+let cardLines = upgradedCard
+const cardText = () => [`${setName} [4]`, ...cardLines]
 const scannedStats = {
   slotKey: '4',
   level: 12,
@@ -111,7 +111,7 @@ beforeAll(async () => {
   })
 })
 beforeEach(() => {
-  statTexts = upgradedStats
+  cardLines = upgradedCard
   vi.stubGlobal('Worker', ScanWorker)
   vi.stubGlobal('OffscreenCanvas', class {})
   vi.stubGlobal(
@@ -272,7 +272,7 @@ it('captures Lv. 0 discs one after another without pausing', async () => {
   const paused = () => screen.queryByText(disc.editor.capturePausedInvalid)
 
   setName = 'Swing Jazz'
-  statTexts = [
+  cardLines = [
     'Lv. 00/15',
     'Main Stat',
     'CRIT Rate 6%',
@@ -287,7 +287,7 @@ it('captures Lv. 0 discs one after another without pausing', async () => {
 
   // The next capture adds the disc before it.
   setName = 'Astral Voice'
-  statTexts = [
+  cardLines = [
     'Lv. 00/12',
     'Main Stat',
     'CRIT Rate 4%',
@@ -324,7 +324,7 @@ it('pauses automatic capture on a Lv. 0 disc with too few substats', async () =>
   const { database, startCapture, nextCapture } = await openCapture()
 
   setName = 'Swing Jazz'
-  statTexts = [
+  cardLines = [
     'Lv. 00/15',
     'Main Stat',
     'CRIT Rate 6%',
