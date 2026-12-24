@@ -1,28 +1,20 @@
-import {
-  useCharacterContext,
-  useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
 import { withDamageType2 } from '@genshin-optimizer/zzz/formula'
-import { useResolvedOptTarget } from '@genshin-optimizer/zzz/formula-ui'
-import { useCallback } from 'react'
+import type { ResolvedTargetHit } from '@genshin-optimizer/zzz/formula-ui'
 import { AfterShockToggleButton } from '../AfterShockToggleButton'
+import type { ChangeHit } from './useTargetHits'
 
-export function AfterShockOverlayToggle() {
-  const { database } = useDatabaseContext()
-  const character = useCharacterContext()!
-  const { ref, entry } = useResolvedOptTarget()
-  const setAfterShock = useCallback(
-    (aftershock: boolean) =>
-      database.teams.setTargetHit(character.key, (ref) =>
-        withDamageType2(ref, aftershock)
-      ),
-    [database, character.key]
-  )
+export function AfterShockOverlayToggle({
+  hit: { ref, entry },
+  change,
+}: {
+  hit: ResolvedTargetHit
+  change: ChangeHit
+}) {
   if (!entry?.overlays?.damageType2 || !ref) return null
   return (
     <AfterShockToggleButton
       isAftershock={ref.damageType2 === 'aftershock'}
-      setAftershock={setAfterShock}
+      setAftershock={(on) => change((ref) => withDamageType2(ref, on))}
     />
   )
 }

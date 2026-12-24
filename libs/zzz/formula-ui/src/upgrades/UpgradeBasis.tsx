@@ -6,24 +6,21 @@ import {
   teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
 import { usePickedEnemy } from '@genshin-optimizer/zzz/db-ui'
-import type { FormulaRef, Tag } from '@genshin-optimizer/zzz/formula'
 import * as enemyMeta from '@genshin-optimizer/zzz/formula/meta/common/enemy'
 import { useCharacterNames } from '@genshin-optimizer/zzz/ui/character'
 import { Box, Typography } from '@mui/material'
 import { Trans, useTranslation } from 'react-i18next'
+import type { ResolvedOptTarget } from '../agentCalculator'
 import { TagDisplay } from '../components'
-import { OptTargetSelectedLabel } from '../optTargetDisplay'
+import { OptTargetLabel, targetMetricKey } from '../OptTargetLabel'
 
 /** The target, squad and enemy that an Agent's upgrade candidates count with. */
 export function UpgradeBasis({
-  formulaRef,
-  tag,
+  target,
   current,
   team,
 }: {
-  formulaRef: FormulaRef
-  /** The live target */
-  tag: Tag
+  target: ResolvedOptTarget
   /** The target's value with the equipped build, once it is known */
   current: number | undefined
   team: Team
@@ -55,13 +52,9 @@ export function UpgradeBasis({
     >
       <dt>{t('basis.target')}</dt>
       <dd>
-        <OptTargetSelectedLabel
-          formulaRef={formulaRef}
-          attribute={tag.attribute}
-          inline
-        />
+        <OptTargetLabel target={target} inline />
         <div>
-          <TargetMetric dim={formulaRef.dim} />
+          <TargetMetric target={target} />
           {' · '}
           {t('page_optimize:hitMode', {
             mode: t(`page_optimize:hitModes.${critMode}`),
@@ -73,7 +66,10 @@ export function UpgradeBasis({
                 t={t}
                 i18nKey="basis.now"
                 values={{
-                  value: valueString(current, getUnitStr(tag.q ?? '')),
+                  value: valueString(
+                    current,
+                    getUnitStr((!target.several && target.tag?.q) || '')
+                  ),
                 }}
               />
             </>
@@ -135,7 +131,11 @@ export function UpgradeBasis({
 }
 
 /** What a target measures, such as its DMG or its Daze. */
-export function TargetMetric({ dim }: { dim: string }) {
+export function TargetMetric({
+  target,
+}: {
+  target: Pick<ResolvedOptTarget, 'several' | 'ref'>
+}) {
   const { t } = useTranslation('page_optimize')
-  return t([`metric.${dim}`, 'unknownMetric'])
+  return t([targetMetricKey(target), 'unknownMetric'])
 }

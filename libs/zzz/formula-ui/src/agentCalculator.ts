@@ -13,6 +13,7 @@ import type {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import {
+  countedHits,
   getTeamTarget,
   initialTeam,
   teamCharacterKeys,
@@ -36,11 +37,13 @@ import {
   recommendedTarget,
   sameFormula,
   teamData,
+  toTag,
   wengineTagMapNodeEntries,
   withMember,
   withPreset,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
+import type { TargetFrame } from '@genshin-optimizer/zzz/solver'
 import type { ICharacter, IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
 import {
   type CatalogJoinedRow,
@@ -218,6 +221,7 @@ function resolveHit(ref: FormulaRef | undefined, rows: CatalogJoinedRow[]) {
 /**
  * An Agent's target: the chosen hits, otherwise the recommended one. The fields
  * of the first hit are also those of the target, for what shows a single hit.
+ * With several hits, use `hits` and `available`.
  * @param saved The hits of the squad, after `moveTargetHits`
  * @param rows What the Agent's build lists, from `liveCatalogRows`
  */
@@ -236,12 +240,19 @@ export function resolveOptTarget(
   return {
     ...hits[0],
     hits,
+    /** The hits as the squad saves them, also the recommended one */
+    list: chosen,
+    /** Whether the target is a total of hits by their counts */
+    several: hits.length > 1,
+    /** Whether the build has any of the hits. The others add nothing. */
+    available: hits.some(({ available }) => available),
     /** The player hasn't chosen a target, so this is the recommended one */
     recommended: !saved.length,
   }
 }
 
 export type ResolvedOptTarget = ReturnType<typeof resolveOptTarget>
+export type ResolvedTargetHit = ResolvedOptTarget['hits'][number]
 
 /** The value of a target or another listed formula for an Agent's build */
 export const agentValue = (
@@ -251,14 +262,38 @@ export const agentValue = (
 ): number => calc.withTag(agentTag(key)).compute(read).val
 
 /**
- * The value of an Agent's target for a build.
- * @returns undefined if the target is inactive
+ * The value of an Agent's target for a build: that of its hit, or the total of
+ * several hits by their counts.
+ * @returns undefined if none of the hits is available
  */
-export const targetValue = (
+export function targetValue(
   calc: Calculator,
   key: CharacterKey,
-  { calcRead }: Pick<ResolvedOptTarget, 'calcRead'>
-): number | undefined => calcRead && agentValue(calc, key, calcRead)
+  { hits }: Pick<ResolvedOptTarget, 'hits'>
+): number | undefined {
+  const values = countedHits(hits).flatMap(({ calcRead, count }) =>
+    calcRead ? [count * agentValue(calc, key, calcRead)] : []
+  )
+  return values.length ? values.reduce((sum, value) => sum + value) : undefined
+}
+
+/**
+ * The target for the solver, whose score is then the same as `targetValue`.
+ * @param wengines Those that a search can choose from. The hit of a W-Engine is
+ * unavailable without it, but counts for the builds that have it.
+ * @returns undefined if none of the hits is available
+ */
+export function targetFrames(
+  { hits, available }: Pick<ResolvedOptTarget, 'hits' | 'available'>,
+  wengines: readonly { key: WengineKey }[] = []
+): TargetFrame[] | undefined {
+  if (!available) return undefined
+  return countedHits(hits).flatMap(({ ref, tag: live, count }) => {
+    const tag =
+      live ?? (wengines.some(({ key }) => key === ref?.sheet) && toTag(ref))
+    return tag ? [{ tag, multiplier: count }] : []
+  })
+}
 
 export type AgentSetup = CalculatorInputs & {
   /** The hits the player chose, if any */
@@ -269,7 +304,7 @@ export type AgentCalculation = {
   /** Tagged with `agentTag` */
   calc: Calculator
   target: ResolvedOptTarget
-  /** undefined if the target is inactive */
+  /** undefined if none of the target's hits is available */
   value: number | undefined
 }
 

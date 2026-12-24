@@ -840,22 +840,24 @@ export const missingTargetHits = (team: Team) =>
  * count. Targets with the same total have the same result here: several hits
  * get a fixed order, as another one could round the total differently.
  */
-export function countedHits(hits: readonly TargetHit[]): TargetHit[] {
-  if (hits.length <= 1) return hits.map(({ ref }) => ({ ref, count: 1 }))
+export function countedHits<T extends CountedHit>(hits: readonly T[]): T[] {
+  if (hits.length <= 1) return hits.map((hit) => ({ ...hit, count: 1 }))
   const rows = hits.map((hit) => ({ hit, key: hitKey(hit) }))
   rows.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
   return rows.map(({ hit }) => hit)
 }
 
+type CountedHit = Pick<TargetHit, 'count'> & { ref?: FormulaRef | undefined }
+
 // Has everything of a hit that its share of the total depends on.
-const hitKey = ({ ref, count }: TargetHit) =>
+const hitKey = ({ ref, count }: CountedHit) =>
   JSON.stringify([
-    ref.sheet,
-    ref.name,
-    ref.dim,
-    ref.damageType1,
-    ref.damageType2,
-    ref.attribute,
+    ref?.sheet,
+    ref?.name,
+    ref?.dim,
+    ref?.damageType1,
+    ref?.damageType2,
+    ref?.attribute,
     count,
   ])
 

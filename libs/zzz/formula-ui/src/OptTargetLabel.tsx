@@ -1,0 +1,73 @@
+import { Box, Typography } from '@mui/material'
+import { useTranslation } from 'react-i18next'
+import type { ResolvedOptTarget, ResolvedTargetHit } from './agentCalculator'
+import { OptTargetSelectedLabel } from './optTargetDisplay'
+
+/** The text for what a target measures, in `page_optimize` */
+export const targetMetricKey = ({
+  several,
+  ref,
+}: {
+  several: boolean
+  ref?: { dim: string } | undefined
+}) => (several ? 'metric.total' : `metric.${ref?.dim}`)
+
+/** One hit of a target. The attribute can depend on the squad. */
+export function TargetHitLabel({
+  hit: { ref, tag },
+  inline,
+}: {
+  hit: Pick<ResolvedTargetHit, 'ref' | 'tag'>
+  inline?: boolean
+}) {
+  return (
+    ref && (
+      <OptTargetSelectedLabel
+        formulaRef={ref}
+        attribute={tag?.attribute}
+        inline={inline}
+      />
+    )
+  )
+}
+
+/** Names a target: its hit, or every one of several hits with its count. */
+export function OptTargetLabel({
+  target: { hits, several },
+  inline,
+}: {
+  target: Pick<ResolvedOptTarget, 'hits' | 'several'>
+  inline?: boolean
+}) {
+  const { t } = useTranslation('page_optimize')
+  if (!several) return <TargetHitLabel hit={hits[0]} inline={inline} />
+  return (
+    <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+      {hits.map((hit, i) => (
+        <Box
+          key={`${i}:${hit.ref?.name}`}
+          component="li"
+          sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}
+        >
+          <TargetHitLabel hit={hit} inline={inline} />
+          <Typography
+            component="strong"
+            variant="body2"
+            sx={{ fontWeight: 700, flexShrink: 0 }}
+          >
+            {t('hitCount', { value: hit.count })}
+          </Typography>
+          {!hit.available && (
+            <Typography
+              component="span"
+              variant="body2"
+              sx={{ color: 'warning.light' }}
+            >
+              {t('unavailableTarget')}
+            </Typography>
+          )}
+        </Box>
+      ))}
+    </Box>
+  )
+}

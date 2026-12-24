@@ -4,21 +4,23 @@ import {
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
+  countedHits,
   type critModeKey,
   discStatsChanged,
   type FilterGroup,
-  type FormulaRef,
   filterFields,
   type OptConfig,
+  type TargetHit,
   type TeamConditional,
   wengineStatsChanged,
   type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
-import type { Calculator, Tag } from '@genshin-optimizer/zzz/formula'
+import type { Calculator } from '@genshin-optimizer/zzz/formula'
 import type {
   BuildSolver,
   BuildSolverArgs,
   LimitCheck,
+  TargetFrame,
 } from '@genshin-optimizer/zzz/solver'
 
 /**
@@ -42,8 +44,8 @@ export type StopReason = (typeof stopReasons)[number]
 
 export type SearchInputs = {
   hitMode: critModeKey | undefined
-  /** The hit the player chose. */
-  targetRef: FormulaRef | undefined
+  /** The hits of the target, chosen or recommended. */
+  hits: readonly TargetHit[]
   optConfigId: string
   filters: OptConfig
   /**
@@ -60,8 +62,8 @@ export type SearchInputs = {
   protectedAgents: readonly CharacterKey[]
   numWorkers: number
   calc: Calculator | null | undefined
-  /** What `targetRef` stands for in `calc`. Missing while it is inactive. */
-  target: Tag | undefined
+  /** What `hits` stand for in `calc`. Missing while none is available. */
+  target: readonly TargetFrame[] | undefined
   targetLabel: () => string | undefined
 }
 
@@ -72,7 +74,12 @@ type InputKey = Exclude<keyof SearchInputs, 'filters'>
 const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
   {
     hitMode: { reason: 'hitMode', same: Object.is },
-    targetRef: { reason: 'target', same: sameJson },
+    // The order doesn't matter, nor does the count of a single hit. The shared
+    // settings stay when another hit comes first.
+    hits: {
+      reason: 'target',
+      same: (old, next) => sameJson(countedHits(old), countedHits(next)),
+    },
     optConfigId: { reason: 'setup', same: Object.is },
     team: { reason: 'setup', same: Object.is },
     // `team` holds them.
@@ -93,10 +100,11 @@ const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
     numWorkers: { reason: 'workers', same: Object.is },
     // `team` stands for it, without the Agent's own gear.
     calc: undefined,
-    // `targetRef` and `team` decide it. The Agent's own gear can only make it
-    // inactive, such as by swapping out the W-Engine that deals the hit.
+    // `hits` and `team` decide it. The Agent's own gear can only make a hit
+    // inactive, such as by swapping out the W-Engine that deals it. A search
+    // has that hit anyway, if it can choose the W-Engine.
     target: undefined,
-    // It only names `targetRef`.
+    // It only names `hits`.
     targetLabel: undefined,
   }
 
@@ -257,8 +265,9 @@ export function createSearch({
       saved = database.optConfigs.newOrSetGeneratedBuildList(optConfigId, {
         builds,
         buildDate: Date.now(),
-        target: used.targetRef,
+        target: used.hits[0]?.ref,
         targetLabel,
+        ...(used.hits.length > 1 && { hits: [...used.hits] }),
         critMode: used.hitMode,
         conditionals: used.conditionals,
         partial,

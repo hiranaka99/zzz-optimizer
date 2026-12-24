@@ -24,6 +24,7 @@ import {
   OrdinaryLuminizeEstimate,
   OrdinaryLuminizeStatus,
   TeamEntriesContext,
+  targetFrames,
   useEquippedOptTargetValue,
   useLuminizeTargetNotices,
   useResolvedOptTarget,
@@ -70,6 +71,7 @@ import { useSearch, useSearchState } from '../useSearch'
 import { BuildLists } from './BuildLists'
 import { DiscFilter } from './DiscFilter'
 import { EquipConfirmation } from './EquipBuild'
+import { HitWarnings } from './HitWarnings'
 import { SearchAssumptions } from './SearchAssumptions'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { compactCount, LongSearchWarning } from './SearchSize'
@@ -136,7 +138,8 @@ function OptimizeWrapper({
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
-  const { ref, tag: target } = useResolvedOptTarget()
+  const resolvedTarget = useResolvedOptTarget()
+  const { ref, hits, several, available } = resolvedTarget
   const team = useContext(TeamEntriesContext)!
   const search = useSearch()
   const status = useSearchState((state) => state.status)
@@ -152,8 +155,9 @@ function OptimizeWrapper({
     assumedConditionals
   )
   const luminizeNotices = useLuminizeTargetNotices()
-  const perfectPitch =
-    ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
+  const perfectPitch = hits.some(
+    ({ ref }) => ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
+  )
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
   const discFilters = useRef<HTMLButtonElement>(null)
   const discConditionals = useRef<HTMLButtonElement>(null)
@@ -188,6 +192,10 @@ function OptimizeWrapper({
       wengines,
     ]
   )
+  const target = useMemo(
+    () => targetFrames(resolvedTarget, filteredWengines),
+    [resolvedTarget, filteredWengines]
+  )
   const wengineConditionals = useMemo(
     () => filteredWengines.some(({ key }) => hasConditionals(key)),
     [filteredWengines]
@@ -202,7 +210,8 @@ function OptimizeWrapper({
   // Usually a hit without this multiplier, which scores 0 with any gear. Only
   // warn: other gear can raise the rest, such as RES Ignore on an immune enemy.
   const equippedValue = useEquippedOptTargetValue()
-  const zeroTarget = !!ref && hitDims.has(ref.dim) && equippedValue === 0
+  const zeroTarget =
+    !several && !!ref && hitDims.has(ref.dim) && equippedValue === 0
 
   // Before paint, so an edit never shows a search or results it has outdated.
   useLayoutEffect(() => {
@@ -218,14 +227,14 @@ function OptimizeWrapper({
       protectedAgents,
       numWorkers,
       calc,
-      targetRef: ref,
+      hits: resolvedTarget.list,
       targetLabel: () => targetRef.current?.getLabel(),
     })
   })
   // Hidden behind the Setup tab, this no longer hears about edits.
   useLayoutEffect(() => () => search.setInputs(undefined), [search])
 
-  const showResults = (!ref || target) && !!generatedBuildList?.builds.length
+  const showResults = (!ref || available) && !!generatedBuildList?.builds.length
 
   // Phones put the results below the filters, out of sight.
   const summary = useRef<HTMLDivElement>(null)
@@ -276,7 +285,7 @@ function OptimizeWrapper({
               />
             </Box>
 
-            {target && perfectPitch && <AriaAbloomStatus />}
+            {available && perfectPitch && <AriaAbloomStatus />}
             {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
             {missingInput && (
               <SearchRequirements
@@ -284,9 +293,9 @@ function OptimizeWrapper({
                 targetMessage={
                   luminizeNotices.showSourceStatus ? (
                     <OrdinaryLuminizeStatus />
-                  ) : !target && perfectPitch ? (
+                  ) : !available && perfectPitch ? (
                     <AriaAbloomStatus />
-                  ) : !target || !calc ? (
+                  ) : !available || !calc ? (
                     t(ref ? 'inactiveTarget' : 'missingTarget')
                   ) : null
                 }
@@ -303,6 +312,12 @@ function OptimizeWrapper({
               <Alert severity="warning">
                 {t('zeroTarget', { metric: t(`metric.${ref.dim}`) })}
               </Alert>
+            )}
+            <HitWarnings sourceStatus={luminizeNotices.showSourceStatus} />
+            {status !== 'running' && several && (
+              <Typography variant="body2" color="text.secondary">
+                {t('severalHitsSlower')}
+              </Typography>
             )}
             {status !== 'running' && (
               <LongSearchWarning
@@ -360,7 +375,7 @@ function OptimizeWrapper({
         current={current}
         results={showResults ? generatedBuildList : undefined}
       >
-        {(!ref || target) &&
+        {(!ref || available) &&
           (current ? (
             <NoMatchingBuilds discFilters={discFilters} limits={limits} />
           ) : (

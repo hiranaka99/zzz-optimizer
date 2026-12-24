@@ -17,6 +17,19 @@ export function useEquippedValue() {
   )
 }
 
+/**
+ * What each hit of the target deals once with the equipped build, in the order
+ * of `hits`. It is undefined for an unavailable hit.
+ */
+export function useEquippedHitValues(): (number | undefined)[] {
+  const { hits } = useResolvedOptTarget()
+  const equippedValue = useEquippedValue()
+  return useMemo(
+    () => hits.map(({ calcRead }) => calcRead && equippedValue(calcRead)),
+    [hits, equippedValue]
+  )
+}
+
 /** Optimization-target value for the currently equipped build. */
 export function useEquippedOptTargetValue(): number | undefined {
   const key = useCharacterContext()?.key

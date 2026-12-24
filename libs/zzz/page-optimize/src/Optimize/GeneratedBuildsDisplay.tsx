@@ -12,7 +12,10 @@ import {
   useDiscs,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
-import { useEquippedOptTargetValue } from '@genshin-optimizer/zzz/formula-ui'
+import {
+  targetMetricKey,
+  useEquippedOptTargetValue,
+} from '@genshin-optimizer/zzz/formula-ui'
 import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { IconButton, Stack, Tooltip, Typography } from '@mui/material'
@@ -51,16 +54,18 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     builds,
     target,
     targetLabel,
+    hits,
     buildDate,
     critMode,
     conditionals,
     partial,
   } = generatedBuildList
-  const metric = target
-    ? t([`metric.${target.dim}`, 'unknownMetric'])
-    : t('unknownMetric')
+  const metric = t([
+    targetMetricKey({ several: !!hits, ref: target }),
+    'unknownMetric',
+  ])
   const valueLabel =
-    target?.sheet === 'stat' && targetLabel ? targetLabel : metric
+    !hits && target?.sheet === 'stat' && targetLabel ? targetLabel : metric
   const previous = useMemo(() => {
     if (current) return undefined
     const parts = [targetLabel ?? t('unknownTarget'), metric]
@@ -155,7 +160,7 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
       pinned={pinned}
       discs={discs}
       wengine={wengine}
-      dim={list.target?.dim}
+      dim={(list.target ?? list.hits?.find(({ ref }) => ref)?.ref)?.dim}
       idleSet={idleSet}
       actions={
         <>

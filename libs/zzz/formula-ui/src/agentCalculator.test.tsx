@@ -16,7 +16,7 @@ import {
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
-import { enemy, recommendedTarget } from '@genshin-optimizer/zzz/formula'
+import { enemy, Read, recommendedTarget } from '@genshin-optimizer/zzz/formula'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { type ReactNode, Suspense } from 'react'
@@ -26,6 +26,7 @@ import {
   calculateSetup,
   loadCalculatorSheets,
   readAgentSetup,
+  targetFrames,
 } from './agentCalculator'
 import { CharCalcProvider } from './char/CharCalcProvider'
 import {
@@ -311,15 +312,104 @@ describe('a target with several hits', () => {
         { ref: windAbloom, count: 1, available: false, tag: undefined },
       ],
     })
-    // Until several hits can be searched (#756), the first one is the target.
+    // The hit that the squad doesn't have adds nothing.
     const single = open('Velina', 'Anby', [first]).database
     const one = (await calculateAgent(single, 'Velina'))!
     expect(one.target.hits).toHaveLength(1)
     expect(one.value).toBeGreaterThan(0)
-    expect(several.value).toBe(one.value)
-    expect(await shownOnOptimize(database, 'Velina')).toEqual(
-      await shownOnOptimize(single, 'Velina')
-    )
+    expect(several.value).toBe(3 * one.value!)
+    expect(await shownOnOptimize(database, 'Velina')).toEqual({
+      ...(await shownOnOptimize(single, 'Velina')),
+      value: several.value,
+    })
+  })
+
+  const hit = (sheet: string, name: string, dim = 'standardDmg') => ({
+    ref: { sheet, name, dim } as FormulaRef,
+  })
+  const basic = hit('Billy', 'BasicAttackFullFirepower_0')
+  const ultimate = hit('Billy', 'UltimateStarlightShineBright_0')
+  const anomaly = hit('Billy', 'anomalyDmgInst', 'anomalyDmg')
+  const cannon = hit('CannonRotor', 'damage')
+  type Hits = { ref: FormulaRef; count: number }[]
+  const calculate = async (database: ZzzDatabase, hits: Hits) => {
+    expect(database.teams.setTargetHits('Billy', hits)).toBe(true)
+    return (await calculateAgent(database, 'Billy'))!
+  }
+
+  it('adds up its hits by their counts, in any order', async () => {
+    const { database } = roster()
+    const hits = [
+      { ...basic, count: 20 },
+      { ...ultimate, count: 1.5 },
+      { ...anomaly, count: 0.3 },
+    ]
+    let sum = 0
+    for (const { ref, count } of hits) {
+      const { value } = await calculate(database, [{ ref, count }])
+      // The count of a single hit changes nothing.
+      expect((await calculate(database, [{ ref, count: 1 }])).value).toBe(value)
+      sum += count * value!
+    }
+    const { value } = await calculate(database, hits)
+    expect(value! / sum).toBeCloseTo(1, 12)
+    expect((await shownOnOptimize(database, 'Billy')).value).toBe(value)
+    const [a, b, c] = hits
+    for (const order of [
+      [c, b, a],
+      [b, a, c],
+    ])
+      expect((await calculate(database, order)).value).toBe(value)
+  })
+
+  it('has no value without any available hit', async () => {
+    const { database } = roster()
+    const { target, value } = await calculate(database, [
+      { ...cannon, count: 1 },
+      { ...cannon, count: 2 },
+    ])
+    expect(target).toMatchObject({ several: true, available: false })
+    expect(value).toBeUndefined()
+    expect(targetFrames(target)).toBeUndefined()
+    // Not even with a W-Engine to search that has it, as for a single hit
+    expect(targetFrames(target, [{ key: 'CannonRotor' }])).toBeUndefined()
+  })
+
+  it('searches one hit without its count, as before', async () => {
+    const { database } = roster()
+    const { target } = await calculate(database, [{ ...basic, count: 7 }])
+    expect(targetFrames(target)).toEqual([{ tag: target.tag, multiplier: 1 }])
+  })
+
+  it('searches the available hits by their counts, and those of other W-Engines', async () => {
+    const { database } = roster()
+    const hits = [
+      { ...cannon, count: 4 },
+      { ...basic, count: 20 },
+    ]
+    const without = (await calculate(database, hits)).target
+    expect(without).toMatchObject({ several: true, available: true })
+    const [, { tag }] = without.hits
+    expect(targetFrames(without)).toEqual([{ tag, multiplier: 20 }])
+    expect(targetFrames(without, [{ key: 'SteamOven' }])).toHaveLength(1)
+    const frames = targetFrames(without, [{ key: 'CannonRotor' }])!
+    expect(frames.map(({ multiplier }) => multiplier).sort()).toEqual([20, 4])
+
+    // Without the W-Engine it adds 0. With it, the search and the equipped
+    // build add up the same hits.
+    const before = (await calculate(database, hits)).calc
+    const score = (calc: typeof before, list: typeof frames) =>
+      list.reduce(
+        (sum, { tag, multiplier }) =>
+          sum + multiplier * calc.compute(new Read(tag, undefined)).val,
+        0
+      )
+    expect(score(before, frames)).toBe(score(before, targetFrames(without)!))
+    equipWengine(database, 'Billy', 'CannonRotor')
+    const worn = await calculate(database, hits)
+    expect(worn.target.hits[0].available).toBe(true)
+    expect(targetFrames(worn.target)).toEqual(frames)
+    expect(score(worn.calc, frames)).toBe(worn.value)
   })
 
   it('recommends one hit while none is chosen, with the saved settings', async () => {

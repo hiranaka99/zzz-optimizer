@@ -13,6 +13,7 @@ import {
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
+  targetMetricKey,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -163,7 +164,7 @@ function SavedBuildRow({
       planBuildEquip(database, character.key, gear, { allowEmptySlots: true }),
     [database, character, gear, discs, wengine]
   )
-  const { ref, tag } = useResolvedOptTarget()
+  const { hits } = useResolvedOptTarget()
   const emptySlots: BuildEquipPlan['kept'] = [
     ...(wengine ? [] : (['wengine'] as const)),
     ...allDiscSlotKeys.filter((slot) => !discs[slot]),
@@ -175,7 +176,7 @@ function SavedBuildRow({
       name={name}
       discs={discs}
       wengine={wengine}
-      dim={tag && ref?.dim}
+      dim={hits.find(({ available }) => available)?.ref?.dim}
       pinned={pinned}
       score={
         <>
@@ -225,7 +226,10 @@ function SavedFrom({ saved: { savedDate, search } }: { saved: SavedBuild }) {
           <br />
           {t('savedFrom', {
             target: search.targetLabel ?? t('unknownTarget'),
-            metric: t([`metric.${search.target?.dim}`, 'unknownMetric']),
+            metric: t([
+              targetMetricKey({ several: !!search.hits, ref: search.target }),
+              'unknownMetric',
+            ]),
             date: savedTime(t, search.buildDate),
           })}
         </>

@@ -1,0 +1,381 @@
+import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
+import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import {
+  getTeamTarget,
+  initialWengine,
+  type TargetHit,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
+import * as validation from '@genshin-optimizer/zzz/formula/validation'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addDisc, renderOptimize, setupAnby } from './optimizeTestUtils'
+
+// The first render imports Anby's sheets and the Optimize panel. On a busy
+// machine that takes seconds, so keep it out of the first test's time limit.
+beforeAll(async () => {
+  const { unmount } = await renderOptimize(setupAnby({}).database)
+  unmount()
+}, 30000)
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+const hit = (name: string, count = 1, dim = 'standardDmg') =>
+  ({ ref: { sheet: 'Anby', name, dim }, count }) as TargetHit
+const turboVolt = hit('BasicAttackTurboVolt_0', 12)
+const chain = hit('ChainAttackElectroEngine_0', 1.5)
+const anomaly = hit('anomalyDmgInst', 3, 'anomalyDmg')
+/** Only an Attack Agent with this W-Engine has it. */
+const cannon = {
+  ref: { sheet: 'CannonRotor', name: 'damage', dim: 'standardDmg' },
+  count: 2,
+} as TargetHit
+
+const stunned = {
+  sheet: 'enemy',
+  src: 'Anby',
+  dst: null,
+  condKey: 'isStunned',
+  condValue: 1,
+} as const
+const settings = {
+  critMode: 'crit' as const,
+  conditionals: [stunned],
+  bonusStats: [
+    { tag: { q: 'atk', qt: 'combat' } as const, value: 250, disabled: false },
+  ],
+  enemyStats: [{ tag: { q: 'resRed_' } as const, value: 15 }],
+}
+
+function setup(...hits: TargetHit[]) {
+  const { database, configId } = setupAnby({
+    optWengine: true,
+    useEquipped: true,
+    useEquippedWengine: true,
+  })
+  database.teams.setTargetSettings('Anby', settings)
+  if (hits.length) database.teams.setTargetHits('Anby', hits)
+  return { database, configId }
+}
+const target = (database: ZzzDatabase) =>
+  getTeamTarget(database.teams.get('Anby')!)
+const saved = (database: ZzzDatabase) =>
+  target(database).hits.map(({ ref, count }) => [ref.name, count])
+
+const button = (name: string | RegExp) =>
+  screen.getByRole<HTMLButtonElement>('button', { name })
+const click = (name: string | RegExp) => fireEvent.click(button(name))
+async function openList(name: 'Add hits' | 'Edit hits') {
+  click(name)
+  return within(await screen.findByRole('dialog', { name: 'Target hits' }))
+}
+type List = Awaited<ReturnType<typeof openList>>
+const rows = (list: List) =>
+  within(list.getByRole('list', { name: 'Hits' })).getAllByRole('listitem')
+/** Chooses the first match of a search with the keyboard. */
+async function add(list: List, query: string) {
+  fireEvent.click(list.getByRole('button', { name: 'Add a hit' }))
+  const search = await list.findByRole('combobox', { name: 'Search targets' })
+  expect(document.activeElement).toBe(search)
+  fireEvent.change(search, { target: { value: query } })
+  await waitFor(() => {
+    fireEvent.keyDown(search, { key: 'Enter' })
+    expect(list.queryByRole('combobox', { name: 'Search targets' })).toBeNull()
+  })
+}
+const count = (list: List, number: number) =>
+  list.getByRole<HTMLInputElement>('textbox', {
+    name: `Count of hit ${number}`,
+  })
+function setCount(field: HTMLInputElement, value: string) {
+  field.focus()
+  fireEvent.change(field, { target: { value } })
+  fireEvent.keyDown(field, { key: 'Enter' })
+}
+const equippedTotal = () =>
+  screen
+    .getByRole('group', { name: 'Target with equipped gear', hidden: true })
+    .querySelector('strong[class*="MuiTypography-root"]:not(li *)')!.textContent
+
+it('starts a list with the recommended target or a chosen hit, and keeps the shared settings', async () => {
+  const { database } = setup()
+  // Anby's recommended target is Daze.
+  await renderOptimize(database, false)
+  const list = await openList('Add hits')
+  expect(rows(list)).toHaveLength(1)
+  expect(list.queryByRole('textbox')).toBeNull()
+  // Switching it to DMG chooses it, and then it can be combined.
+  expect(
+    list.getByRole<HTMLButtonElement>('button', { name: 'Add a hit' }).disabled
+  ).toBe(true)
+  expect(list.getByText(/This target isn’t DMG/)).toBeTruthy()
+  fireEvent.click(list.getByRole('button', { name: 'DMG' }))
+  expect(list.queryByText(/This target isn’t DMG/)).toBeNull()
+
+  await add(list, 'turbo volt 1st')
+  expect(rows(list)).toHaveLength(2)
+  expect(document.activeElement).toBe(count(list, 2))
+  setCount(count(list, 2), '12,5')
+  expect(list.getAllByRole('status').at(-1)!.textContent).toBe(
+    'Added as hit 2.'
+  )
+  expect(saved(database)).toEqual([
+    ['EXSpecialAttackLightningBolt_0', 1],
+    ['BasicAttackTurboVolt_0', 12.5],
+  ])
+  expect(target(database).settings).toEqual(settings)
+}, 20000)
+
+it('edits counts and order, and keeps the focus on the control that was used', async () => {
+  const { database } = setup(turboVolt, chain, anomaly)
+  await renderOptimize(database, false)
+  const list = await openList('Edit hits')
+  const total = equippedTotal()
+  const control = (name: string) =>
+    list.getByRole<HTMLButtonElement>('button', { name })
+  const use = (name: string) => {
+    control(name).focus()
+    fireEvent.click(control(name))
+  }
+  const message = () => list.getAllByRole('status').at(-1)!.textContent
+
+  use('Move hit 3 up')
+  expect(message()).toBe('Moved to place 2 of 3.')
+  expect(document.activeElement).toBe(control('Move hit 2 up'))
+  use('Move hit 2 up')
+  // The first place can't go up, so its other direction gets the focus.
+  expect(document.activeElement).toBe(control('Move hit 1 down'))
+  expect(control('Move hit 1 up').disabled).toBe(true)
+  expect(control('Move hit 3 down').disabled).toBe(true)
+  expect(saved(database)).toEqual([
+    ['anomalyDmgInst', 3],
+    ['BasicAttackTurboVolt_0', 12],
+    ['ChainAttackElectroEngine_0', 1.5],
+  ])
+  expect(target(database).settings).toEqual(settings)
+  // Another order has the same total.
+  expect(equippedTotal()).toBe(total)
+
+  const field = count(list, 2)
+  for (const nonsense of ['0', '', '-3', 'many']) {
+    setCount(field, nonsense)
+    expect(field.value).toBe('12')
+  }
+  setCount(field, '20')
+  expect(saved(database)[1]).toEqual(['BasicAttackTurboVolt_0', 20])
+  expect(equippedTotal()).not.toBe(total)
+
+  use('Remove hit 1')
+  expect(message()).toBe('Removed hit 1.')
+  expect(document.activeElement).toBe(control('Remove hit 1'))
+  expect(target(database).settings).toEqual(settings)
+  use('Remove hit 2')
+  // One hit has no count to show, and nothing to order.
+  expect(document.activeElement).toBe(control('Add a hit'))
+  expect(list.queryByRole('textbox')).toBeNull()
+  expect(list.queryByRole('button', { name: /^(Move|Remove)/ })).toBeNull()
+  expect(saved(database)).toEqual([['BasicAttackTurboVolt_0', 20]])
+}, 20000)
+
+it('says why an eleventh hit, or one that isn’t DMG, can’t be added', async () => {
+  const { database } = setup(...Array(9).fill(turboVolt))
+  await renderOptimize(database, false)
+  const list = await openList('Edit hits')
+  fireEvent.click(list.getByRole('button', { name: 'Add a hit' }))
+  expect(await list.findByText(/Only DMG can be added up/)).toBeTruthy()
+  const options = within(await list.findByRole('listbox')).getAllByRole(
+    'option',
+    { hidden: true }
+  )
+  expect(options.length).toBeGreaterThan(10)
+  for (const { textContent } of options)
+    expect(textContent).not.toMatch(/Daze|Anom$|Energy Regen/)
+  const category = list.getByRole('combobox', { name: 'Target category' })
+  expect(within(category).queryByRole('option', { name: 'Stats' })).toBeNull()
+  // Escape only closes the picker.
+  fireEvent.keyDown(list.getByRole('combobox', { name: 'Search targets' }), {
+    key: 'Escape',
+  })
+  const addButton = list.getByRole<HTMLButtonElement>('button', {
+    name: 'Add a hit',
+  })
+  expect(document.activeElement).toBe(addButton)
+  expect(rows(list)).toHaveLength(9)
+
+  await add(list, 'electro engine')
+  expect(rows(list)).toHaveLength(10)
+  const full = list.getByRole<HTMLButtonElement>('button', {
+    name: 'Add a hit',
+  })
+  expect(full.disabled).toBe(true)
+  const reason = document.getElementById(full.getAttribute('aria-describedby')!)
+  expect(reason!.textContent).toMatch(/up to 10 hits/)
+  expect(reason!.getAttribute('aria-live')).toBe('polite')
+}, 20000)
+
+it('has the same total in the tile, results and saved builds before and after equipping, a reload and a backup', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database, configId } = setup(turboVolt, chain, anomaly)
+  database.optConfigs.set(configId, { levelLow: 0, maxBuildsToShow: 3 })
+  database.wengines.new({
+    ...initialWengine('DemaraBatteryMarkII'),
+    location: 'Anby',
+  })
+  for (const slot of allDiscSlotKeys)
+    for (const [i, key] of (['atk', 'crit_', 'anomProf'] as const).entries())
+      addDisc(database, slot as DiscSlotKey, {
+        setKey: Number(slot) > 4 ? 'ThunderMetal' : 'WoodpeckerElectro',
+        level: 15,
+        substats: [
+          { key: 'pen', upgrades: 1 },
+          { key, upgrades: 2 + (Number(slot) % 2) },
+          { key: 'crit_dmg_', upgrades: 1 + i },
+        ].filter(({ key }) => key !== 'atk' || slot !== '2') as never,
+      })
+  const view = await renderOptimize(database)
+  expect(screen.getByText(/can take longer to search than one/)).toBeTruthy()
+  click('Optimize')
+  await screen.findByText('3 builds found', undefined, { timeout: 15000 })
+
+  const list = database.generatedBuildList.values[0]
+  expect(list.hits).toEqual([turboVolt, chain, anomaly])
+  expect(list.targetLabel).toMatch(
+    /^Basic Attack: Turbo Volt.*× 12 \+ .*× 1\.5 \+ .*× 3$/
+  )
+  const score = (text: string) => text.match(/Total DMG\s*([\d,.]+)/)?.[1]
+  const [first] = screen.getAllByText(/^Build 1: Total DMG/)
+  const best = score(first.textContent!)
+  expect(best).toBeTruthy()
+
+  click('Save build 1')
+  fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
+  const from = await screen.findByText(/From a search:.*Total DMG/)
+  expect(from.textContent).toContain(list.targetLabel)
+
+  click('Equip build 1')
+  const confirm = within(await screen.findByRole('dialog'))
+  await act(async () => {
+    fireEvent.click(confirm.getByRole('button', { name: /^Equip/ }))
+  })
+  await screen.findByText(/Equipped build 1 on Anby/)
+  expect(screen.getAllByText(best!).length).toBeGreaterThan(1)
+
+  // Its results are of an earlier search once the total can be another one.
+  expect(screen.queryByText(/From a previous search/)).toBeNull()
+  const { hits } = target(database)
+  const change = (next: TargetHit[]) =>
+    act(async () => {
+      database.teams.setTargetHits('Anby', next)
+    })
+  await change([...hits].reverse())
+  expect(screen.queryByText(/From a previous search/)).toBeNull()
+  await change([{ ...hits[0], count: 13 }, ...hits.slice(1)])
+  expect(screen.getByText(/From a previous search/).textContent).toContain(
+    `${list.targetLabel} · Total DMG · Hit mode: Crit Hit`
+  )
+  view.unmount()
+
+  const reloaded = new ZzzDatabase(1, database.storage, validation)
+  const { storage } = setupAnby({}).database
+  const restored = new ZzzDatabase(1, storage, validation)
+  restored.importZOOD(
+    JSON.parse(JSON.stringify(database.exportZOOD())),
+    false,
+    false
+  )
+  for (const other of [reloaded, restored]) {
+    expect(saved(other)).toEqual([
+      ['BasicAttackTurboVolt_0', 13],
+      ['ChainAttackElectroEngine_0', 1.5],
+      ['anomalyDmgInst', 3],
+    ])
+    expect(target(other).settings).toEqual(settings)
+    expect(
+      other.generatedBuildList.values.filter(({ hits }) => hits)
+    ).toMatchObject([{ hits: list.hits }, { hits: list.hits }])
+  }
+}, 30000)
+
+it('names the hits that add nothing, and searches while any other is available', async () => {
+  const { database } = setup(turboVolt, cannon)
+  await renderOptimize(database)
+  const warning = screen
+    .getAllByRole('alert')
+    .find(({ textContent }) => /unavailable/.test(textContent!))!
+  expect(warning.textContent).toMatch(/^This hit is unavailable/)
+  expect(within(warning).getAllByRole('listitem')).toHaveLength(1)
+  expect(button(/^1 hit adds nothing Target/).textContent).toContain(
+    '+1 more hit'
+  )
+  expect(screen.queryByText(/This target is unavailable/)).toBeNull()
+
+  // Without any available hit, a search can't start.
+  await act(async () => {
+    database.teams.setTargetHits('Anby', [cannon, { ...cannon, count: 1 }])
+  })
+  expect(screen.getByText(/This target is unavailable/)).toBeTruthy()
+  expect(button('Optimize').disabled).toBe(true)
+}, 20000)
+
+it('says how many saved hits no longer exist, until they are removed', async () => {
+  const { database } = setup(turboVolt, chain, anomaly)
+  const team = database.storage.get('zzz_team_Anby')
+  team.frames[0].ref.name = 'NotARealFormula_0'
+  database.storage.set('zzz_team_Anby', team)
+  const reloaded = new ZzzDatabase(1, database.storage, validation)
+  await renderOptimize(reloaded)
+  expect(screen.getByText(/1 saved hit no longer exists/)).toBeTruthy()
+  click('Remove it')
+  expect(screen.queryByText(/no longer exists/)).toBeNull()
+  expect(saved(reloaded)).toEqual([
+    ['ChainAttackElectroEngine_0', 1.5],
+    ['anomalyDmgInst', 3],
+  ])
+  expect(target(reloaded).settings).toEqual(settings)
+}, 20000)
+
+it('shows one hit as before, whatever count it has', async () => {
+  const { database } = setup({ ...turboVolt, count: 1 })
+  const view = await renderOptimize(database, false)
+  const html = () => view.container.innerHTML
+  const before = html()
+  await act(async () => {
+    database.teams.setTargetHits('Anby', [turboVolt])
+  })
+  expect(html()).toBe(before)
+  expect(screen.queryByText(/×/)).toBeNull()
+}, 20000)
+
+it('edits the list at phone width, from the target and its options', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+  }))
+  const { database } = setup(turboVolt)
+  await renderOptimize(database, false)
+  expect(screen.queryByRole('button', { name: 'Add hits' })).toBeNull()
+  click('Metric and hit mode')
+  const list = await openList('Add hits')
+  await add(list, 'electro engine')
+  setCount(count(list, 2), '2')
+  fireEvent.click(list.getByRole('button', { name: 'Move hit 2 up' }))
+  fireEvent.click(list.getByRole('button', { name: 'Done' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(saved(database)).toEqual([
+    ['ChainAttackElectroEngine_0', 2],
+    ['BasicAttackTurboVolt_0', 12],
+  ])
+  // With several hits, the target itself opens the list.
+  click(/^Target .*× 2 \+1 more hit$/)
+  expect(
+    await screen.findByRole('dialog', { name: 'Target hits' })
+  ).toBeTruthy()
+}, 20000)

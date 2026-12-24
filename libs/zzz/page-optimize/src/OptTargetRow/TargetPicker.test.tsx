@@ -16,6 +16,7 @@ import {
   CharCalcProvider,
   ResolvedOptTargetProvider,
   useEquippedOptTargetValue,
+  useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -37,7 +38,7 @@ import labels from '../../../localization/assets/locales/en/char_Sunna.json'
 import vivianLabels from '../../../localization/assets/locales/en/char_Vivian.json'
 import optimize from '../../../localization/assets/locales/en/page_optimize.json'
 import sheet from '../../../localization/assets/locales/en/sheet.json'
-import { DimensionSelector } from './DimensionSelector'
+import { HitOptions } from './HitOptions'
 import { OptSelector } from './OptSelector'
 
 beforeAll(() => {
@@ -61,6 +62,10 @@ function Score() {
   return <output>{useEquippedOptTargetValue()}</output>
 }
 
+const Options = () => (
+  <HitOptions hit={useResolvedOptTarget().hits[0]} index={0} />
+)
+
 function Team() {
   const character = useCharacterContext()!
   const team = useTeam(character.key)!
@@ -71,8 +76,8 @@ function Team() {
       discIds={character.equippedDiscs}
     >
       <ResolvedOptTargetProvider team={team}>
-        <OptSelector />
-        <DimensionSelector />
+        <OptSelector onEditHits={() => {}} />
+        <Options />
         <Score />
       </ResolvedOptTargetProvider>
     </CharCalcProvider>
