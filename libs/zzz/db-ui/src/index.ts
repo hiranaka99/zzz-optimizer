@@ -1,4 +1,5 @@
 export * from './context'
+export * from './download'
 export * from './hooks'
 export * from './liveImport/client'
 export * from './liveImport/LiveImportProvider'
