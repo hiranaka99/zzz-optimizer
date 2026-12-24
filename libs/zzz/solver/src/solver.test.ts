@@ -1517,6 +1517,58 @@ test.each([
   }
 )
 
+// 3.4, HakushinData c89ce79, equipment/33500.json:5. Four pieces give 10% CRIT
+// Rate in any Ether Veil, here without turning on the set's own setting.
+test.each([
+  [0, 0],
+  [1, 0.1],
+])(
+  'ranks White Water Ballad with a squad member’s Ether Veil at %i',
+  async (etherVeil, bonus) => {
+    const members = ['Anby', 'Lucia'] as const
+    await loadFormulaSheets(members, [engine.key])
+    const discsBySlot = objKeyMap(allDiscSlotKeys, (slot): ICachedDisc[] => {
+      const isSet = slot <= '4'
+      const item = disc(slot, isSet ? 'WhiteWaterBallad' : 'ChaoticMetal')
+      const other = { ...disc(slot, 'PufferElectro'), id: 'three-pieces' }
+      return slot === '1' ? [other, item] : [item]
+    })
+    const calc = zzzCalculatorWithEntries([
+      ...teamData(members),
+      ...members.flatMap((member) =>
+        withMember(
+          member,
+          ...charTagMapNodeEntries(initialCharacterData(member))
+        )
+      ),
+      ...withPreset(
+        'preset0',
+        conditionalEntries('Lucia', 'Lucia', null)('etherVeil', etherVeil)
+      ),
+    ])
+    const solver = new Solver(
+      createOptimizeConfig({
+        characterKey: 'Anby',
+        calc,
+        frames: [{ tag: own.final.crit_.tag, multiplier: 1 }],
+        allowRainbow: true,
+        setFilter2: [],
+        setFilter4: [],
+        statFilters: [],
+        wengines: [engine],
+        discsBySlot,
+        numWorkers: 1,
+        numOfBuilds: 2,
+        setProgress: () => {},
+      })!
+    )
+    const builds = await solver.results
+    expect(builds).toHaveLength(2)
+    expect(builds[0].value - builds[1].value).toBeCloseTo(bonus, 8)
+    if (bonus) expect(builds[1].ids).toContain('three-pieces')
+  }
+)
+
 function masteryDiscs(substats: ICachedDisc['substats'] = []) {
   const discsBySlot = objKeyMap(allDiscSlotKeys, (slot): ICachedDisc[] => [
     {

@@ -1,6 +1,5 @@
 import type { NumNode } from '@genshin-optimizer/pando/engine'
 import { cmpEq } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { percent } from '../util'
 import { anyEtherVeilOn } from './etherVeil'
 
@@ -15,9 +14,9 @@ const toggles = [
 ] as const
 type Source = (typeof toggles)[number][0]
 
-/** 1 while Wellspring is on in `reader`'s squad, whoever activated it, else 0 */
-export function wellspringOn(reader: CharacterKey) {
-  return anyEtherVeilOn(reader, toggles)
+/** 1 while Wellspring is on in the squad, whoever activated it, else 0 */
+export function wellspringOn() {
+  return anyEtherVeilOn(toggles)
 }
 
 /**
@@ -48,5 +47,5 @@ export function wellspringHp_(
     0,
     toggles.findIndex(([source]) => source === key)
   )
-  return ownToggle.ifOn(cmpEq(anyEtherVeilOn(key, earlier), 0, percent(hp_)))
+  return ownToggle.ifOn(cmpEq(anyEtherVeilOn(earlier), 0, percent(hp_)))
 }

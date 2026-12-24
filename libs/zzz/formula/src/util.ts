@@ -192,26 +192,20 @@ export function teamData(members: readonly Member[]): TagMapNodeEntries {
     ...ordinaryLuminizeTeamData(members),
     ...seedVanguardTeamData(members),
     ...(members.includes('Sunna') ? catsGazeTeamData : []),
-    // memberx and prev/nextMember
+    // memberx. They are the same for every reader, so the reads don't need the
+    // `dst` of a squad member, which gear can't know for its wearer.
+    (['member0', 'member1', 'member2'] as const).map((et, i) =>
+      reader.withTag({ et }).reread(
+        reader.withTag({
+          et: 'own',
+          dst: null,
+          src: members[i] ?? members[0],
+        })
+      )
+    ),
+    // prev/nextMember
     members.flatMap((dst, i) => {
       const arr = [
-        reader
-          .withTag({ et: 'member0', dst })
-          .reread(reader.withTag({ et: 'own', dst: null, src: members[0] })),
-        reader.withTag({ et: 'member1', dst }).reread(
-          reader.withTag({
-            et: 'own',
-            dst: null,
-            src: members.length > 1 ? members[1] : members[0],
-          })
-        ),
-        reader.withTag({ et: 'member2', dst }).reread(
-          reader.withTag({
-            et: 'own',
-            dst: null,
-            src: members.length > 2 ? members[2] : members[0],
-          })
-        ),
         reader
           .withTag({ et: 'prevMember', dst })
           .reread(

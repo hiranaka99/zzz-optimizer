@@ -136,7 +136,11 @@ const discCases: SheetCase<DiscSetKey>[] = [
   ],
 ]
 
-setupVelinaSheet([...wengineCases, ...discCases].map(([, wearer]) => wearer))
+setupVelinaSheet([
+  ...[...wengineCases, ...discCases].map(([, wearer]) => wearer),
+  'Billy',
+  'Lucia',
+])
 beforeAll(async () => {
   addSourceNames()
   await loadTeamSheets(
@@ -241,25 +245,66 @@ describe('Angel in the Shell lists each bonus under the setting that turns it on
   })
 })
 
+function renderDisc(
+  key: DiscSetKey,
+  wearer: CharacterKey,
+  conds: Record<string, number>
+) {
+  const setup: Setup = {
+    member: discTagMapNodeEntries({}, { [key]: 4 }),
+    team: conditionals(key, wearer, conds),
+  }
+  return render(
+    <VelinaSheet main={wearer} calc={calc(wearer, setup)}>
+      <DiscSheetDisplay setKey={key} />
+    </VelinaSheet>
+  )
+}
+
 it.each(discCases)(
   '4-piece %s shows each bonus as one row',
   async (key, wearer, conds, expected) => {
-    const setup: Setup = {
-      member: discTagMapNodeEntries({}, { [key]: 4 }),
-      team: conditionals(key, wearer, conds),
-    }
-    const { container } = render(
-      <VelinaSheet main={wearer} calc={calc(wearer, setup)}>
-        <DiscSheetDisplay setKey={key} />
-      </VelinaSheet>
-    )
+    const { container } = renderDisc(key, wearer, conds)
     // The names load after the first render
     await waitFor(() => expect(rowsOf(container)).toEqual(expected))
   }
 )
 
+// 3.4, https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/equipment/33500.json#L5
+describe('White Water Ballad lists each bonus under the setting that turns it on', () => {
+  const inVeil =
+    '[Equipper is inside an Ether Veil without its own setting, or left any Ether Veil less than 15s ago]'
+  const inVeilCrit = 'CRIT Rate inside any Ether Veil 10%'
+  const activates = '[Equipper activates or extends Ether Veil]'
+
+  it.each<[string, Record<string, number>, string[]]>([
+    ['no setting', {}, [inVeil, activates]],
+    [
+      'only the Ether Veil setting',
+      { inEtherVeil: 1 },
+      [inVeil, inVeilCrit, activates],
+    ],
+    [
+      'only the setting for activating one',
+      { activateExtendVeil: 1 },
+      [inVeil, activates, 'CRIT Rate 10%', 'Combat ATK% 10%'],
+    ],
+    [
+      'both settings',
+      { inEtherVeil: 1, activateExtendVeil: 1 },
+      [inVeil, inVeilCrit, activates, 'CRIT Rate 10%', 'Combat ATK% 10%'],
+    ],
+  ])('with %s on', async (_, conds, expected) => {
+    const { container } = renderDisc('WhiteWaterBallad', 'Billy', conds)
+    // The names load after the first render
+    await waitFor(() => expect(settingsAndRowsOf(container)).toEqual(expected))
+  })
+})
+
 describe('the damage tooltip names the bonus as its sheet does', () => {
-  it.each<[string, CharacterKey, string, RegExp, TagMapNodeEntries, string]>([
+  it.each<
+    [string, CharacterKey, string, RegExp, TagMapNodeEntries, string, Setup?]
+  >([
     [
       'a W-Engine',
       'PanYinhu',
@@ -276,8 +321,34 @@ describe('the damage tooltip names the bonus as its sheet does', () => {
       discTagMapNodeEntries({}, { PolarMetal: 4 }),
       'Polar Metal · 4-Set Basic Attack and Dash Attack DMG Bonus 20%',
     ],
-  ])('for %s', (_, wearer, hit, stat, member, expected) => {
+    [
+      'White Water Ballad in a squad member’s Ether Veil',
+      'Billy',
+      'BasicAttackFullFirepower_0',
+      /CRIT Rate/,
+      discTagMapNodeEntries({}, { WhiteWaterBallad: 4 }),
+      'White Water Ballad · 4-Set CRIT Rate inside any Ether Veil 10%',
+      {
+        squad: ['Lucia'],
+        team: [conditionalEntries('Lucia', 'Lucia', null)('etherVeil', 1)],
+      },
+    ],
+    [
+      'White Water Ballad when the equipper activates an Ether Veil',
+      'Billy',
+      'BasicAttackFullFirepower_0',
+      /CRIT Rate/,
+      discTagMapNodeEntries({}, { WhiteWaterBallad: 4 }),
+      'White Water Ballad · 4-Set Equipper activates or extends Ether Veil 10%',
+      {
+        team: conditionals('WhiteWaterBallad', 'Billy', {
+          activateExtendVeil: 1,
+        }),
+      },
+    ],
+  ])('for %s', (_, wearer, hit, stat, member, expected, setup) => {
     const { sources } = openPanel(wearer, hit, {
+      ...setup,
       member: [...member, ownBuff.initial.common_dmg_.add(0.01)],
     })
     expect(sources(stat)).toContain(expected)
