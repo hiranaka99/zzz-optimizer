@@ -73,7 +73,22 @@
       "download": "Download",
       "delete": "Delete"
     },
-    "currentDB": "Current Database"
+    "currentDB": "Current Database",
+    "copy": {
+      "title": "Saved copy",
+      "origin": "From before the last upload or restore.",
+      "restore": "Restore",
+      "delete": "Delete copy",
+      "confirmRestore": "Replace everything in \"{{name}}\" with the saved copy? What you have now becomes the new copy, so you can undo this.",
+      "confirmRestoreEmpty": "Restore the saved copy to \"{{name}}\"? The copy is kept.",
+      "confirmUnlink": "The copy has no account link, so the slot will no longer be linked to {{account}}.",
+      "confirmWithoutCopy": "Could not save a copy of \"{{name}}\" first, so nothing was changed. Continue without a copy? You can't undo that, and it deletes any older copy of this database.",
+      "confirmDelete": "Delete the saved copy? \"{{name}}\" stays as it is, but you can no longer restore what the copy contains.",
+      "locked": "Live Import manages this inventory. Turn it off to restore the copy.",
+      "liveImport": "Live Import now manages this inventory, so nothing was restored. Turn off Live Import in Settings to restore the copy.",
+      "changed": "Your saved databases changed in the meantime, so nothing was done. Check the saved copy, then try again.",
+      "unreadable": "This copy can't be read. It is damaged or from a newer version of Zenless Optimizer. Nothing was changed."
+    }
   },
   "count": {
     "chars": "Agents:",

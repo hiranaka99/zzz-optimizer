@@ -18,7 +18,7 @@ import {
 import { parseFormulaRef } from '@genshin-optimizer/zzz/formula/persistence'
 import type { IZenlessObjectDescription, IZZZDatabase } from '../Interfaces'
 import { zzzSource } from '../Interfaces'
-import { DBMetaEntry, DisplayDiscEntry } from './DataEntries/'
+import { DBMetaEntry, DisplayDiscEntry, type IDBMeta } from './DataEntries/'
 import { DisplayCharacterEntry } from './DataEntries/DisplayCharacterEntry'
 import { DisplayWengineEntry } from './DataEntries/DisplayWengineEntry'
 import { CharacterDataManager } from './DataManagers/CharacterDataManager'
@@ -39,6 +39,14 @@ import {
 import { LiveImport } from './liveImport/storage'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { isOutdated } from './outdated'
+import {
+  CopyNotSavedError,
+  CopyUnreadableError,
+  encodeSlotCopy,
+  readSlotCopy,
+  writeEntry,
+  writeSlotCopy,
+} from './slotCopy'
 import { saveSlotSummary } from './slotSummary'
 import { importSquads } from './squadImport'
 
@@ -287,6 +295,11 @@ export class ZzzDatabase extends Database {
     ] as const
   }
 
+  /** Without any gear, Agents, squads or notes that the player could miss. */
+  get isEmpty() {
+    return this.dataManagers.every((manager) => !manager.size)
+  }
+
   clear() {
     if (!this.isCurrent()) return
     this.liveImport.reset()
@@ -488,11 +501,48 @@ export class ZzzDatabase extends Database {
     return reordered
   }
 
-  /** Transfer this slot to an upload preview without saving the discarded DB. */
+  /**
+   * This slot's saved copy as a database for `replaceWith`, or undefined if
+   * another copy than the one with this header is stored now.
+   */
+  async openCopy(header: string) {
+    const copy = await readSlotCopy(this.dbIndex, header)
+    if (!copy) return undefined
+    // Unlike a preview, it takes nothing from this slot, which a restore
+    // replaces as a whole.
+    const db = new ZzzDatabase(
+      this.dbIndex,
+      new StagingStorage(),
+      this.validation
+    )
+    try {
+      const { discs, wengines, characters } = db.importZOOD(copy, false, false)
+      // An upload leaves these out, but a restore must bring back everything.
+      if ([discs, wengines, characters].some(({ invalid }) => invalid.length))
+        throw new Error('The copy has gear or Agents that are unknown')
+      // Uploads count as an edit, but this only brings back the last one.
+      const meta = copy[db.dbMeta.dataKey] as Partial<IDBMeta> | undefined
+      if (meta?.lastEdit) db.dbMeta.set({ lastEdit: meta.lastEdit })
+    } catch (cause) {
+      throw new CopyUnreadableError(undefined, { cause })
+    }
+    return db
+  }
+
+  /**
+   * Transfer this slot to an upload preview or an opened copy, without saving
+   * the discarded DB. What it held becomes its copy in the same transaction,
+   * unless it was empty. Throws a `CopyNotSavedError` if only the copy can't be
+   * saved. `withoutCopy` then also removes an older copy, which would no longer
+   * be from before the last change.
+   */
   async replaceWith(
     next: ZzzDatabase,
     active: ZzzDatabase = this,
-    signal?: AbortSignal
+    {
+      signal,
+      withoutCopy = false,
+    }: { signal?: AbortSignal; withoutCopy?: boolean } = {}
   ) {
     if (
       next === this ||
@@ -503,7 +553,11 @@ export class ZzzDatabase extends Database {
     const revision = localStorage.getItem('zzz_databaseRevision')
     const storage = this.storage
     const snapshot = next.snapshot()
-    const compressed = await gzipTextAsync(serializeSnapshot(snapshot))
+    const keepsOldCopy = this.isEmpty
+    const [compressed, copy] = await Promise.all([
+      gzipTextAsync(serializeSnapshot(snapshot)),
+      keepsOldCopy || withoutCopy ? undefined : encodeSlotCopy(this),
+    ])
     if (
       signal?.aborted ||
       storage !== this.storage ||
@@ -514,15 +568,20 @@ export class ZzzDatabase extends Database {
       return false
     const undo: (() => void)[] = []
     try {
+      if (withoutCopy && !keepsOldCopy)
+        writeSlotCopy(this.dbIndex, undefined, undo)
       this.writeDiff(next, snapshot, undo)
       if (!active.isCurrent() || !this.isCurrent()) {
         rollback(undo)
         return false
       }
+      if (copy) writeSlotCopy(this.dbIndex, copy, undo)
       next.saveBackup(compressed)
-    } catch (error) {
+    } catch (cause) {
       rollback(undo)
-      throw error
+      if (copy && this.fitsWithoutCopy(next, snapshot, compressed))
+        throw new CopyNotSavedError(undefined, { cause })
+      throw cause
     }
     this.liveImport.cancel()
     this.active = false
@@ -530,6 +589,29 @@ export class ZzzDatabase extends Database {
     this.orderedKeys.clear()
     this.storage = new SandboxStorage()
     return true
+  }
+
+  /** Whether `replaceWith` failed only because of the copy. Changes nothing. */
+  private fitsWithoutCopy(
+    next: ZzzDatabase,
+    snapshot: Record<string, string>,
+    backup: string
+  ) {
+    if (!this.isCurrent()) return false
+    // Only take the old copy away if its room makes the difference.
+    return [false, true].some((removesOldCopy) => {
+      const undo: (() => void)[] = []
+      try {
+        if (removesOldCopy) writeSlotCopy(this.dbIndex, undefined, undo)
+        this.writeDiff(next, snapshot, undo)
+        writeEntry(backupKey(this.dbIndex), backup, undo)
+        return true
+      } catch {
+        return false
+      } finally {
+        rollback(undo)
+      }
+    })
   }
 
   swapStorage(other: ZzzDatabase) {

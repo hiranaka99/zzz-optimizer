@@ -37,6 +37,7 @@ import {
 } from '@mui/material'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { SlotCopyInfo, useRestoreCopy } from './SlotCopy'
 
 const UploadCard = lazy(() =>
   import('./UploadCard.js').then(({ UploadCard }) => ({ default: UploadCard }))
@@ -47,6 +48,12 @@ export function DatabaseCard() {
   const { database, databases } = useDatabaseContext()
   // Kept above the cards, which remount when another tab swaps the slots.
   const [uploadIndex, setUploadIndex] = useState<number>()
+  const { restoring, restore } = useRestoreCopy()
+  const slotActions = (index: number) => ({
+    restoring,
+    onRestore: (header: string) => restore(index, header),
+    onUpload: () => setUploadIndex(index),
+  })
 
   return (
     <CardThemed bgt="light">
@@ -69,12 +76,12 @@ export function DatabaseCard() {
           {range(0, 3).map((i) => (
             <Grid key={i} size={1}>
               {database.dbIndex === i + 1 ? (
-                <ActiveDataCard onUpload={() => setUploadIndex(i)} />
+                <ActiveDataCard {...slotActions(i)} />
               ) : (
                 <DataCard
                   index={i}
                   summary={getSlotSummary(databases, i)}
-                  onUpload={() => setUploadIndex(i)}
+                  {...slotActions(i)}
                 />
               )}
             </Grid>
@@ -85,7 +92,15 @@ export function DatabaseCard() {
   )
 }
 
-function ActiveDataCard({ onUpload }: { onUpload: () => void }) {
+type SlotActions = {
+  /** A restore is being saved, to this or another slot. */
+  restoring: boolean
+  /** `header` is that of the copy that the card shows. */
+  onRestore: (header: string) => void
+  onUpload: () => void
+}
+
+function ActiveDataCard(actions: SlotActions) {
   const { database } = useDatabaseContext()
   const { name, lastEdit } = useDataEntryBase(database.dbMeta)
   const accountId = useDataEntryBase(
@@ -99,7 +114,7 @@ function ActiveDataCard({ onUpload }: { onUpload: () => void }) {
     <DataCard
       index={database.dbIndex - 1}
       summary={{ name, lastEdit, numChar, numDiscs, numWengines, accountId }}
-      onUpload={onUpload}
+      {...actions}
     />
   )
 }
@@ -107,11 +122,12 @@ function ActiveDataCard({ onUpload }: { onUpload: () => void }) {
 function DataCard({
   index,
   summary,
+  restoring,
+  onRestore,
   onUpload,
-}: {
+}: SlotActions & {
   index: number
   summary: SlotSummary
-  onUpload: () => void
 }) {
   const {
     databases,
@@ -400,6 +416,13 @@ function DataCard({
             )}
           </Box>
         </Box>
+        <SlotCopyInfo
+          slot={index + 1}
+          name={name}
+          disabled={restoring || outdated}
+          locked={locked}
+          onRestore={onRestore}
+        />
       </CardContent>
     </CardThemed>
   )
