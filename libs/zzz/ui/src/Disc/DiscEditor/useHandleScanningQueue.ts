@@ -8,7 +8,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { discardIdleOcr, linesFromImage, prewarmOcr } from './ScanningUtil'
 import { playScanErrorSound } from './scanSounds'
 
-export type ScanPreview = Omit<Processed, 'disc'>
+export type ScanPreview = Omit<Processed, 'disc'> & {
+  /** The scan read a disc, but not its set. */
+  setMissing: boolean
+}
 
 export function useHandleScanningQueue(
   setDiscFromScan: (disc: Partial<ICachedDisc>) => void
@@ -64,7 +67,10 @@ export function useHandleScanningQueue(
     const processed = queue.shiftProcessed()
     if (!processed) return
     const { disc: scannedDisc, ...rest } = processed
-    setScannedData(rest)
+    setScannedData({
+      ...rest,
+      setMissing: !!scannedDisc && !scannedDisc.setKey,
+    })
     setDiscFromScan((scannedDisc ?? {}) as Partial<ICachedDisc>)
     if (!scannedDisc && rest.texts.length > 0) {
       playScanErrorSound()
