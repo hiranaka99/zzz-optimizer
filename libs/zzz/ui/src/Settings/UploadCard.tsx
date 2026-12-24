@@ -271,7 +271,7 @@ function ZOODUploadInfo({
   importedDatabase: ZzzDatabase
 }) {
   const { t } = useTranslation('page_settings')
-  const leftOut = [...characters.invalidReasons, ...wengines.invalidReasons]
+  const leftOut = wengines.invalidReasons
   return (
     <CardThemed>
       <CardContent sx={{ py: 1 }}>
@@ -295,18 +295,22 @@ function ZOODUploadInfo({
                 type="discs"
               />
             </Grid>
+            <Grid
+              sx={{
+                flexGrow: 1,
+              }}
+            >
+              <MergeResult
+                result={characters}
+                dbTotal={importedDatabase.chars.size}
+                type="chars"
+              />
+            </Grid>
             {/* <Grid item flexGrow={1}>
               <MergeResult
                 result={wengines}
                 dbTotal={importedDatabase.wengines.values.length}
                 type="wengines"
-              />
-            </Grid>
-            <Grid item flexGrow={1}>
-              <MergeResult
-                result={characters}
-                dbTotal={importedDatabase.chars.values.length}
-                type="chars"
               />
             </Grid> */}
           </Grid>
@@ -423,6 +427,8 @@ function MergeResult({
 }) {
   const { t } = useTranslation('page_settings')
   const total = result.import
+  // Agents take their values from the file, even lower ones, and always stay.
+  const isAgents = type === 'chars'
   return (
     <CardThemed bgt="light">
       <CardContent sx={{ py: 1 }}>
@@ -444,7 +450,13 @@ function MergeResult({
             <strong>{result.unchanged.length}</strong> / {total}
           </Typography>
         )}
-        {'upgraded' in result && (
+        {isAgents && (
+          <Typography>
+            <Trans t={t} i18nKey="count.updated" />{' '}
+            <strong>{result.update.length}</strong> / {total}
+          </Typography>
+        )}
+        {!isAgents && 'upgraded' in result && (
           <Typography>
             <Trans t={t} i18nKey="count.upgraded" />{' '}
             <strong>{result.upgraded.length}</strong> / {total}
@@ -467,7 +479,10 @@ function MergeResult({
         )}
         {'notInImport' in result && !!result.notInImport && (
           <Typography>
-            <Trans t={t} i18nKey="count.notInImport" />{' '}
+            <Trans
+              t={t}
+              i18nKey={isAgents ? 'count.notInImportKept' : 'count.notInImport'}
+            />{' '}
             <strong>{result.notInImport}</strong>
           </Typography>
         )}

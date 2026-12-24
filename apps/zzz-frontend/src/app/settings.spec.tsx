@@ -490,7 +490,74 @@ it('counts rejected discs in the upload preview, names what is unknown and warns
   expect(screen.queryByText('Left out')).toBeNull()
 })
 
-it('names unknown Agents and W-Engines that an upload leaves out', async () => {
+/** The lines of a section of the upload preview, without its heading. */
+function previewSection(heading: string) {
+  const card = screen
+    .getAllByText(heading, { exact: false, selector: 'p' })
+    .map((title) => title.closest<HTMLElement>('.MuiCard-root')!)
+    .find((card) => within(card).queryByText(/^Merged Total:/))!
+  return Array.from(card.querySelectorAll('p'), (line) => line.textContent)
+}
+
+it('previews new, updated and unchanged Agents as they are stored after confirming', {
+  timeout: 30000,
+}, async () => {
+  const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+  for (const key of ['Anby', 'Billy', 'Nicole', 'Koleda'] as const)
+    db.chars.getOrCreate(key)
+  db.discs.new({ ...disc, setKey: 'SwingJazz' })
+  settings()
+  await previewUpload({
+    characters: [
+      { key: 'Anby', level: 50, promotion: 4 },
+      { key: 'Billy' },
+      { key: 'Ellen', level: 30, promotion: 2, basic: 3, mindscape: 1 },
+      { key: 'NewAgent' },
+    ],
+    discs: [
+      { ...disc, location: 'Billy' },
+      { ...disc, slotKey: '2', mainStatKey: 'atk', location: 'Billy' },
+      { ...disc, setKey: 'NewSet' },
+      { ...disc, slotKey: '3', mainStatKey: 'def', location: 'Grace' },
+    ],
+  })
+  const lines = [
+    'Characters: 5',
+    'New: 2 / 5',
+    'Unchanged: 1 / 5',
+    'Updated: 1 / 5',
+    'Not in Import (kept): 2',
+    'Merged Total: 4 -> 6',
+    'Invalid: 1 / 5',
+  ]
+  expect(previewSection('Characters:')).toEqual(lines)
+  // Deleting is on, and only applies to the disc.
+  expect(screen.getByText(/^Removed:/).textContent).toBe('Removed: 1')
+  fireEvent.click(screen.getByText('Delete items not in import'))
+  expect(previewSection('Characters:')).toEqual(lines)
+  fireEvent.click(screen.getByText('Delete items not in import'))
+
+  fireEvent.click(screen.getByText('Update Database'))
+  await waitFor(() => expect(savedSlot(1).chars.size).toBe(6), slowWait)
+  const { chars } = savedSlot(1)
+  expect([...chars.keys].sort()).toEqual([
+    'Anby',
+    'Billy',
+    'Ellen',
+    'Grace',
+    'Koleda',
+    'Nicole',
+  ])
+  expect(chars.get('Anby')?.level).toBe(50)
+  expect(chars.get('Billy')?.level).toBe(60)
+  expect(chars.get('Ellen')).toMatchObject({
+    level: 30,
+    basic: 3,
+    mindscape: 1,
+  })
+})
+
+it('names unknown Agents as invalid and unknown W-Engines as left out', async () => {
   settings()
   await previewUpload({
     characters: [
@@ -503,16 +570,14 @@ it('names unknown Agents and W-Engines that an upload leaves out', async () => {
       { id: '3', key: 'SteamOven' },
     ],
   })
-  expect(listItems('Left out')).toEqual([
-    'Unknown Agent: NewAgent',
-    'Unknown W-Engine: NewEngine × 2',
-  ])
+  expect(listItems('Left out')).toEqual(['Unknown W-Engine: NewEngine × 2'])
   expect(
     screen.getByText(
-      'These Agents and W-Engines will not be uploaded. The rest of the file will.'
+      'These W-Engines will not be uploaded. The rest of the file will.'
     )
   ).toBeTruthy()
-  expect(screen.queryByText(/^Invalid:/)).toBeNull()
+  expect(listItems('Reasons')).toEqual(['Unknown Agent: NewAgent'])
+  expect(screen.getByText(/^Invalid:/).textContent).toBe('Invalid: 1 / 2')
 })
 
 // The storage event can arrive before or after the save notices the change.

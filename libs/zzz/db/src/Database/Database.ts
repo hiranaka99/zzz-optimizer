@@ -365,18 +365,9 @@ export class ZzzDatabase extends Database {
       ignoreDups
     )
 
-    // Follow updates from char/disc/wengine to gather import results
+    const countCharacters = this.chars.trackImport(zood['characters'])
+    // Follow updates from disc/wengine to gather import results
     const unfollows = [
-      // TODO:
-      // this.chars.followAny((key, reason, value) => {
-      //   const arr = result.characters[reason]
-      //   const ind = arr.findIndex((c) => c?.key === key)
-      //   if (ind < 0) arr.push(value)
-      //   else arr[ind] = value
-      // }),
-      this.chars.followAny((_key, reason, value) =>
-        result.characters[reason].push(value)
-      ),
       this.discs.followAny((_key, reason, value) =>
         result.discs[reason].push(value)
       ),
@@ -397,6 +388,7 @@ export class ZzzDatabase extends Database {
     } finally {
       unfollows.forEach((f) => f())
     }
+    countCharacters(result.characters)
 
     return result
   }
