@@ -4,7 +4,10 @@ import {
 } from '@genshin-optimizer/common/database'
 import { LocalStorageUsageCard } from '@genshin-optimizer/common/react-util'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { DatabaseProvider } from '@genshin-optimizer/zzz/db-ui'
+import {
+  DatabaseProvider,
+  LiveImportProvider,
+} from '@genshin-optimizer/zzz/db-ui'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { DatabaseCard } from '@genshin-optimizer/zzz/ui/settings'
 import { ThemeProvider } from '@mui/material'
@@ -234,7 +237,9 @@ function settings() {
     <I18nextProvider i18n={i18n}>
       <ThemeProvider theme={theme}>
         <DatabaseProvider>
-          <DatabaseCard />
+          <LiveImportProvider>
+            <DatabaseCard />
+          </LiveImportProvider>
         </DatabaseProvider>
       </ThemeProvider>
     </I18nextProvider>
@@ -392,4 +397,300 @@ it('leaves the live backup pending on Settings access and opens only the inactiv
   view.unmount()
   settings()
   expect(screen.getByDisplayValue('Renamed')).toBeTruthy()
+})
+
+const disc = {
+  setKey: 'FangedMetal',
+  rarity: 'S',
+  level: 0,
+  slotKey: '1',
+  mainStatKey: 'hp',
+  substats: [] as [],
+  location: '',
+  lock: false,
+  trash: false,
+} as const
+
+async function openUpload(slot: number) {
+  fireEvent.click(screen.getAllByText('Upload')[slot - 1])
+  await screen.findByRole('textbox')
+  const source = new ZzzDatabase(1, new SandboxStorage())
+  source.dbMeta.set({ name: 'Uploaded' })
+  source.discs.new(disc)
+  fireEvent.change(document.querySelector('input[type=file]')!, {
+    target: {
+      files: [new File([JSON.stringify(source.exportZOOD())], 'import.json')],
+    },
+  })
+  const button = screen.getByText('Update Database').closest('button')!
+  await waitFor(() => expect(button.disabled).toBe(false), slowWait)
+  return button
+}
+
+// The storage event can arrive before or after the save notices the change.
+function changeRevision(event = true) {
+  localStorage.setItem('zzz_databaseRevision', 'other')
+  if (event) otherTabEvent('zzz_databaseRevision')
+}
+
+function savedSlot(slot: 1 | 2) {
+  return new ZzzDatabase(
+    slot,
+    slot === 1
+      ? new DBLocalStorage(localStorage)
+      : new SandboxStorage(ZzzDatabase.loadBackup(slot))
+  )
+}
+
+function editAsOtherTab(db: ZzzDatabase) {
+  db.dbMeta.set({ name: 'Other tab' })
+  db.discs.new({ ...disc, slotKey: '2', mainStatKey: 'atk' })
+}
+
+/** Compress another tab's edit of slot 2 now, so a test can store it at once. */
+async function prepareInactiveEdit() {
+  const other = savedSlot(2)
+  editAsOtherTab(other)
+  await other.toExtraLocalDB()
+  const keys = ['zzz_extraDatabase_2', 'zzz_extraDatabaseSummary_2']
+  const values = keys.map((key) => localStorage.getItem(key)!)
+  localStorage.clear()
+  return () => keys.forEach((key, i) => localStorage.setItem(key, values[i]))
+}
+
+function otherTabEvent(key: string) {
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key }))
+  })
+}
+
+const databaseChanged =
+  'This database changed while the upload was saving, so nothing was uploaded. Check the updated preview, then select Update Database again.'
+
+const refusals = [
+  { slot: 1, state: 'active', when: 'before', event: true },
+  { slot: 1, state: 'active', when: 'after', event: false },
+  { slot: 2, state: 'inactive', when: 'before', event: true },
+  { slot: 2, state: 'inactive', when: 'after', event: false },
+] as const
+
+it.each(refusals)(
+  'reports an upload refused because another tab changed the $state slot, when the page reloads it $when the save notices',
+  {
+    timeout: 30000,
+  },
+  async ({ slot, event }) => {
+    const editInactive = await prepareInactiveEdit()
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    settings()
+    const button = await openUpload(slot)
+    expect(screen.queryByText('Removed:')).toBeNull()
+    fireEvent.click(button)
+    if (slot === 1) editAsOtherTab(savedSlot(1))
+    else editInactive()
+    changeRevision(event)
+    await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+    expect(alert.mock.calls).toEqual([[databaseChanged]])
+    const saved = () => savedSlot(slot)
+    expect(saved().dbMeta.get().name).toBe('Other tab')
+    expect(saved().discs.values.map(({ slotKey }) => slotKey)).toEqual(['2'])
+    // The file is still loaded, and would now delete the other tab's new disc.
+    expect(screen.getByText('import.json')).toBeTruthy()
+    expect(screen.getByText('Removed:')).toBeTruthy()
+    expect(button.disabled).toBe(false)
+    fireEvent.click(button)
+    await waitFor(
+      () => expect(saved().dbMeta.get().name).toBe('Uploaded'),
+      slowWait
+    )
+    expect(saved().discs.values.map(({ slotKey }) => slotKey)).toEqual(['1'])
+    await waitFor(() => expect(screen.queryByText('import.json')).toBeNull())
+    expect(alert).toHaveBeenCalledOnce()
+  }
+)
+
+it('keeps the refused file loaded when another tab swaps the slots', {
+  timeout: 30000,
+}, async () => {
+  const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+  settings()
+  const button = await openUpload(1)
+  fireEvent.click(button)
+  const other = savedSlot(2)
+  expect(other.swapStorage(savedSlot(1))).toBe(true)
+  changeRevision()
+  await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+  expect(alert.mock.calls).toEqual([[databaseChanged]])
+  expect(screen.getByText('import.json')).toBeTruthy()
+  expect(screen.getByText('Update Database').closest('button')!.disabled).toBe(
+    false
+  )
+})
+
+const liveImportTookOver =
+  'Live Import now manages this inventory, so nothing was uploaded. Turn off Live Import in Settings to upload a file.'
+
+function stubLiveImport({ enabled }: { enabled: boolean }) {
+  vi.stubGlobal('origin', 'http://localhost:4200')
+  vi.stubGlobal(
+    'WebSocket',
+    class {
+      close() {}
+    }
+  )
+  if (enabled) localStorage.setItem('zzzLiveImportEnabled', 'true')
+}
+
+const linked = (slot: number) =>
+  JSON.stringify({
+    slot,
+    accountId: 'europe:1',
+    runId: 'run',
+    captureSession: 1,
+    seq: 1,
+    ids: {},
+  })
+
+async function expectLiveImportRefusal(
+  alert: { mock: { calls: unknown[][] } },
+  slot: 1 | 2
+) {
+  await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+  await waitFor(() => expect(screen.queryByText('import.json')).toBeNull())
+  expect(alert.mock.calls).toEqual([[liveImportTookOver]])
+  expect(savedSlot(slot).dbMeta.get().name).toBe('Linked')
+  expect(savedSlot(slot).discs.size).toBe(0)
+}
+
+it.each(refusals)(
+  'reports an upload refused because Live Import was turned on for the $state slot, when the page hears of it $when the save notices',
+  {
+    timeout: 30000,
+  },
+  async ({ slot, event }) => {
+    stubLiveImport({ enabled: false })
+    // Link the live slot, or store a linked backup for the inactive one.
+    const storage =
+      slot === 1 ? new DBLocalStorage(localStorage) : new SandboxStorage()
+    const db = new ZzzDatabase(slot, storage)
+    db.dbMeta.set({ name: 'Linked' })
+    storage.setString('zzz_liveImport', linked(slot))
+    if (slot === 2) await new ZzzDatabase(slot, storage).toExtraLocalDB()
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    settings()
+    fireEvent.click(await openUpload(slot))
+    localStorage.setItem('zzzLiveImportEnabled', 'true')
+    if (event) otherTabEvent('zzzLiveImportEnabled')
+    await expectLiveImportRefusal(alert, slot)
+  }
+)
+
+it.each([
+  ['before', true],
+  ['after', false],
+] as const)(
+  'reports an upload refused because another tab linked the slot to Live Import, when the page reloads it %s the save notices',
+  {
+    timeout: 30000,
+  },
+  async (_when, event) => {
+    stubLiveImport({ enabled: true })
+    savedSlot(1).dbMeta.set({ name: 'Linked' })
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    settings()
+    fireEvent.click(await openUpload(1))
+    localStorage.setItem('zzz_liveImport', linked(1))
+    changeRevision(event)
+    await expectLiveImportRefusal(alert, 1)
+  }
+)
+
+it('closes the dialog as Live Import locks the slot, before the upload can be confirmed', {
+  timeout: 30000,
+}, async () => {
+  stubLiveImport({ enabled: false })
+  localStorage.setItem('zzz_liveImport', linked(1))
+  settings()
+  const button = await openUpload(1)
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  const lockText = i18n.t('ui:liveImport.lockedInventory')
+  let clickable: boolean | undefined
+  await waitFor(() => {
+    // Outside act, so React's passive effects are still pending when the lock
+    // shows. A click could then start an upload the closing dialog discards.
+    if (clickable === undefined && !screen.queryByText(lockText))
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
+      )
+    screen.getByText(lockText)
+    clickable ??= button.isConnected
+  }, slowWait)
+  expect(clickable).toBe(false)
+})
+
+it.each([
+  ['closes the dialog', () => fireEvent.keyDown(paste(), { key: 'Escape' })],
+  [
+    'changes the pasted data',
+    () => fireEvent.change(paste(), { target: { value: '{' } }),
+  ],
+  [
+    'chooses another file',
+    () =>
+      fireEvent.change(document.querySelector('input[type=file]')!, {
+        target: { files: [new File(['{}'], 'another.json')] },
+      }),
+  ],
+  [
+    'changes an option',
+    () => fireEvent.click(screen.getByText('Detect Updates/Dupes')),
+  ],
+] as const)(
+  'says nothing when the user %s during an upload',
+  {
+    timeout: 30000,
+  },
+  async (_action, cancel) => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    settings()
+    const button = await openUpload(1)
+    const encode = vi.spyOn(window, 'btoa')
+    fireEvent.click(button)
+    cancel()
+    // Encoding is the last step before the save checks whether it may commit.
+    await waitFor(() => expect(encode).toHaveBeenCalled(), slowWait)
+    await act(() => new Promise((resolve) => setTimeout(resolve)))
+    expect(alert).not.toHaveBeenCalled()
+    expect(savedSlot(1).dbMeta.get().name).toBe('Database 1')
+    expect(savedSlot(1).discs.size).toBe(0)
+  }
+)
+
+function paste() {
+  return screen.getByRole('textbox')
+}
+
+it('reports a full browser storage instead of a changed database', {
+  timeout: 30000,
+}, async () => {
+  const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+  settings()
+  const button = await openUpload(1)
+  const write = Storage.prototype.setItem
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+    this: Storage,
+    key,
+    value
+  ) {
+    if (key === 'zzz_extraDatabase_1') throw Error('Storage full')
+    write.call(this, key, value)
+  })
+  fireEvent.click(button)
+  await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+  expect(alert.mock.calls).toEqual([
+    ['Could not save this inventory. Check browser storage, then try again.'],
+  ])
+  expect(screen.getByText('import.json')).toBeTruthy()
+  await waitFor(() => expect(button.disabled).toBe(false))
+  expect(savedSlot(1).discs.size).toBe(0)
 })
