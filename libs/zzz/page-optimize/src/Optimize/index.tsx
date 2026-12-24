@@ -145,7 +145,7 @@ function OptimizeWrapper({
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
   const { ref, tag: target } = useResolvedOptTarget()
-  const team = useContext(TeamEntriesContext)
+  const team = useContext(TeamEntriesContext)!
   const search = useSearch()
   const status = useSearchState((state) => state.status)
   const failure = useSearchState((state) => state.failure)
@@ -179,8 +179,15 @@ function OptimizeWrapper({
   // don't change which pieces are available, or their counts in the modals.
   const equipmentFilters = useFilterValue(getEquipmentFilters(optConfig))
   const { discsBySlot, wengines: filteredWengines } = useMemo(
-    () => getEligibleEquipment(characterKey, equipmentFilters, discs, wengines),
-    [characterKey, equipmentFilters, discs, wengines]
+    () =>
+      getEligibleEquipment(
+        characterKey,
+        team.members,
+        equipmentFilters,
+        discs,
+        wengines
+      ),
+    [characterKey, team.members, equipmentFilters, discs, wengines]
   )
   const wengineConditionals = useMemo(
     () => filteredWengines.some(({ key }) => hasConditionals(key)),
@@ -257,6 +264,7 @@ function OptimizeWrapper({
               <StatFilterCard />
               <WengineFilter
                 wengines={filteredWengines}
+                squad={team.members}
                 opener={wengineFilters}
               />
               <DiscFilter
@@ -281,9 +289,10 @@ function OptimizeWrapper({
                   ) : null
                 }
                 missingWengine={!filteredWengines.length}
-                hasWengines={!!wengines.length}
                 missingSlots={missingSlots}
+                squad={team.members}
                 discs={discs}
+                wengines={wengines}
                 discFilters={discFilters}
                 wengineFilters={wengineFilters}
               />

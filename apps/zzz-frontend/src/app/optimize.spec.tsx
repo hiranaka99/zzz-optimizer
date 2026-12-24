@@ -1300,6 +1300,112 @@ it('widens the disc rules only when that frees a missing slot', async () => {
   )
 }, 30000)
 
+/** Billy wears the only disc in slot 6 and one of the two W-Engines. */
+async function openWithBillysGear() {
+  const opened = await openOptimize({
+    optWengine: true,
+    useEquipped: true,
+    useEquippedWengine: true,
+  })
+  const { database } = opened
+  act(() => {
+    targetTurboVolt(database)
+    database.chars.getOrCreate('Billy')
+    database.wengines.new({
+      ...initialWengine('DemaraBatteryMarkII'),
+      location: 'Billy',
+    })
+  })
+  /** Teammates can bring sheets that still have to load. */
+  const setTeammate = (teammate: 'Billy' | null) =>
+    act(async () => {
+      database.teams.setTeammate('Anby', teammate, 0)
+      await vi.dynamicImportSettled()
+    })
+  return { ...opened, setTeammate }
+}
+
+it('leaves squad members’ gear out of both filter dialogs and outdates the results when the squad changes', async () => {
+  const { setTeammate } = await openWithBillysGear()
+  const start = screen.getByRole<HTMLButtonElement>('button', {
+    name: /^optimize$/i,
+  })
+  fireEvent.click(start)
+  await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
+  expect(screen.queryByText(/previous search/i)).toBeNull()
+
+  await setTeammate('Billy')
+  expect(screen.getByText(/previous search/i)).toBeTruthy()
+  expect(start.disabled).toBe(true)
+
+  const closeDialog = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  }
+  await openDiscFilters()
+  const discs = within(screen.getByRole('dialog', { name: 'Disc filters' }))
+  expect(discs.getByText(/squad members’ discs are always left/)).toBeTruthy()
+  expect(discs.getByText('Disc 5').textContent).toBe('Disc 5 1')
+  expect(discs.getByText('Disc 6').textContent).toBe('Disc 6 0')
+  await setTeammate(null)
+  expect(discs.getByText('Disc 6').textContent).toBe('Disc 6 1')
+  await closeDialog()
+  expect(start.disabled).toBe(false)
+
+  fireEvent.click(
+    screen.getByRole('button', { name: 'W-Engine filters and conditionals' })
+  )
+  const wengines = within(screen.getByRole('dialog'))
+  await wengines.findByText('Demara Battery Mark II', {}, { timeout: 20000 })
+  expect(
+    wengines.getByText(/squad members’ W-Engines are always left/)
+  ).toBeTruthy()
+  const counts = () => [
+    wengines.getByRole('button', { name: /^Stun,/ }).textContent,
+    wengines
+      .getByText('Demara Battery Mark II')
+      .closest('.MuiCardHeader-root')
+      ?.querySelector('.MuiCardHeader-action')?.textContent,
+  ]
+  expect(counts()).toEqual(['2', '2'])
+  await setTeammate('Billy')
+  expect(counts()).toEqual(['1', '1'])
+  await closeDialog()
+}, 60000)
+
+it('names squad members’ gear as the reason only for gear that they alone hold back', async () => {
+  const { database, configId, setTeammate } = await openWithBillysGear()
+  act(() => {
+    const free = database.wengines.values.find(({ location }) => !location)!
+    database.wengines.remove(free.id)
+    database.optConfigs.set(configId, { slot4: ['atk_'] })
+  })
+  const requirements = () =>
+    within(currentStatus())
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+  expect(requirements()).toEqual([
+    expect.stringMatching(/^No eligible Drive Disc in slot 4 /),
+  ])
+  await setTeammate('Billy')
+  const [wengine, disc, ...rest] = requirements()
+  expect(rest).toEqual([])
+  expect(wengine).toMatch(/^The only W-Engines .* worn by other squad members/)
+  expect(disc).toMatch(/^No eligible Drive Disc in slot 4 /)
+  expect(disc).toMatch(/Drive Discs for slot 6 .* worn by other squad members/)
+  // Without equipped gear, it isn't the squad that rules them out.
+  act(() => {
+    database.optConfigs.set(configId, {
+      useEquipped: false,
+      useEquippedWengine: false,
+    })
+  })
+  expect(requirements()).toEqual([
+    expect.stringMatching(/^No eligible W-Engine /),
+    expect.stringMatching(/^No eligible Drive Discs in slots 4, 6 /),
+  ])
+}, 30000)
+
 it('starts with any disc set and restricts only the chosen rule', async () => {
   await openOptimize()
   await openDiscFilters()
