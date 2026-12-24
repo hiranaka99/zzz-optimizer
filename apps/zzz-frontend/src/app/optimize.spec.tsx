@@ -1207,6 +1207,55 @@ it('shows the value of the target on Setup and what the last edit did to it', as
   expect(tile.textContent).not.toMatch(/since the last change/)
 })
 
+it('offers only enemy fields that change the damage', async () => {
+  const { database } = setupAnby({})
+  targetTurboVolt(database)
+  await renderOptimize(database, false)
+  const enemy = within(screen.getByRole('region', { name: 'Enemy Editor' }))
+  const tile = screen.getByRole('group', { name: 'Target with equipped gear' })
+  const edit = (label: string, value: string) => {
+    const field = enemy.getByLabelText<HTMLInputElement>(label)
+    fireEvent.change(field, { target: { value } })
+    fireEvent.blur(field)
+  }
+  expect(enemy.queryByLabelText(/Lvl|Level/)).toBeNull()
+  // At a Level Factor of 794, that is a DEF Multiplier of 1/4, then 1/2.
+  edit('Enemy DEF', '2382')
+  edit('Enemy DEF', '794')
+  expect(tile.textContent).toMatch(/DMG\+100(\.0)?% since the last change$/)
+  fireEvent.click(enemy.getByRole('button', { name: /Enemy is Stunned/ }))
+  expect(tile.textContent).toMatch(/DMG\+50(\.0)?% since the last change$/)
+  edit('Enemy Stun Multiplier', '300')
+  expect(tile.textContent).toMatch(/DMG\+100(\.0)?% since the last change$/)
+}, 20000)
+
+// Squads had an enemy level that no formula read (#728).
+it('shows the same value for older squads with different enemy levels', async () => {
+  const values: (string | null)[] = []
+  for (const enemyLvl of [60, 80]) {
+    const { database } = setupAnby({})
+    targetTurboVolt(database)
+    const { storage } = database
+    storage.set('zzz_team_Anby', {
+      ...database.teams.get('Anby'),
+      enemyDef: 800,
+      enemyLvl,
+    })
+    const reopened = new ZzzDatabase(1, storage)
+    const { unmount } = await renderOptimize(reopened, false)
+    expect(screen.getByLabelText<HTMLInputElement>('Enemy DEF').value).toBe(
+      '800'
+    )
+    values.push(
+      screen.getByRole('group', { name: 'Target with equipped gear' })
+        .textContent
+    )
+    unmount()
+  }
+  expect(values[0]).toMatch(/Turbo Volt.*\d+(\.\d+)?DMG$/)
+  expect(values[1]).toBe(values[0])
+}, 30000)
+
 it('warns before a search without set rules gets huge, and offers the 4p + 2p layout', async () => {
   const { database, configId } = await openOptimize({ levelLow: 0 })
   const add = (count: number) => {

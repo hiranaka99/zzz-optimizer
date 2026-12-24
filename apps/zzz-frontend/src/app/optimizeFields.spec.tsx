@@ -173,7 +173,7 @@ it('keeps the enemy editor stable across unrelated conditional edits', async () 
       MuiTextField: {
         styleOverrides: {
           root: ({ ownerState }) => {
-            if (ownerState.label === 'Enemy Lvl') renderEnemy()
+            if (ownerState.label === 'Enemy DEF') renderEnemy()
             return {}
           },
         },
@@ -195,9 +195,9 @@ it('keeps the enemy editor stable across unrelated conditional edits', async () 
   })
   expect(renderEnemy).not.toHaveBeenCalled()
   act(() => {
-    database.teams.set('Anby', { enemyLvl: 42 })
+    database.teams.set('Anby', { enemyDef: 42 })
   })
-  expect(screen.getByLabelText<HTMLInputElement>('Enemy Lvl').value).toBe('42')
+  expect(screen.getByLabelText<HTMLInputElement>('Enemy DEF').value).toBe('42')
 }, 20000)
 
 it('keeps teammate slots stable when only the target changes', async () => {
