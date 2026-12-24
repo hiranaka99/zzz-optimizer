@@ -40,7 +40,8 @@ const sheet = registerWengine(
   ),
   registerBuff(
     'crit_dmg_ice_',
-    teamBuff.combat.crit_dmg_.ice.add(
+    teamBuff.combat.crit_dmg_.ice.addOnce(
+      key,
       cmpSpecialtyAndEquipped(
         key,
         prod(wilt, subscript(phase, dm.crit_dmg_ice_fire_))
@@ -50,7 +51,8 @@ const sheet = registerWengine(
   ),
   registerBuff(
     'crit_dmg_fire_',
-    teamBuff.combat.crit_dmg_.fire.add(
+    teamBuff.combat.crit_dmg_.fire.addOnce(
+      key,
       cmpSpecialtyAndEquipped(
         key,
         prod(wilt, subscript(phase, dm.crit_dmg_ice_fire_))

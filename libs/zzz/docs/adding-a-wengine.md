@@ -20,6 +20,7 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
    - Passives use `registerBuff('passive_<stat>', ...)`, conditionals use `registerBuff('cond_<stat>', ...)`.
    - Read every value as `subscript(phase, dm.<entry>)`. Numbers always come from the stat map, never typed by hand.
    - RES or DEF ignore: most only work on direct hits. Follow [Choosing a RES or DEF ignore stat](res-and-def-ignore.md).
+   - Squad or enemy effect whose text says "Passive effects of the same name do not stack" or "Only one instance of this effect can exist in the same squad": use `.addOnce(key, ...)` instead of `.add(...)`, and add it to `libs/zzz/formula/src/data/nonStackingGear.test.ts`. If two wearers differ in Phase or stacks, `addOnce` counts the last one in the squad order. In the game data most of these buffs have `Replace` stacking, which suggests the latest trigger counts, but that is unconfirmed (#684).
    - Gate every buff on the specialty with `cmpSpecialtyAndEquipped` and `showSpecialtyAndEquipped`.
      _Done when_ every effect in the description has a buff.
 

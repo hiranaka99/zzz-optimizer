@@ -1939,6 +1939,112 @@ test('a disc that makes Evelyn Seed’s Vanguard scores with the Vanguard buffs,
     )
 })
 
+// Both squad effects count once per squad: 15% DMG (disc_SwingJazz_gen.json) and
+// 25% DEF reduction (wengine_SpectralGaze_gen.json, phase 1).
+test('squad effects that a teammate already gives score once, as on the sheet', async () => {
+  const key = 'Koleda'
+  const teammate = 'Lighter'
+  const members = [key, teammate] as const
+  const gaze: ICachedWengine = { ...engine, id: 'gaze', key: 'SpectralGaze' }
+  await loadFormulaSheets(members, [engine.key, gaze.key])
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+    disc(slot, slot === '5' || slot === '6' ? 'AstralVoice' : 'SwingJazz'),
+  ])
+  // Koleda's fourth Swing Jazz disc has no substats, the other disc has CRIT DMG
+  const swing = { ...disc('1', 'SwingJazz'), id: 'swing' }
+  const other: ICachedDisc = {
+    ...disc('1', 'PufferElectro'),
+    id: 'other',
+    substats: [{ key: 'crit_dmg_', upgrades: 5 }],
+  }
+  discsBySlot['1'] = [swing, other]
+  const gear = (wengine: ICachedWengine, first: ICachedDisc) => [
+    ...wengineTagMapNodeEntries(wengine),
+    ...discsToTagMapNodeEntries(
+      allDiscSlotKeys.map((slot) =>
+        slot === '1' ? first : discsBySlot[slot][0]
+      )
+    ),
+  ]
+  const view = (
+    wengine: ICachedWengine,
+    first: ICachedDisc,
+    teammateGear = gear(gaze, swing)
+  ) =>
+    zzzCalculatorWithEntries([
+      ...teamData(members),
+      ...members.flatMap((member) =>
+        withMember(
+          member,
+          ...charTagMapNodeEntries({
+            ...initialCharacterData(member),
+            level: 60,
+            promotion: 5,
+            core: 6,
+          }),
+          ...(member === key ? gear(wengine, first) : teammateGear)
+        )
+      ),
+      ...withPreset(
+        'preset0',
+        ...members.flatMap((member) => [
+          conditionalEntries('SwingJazz', member, null)('chain_or_ult', 1),
+          conditionalEntries(
+            'SpectralGaze',
+            member,
+            null
+          )('hit_aftershock_electric', 1),
+        ]),
+        own.common.critMode.add('avg')
+      ),
+      enemy.common.def.add(953),
+      enemy.common.unstun_.add(1),
+    ])
+  const onSheet = (calc: ReturnType<typeof view>) =>
+    calc.withTag({ src: key, dst: key, preset: 'preset0' })
+  const builds = [engine, gaze].flatMap((wengine) =>
+    [swing, other].map((first) => ({ wengine, first }))
+  )
+  for (const { wengine, first } of builds) {
+    const sheet = onSheet(view(wengine, first))
+    expect(sheet.compute(own.final.common_dmg_).val).toBeCloseTo(0.15, 8)
+    expect(sheet.compute(enemy.common.defRed_).val).toBeCloseTo(0.25, 8)
+  }
+  // Without the teammate's gear, Koleda's own gives both
+  const alone = onSheet(view(gaze, swing, []))
+  expect(alone.compute(own.final.common_dmg_).val).toBeCloseTo(0.15, 8)
+  expect(alone.compute(enemy.common.defRed_).val).toBeCloseTo(0.25, 8)
+
+  const tag = formulaCatalog[key]!['standardDmgInst'].dims['standardDmg']
+  const cfg = createOptimizeConfig({
+    characterKey: key,
+    calc: view(engine, swing),
+    frames: [{ tag, multiplier: 1 }],
+    allowRainbow: true,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine, gaze],
+    discsBySlot,
+    numWorkers: 1,
+    numOfBuilds: 4,
+    setProgress: () => {},
+  })
+  const results = await new Solver(cfg!).results
+  expect(results).toHaveLength(4)
+  for (const { wengine, first } of builds) {
+    const result = results.find(
+      ({ ids }) => ids.includes(wengine.id) && ids.includes(first.id)
+    )!
+    expect(result.value).toBeCloseTo(
+      onSheet(view(wengine, first)).compute(read(tag, undefined)).val,
+      6
+    )
+  }
+  // A second Swing Jazz adds nothing, so the CRIT DMG wins
+  expect(results[0].ids).toContain('other')
+})
+
 // Dialyn's Rock adds 320% of the ATK of the Attack Agent before Dialyn, who is
 // the last teammate when Dialyn is optimized (char_Dialyn_gen.json:272).
 test('Dialyn’s Rock scores with the gear of the previous squad member, as on the sheet', async () => {

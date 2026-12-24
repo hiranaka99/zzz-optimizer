@@ -22,7 +22,8 @@ const sheet = registerWengine(
   // Conditional buffs
   registerBuff(
     'common_dmg_',
-    teamBuff.combat.common_dmg_.add(
+    teamBuff.combat.common_dmg_.addOnce(
+      key,
       cmpSpecialtyAndEquipped(
         key,
         prod(consumed25Energy, subscript(phase, dm.common_dmg_))
