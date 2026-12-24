@@ -1,5 +1,9 @@
 import type { TriggerString } from '@genshin-optimizer/common/database'
-import { deepFreeze, objKeyMap } from '@genshin-optimizer/common/util'
+import {
+  deepFreeze,
+  objKeyMap,
+  shallowCompareObj,
+} from '@genshin-optimizer/common/util'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { ICharacter } from '@genshin-optimizer/zzz/zood'
@@ -40,16 +44,40 @@ export class CharacterDataManager extends DataManager<
   override validate(obj: unknown) {
     return parseCharacter(obj)
   }
-  override importZOOD(
+  importZOOD(
     zood: IZenlessObjectDescription & IZZZDatabase,
     result: ImportResult
   ) {
-    const characters = takeKnownRows(
+    const characters = takeKnownRows<ICharacter>(
       zood['characters'],
       (row) => keyRejectReasons('characterKey', row),
       result.characters
     )
-    super.importZOOD({ ...zood, characters }, result)
+    // There is only one of each Agent, so the key says which one a row means.
+    for (const row of characters) this.set(row.key, row)
+  }
+  /**
+   * Call before an import. Gear adds its owner if the Agent is missing, so the
+   * returned function counts the Agents once all gear is imported.
+   */
+  trackImport(rows: unknown) {
+    const before = new Map(this.entries)
+    const inFile = new Set<unknown>(
+      Array.isArray(rows) ? rows.map((row) => row?.key) : []
+    )
+    return (result: ImportResult['characters']) => {
+      result.beforeMerge = before.size
+      for (const [key, cached] of this.entries) {
+        const agent = this.deCache(cached)
+        const old = before.get(key)
+        if (!old) result.new.push(agent)
+        else if (!shallowCompareObj(this.deCache(old), agent))
+          result.update.push(agent)
+        else if (inFile.has(key)) result.unchanged.push(agent)
+        else result.notInImport++
+      }
+      result.import = this.size - result.notInImport + result.invalid.length
+    }
   }
   protected override setValidated(
     key: CharacterKey,

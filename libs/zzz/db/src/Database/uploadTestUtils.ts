@@ -1,0 +1,68 @@
+import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
+import { expect } from 'vitest'
+import { zzzSource } from '../Interfaces'
+import { ZzzDatabase } from './Database'
+import { currentDBVersion } from './migrate'
+
+export const newDatabase = () => new ZzzDatabase(1, createTestSandboxStorage())
+
+/** An upload as parsed from JSON, so it can hold values the types rule out. */
+export function upload(data: object, source: string = zzzSource) {
+  return JSON.parse(
+    JSON.stringify({
+      format: 'ZOD',
+      dbVersion: currentDBVersion,
+      version: 1,
+      source,
+      ...data,
+    })
+  )
+}
+
+/** The rows of a file in which Anby's squad uses these saved results. */
+export function squadWithResults(
+  results: { id: string } & Record<string, unknown>
+) {
+  const optConfigId = 'zzz_optConfig_0'
+  return {
+    generatedBuildList: [results],
+    optConfigs: [{ id: optConfigId, generatedBuildListId: results.id }],
+    teams: [{ id: 'Anby', teammates: [{ characterKey: 'Anby', optConfigId }] }],
+  }
+}
+
+/** The export as it would be written to a file, without the last edit. */
+export function content(db: ZzzDatabase) {
+  const { dbMeta, ...rest } = JSON.parse(JSON.stringify(db.exportZOOD()))
+  const { lastEdit, ...meta } = dbMeta
+  return { ...rest, dbMeta: meta }
+}
+
+/** The content without the order of the discs. */
+function unordered(db: ZzzDatabase) {
+  const data = content(db)
+  data.discs.sort((a: { id: string }, b: { id: string }) =>
+    a.id < b.id ? -1 : 1
+  )
+  return data
+}
+
+export type UploadOptions = { keep?: boolean; ignoreDups?: boolean }
+
+/** Imports the file, and checks that the preview and a reload agree with it. */
+export function importFile(
+  db: ZzzDatabase,
+  file: Parameters<ZzzDatabase['importZOOD']>[0],
+  { keep = false, ignoreDups = false }: UploadOptions = {}
+) {
+  const { importedDatabase, importResult } = db.previewZOOD(
+    file,
+    keep,
+    ignoreDups
+  )
+  expect(db.importZOOD(file, keep, ignoreDups)).toEqual(importResult)
+  expect(content(importedDatabase)).toEqual(content(db))
+  // Only confirming a preview saves the order of the discs.
+  expect(unordered(new ZzzDatabase(1, db.storage))).toEqual(unordered(db))
+  return importResult
+}

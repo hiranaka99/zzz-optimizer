@@ -34,7 +34,7 @@ import {
 import { z } from 'zod'
 import type { ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
-import { defaultOptConfig } from './OptConfigDataManager'
+import { defaultOptConfig, type OptConfig } from './OptConfigDataManager'
 
 export type critModeKey = 'avg' | 'crit' | 'nonCrit' | 'doubleCrit'
 export const critModeKeys = ['avg', 'crit', 'nonCrit', 'doubleCrit'] as const
@@ -258,6 +258,25 @@ export class TeamDataManager extends DataManager<
       enemyDef,
       enemyStunMultiplier,
     }
+  }
+
+  /** Reads a squad from a file. Its settings are those of the file. */
+  readUpload(
+    row: unknown,
+    key: CharacterKey,
+    configs: ReadonlyMap<string, OptConfig>
+  ): Team | undefined {
+    const team = this.validate(row, key)
+    const parsed = teamSchema.safeParse(row)
+    if (!team || !parsed.success) return undefined
+    const teammates = team.teammates.map(({ characterKey }) => {
+      const id = findTeammate(parsed.data, characterKey)?.optConfigId
+      return {
+        characterKey,
+        optConfigId: id && configs.has(id) ? id : undefined,
+      }
+    })
+    return { ...team, teammates }
   }
 
   private validateTeammates(
@@ -715,7 +734,7 @@ export function getMainCharacterOptConfigId(team: Team): string | undefined {
 }
 
 export function findTeammate(
-  team: Team,
+  team: Pick<Team, 'teammates'>,
   characterKey: CharacterKey
 ): TeammateDatum | undefined {
   return team.teammates.find((t) => t.characterKey === characterKey)

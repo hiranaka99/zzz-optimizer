@@ -40,6 +40,7 @@ import { LiveImport } from './liveImport/storage'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { isOutdated } from './outdated'
 import { saveSlotSummary } from './slotSummary'
+import { importSquads } from './squadImport'
 
 // Storage keeps insertion order when an existing key is updated. Remember
 // reordered inventories separately so unchanged rows need no remove/reinsert.
@@ -373,38 +374,32 @@ export class ZzzDatabase extends Database {
       ignoreDups
     )
 
-    // Follow updates from char/disc/wengine to gather import results
+    const countCharacters = this.chars.trackImport(zood['characters'])
+    // Follow updates from disc/wengine to gather import results
     const unfollows = [
-      // TODO:
-      // this.chars.followAny((key, reason, value) => {
-      //   const arr = result.characters[reason]
-      //   const ind = arr.findIndex((c) => c?.key === key)
-      //   if (ind < 0) arr.push(value)
-      //   else arr[ind] = value
-      // }),
-      this.chars.followAny((_key, reason, value) =>
-        result.characters[reason].push(value)
-      ),
       this.discs.followAny((_key, reason, value) =>
         result.discs[reason].push(value)
       ),
-      // TODO:
-      /* this.wengines.followAny((_key, reason, value) =>
+      this.wengines.followAny((_key, reason, value) =>
         result.wengines[reason].push(value)
-      ), */
+      ),
     ]
 
     try {
       this.dbMeta.batchEdits(() => {
-        this.dataManagers.forEach((dm) => {
-          if (dm === this.discs && merge) merge(this.discs, result)
-          else dm.importZOOD(zood, result)
-        })
+        // Each manager needs its place in this sequence, also a new one:
+        // Agents, then gear, then the squads that refer to both.
+        this.chars.importZOOD(zood, result)
+        if (merge) merge(this.discs, result)
+        else this.discs.importZOOD(zood, result)
+        this.wengines.importZOOD(zood, result)
+        importSquads(this, zood, result)
         this.dataEntries.forEach((de) => de.importZOOD(zood, result))
       })
     } finally {
       unfollows.forEach((f) => f())
     }
+    countCharacters(result.characters)
 
     return result
   }

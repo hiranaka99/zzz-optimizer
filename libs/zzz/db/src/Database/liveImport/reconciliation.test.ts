@@ -1026,7 +1026,7 @@ it('does not remove a different W-Engine installed with the same local ID by a m
     ...w,
     key: 'LunarPleniluna',
   }))
-  const { importedDatabase } = db.previewZOOD(file, true, false)
+  const { importedDatabase } = db.previewZOOD(file, false, false)
   await db.replaceWith(importedDatabase)
   const current = new ZzzDatabase(1, importedDatabase.storage)
   expect(current.liveImport.apply({ ...next, wengines: [] })).toBe('applied')
