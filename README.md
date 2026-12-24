@@ -59,7 +59,7 @@ Run `yarn run nx run-many -t typecheck`, or `yarn run nx run <project>:typecheck
 Two versions of TypeScript are installed side by side:
 
 - `@typescript/native` is TypeScript 7. It provides the `tsc` command, which only the `typecheck` targets use.
-- `typescript` is TypeScript 6 (`tsc6`). Nx, its plugins and the builds use its JavaScript API, which TypeScript 7.0 does not have.
+- `typescript` is TypeScript 6 (`tsc6`). Nx, its plugins and the builds use its JavaScript API. TypeScript 7 has a different one that Nx does not support yet.
 
 `nx.json` passes these options to every `typecheck` target. An explicit command with more than one `tsc` needs `{args}` after each of them.
 
