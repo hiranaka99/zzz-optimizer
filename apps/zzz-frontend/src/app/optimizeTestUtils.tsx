@@ -39,6 +39,7 @@ import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/c
 import char_Sunbringer from '../../../../libs/zzz/localization/assets/locales/en/char_Sunbringer.json'
 import char_Sunna from '../../../../libs/zzz/localization/assets/locales/en/char_Sunna.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
+import disc_WhiteWaterBallad from '../../../../libs/zzz/localization/assets/locales/en/disc_WhiteWaterBallad.json'
 import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
@@ -46,6 +47,7 @@ import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/pa
 import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 import wengine_CannonRotor from '../../../../libs/zzz/localization/assets/locales/en/wengine_CannonRotor.json'
+import wengine_JoyauDore from '../../../../libs/zzz/localization/assets/locales/en/wengine_JoyauDore.json'
 import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
 
 // Same squad and slot 1 comparison as the ordinary Luminize solver regression.
@@ -105,6 +107,23 @@ export function targetTurboVolt(database: ZzzDatabase) {
   })
 }
 
+export function trackCards(renderCard: () => void): typeof theme {
+  return {
+    ...theme,
+    components: {
+      ...theme.components,
+      MuiCardHeader: {
+        styleOverrides: {
+          root: ({ ownerState }) => {
+            if (ownerState.avatar) renderCard()
+            return {}
+          },
+        },
+      },
+    },
+  }
+}
+
 export async function renderOptimize(
   database: ZzzDatabase,
   openBuilds = true,
@@ -142,7 +161,12 @@ export async function renderOptimize(
         char_Remielle,
         char_Sunbringer,
         char_Sunna,
-        equipment: { wengine_CannonRotor, wengine_OdeOfResurrectedWings },
+        equipment: {
+          disc_WhiteWaterBallad,
+          wengine_CannonRotor,
+          wengine_JoyauDore,
+          wengine_OdeOfResurrectedWings,
+        },
         sheet,
       },
     },

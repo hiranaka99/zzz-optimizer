@@ -13,6 +13,7 @@ import type {
   TagDisplayComponent,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
+  ConditionalValuesContext,
   FormulaTextCacheContext,
   FormulaTextContext,
   FullTagDisplayContext,
@@ -30,12 +31,7 @@ import {
   isWengineKey,
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
-import type {
-  DiscIds,
-  ICachedCharacter,
-  Team,
-  TeamConditional,
-} from '@genshin-optimizer/zzz/db'
+import type { DiscIds, ICachedCharacter, Team } from '@genshin-optimizer/zzz/db'
 import {
   discStatsChanged,
   getTeamFrame0,
@@ -168,11 +164,15 @@ function useTeamEntries(character: ICachedCharacter, team: Team) {
           presetFrameEntries(frame, presets[index] ?? 'preset0', key)
         ),
       ],
-      teammateEngines: teammates.flatMap(({ tag }) =>
-        tag.q === 'count' && isWengineKey(tag.sheet) ? [tag.sheet] : []
-      ),
+      teammateEngines: equippedEngines(teammates),
     }),
     [key, members, topology, base, teammates, inputs]
+  )
+}
+
+function equippedEngines(entries: TagMapNodeEntries): WengineKey[] {
+  return entries.flatMap(({ tag }) =>
+    tag.q === 'count' && isWengineKey(tag.sheet) ? [tag.sheet] : []
   )
 }
 
@@ -424,26 +424,43 @@ function memberAndEquipmentEntries(
   )
 }
 
+const previewConditionals = (team: Team) => getTeamFrame0(team).conditionals
+
 /**
- * A minimal Provider with all the disc sets and wengine count mocked
+ * Previews every Drive Disc set and the given W-Engines as if the Agent had them
+ * equipped, in their squad. The other squad members keep their own gear.
  */
 export function CharCalcMockCountProvider({
   character,
-  conditionals,
+  team,
   wengineKeys = EMPTY_WENGINES,
   children,
 }: {
   character: ICachedCharacter
-  conditionals: readonly TeamConditional[]
+  team: Team
   wengineKeys?: readonly WengineKey[]
   children: ReactNode
 }) {
-  readTeamSheets([character.key], wengineKeys)
+  const members = useStableTeamSlice(team, teamCharacterKeys)
+  const conditionals = useStableTeamSlice(team, previewConditionals)
+  const teammates = useFullTeammateMemberEntries(team, character.key)
+  readTeamSheets(
+    members,
+    useMemo(
+      () => [...wengineKeys, ...equippedEngines(teammates)],
+      [wengineKeys, teammates]
+    )
+  )
   const calc = useMemo(
     () =>
       zzzCalculatorWithEntries([
-        // Specify members present in the team
-        ...teamData([character.key]),
+        // Of several wearers of an effect that doesn't stack, the last one gives
+        // it. Rotate the squad to put the Agent there, so that a preview shows it
+        // even if a teammate wears the same gear. Everyone keeps their neighbors.
+        ...teamData([
+          ...members.filter((key) => key !== character.key),
+          character.key,
+        ]),
         // Add actual member data
         ...withMember(
           character.key,
@@ -456,6 +473,7 @@ export function CharCalcMockCountProvider({
           own.wengine.phase.add(1),
           ...wengineKeys.map((key) => own.common.count.sheet(key).add(1))
         ),
+        ...teammates,
         // TODO: Get enemy values from db
         ownBuff.common.critMode.add('avg'),
         enemy.common.lvl.add(100),
@@ -469,16 +487,24 @@ export function CharCalcMockCountProvider({
           )
         ),
       ]),
-    [character, conditionals, wengineKeys]
+    [character, members, conditionals, teammates, wengineKeys]
   )
 
+  // A sheet lists the saved settings of every wearer. Leave out the teammates',
+  // whose own gear isn't previewed.
+  const ownConditionals = useMemo(
+    () => conditionals.filter(({ src }) => src === character.key),
+    [conditionals, character.key]
+  )
   const formulaTextCache = useMemo(() => calc && new Map(), [calc])
 
   return (
     <ZzzSheetUiProviders formulaTextCache={formulaTextCache}>
       <SheetStructureContext.Provider value={null}>
         <CalcContext.Provider value={calc as Calculator}>
-          {children}
+          <ConditionalValuesContext.Provider value={ownConditionals}>
+            {children}
+          </ConditionalValuesContext.Provider>
         </CalcContext.Provider>
       </SheetStructureContext.Provider>
     </ZzzSheetUiProviders>
