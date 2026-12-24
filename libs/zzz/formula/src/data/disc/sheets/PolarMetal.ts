@@ -2,6 +2,7 @@ import { cmpGE, prod } from '@genshin-optimizer/pando/engine'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import {
   allBoolConditionals,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -16,10 +17,10 @@ const showCond4Set = cmpGE(discCount, 4, 'infer', '')
 
 const { freeze_shatter } = allBoolConditionals(key)
 
-const set4_dmg_ = sharedDmgTypeBonus(
-  ownBuff.combat.dmg_,
-  ['basic', 'dash'],
-  cmpGE(discCount, 4, prod(percent(0.2), freeze_shatter.ifOn(2, 1)))
+const set4_dmg_ = cmpGE(
+  discCount,
+  4,
+  prod(percent(0.2), freeze_shatter.ifOn(2, 1))
 )
 
 const sheet = registerDisc(
@@ -28,7 +29,17 @@ const sheet = registerDisc(
   entriesForDisc(key),
 
   // Passive + conditional
-  registerBuff('set4_basic_dmg_', set4_dmg_.basic, showCond4Set),
-  registerBuff('set4_dash_dmg_', set4_dmg_.dash, showCond4Set)
+  // Listed once, and applied per damage type
+  registerBuff(
+    'set4_basic_dash_dmg_',
+    ownBuff.combat.common_dmg_.add(set4_dmg_),
+    showCond4Set,
+    undefined,
+    false
+  ),
+  namedEntries(
+    'set4_basic_dash_dmg_',
+    sharedDmgTypeBonus(ownBuff.combat.dmg_, ['basic', 'dash'], set4_dmg_)
+  )
 )
 export default sheet

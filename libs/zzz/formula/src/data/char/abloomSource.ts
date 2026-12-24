@@ -215,9 +215,20 @@ export function abloomSourceTeamData(
 }
 
 /**
+ * Agents whose Abloom gained its Wind share (#405) after the combined hit was
+ * split (#382). That hit never held their Wind Abloom.
+ */
+const windAddedAfterSplit: ReadonlySet<CharacterKey> = new Set<CharacterKey>([
+  'Vivian',
+  'Burnice',
+  'Grace',
+])
+
+/**
  * Moves a target saved on the old combined Abloom hit to the one active source
- * that covers the main Agent's attribute. With several or none there is no
- * equivalent, so the target is missing. Other targets are returned as they are.
+ * that covers the main Agent's attribute, leaving out the Wind shares of
+ * `windAddedAfterSplit`. With several or none there is no equivalent, so the
+ * target is missing. Other targets are returned as they are.
  * @param calc The squad's calculator, with the saved settings
  * @param members The squad, main Agent first
  */
@@ -233,6 +244,10 @@ export function moveCombinedAbloomTarget(
   const [source, another] = members.flatMap((sheet) =>
     view
       .listFormulas(squadBuff.listing.formulas.sheet(sheet))
+      .filter(
+        ({ tag }) =>
+          !(tag.attribute === 'wind' && windAddedAfterSplit.has(sheet))
+      )
       .map(({ tag }) => ({ sheet, name: tag.name!, dim: tag.q! }))
   )
   return another ? undefined : source

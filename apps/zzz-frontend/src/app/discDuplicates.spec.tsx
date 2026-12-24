@@ -66,6 +66,9 @@ async function openDuplicates(database: ZzzDatabase) {
     </I18nextProvider>
   )
   fireEvent.click(screen.getByRole('button', { name: 'Duplicates' }))
+  // The first click imports the dialog. Settling that inside act also skips
+  // React's 300 ms delay before it replaces a Suspense fallback.
+  await act(() => vi.dynamicImportSettled())
   return within(await screen.findByRole('dialog', { name: 'Duplicate discs' }))
 }
 

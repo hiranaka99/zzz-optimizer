@@ -32,6 +32,12 @@ const sheet: UISheetElement = {
       conditional: {
         label: ch('onFieldOrSpecialUsed'),
         metadata: cond.onFieldOrSpecialUsed,
+        fields: [
+          {
+            title: ch('cond_anomaly_disorder_dmg_'),
+            fieldRef: buff.cond_anomaly_disorder_dmg_.tag,
+          },
+        ],
       },
     },
     {
@@ -39,10 +45,7 @@ const sheet: UISheetElement = {
       conditional: {
         label: ch('enemyAnomaly'),
         metadata: cond.enemyAnomaly,
-        fields: [
-          tagToTagField(buff.cond_common_dmg_.tag),
-          tagToTagField(buff.cond_anomaly_dmg_.tag),
-        ],
+        fields: [tagToTagField(buff.cond_common_dmg_.tag)],
       },
     },
   ],

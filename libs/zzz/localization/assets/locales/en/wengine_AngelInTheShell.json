@@ -1,4 +1,5 @@
 {
   "onFieldOrSpecialUsed": "Equipper comes on-field or uses a <strong>Special Attack</strong> or <strong>EX Special Attack</strong>",
-  "enemyAnomaly": "Enemy afllicted with Attribute Anomaly"
+  "enemyAnomaly": "Enemy afflicted with Attribute Anomaly",
+  "cond_anomaly_disorder_dmg_": "Attribute Anomaly and Disorder DMG Bonus"
 }

@@ -17,6 +17,7 @@ import {
   CharacterContext,
   DatabaseContext,
   useCharacter,
+  useDatabaseContext,
   useTeam,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
@@ -55,6 +56,7 @@ import yidhariLabels from '../../../localization/assets/locales/en/char_Yidhari.
 import zhaoLabels from '../../../localization/assets/locales/en/char_Zhao.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { refFromJoinedRow } from '../catalogListing'
+import { DiscSheetDisplay } from '../disc/components'
 import { addSourceNames, hitTag, openRenderedPanel } from '../formulaTestUtils'
 import {
   ResolvedOptTargetProvider,
@@ -478,7 +480,7 @@ it('keeps Lucia’s M6 ATK from another Ether Veil or a squad member’s Wellspr
   const other = () =>
     fireEvent.click(
       state.view.getByRole('button', {
-        name: 'Lucia is inside another Ether Veil',
+        name: 'Lucia is inside an Ether Veil without its own setting',
       })
     )
   // Lucia's card has two of these, in her Core Passive and Mindscape 2
@@ -586,13 +588,142 @@ it('keeps Zhao’s squad DMG from her saved setting or a squad member’s Wellsp
   check(true)
 })
 
+/** The set's card on Billy, whose settings it saves */
+function WhiteWaterBalladCard() {
+  const { database } = useDatabaseContext()
+  const { conditionals } = useTeam('Billy')!.frames[0]
+  return (
+    <SrcDstDisplayContext.Provider
+      value={{
+        srcDisplay: { Billy: 'Billy' },
+        dstDisplay: {},
+        showSrcPicker: false,
+      }}
+    >
+      <SetConditionalContext.Provider
+        value={(sheet, name, _src, _dst, value) => {
+          if (sheet === 'WhiteWaterBallad')
+            database.teams.setFrameConditional(
+              'Billy',
+              0,
+              sheet,
+              name,
+              'Billy',
+              null,
+              value
+            )
+        }}
+      >
+        <ConditionalValuesContext.Provider value={conditionals}>
+          <div data-testid="set">
+            <DiscSheetDisplay setKey="WhiteWaterBallad" />
+          </div>
+        </ConditionalValuesContext.Provider>
+      </SetConditionalContext.Provider>
+    </SrcDstDisplayContext.Provider>
+  )
+}
+
+// 3.4, HakushinData c89ce79, equipment/33500.json:5, over the 5% every Agent has.
+it('keeps White Water Ballad’s CRIT Rate from its saved setting or a squad member’s Wellspring', async () => {
+  await loadTeamSheets(['Billy', 'Lucia'], [])
+  i18n.addResourceBundle('en', 'char_Lucia', luciaLabels)
+  i18n.addResourceBundle('en', 'char_Lucia_gen', lucia)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  const storage = new SandboxStorage()
+  const { database } = setup('Billy', storage)
+  database.chars.set('Billy', { level: 1, promotion: 0, core: 0 })
+  database.chars.getOrCreate('Lucia')
+  for (const slotKey of ['1', '2', '3', '4'] as const)
+    database.discs.new({
+      slotKey,
+      setKey: 'WhiteWaterBallad',
+      rarity: 'S',
+      level: 0,
+      mainStatKey: ({ 1: 'hp', 2: 'atk', 3: 'def', 4: 'atk_' } as const)[
+        slotKey
+      ],
+      substats: [],
+      location: 'Billy',
+      lock: false,
+      trash: false,
+    })
+  // A team saved before Wellspring turned the bonus on, with only `inEtherVeil`
+  storage.set('zzz_team_Billy', {
+    teammates: ['Billy', 'Lucia'].map((characterKey) => ({ characterKey })),
+    frames: [
+      {
+        ref: { sheet: 'stat', name: 'crit_', dim: 'final' },
+        conditionals: [
+          {
+            sheet: 'WhiteWaterBallad',
+            condKey: 'inEtherVeil',
+            src: 'Billy',
+            dst: null,
+            condValue: 1,
+          },
+        ],
+      },
+    ],
+  })
+  const open = async () => {
+    const state = openSheet(storage, 'Lucia', 'Billy', <WhiteWaterBalladCard />)
+    // The name of the set loads first
+    await state.view.findByRole('status')
+    return state
+  }
+  let state = await open()
+  const reload = async () => {
+    state.view.unmount()
+    state = await open()
+  }
+  const manual = () =>
+    fireEvent.click(
+      state.view.getByRole('button', {
+        name: 'Equipper is inside an Ether Veil without its own setting, or left any Ether Veil less than 15s ago',
+      })
+    )
+  // Lucia's card has two of these, in her Core Passive and Mindscape 2
+  const luciaWellspring = () =>
+    fireEvent.click(
+      state.view.getAllByRole('button', {
+        name: 'Ether Veil: Wellspring is active',
+      })[0]
+    )
+  const check = (on: boolean) => {
+    expect(state.score()).toBeCloseTo(on ? 0.15 : 0.05, 8)
+    const rows = state.view.getByTestId('set').querySelectorAll('li')
+    expect([...rows].map((row) => row.textContent)).toEqual(
+      on ? [expect.stringMatching(/CRIT Rate.*10%/)] : []
+    )
+  }
+  check(true)
+  manual()
+  check(false)
+  luciaWellspring()
+  check(true)
+  await reload()
+  check(true)
+  manual()
+  check(true)
+  luciaWellspring()
+  check(true)
+  manual()
+  luciaWellspring()
+  check(true)
+  act(() => state.database.teams.setTeammate('Billy', null, 0))
+  check(false)
+})
+
 // HakushinData c89ce79 character/1491.json:1679. Anby.json:8, level 1 ATK.
 it('shows Sunna’s M2 ATK from another Veil or Aria and ignores locked saved settings', async () => {
   const { storage, database } = await veilSquad()
   database.chars.set('Anby', { level: 1, promotion: 0, core: 0 })
   database.chars.set('Sunna', { mindscape: 2 })
   const open = () => openSheet(storage, 'Sunna', 'Anby')
-  const other = { name: /Sunna is inside another Ether Veil/ }
+  const other = {
+    name: /Sunna is inside an Ether Veil without its own setting/,
+  }
   const active = open()
   expect(active.score()).toBe(95)
   fireEvent.click(active.view.getByRole('button', other))
@@ -2412,15 +2543,21 @@ async function openSavedTarget(
   return { shown, tag, value, saved: team.frames[0].ref }
 }
 
-it.each<
-  [
-    when: string,
-    members: CharacterKey[],
-    settings: SavedSettings,
-    source: [CharacterKey, string],
-    mindscapes?: Partial<Record<CharacterKey, number>>,
-  ]
->([
+/** The Abloom hits that gained their Wind share after the split (#644) */
+const laterWindAblooms = [
+  ['Vivian', 'coreAbloomDmg'],
+  ['Burnice', 'exSpecialAbloomDmg'],
+  ['Grace', 'grenadeAbloomDmg'],
+] as const
+
+type MovedTarget = [
+  when: string,
+  members: CharacterKey[],
+  settings: SavedSettings,
+  source: [CharacterKey, string],
+  mindscapes?: Partial<Record<CharacterKey, number>>,
+]
+it.each<MovedTarget>([
   [
     'the only setting on',
     ['Piper', 'Phoenix'],
@@ -2447,12 +2584,16 @@ it.each<
     ['Phoenix', 'm4AbloomDmg'],
     { Phoenix: 4 },
   ],
-  [
-    'Vivian’s source from Windswept',
-    ['Roxy', 'Vivian'],
-    { Vivian: { abloom: 1 } },
-    ['Vivian', 'coreAbloomDmg'],
-  ],
+  // The old hit had no Wind share of Vivian's, Burnice's or Grace's Abloom:
+  // #644 added those after the split. Phoenix's was all it held for Roxy.
+  ...laterWindAblooms.map(
+    ([key]): MovedTarget => [
+      `Phoenix’s source, ignoring ${key}’s Wind Abloom`,
+      ['Roxy', key, 'Phoenix'],
+      { [key]: { abloom: 1 }, Phoenix: { basicAbloom: 1 } },
+      ['Phoenix', 'basicAbloomDmg'],
+    ]
+  ),
   [
     'the only source besides Velina’s own Wind Abloom',
     ['Velina', 'Phoenix'],
@@ -2493,14 +2634,13 @@ it.each<
   }
 )
 
-it.each<
-  [
-    when: string,
-    members: CharacterKey[],
-    settings: SavedSettings,
-    mindscapes?: Partial<Record<CharacterKey, number>>,
-  ]
->([
+type MissingTarget = [
+  when: string,
+  members: CharacterKey[],
+  settings: SavedSettings,
+  mindscapes?: Partial<Record<CharacterKey, number>>,
+]
+it.each<MissingTarget>([
   ['no source is on', ['Piper', 'Phoenix', 'Vivian'], {}],
   [
     'one Agent has two sources on',
@@ -2522,6 +2662,18 @@ it.each<
     'the only source on doesn’t cover the main Agent’s attribute',
     ['Remielle', 'Vivian'],
     { Vivian: { abloom: 1 } },
+  ],
+  ...laterWindAblooms.map(
+    ([key]): MissingTarget => [
+      `only ${key}’s Wind Abloom, added after the split, is on`,
+      ['Roxy', key],
+      { [key]: { abloom: 1 } },
+    ]
+  ),
+  [
+    'a Wind Agent has two of Phoenix’s sources on',
+    ['Roxy', 'Vivian', 'Phoenix'],
+    { Vivian: { abloom: 1 }, Phoenix: { basicAbloom: 1, ultAbloom: 1 } },
   ],
   [
     'only Velina’s own Wind Abloom is on',
@@ -2548,6 +2700,21 @@ it.each<
     expect(state.shown).toEqual(recommendedTarget(members[0]))
     expect(state.value).toBeGreaterThan(0)
     expect(state.saved).toBeUndefined()
+  }
+)
+
+it.each(laterWindAblooms)(
+  'keeps a target saved on %s’s Wind Abloom since the split',
+  async (sheet, name) => {
+    const ref = { sheet, name, dim: 'anomalyDmg' }
+    const { shown, saved, value } = await openSavedTarget(
+      ['Roxy', sheet, 'Phoenix'],
+      { [sheet]: { abloom: 1 }, Phoenix: { basicAbloom: 1 } },
+      ref
+    )
+    expect(shown).toEqual(ref)
+    expect(saved).toEqual(ref)
+    expect(value).toBeGreaterThan(0)
   }
 )
 

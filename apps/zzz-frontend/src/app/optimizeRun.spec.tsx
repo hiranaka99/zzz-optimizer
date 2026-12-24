@@ -5,7 +5,7 @@ import {
 import { initialWengine } from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   openBuildsTab,
@@ -13,6 +13,13 @@ import {
   setupAnby,
   targetTurboVolt,
 } from './optimizeTestUtils'
+
+// The first render imports Anby's sheets and the Optimize panel. On a busy
+// machine that takes seconds, so keep it out of the first test's time limit.
+beforeAll(async () => {
+  const { unmount } = await renderOptimize(setupAnby({}).database)
+  unmount()
+}, 30000)
 
 afterEach(() => {
   vi.useRealTimers()

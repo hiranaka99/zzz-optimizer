@@ -172,7 +172,7 @@ const sheet = register(
   registerBuff(
     'm4_hp_',
     ownBuff.combat.hp_.add(
-      cmpGE(char.mindscape, 4, cmpGE(wellspringOn(key), 1, percent(dm.m4.hp_)))
+      cmpGE(char.mindscape, 4, cmpGE(wellspringOn(), 1, percent(dm.m4.hp_)))
     )
   ),
   registerBuff(

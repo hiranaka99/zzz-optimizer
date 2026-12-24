@@ -1,0 +1,1154 @@
+{
+  "Anby": {
+    "sets": [
+      "KingOfTheSummit",
+      "ShockstarDisco",
+      "SwingJazz",
+      "ThunderMetal"
+    ],
+    "slot4": [
+      "crit_",
+      "atk_",
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "electric_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "impact_"
+    ]
+  },
+  "Nekomata": {
+    "sets": [
+      "WoodpeckerElectro",
+      "FangedMetal",
+      "PufferElectro"
+    ],
+    "slot4": [
+      "crit_dmg_",
+      "crit_"
+    ],
+    "slot5": [
+      "physical_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Nicole": {
+    "sets": [
+      "MoonlightLullaby",
+      "SwingJazz",
+      "ChaoticMetal"
+    ],
+    "slot4": [
+      "anomProf",
+      "crit_"
+    ],
+    "slot5": [
+      "ether_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "enerRegen_"
+    ]
+  },
+  "Soldier11": {
+    "sets": [
+      "InfernoMetal",
+      "BranchBladeSong",
+      "WoodpeckerElectro"
+    ],
+    "slot4": [
+      "crit_dmg_",
+      "crit_"
+    ],
+    "slot5": [
+      "fire_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Yidhari": {
+    "sets": [
+      "YunkuiTales",
+      "WoodpeckerElectro",
+      "BranchBladeSong"
+    ],
+    "slot4": [
+      "crit_",
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "ice_dmg_",
+      "hp_"
+    ],
+    "slot6": [
+      "hp_"
+    ]
+  },
+  "Corin": {
+    "sets": [
+      "HormonePunk",
+      "WoodpeckerElectro",
+      "FangedMetal"
+    ],
+    "slot4": [
+      "crit_",
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "physical_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Caesar": {
+    "sets": [
+      "BunnyInWonderland",
+      "ProtoPunk",
+      "ShockstarDisco"
+    ],
+    "slot4": [
+      "crit_"
+    ],
+    "slot5": [
+      "physical_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "impact_"
+    ]
+  },
+  "Billy": {
+    "sets": [
+      "HormonePunk",
+      "WoodpeckerElectro",
+      "FangedMetal"
+    ],
+    "slot4": [
+      "crit_dmg_",
+      "crit_"
+    ],
+    "slot5": [
+      "physical_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Miyabi": {
+    "sets": [
+      "BranchBladeSong",
+      "WoodpeckerElectro",
+      "PolarMetal",
+      "PufferElectro"
+    ],
+    "slot4": [
+      "crit_",
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "ice_dmg_",
+      "pen_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Koleda": {
+    "sets": [
+      "KingOfTheSummit",
+      "ShockstarDisco",
+      "WoodpeckerElectro",
+      "SwingJazz"
+    ],
+    "slot4": [
+      "crit_"
+    ],
+    "slot5": [
+      "fire_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "impact_"
+    ]
+  },
+  "Anton": {
+    "sets": [
+      "DawnsBloom",
+      "WoodpeckerElectro",
+      "BranchBladeSong",
+      "ThunderMetal"
+    ],
+    "slot4": [
+      "crit_",
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "electric_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "atk_",
+      "enerRegen_"
+    ]
+  },
+  "Ben": {
+    "sets": [
+      "BunnyInWonderland",
+      "ProtoPunk",
+      "SoulRock",
+      "SwingJazz"
+    ],
+    "slot4": [
+      "def_"
+    ],
+    "slot5": [
+      "def_"
+    ],
+    "slot6": [
+      "def_"
+    ]
+  },
+  "Soukaku": {
+    "sets": [
+      "MoonlightLullaby",
+      "SwingJazz",
+      "PolarMetal",
+      "HormonePunk",
+      "FreedomBlues",
+      "PhaethonsMelody"
+    ],
+    "slot4": [
+      "atk_"
+    ],
+    "slot5": [
+      "atk_"
+    ],
+    "slot6": [
+      "atk_",
+      "anomMas_",
+      "enerRegen_"
+    ]
+  },
+  "Lycaon": {
+    "sets": [
+      "KingOfTheSummit",
+      "ShockstarDisco",
+      "WoodpeckerElectro",
+      "PolarMetal"
+    ],
+    "slot4": [
+      "crit_"
+    ],
+    "slot5": [
+      "ice_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "impact_"
+    ]
+  },
+  "Lucy": {
+    "sets": [
+      "MoonlightLullaby",
+      "AstralVoice",
+      "HormonePunk",
+      "SwingJazz"
+    ],
+    "slot4": [
+      "atk_",
+      "crit_"
+    ],
+    "slot5": [
+      "atk_"
+    ],
+    "slot6": [
+      "atk_",
+      "enerRegen_"
+    ]
+  },
+  "Lighter": {
+    "sets": [
+      "KingOfTheSummit",
+      "ShockstarDisco",
+      "WoodpeckerElectro",
+      "SwingJazz"
+    ],
+    "slot4": [
+      "crit_"
+    ],
+    "slot5": [
+      "fire_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "impact_"
+    ]
+  },
+  "Burnice": {
+    "sets": [
+      "ChaosJazz",
+      "SwingJazz",
+      "FreedomBlues"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "fire_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "anomMas_",
+      "enerRegen_"
+    ]
+  },
+  "Grace": {
+    "sets": [
+      "FreedomBlues",
+      "ThunderMetal",
+      "PhaethonsMelody"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "electric_dmg_",
+      "atk_",
+      "pen_"
+    ],
+    "slot6": [
+      "anomMas_"
+    ]
+  },
+  "Ellen": {
+    "sets": [
+      "DawnsBloom",
+      "WoodpeckerElectro",
+      "PufferElectro",
+      "PolarMetal",
+      "BranchBladeSong"
+    ],
+    "slot4": [
+      "crit_dmg_",
+      "crit_"
+    ],
+    "slot5": [
+      "ice_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Harumasa": {
+    "sets": [
+      "ShadowHarmony",
+      "WoodpeckerElectro",
+      "BranchBladeSong",
+      "ThunderMetal"
+    ],
+    "slot4": [
+      "crit_dmg_",
+      "crit_"
+    ],
+    "slot5": [
+      "electric_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Rina": {
+    "sets": [
+      "MoonlightLullaby",
+      "PufferElectro",
+      "SwingJazz"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "pen_"
+    ],
+    "slot6": [
+      "enerRegen_"
+    ]
+  },
+  "Yanagi": {
+    "sets": [
+      "FreedomBlues",
+      "ThunderMetal",
+      "ChaosJazz"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "electric_dmg_",
+      "pen_"
+    ],
+    "slot6": [
+      "anomMas_"
+    ]
+  },
+  "ZhuYuan": {
+    "sets": [
+      "TheSkyAblaze",
+      "WoodpeckerElectro",
+      "BranchBladeSong",
+      "ChaoticMetal"
+    ],
+    "slot4": [
+      "crit_dmg_",
+      "crit_"
+    ],
+    "slot5": [
+      "ether_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Qingyi": {
+    "sets": [
+      "KingOfTheSummit",
+      "ShockstarDisco",
+      "WoodpeckerElectro",
+      "ThunderMetal"
+    ],
+    "slot4": [
+      "crit_"
+    ],
+    "slot5": [
+      "electric_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "impact_"
+    ]
+  },
+  "Jane": {
+    "sets": [
+      "FangedMetal",
+      "FreedomBlues",
+      "PhaethonsMelody"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "physical_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "anomMas_"
+    ]
+  },
+  "Seth": {
+    "sets": [
+      "BunnyInWonderland",
+      "ProtoPunk",
+      "SwingJazz",
+      "HormonePunk"
+    ],
+    "slot4": [
+      "atk_"
+    ],
+    "slot5": [
+      "atk_"
+    ],
+    "slot6": [
+      "enerRegen_",
+      "atk_"
+    ]
+  },
+  "Piper": {
+    "sets": [
+      "FangedMetal",
+      "FreedomBlues",
+      "PhaethonsMelody"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "atk_",
+      "physical_dmg_"
+    ],
+    "slot6": [
+      "anomMas_"
+    ]
+  },
+  "Hugo": {
+    "sets": [
+      "HormonePunk",
+      "WoodpeckerElectro",
+      "BranchBladeSong"
+    ],
+    "slot4": [
+      "crit_dmg_",
+      "crit_"
+    ],
+    "slot5": [
+      "ice_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "OrphieMagus": {
+    "sets": [
+      "ShadowHarmony",
+      "SwingJazz",
+      "WoodpeckerElectro",
+      "MoonlightLullaby"
+    ],
+    "slot4": [
+      "crit_dmg_",
+      "crit_"
+    ],
+    "slot5": [
+      "fire_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "enerRegen_"
+    ]
+  },
+  "AstraYao": {
+    "sets": [
+      "AstralVoice",
+      "MoonlightLullaby",
+      "SwingJazz",
+      "HormonePunk"
+    ],
+    "slot4": [
+      "atk_"
+    ],
+    "slot5": [
+      "atk_"
+    ],
+    "slot6": [
+      "enerRegen_",
+      "atk_"
+    ]
+  },
+  "Evelyn": {
+    "sets": [
+      "WoodpeckerElectro",
+      "BranchBladeSong",
+      "AstralVoice"
+    ],
+    "slot4": [
+      "crit_dmg_",
+      "crit_"
+    ],
+    "slot5": [
+      "fire_dmg_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Vivian": {
+    "sets": [
+      "PhaethonsMelody",
+      "FreedomBlues",
+      "SwingJazz"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "ether_dmg_"
+    ],
+    "slot6": [
+      "anomMas_"
+    ]
+  },
+  "Zhao": {
+    "sets": [
+      "BunnyInWonderland",
+      "YunkuiTales",
+      "SwingJazz"
+    ],
+    "slot4": [
+      "hp_"
+    ],
+    "slot5": [
+      "hp_"
+    ],
+    "slot6": [
+      "hp_",
+      "enerRegen_"
+    ]
+  },
+  "Pulchra": {
+    "sets": [
+      "KingOfTheSummit",
+      "WoodpeckerElectro",
+      "ShockstarDisco",
+      "ShadowHarmony"
+    ],
+    "slot4": [
+      "crit_"
+    ],
+    "slot5": [
+      "physical_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "impact_"
+    ]
+  },
+  "Trigger": {
+    "sets": [
+      "KingOfTheSummit",
+      "WoodpeckerElectro",
+      "ShockstarDisco",
+      "ShadowHarmony"
+    ],
+    "slot4": [
+      "crit_"
+    ],
+    "slot5": [
+      "electric_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "impact_"
+    ]
+  },
+  "Yixuan": {
+    "sets": [
+      "YunkuiTales",
+      "WoodpeckerElectro",
+      "BranchBladeSong"
+    ],
+    "slot4": [
+      "crit_dmg_",
+      "crit_"
+    ],
+    "slot5": [
+      "ether_dmg_",
+      "hp_"
+    ],
+    "slot6": [
+      "hp_"
+    ]
+  },
+  "Soldier0Anby": {
+    "sets": [
+      "ShadowHarmony",
+      "WoodpeckerElectro",
+      "ThunderMetal"
+    ],
+    "slot4": [
+      "crit_",
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "electric_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "JuFufu": {
+    "sets": [
+      "KingOfTheSummit",
+      "WoodpeckerElectro",
+      "ShockstarDisco",
+      "AstralVoice"
+    ],
+    "slot4": [
+      "atk_",
+      "crit_"
+    ],
+    "slot5": [
+      "atk_"
+    ],
+    "slot6": [
+      "atk_",
+      "impact_"
+    ]
+  },
+  "Alice": {
+    "sets": [
+      "FangedMetal",
+      "FreedomBlues",
+      "PhaethonsMelody"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "physical_dmg_"
+    ],
+    "slot6": [
+      "anomMas_"
+    ]
+  },
+  "Yuzuha": {
+    "sets": [
+      "MoonlightLullaby",
+      "PhaethonsMelody",
+      "SwingJazz",
+      "AstralVoice"
+    ],
+    "slot4": [
+      "atk_"
+    ],
+    "slot5": [
+      "atk_"
+    ],
+    "slot6": [
+      "anomMas_"
+    ]
+  },
+  "PanYinhu": {
+    "sets": [
+      "BunnyInWonderland",
+      "HormonePunk",
+      "AstralVoice",
+      "SwingJazz"
+    ],
+    "slot4": [
+      "atk_"
+    ],
+    "slot5": [
+      "atk_"
+    ],
+    "slot6": [
+      "enerRegen_",
+      "atk_"
+    ]
+  },
+  "YeShunguang": {
+    "sets": [
+      "WhiteWaterBallad",
+      "BranchBladeSong",
+      "WoodpeckerElectro"
+    ],
+    "slot4": [
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "physical_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Manato": {
+    "sets": [
+      "YunkuiTales",
+      "WoodpeckerElectro",
+      "BranchBladeSong"
+    ],
+    "slot4": [
+      "crit_",
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "fire_dmg_",
+      "hp_"
+    ],
+    "slot6": [
+      "hp_"
+    ]
+  },
+  "Lucia": {
+    "sets": [
+      "MoonlightLullaby",
+      "YunkuiTales",
+      "SwingJazz"
+    ],
+    "slot4": [
+      "hp_"
+    ],
+    "slot5": [
+      "hp_"
+    ],
+    "slot6": [
+      "hp_"
+    ]
+  },
+  "Seed": {
+    "sets": [
+      "DawnsBloom",
+      "WoodpeckerElectro",
+      "HormonePunk",
+      "BranchBladeSong"
+    ],
+    "slot4": [
+      "crit_",
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "electric_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Banyue": {
+    "sets": [
+      "YunkuiTales",
+      "WoodpeckerElectro",
+      "BranchBladeSong"
+    ],
+    "slot4": [
+      "crit_",
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "fire_dmg_",
+      "hp_"
+    ],
+    "slot6": [
+      "hp_"
+    ]
+  },
+  "Dialyn": {
+    "sets": [
+      "KingOfTheSummit",
+      "WoodpeckerElectro",
+      "ShockstarDisco"
+    ],
+    "slot4": [
+      "crit_"
+    ],
+    "slot5": [
+      "atk_",
+      "physical_dmg_"
+    ],
+    "slot6": [
+      "enerRegen_"
+    ]
+  },
+  "Sunna": {
+    "sets": [
+      "MoonlightLullaby",
+      "SwingJazz",
+      "AstralVoice"
+    ],
+    "slot4": [
+      "atk_"
+    ],
+    "slot5": [
+      "atk_"
+    ],
+    "slot6": [
+      "enerRegen_"
+    ]
+  },
+  "Aria": {
+    "sets": [
+      "ShiningAria",
+      "PhaethonsMelody",
+      "FreedomBlues"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "ether_dmg_"
+    ],
+    "slot6": [
+      "anomMas_"
+    ]
+  },
+  "NangongYu": {
+    "sets": [
+      "ShiningAria",
+      "PhaethonsMelody",
+      "KingOfTheSummit",
+      "FreedomBlues"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "ether_dmg_"
+    ],
+    "slot6": [
+      "anomMas_"
+    ]
+  },
+  "Cissia": {
+    "sets": [
+      "DawnsBloom",
+      "MoonlightLullaby",
+      "SwingJazz"
+    ],
+    "slot4": [
+      "crit_"
+    ],
+    "slot5": [
+      "electric_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "enerRegen_"
+    ]
+  },
+  "StarlightBilly": {
+    "sets": [
+      "YunkuiTales",
+      "BranchBladeSong",
+      "WoodpeckerElectro"
+    ],
+    "slot4": [
+      "crit_",
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "physical_dmg_",
+      "hp_"
+    ],
+    "slot6": [
+      "hp_"
+    ]
+  },
+  "Promeia": {
+    "sets": [
+      "NotesFromTheChained",
+      "PhaethonsMelody",
+      "FreedomBlues"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "ice_dmg_"
+    ],
+    "slot6": [
+      "anomMas_"
+    ]
+  },
+  "Pyrois": {
+    "sets": [
+      "TheSkyAblaze",
+      "WoodpeckerElectro",
+      "BranchBladeSong"
+    ],
+    "slot4": [
+      "crit_",
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "ether_dmg_",
+      "pen_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Velina": {
+    "sets": [
+      "WutheringSalon",
+      "SwingJazz",
+      "MoonlightLullaby"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "wind_dmg_"
+    ],
+    "slot6": [
+      "enerRegen_"
+    ]
+  },
+  "Norma": {
+    "sets": [
+      "KingOfTheSummit",
+      "WoodpeckerElectro",
+      "ShockstarDisco"
+    ],
+    "slot4": [
+      "crit_"
+    ],
+    "slot5": [
+      "fire_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "enerRegen_"
+    ]
+  },
+  "Remielle": {
+    "sets": [
+      "FeatheredFate",
+      "FreedomBlues",
+      "ChaosJazz"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "atk_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Sigrid": {
+    "sets": [
+      "DawnsBloom",
+      "PufferElectro",
+      "HormonePunk",
+      "BranchBladeSong"
+    ],
+    "slot4": [
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "pen_",
+      "ice_dmg_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Sunbringer": {
+    "sets": [
+      "MonumentOfTheStar",
+      "WoodpeckerElectro",
+      "ThornedRose"
+    ],
+    "slot4": [
+      "crit_",
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "fire_dmg_"
+    ],
+    "slot6": [
+      "def_"
+    ]
+  },
+  "Claret": {
+    "sets": [
+      "ThornedRose",
+      "WoodpeckerElectro",
+      "PufferElectro",
+      "BranchBladeSong"
+    ],
+    "slot4": [
+      "crit_"
+    ],
+    "slot5": [
+      "pen_",
+      "electric_dmg_"
+    ],
+    "slot6": [
+      "def_"
+    ]
+  },
+  "Roxy": {
+    "sets": [
+      "SwingJazz",
+      "MoonlightLullaby",
+      "WoodpeckerElectro",
+      "KingOfTheSummit"
+    ],
+    "slot4": [
+      "crit_"
+    ],
+    "slot5": [
+      "pen_",
+      "wind_dmg_"
+    ],
+    "slot6": [
+      "enerRegen_"
+    ]
+  },
+  "Severian": {
+    "sets": [
+      "DawnsBloom",
+      "PufferElectro",
+      "BranchBladeSong",
+      "WoodpeckerElectro"
+    ],
+    "slot4": [
+      "crit_",
+      "crit_dmg_"
+    ],
+    "slot5": [
+      "pen_",
+      "wind_dmg_"
+    ],
+    "slot6": [
+      "atk_"
+    ]
+  },
+  "Phoenix": {
+    "sets": [
+      "FreedomBlues",
+      "PhaethonsMelody",
+      "ChaosJazz"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "fire_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "anomMas_"
+    ]
+  },
+  "Kafka": {
+    "sets": [
+      "FreedomBlues",
+      "MoonlightLullaby",
+      "ChaosJazz",
+      "SwingJazz"
+    ],
+    "slot4": [
+      "anomProf"
+    ],
+    "slot5": [
+      "electric_dmg_",
+      "atk_"
+    ],
+    "slot6": [
+      "enerRegen_"
+    ]
+  },
+  "Robin": {
+    "sets": [
+      "BunnyInWonderland",
+      "YunkuiTales",
+      "SwingJazz"
+    ],
+    "slot4": [
+      "hp_"
+    ],
+    "slot5": [
+      "hp_"
+    ],
+    "slot6": [
+      "hp_"
+    ]
+  }
+}

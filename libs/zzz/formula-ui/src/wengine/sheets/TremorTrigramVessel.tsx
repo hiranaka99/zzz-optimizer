@@ -2,11 +2,11 @@ import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as TremorTrigramVessel from '@genshin-optimizer/zzz/formula/meta/wengine/TremorTrigramVessel'
-import { tagToTagField, trans } from '../../util'
+import { trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'TremorTrigramVessel'
-const [chg] = trans('wengine', key)
+const [chg, ch] = trans('wengine', key)
 const icon = wengineAsset(key, 'icon')
 const buff = TremorTrigramVessel.buffs
 
@@ -25,8 +25,10 @@ const sheet: UISheetElement = {
     {
       type: 'fields',
       fields: [
-        tagToTagField(buff.exSpecial_dmg_.tag),
-        tagToTagField(buff.ult_dmg_.tag),
+        {
+          title: ch('exSpecial_ult_dmg_'),
+          fieldRef: buff.exSpecial_ult_dmg_.tag,
+        },
       ],
     },
   ],

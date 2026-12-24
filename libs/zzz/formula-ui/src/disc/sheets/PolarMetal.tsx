@@ -41,12 +41,8 @@ const sheet: UISheet<'2' | '4'> = {
         type: 'fields',
         fields: [
           {
-            title: 'Basic Attack DMG', // TODO: L10n
-            fieldRef: buff.set4_basic_dmg_.tag,
-          },
-          {
-            title: 'Dash Attack DMG', // TODO: L10n
-            fieldRef: buff.set4_dash_dmg_.tag,
+            title: ch('set4_basic_dash_dmg_'),
+            fieldRef: buff.set4_basic_dash_dmg_.tag,
           },
         ],
       },

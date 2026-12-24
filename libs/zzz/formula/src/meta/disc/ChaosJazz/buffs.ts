@@ -37,30 +37,16 @@ export const buffs = {
       name: 'set4_passive_electric_dmg_',
     },
   },
-  set4_off_field_exSpecial_dmg_: {
+  set4_off_field_exSpecial_assist_dmg_: {
     sheet: 'ChaosJazz',
-    name: 'set4_off_field_exSpecial_dmg_',
+    name: 'set4_off_field_exSpecial_assist_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'dmg_',
+      q: 'common_dmg_',
       sheet: 'ChaosJazz',
       dst: null,
-      damageType1: 'exSpecial',
-      name: 'set4_off_field_exSpecial_dmg_',
-    },
-  },
-  set4_off_field_assist_dmg_: {
-    sheet: 'ChaosJazz',
-    name: 'set4_off_field_assist_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'dmg_',
-      sheet: 'ChaosJazz',
-      dst: null,
-      skillType1: 'assistSkill',
-      name: 'set4_off_field_assist_dmg_',
+      name: 'set4_off_field_exSpecial_assist_dmg_',
     },
   },
 } as const

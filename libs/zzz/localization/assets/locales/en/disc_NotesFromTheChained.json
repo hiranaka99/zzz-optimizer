@@ -1,4 +1,5 @@
 {
   "set4_cond_abloom": "Equipper triggers <strong>Abloom</strong>",
-  "set4_cond_freeze": "Equipper triggers a <strong>Freeze</strong> effect"
+  "set4_cond_freeze": "Equipper triggers a <strong>Freeze</strong> effect",
+  "set4_anomaly_disorder_buff_": "Attribute Anomaly and Disorder DMG Bonus"
 }

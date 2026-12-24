@@ -2,7 +2,6 @@ import {
   useDataEntryBase,
   useDataManagerSize,
 } from '@genshin-optimizer/common/database-ui'
-import { useBoolState } from '@genshin-optimizer/common/react-util'
 import {
   CardThemed,
   ModalWrapper,
@@ -29,7 +28,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 const UploadCard = lazy(() =>
@@ -39,6 +38,8 @@ const UploadCard = lazy(() =>
 export function DatabaseCard() {
   const { t } = useTranslation('page_settings')
   const { database, databases } = useDatabaseContext()
+  // Kept above the cards, which remount when another tab swaps the slots.
+  const [uploadIndex, setUploadIndex] = useState<number>()
 
   return (
     <CardThemed bgt="light">
@@ -46,14 +47,28 @@ export function DatabaseCard() {
         <Typography variant="subtitle1">{t('DatabaseCard.title')}</Typography>
       </CardContent>
       <Divider />
+      {uploadIndex !== undefined && (
+        <Suspense fallback={null}>
+          <ModalWrapper open onClose={() => setUploadIndex(undefined)}>
+            <UploadCard
+              index={uploadIndex}
+              onClose={() => setUploadIndex(undefined)}
+            />
+          </ModalWrapper>
+        </Suspense>
+      )}
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Grid container spacing={2} columns={{ xs: 1, md: 2 }}>
           {range(0, 3).map((i) => (
             <Grid key={i} size={1}>
               {database.dbIndex === i + 1 ? (
-                <ActiveDataCard />
+                <ActiveDataCard onUpload={() => setUploadIndex(i)} />
               ) : (
-                <DataCard index={i} summary={getSlotSummary(databases, i)} />
+                <DataCard
+                  index={i}
+                  summary={getSlotSummary(databases, i)}
+                  onUpload={() => setUploadIndex(i)}
+                />
               )}
             </Grid>
           ))}
@@ -63,7 +78,7 @@ export function DatabaseCard() {
   )
 }
 
-function ActiveDataCard() {
+function ActiveDataCard({ onUpload }: { onUpload: () => void }) {
   const { database } = useDatabaseContext()
   const { name, lastEdit } = useDataEntryBase(database.dbMeta)
   const accountId = useDataEntryBase(
@@ -77,11 +92,20 @@ function ActiveDataCard() {
     <DataCard
       index={database.dbIndex - 1}
       summary={{ name, lastEdit, numChar, numDiscs, numWengines, accountId }}
+      onUpload={onUpload}
     />
   )
 }
 
-function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
+function DataCard({
+  index,
+  summary,
+  onUpload,
+}: {
+  index: number
+  summary: SlotSummary
+  onUpload: () => void
+}) {
   const {
     databases,
     database: mainDB,
@@ -95,11 +119,7 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
   } | null>(null)
   const { name, lastEdit, numChar, numDiscs, numWengines, accountId } = summary
   const current = mainDB.dbIndex === index + 1
-  const [uploadOpen, onOpen, onClose] = useBoolState()
   const locked = useInventoryLocked(summary)
-  useEffect(() => {
-    if (locked) onClose()
-  }, [locked, onClose])
   const { t } = useTranslation('page_settings')
   const hasData = Boolean(numChar || numDiscs || numWengines)
   const copyToClipboard = () =>
@@ -308,13 +328,6 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
                 </Button>
               </Grid>
               <Grid size={1}>
-                {!locked && uploadOpen && (
-                  <Suspense fallback={null}>
-                    <ModalWrapper open onClose={onClose}>
-                      <UploadCard index={index} onReplace={onClose} />
-                    </ModalWrapper>
-                  </Suspense>
-                )}
                 <Button
                   disabled={locked}
                   fullWidth
@@ -322,7 +335,7 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
                   nativeButton={false}
                   color="info"
                   startIcon={<Upload />}
-                  onClick={onOpen}
+                  onClick={onUpload}
                 >
                   {t('DatabaseCard.button.upload')}
                 </Button>

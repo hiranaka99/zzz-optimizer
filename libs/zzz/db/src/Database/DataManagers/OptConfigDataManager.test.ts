@@ -4,7 +4,11 @@ import {
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '../Database'
-import { defaultOptConfig, filterFields } from './OptConfigDataManager'
+import {
+  anyDiscRules,
+  defaultOptConfig,
+  filterFields,
+} from './OptConfigDataManager'
 
 describe('OptConfigDataManager', () => {
   let database: ZzzDatabase
@@ -56,17 +60,23 @@ describe('OptConfigDataManager', () => {
     expect(result?.generatedBuildListId).toBe(buildListId)
   })
 
-  it('starts an Agent on max level gear of their own specialty', () => {
+  it('starts an Agent on max level gear of their own specialty and the discs the game recommends', () => {
+    const sets = [
+      'KingOfTheSummit',
+      'ShockstarDisco',
+      'SwingJazz',
+      'ThunderMetal',
+    ]
     const defaults = {
       statFilters: [],
       maxBuildsToShow: 5,
       levelLow: 15,
       levelHigh: 15,
-      slot4: [...discSlotToMainStatKeys['4']],
-      slot5: [...discSlotToMainStatKeys['5']],
-      slot6: [...discSlotToMainStatKeys['6']],
-      setFilter2: [],
-      setFilter4: [],
+      slot4: ['crit_', 'atk_', 'crit_dmg_'],
+      slot5: ['electric_dmg_', 'atk_'],
+      slot6: ['impact_'],
+      setFilter2: sets,
+      setFilter4: sets,
       allowRainbow: false,
       useEquipped: false,
       optWengine: false,
@@ -80,6 +90,24 @@ describe('OptConfigDataManager', () => {
     expect(
       optConfigs.get(optConfigs.new(defaultOptConfig('Anby')))
     ).toMatchObject(defaults)
+  })
+
+  it('keeps saved disc rules and can widen them to any set and main stat', () => {
+    const id = optConfigs.new({ setFilter4: ['AstralVoice'], slot4: ['hp_'] })
+    expect(optConfigs.get(id)).toMatchObject({
+      setFilter2: [],
+      setFilter4: ['AstralVoice'],
+      slot4: ['hp_'],
+      slot5: discSlotToMainStatKeys['5'],
+    })
+    optConfigs.set(id, anyDiscRules())
+    expect(optConfigs.get(id)).toMatchObject({
+      setFilter2: [],
+      setFilter4: [],
+      slot4: discSlotToMainStatKeys['4'],
+      slot5: discSlotToMainStatKeys['5'],
+      slot6: discSlotToMainStatKeys['6'],
+    })
   })
 
   it('groups every filter field once', () => {

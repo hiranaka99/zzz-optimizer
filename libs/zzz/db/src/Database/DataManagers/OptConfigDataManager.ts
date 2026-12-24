@@ -24,6 +24,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+import { getRecommendedDiscs } from '@genshin-optimizer/zzz/stats/recommended-discs'
 import { z } from 'zod'
 import type { ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
@@ -255,10 +256,26 @@ export class OptConfigDataManager extends DataManager<
 const initialOptConfig = (): OptConfig => optConfigSchema.parse({})
 
 /** What an Agent's filters start as, and what Reset goes back to. */
-export const defaultOptConfig = (characterKey: CharacterKey): OptConfig => ({
-  ...initialOptConfig(),
-  wEngineTypes: [getCharacterMeta(characterKey).specialty],
-})
+export const defaultOptConfig = (characterKey: CharacterKey): OptConfig => {
+  const config = initialOptConfig()
+  const { sets, slot4, slot5, slot6 } = getRecommendedDiscs(characterKey)
+  return {
+    ...config,
+    // No set means any set, but no main stat would rule out every disc.
+    setFilter2: [...sets],
+    setFilter4: [...sets],
+    slot4: slot4.length ? [...slot4] : config.slot4,
+    slot5: slot5.length ? [...slot5] : config.slot5,
+    slot6: slot6.length ? [...slot6] : config.slot6,
+    wEngineTypes: [getCharacterMeta(characterKey).specialty],
+  }
+}
+
+/** Disc rules that allow any set and main stat. */
+export const anyDiscRules = () => {
+  const { setFilter2, setFilter4, slot4, slot5, slot6 } = initialOptConfig()
+  return { setFilter2, setFilter4, slot4, slot5, slot6 }
+}
 
 export function newStatFilterTag(q: StatFilterStatKey): StatFilterTag {
   return {

@@ -162,6 +162,21 @@ type CharacterRawData = {
     string,
     { Level: '1' | '2' | '3' | '4' | '5' | '6'; Name: string; Desc: string }
   >
+  /** Empty for Agents the game recommends no discs for. */
+  FairyRecommend: Partial<FairyRecommend>
+}
+/** The discs the game recommends for an Agent. Sets and stats are IDs. */
+export type FairyRecommend = {
+  // The main picks
+  Slot4: number
+  Slot2: number
+  SlotSub: number
+  /**
+   * Two unrelated lists in one: `SuitList` is an alternative build, while the
+   * index of `PartSubList` is the disc slot (4, 5, 6) its main stats are for.
+   * `Part4` to `Part6` are left out: they are a ranking, not disc slots.
+   */
+  AltBuild: { SuitList: number[]; PartSubList: number[] }[]
 }
 export type CharacterData = {
   id: string
@@ -191,6 +206,7 @@ export type CharacterData = {
   cores: CharacterRawData['Passive']
   mindscapes: CharacterRawData['Talent']
   potential: CharacterRawData['PotentialDetail']
+  fairyRecommend: CharacterRawData['FairyRecommend']
   fullname: string
   name: string
 }
@@ -302,6 +318,7 @@ export const getCharactersDetailedJSONData = cached(
             cores: raw.Passive,
             mindscapes: raw.Talent,
             potential: raw.PotentialDetail,
+            fairyRecommend: raw.FairyRecommend,
           }
           return [name, data] as const
         })

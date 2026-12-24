@@ -81,7 +81,7 @@ const exSpecial = 'EX Special Attack: Symphony of the Reaper - Daybreak'
 const m2 = 'Great Magician'
 const m6 = 'The Never-Ending Journey'
 const wellspring = 'Ether Veil: Wellspring is active'
-const other = 'Lucia is inside another Ether Veil'
+const other = 'Lucia is inside an Ether Veil without its own setting'
 const m6Rows = [
   ' Combat ATK400',
   'Harmony CRIT Rate100%',

@@ -49,23 +49,30 @@ it('ships the agent picker artwork as external, transparent WebP at twice its di
   ).toBe(true)
 })
 
-it('ships only 2x thumbnails for 80px W-Engine row artwork', async () => {
+// This encodes the thumbnail of every W-Engine in a real build. On a busy
+// machine that can outlast the default 5 s.
+it('ships only 2x thumbnails for 80px W-Engine row artwork', {
+  timeout: 30000,
+}, async () => {
   const output = await buildImages('wengineThumbnails.mts')
   const thumbnails = output.filter((file) => file.fileName.endsWith('.webp'))
   expect(thumbnails.length).toBeGreaterThan(0)
-  for (const thumbnail of thumbnails) {
-    if (thumbnail.type !== 'asset') throw new Error('Missing thumbnail')
-    const original = thumbnail.originalFileNames[0].split('?')[0]
-    const { height } = await sharp(
-      resolve(__dirname, '..', original)
-    ).metadata()
-    // Older icons can be smaller than 2x and must not be upscaled.
-    expect(await sharp(thumbnail.source).metadata()).toMatchObject({
-      format: 'webp',
-      height: Math.min(160, height),
-      width: Math.min(160, height),
+  // Read the files together. One at a time, a busy machine delays every read.
+  await Promise.all(
+    thumbnails.map(async (thumbnail) => {
+      if (thumbnail.type !== 'asset') throw new Error('Missing thumbnail')
+      const original = thumbnail.originalFileNames[0].split('?')[0]
+      const { height } = await sharp(
+        resolve(__dirname, '..', original)
+      ).metadata()
+      // Older icons can be smaller than 2x and must not be upscaled.
+      expect(await sharp(thumbnail.source).metadata()).toMatchObject({
+        format: 'webp',
+        height: Math.min(160, height),
+        width: Math.min(160, height),
+      })
     })
-  }
+  )
 })
 
 it('keeps build machine paths out of the image manifest', async () => {

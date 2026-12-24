@@ -110,7 +110,7 @@ describe('Ether Veil: Wellspring', () => {
       ])
       for (const key of ['Lucia', 'Yidhari', 'Zhao'] as const)
         expect(
-          calc.withTag({ src: key, dst: key }).compute(wellspringOn(key)).val
+          calc.withTag({ src: key, dst: key }).compute(wellspringOn()).val
         ).toBe(on.length ? 1 : 0)
     }
   )

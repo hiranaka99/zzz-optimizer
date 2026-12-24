@@ -23,30 +23,16 @@ export const buffs = {
       name: 'qingmingCompanionStacks_ether_dmg_',
     },
   },
-  qingmingCompanionStacks_ult_ether_sheer_dmg_: {
+  qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_: {
     sheet: 'QingmingBirdcage',
-    name: 'qingmingCompanionStacks_ult_ether_sheer_dmg_',
+    name: 'qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'sheer_dmg_',
       sheet: 'QingmingBirdcage',
       attribute: 'ether',
-      damageType1: 'ult',
-      name: 'qingmingCompanionStacks_ult_ether_sheer_dmg_',
-    },
-  },
-  qingmingCompanionStacks_exSpecial_ether_sheer_dmg_: {
-    sheet: 'QingmingBirdcage',
-    name: 'qingmingCompanionStacks_exSpecial_ether_sheer_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'sheer_dmg_',
-      sheet: 'QingmingBirdcage',
-      attribute: 'ether',
-      damageType1: 'exSpecial',
-      name: 'qingmingCompanionStacks_exSpecial_ether_sheer_dmg_',
+      name: 'qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_',
     },
   },
 } as const

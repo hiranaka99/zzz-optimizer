@@ -1,5 +1,10 @@
 import type { AnyNode } from '@genshin-optimizer/pando/engine'
-import { allCharacterKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
+import {
+  allCharacterKeys,
+  allWengineKeys,
+  isDiscSetKey,
+  isWengineKey,
+} from '@genshin-optimizer/zzz/consts'
 import { data } from './data'
 import { loadFormulaSheets } from './data/runtime'
 import { coreSkillStats, isMember } from './data/util'
@@ -48,6 +53,24 @@ it('names every buff an Agent’s sheet applies, also one listed another way', a
     )
     .map(({ tag }) => `${tag.sheet} ${tag.q}`)
   expect([...new Set(missing)].sort()).toEqual(unnamed)
+})
+
+// Gear adds its sheet to every value, so the entries differ from the named ones
+it('names every bonus that gear applies per hit type', async () => {
+  await loadFormulaSheets(allCharacterKeys, allWengineKeys)
+  const applied = data.filter(
+    ({ tag }) =>
+      (isWengineKey(tag.sheet) || isDiscSetKey(tag.sheet)) &&
+      tag.et !== 'display' &&
+      (tag.damageType1 || tag.damageType2 || tag.skillType1 || tag.skillType2)
+  )
+  expect(applied.length).toBeGreaterThan(50)
+  const missing = applied
+    .filter(
+      ({ tag, value }) => !registeredBuffName({ tag, value: value as AnyNode })
+    )
+    .map(({ tag }) => `${tag.sheet} ${tag.q}`)
+  expect([...new Set(missing)]).toEqual([])
 })
 
 it('does not name what a sheet does not list', async () => {

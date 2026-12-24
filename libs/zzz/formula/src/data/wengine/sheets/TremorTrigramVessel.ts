@@ -1,7 +1,7 @@
 import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/TremorTrigramVessel'
-import { own, ownBuff, percent, registerBuff } from '../../util'
+import { namedEntries, own, ownBuff, percent, registerBuff } from '../../util'
 import {
   cmpSpecialtyAndEquipped,
   entriesForWengine,
@@ -12,32 +12,29 @@ import {
 const key: WengineKey = 'TremorTrigramVessel'
 const { phase } = own.wengine
 
+const exSpecial_ult_dmg_ = cmpSpecialtyAndEquipped(
+  key,
+  percent(subscript(phase, dm.exSpecial_ult_dmg_))
+)
+
 const sheet = registerWengine(
   key,
   // Handles base stats and passive buffs
   entriesForWengine(key),
 
+  // Listed once, and applied per damage type
   registerBuff(
-    'exSpecial_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'exSpecial',
-      cmpSpecialtyAndEquipped(
-        key,
-        percent(subscript(phase, dm.exSpecial_ult_dmg_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+    'exSpecial_ult_dmg_',
+    ownBuff.combat.common_dmg_.add(exSpecial_ult_dmg_),
+    showSpecialtyAndEquipped(key),
+    undefined,
+    false
   ),
-  registerBuff(
-    'ult_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'ult',
-      cmpSpecialtyAndEquipped(
-        key,
-        percent(subscript(phase, dm.exSpecial_ult_dmg_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+  namedEntries(
+    'exSpecial_ult_dmg_',
+    ...(['exSpecial', 'ult'] as const).map((type) =>
+      ownBuff.combat.dmg_.addWithDmgType(type, exSpecial_ult_dmg_)
+    )
   )
 )
 export default sheet

@@ -6,6 +6,7 @@ import { objMap, transposeArray } from '@genshin-optimizer/common/util'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import {
   getCharacterIndexFiles,
+  getCharactersDetailedJSONData,
   getDiscIndexFiles,
   getWengineIndexFiles,
 } from '@genshin-optimizer/zzz/dm'
@@ -13,6 +14,7 @@ import { workspaceRoot } from '@nx/devkit'
 import type { GenStatsExecutorSchema } from './schema'
 import { getCharactersData } from './src/characterData'
 import { getDiscsData } from './src/discData'
+import { extractRecommendedDiscs } from './src/recommendedDiscs'
 import { getWenginesData } from './src/wengineData'
 
 const proj_path = `${workspaceRoot}/libs/zzz/stats`
@@ -95,6 +97,16 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
   writeFileIfChanged(
     `${proj_path}/src/characterMeta_gen.json`,
     JSON.stringify({ rows: characterMeta }, undefined, 2)
+  )
+  writeFileIfChanged(
+    `${proj_path}/src/recommendedDiscs_gen.json`,
+    JSON.stringify(
+      objMap(getCharactersDetailedJSONData(), ({ fairyRecommend }, key) =>
+        extractRecommendedDiscs(key, fairyRecommend)
+      ),
+      undefined,
+      2
+    )
   )
   writeFileIfChanged(
     `${proj_path}/src/allStat_gen.json`,

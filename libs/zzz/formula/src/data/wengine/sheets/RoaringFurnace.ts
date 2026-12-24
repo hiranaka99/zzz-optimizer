@@ -3,6 +3,7 @@ import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/RoaringFurnace'
 import {
   allNumConditionals,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -21,42 +22,30 @@ const { phase } = own.wengine
 
 const { chainOrUlt } = allNumConditionals(key, true, 0, dm.maxStacks)
 
+const exSpecial_chain_ult_dazeInc_ = cmpSpecialtyAndEquipped(
+  key,
+  percent(subscript(phase, dm.exSpecial_chain_ult_dazeInc_))
+)
+
 const sheet = registerWengine(
   key,
   // Handles base stats and passive buffs
   entriesForWengine(key),
+
+  // Passive buffs
+  // Listed once, and applied per damage type
   registerBuff(
-    'exSpecial_dazeInc_',
-    ownBuff.combat.dazeInc_.addWithDmgType(
-      'exSpecial',
-      cmpSpecialtyAndEquipped(
-        key,
-        percent(subscript(phase, dm.exSpecial_chain_ult_dazeInc_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+    'exSpecial_chain_ult_dazeInc_',
+    ownBuff.combat.dazeInc_.add(exSpecial_chain_ult_dazeInc_),
+    showSpecialtyAndEquipped(key),
+    undefined,
+    false
   ),
-  registerBuff(
-    'chain_dazeInc_',
-    ownBuff.combat.dazeInc_.addWithDmgType(
-      'chain',
-      cmpSpecialtyAndEquipped(
-        key,
-        percent(subscript(phase, dm.exSpecial_chain_ult_dazeInc_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
-  ),
-  registerBuff(
-    'ult_dazeInc_',
-    ownBuff.combat.dazeInc_.addWithDmgType(
-      'ult',
-      cmpSpecialtyAndEquipped(
-        key,
-        percent(subscript(phase, dm.exSpecial_chain_ult_dazeInc_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+  namedEntries(
+    'exSpecial_chain_ult_dazeInc_',
+    ...(['exSpecial', 'chain', 'ult'] as const).map((type) =>
+      ownBuff.combat.dazeInc_.addWithDmgType(type, exSpecial_chain_ult_dazeInc_)
+    )
   ),
 
   // Conditional buffs

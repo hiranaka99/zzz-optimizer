@@ -34,8 +34,10 @@ const sheet: UISheetElement = {
         label: ch('cond'),
         metadata: cond.heartstring,
         fields: [
-          tagToTagField(buff.chain_resIgn_fire_.tag),
-          tagToTagField(buff.ult_resIgn_fire_.tag),
+          {
+            title: ch('chain_ult_resIgn_fire_'),
+            fieldRef: buff.chain_ult_resIgn_fire_.tag,
+          },
           {
             title: 'Duration', // TODO: L10n,
             fieldValue: dm.duration,

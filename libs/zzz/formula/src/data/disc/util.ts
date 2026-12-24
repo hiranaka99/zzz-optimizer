@@ -1,4 +1,3 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
 import { registerEquipment } from '@genshin-optimizer/game-opt/formula'
 import {
   cmpGE,
@@ -67,19 +66,19 @@ export function entriesForDisc(key: DiscSetKey): TagMapNodeEntries {
 }
 
 /**
- * One bonus that covers several damage types, as an entry list per type. A hit
- * with two of the `types` gets it once, through its `damageType1`.
+ * The entries of one bonus that covers several damage types. A hit with two of
+ * the `types` gets it once, through its `damageType1`.
  */
-export function sharedDmgTypeBonus<T extends DamageType>(
+export function sharedDmgTypeBonus(
   stat: Read,
-  types: readonly T[],
+  types: readonly DamageType[],
   value: NumNode
-): Record<T, TagMapNodeEntry[]> {
+): TagMapNodeEntries {
   const asSecondType = types.reduce<NumNode>(
     (value, type) => cmpNE(tagVal('damageType1'), type, value),
     value
   )
-  return objKeyMap(types, (type) =>
+  return types.flatMap((type) =>
     stat[type].map((read) =>
       read.add(read.tag.damageType2 ? asSecondType : value)
     )
