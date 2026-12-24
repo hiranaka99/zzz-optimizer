@@ -118,7 +118,8 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('etherVeilCond'),
         metadata: cond.etherVeil,
-        fields: [fieldForBuff(buff.m4_hp_)],
+        // Squad members' Wellsprings also turn this buff on
+        fields: [buffField('m4_hp_')],
       },
     },
   ],

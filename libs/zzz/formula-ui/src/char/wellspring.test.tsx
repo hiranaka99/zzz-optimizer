@@ -45,3 +45,22 @@ it.each<{ on: Source[]; source: string }>([
     ])
   }
 )
+
+// ZZZ 3.4, https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1051.json#L1949
+it.each<Source>(['Lucia', 'Yidhari', 'Zhao'])(
+  "names Yidhari's Mindscape 4 Max HP after any Wellspring with %s's on",
+  (on) => {
+    const { follow } = openPanel(
+      'Yidhari',
+      'BasicAttackCrushingStrike_0:sheerDmg',
+      {
+        mindscape: 4,
+        squad: ['Lucia', 'Zhao'],
+        team: [conditionalEntries(on, on, null)(toggles[on], 1)],
+      }
+    )
+    expect(follow(/^Sheer Force/, /^From HP/, /^Final HP/, /HP%/)).toContain(
+      'Yidhari · Mindscape 4 Max HP while Yidhari is inside any Ether Veil: Wellspring 5%'
+    )
+  }
+)
