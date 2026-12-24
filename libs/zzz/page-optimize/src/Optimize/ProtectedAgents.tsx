@@ -103,8 +103,9 @@ function ProtectSquad() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const { members } = useContext(TeamEntriesContext)!
-  const protectedAgents = useProtectedAgents()
-  const done = members.every((key) => protectedAgents.includes(key))
+  // Members can be missing from the roster, which `useProtectedAgents` needs.
+  useDataManagerValues(database.charMeta)
+  const done = members.every((key) => database.charMeta.get(key).keepGear)
   return (
     <Box
       sx={{

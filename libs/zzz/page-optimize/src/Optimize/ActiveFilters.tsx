@@ -160,7 +160,7 @@ export function ActiveDiscFilters({ opener }: Opener) {
     <>
       <RuleButtons
         rules={rules}
-        protectedAgents={filter}
+        protectedAgentsFilter={filter}
         opener={opener}
         kind="disc"
         defaults={t('restrictions.discDefaults')}
@@ -205,7 +205,7 @@ export function ActiveWengineFilters({ opener }: Opener) {
     <>
       <RuleButtons
         rules={rules}
-        protectedAgents={filter}
+        protectedAgentsFilter={filter}
         opener={opener}
         kind="wengine"
         defaults={t('restrictions.wengineDefaults')}
@@ -217,14 +217,14 @@ export function ActiveWengineFilters({ opener }: Opener) {
 
 function RuleButtons({
   rules,
-  protectedAgents,
+  protectedAgentsFilter,
   opener,
   kind,
   defaults,
 }: Opener & {
   rules: Rule[]
   /** Follows the other active filters. No default and no reset covers it. */
-  protectedAgents: ReactNode
+  protectedAgentsFilter: ReactNode
   kind: FilterKind
   defaults: string
 }) {
@@ -275,13 +275,13 @@ function RuleButtons({
       </Box>
     )
   }
-  if (!rules.length && !protectedAgents && !changed) return null
+  if (!rules.length && !protectedAgentsFilter && !changed) return null
   return (
     <>
       {group(
         rules.filter((rule) => !isDefaultRule(rule)),
         undefined,
-        protectedAgents
+        protectedAgentsFilter
       )}
       {compact && defaultRules.length > 0 ? (
         <Box component="details">

@@ -283,6 +283,21 @@ it('can protect the squad while nobody wears gear', async () => {
   expect(keepsGear()).toEqual(['Anby'])
 }, 60000)
 
+it('says that the squad is protected when a member isn’t in the roster', async () => {
+  const { database } = await openPage((database) => {
+    database.teams.setTeammate('Anby', 'Ben', 0)
+    database.chars.remove('Ben')
+  })
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
+  })
+  press(screen.getByRole('button', { name: 'Protected agents' }))
+  expect(squadMessage()).toBe('')
+  protectSquad()
+  expect(database.charMeta.get('Ben').keepGear).toBe(true)
+  expect(squadMessage()).toBe('Every member of this squad is protected.')
+}, 60000)
+
 it('works while Live Import locks the inventory, and shows in the Agent editor', async () => {
   vi.stubGlobal('origin', 'http://localhost:4200')
   vi.stubGlobal(

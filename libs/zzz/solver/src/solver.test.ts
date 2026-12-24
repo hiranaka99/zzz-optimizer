@@ -516,7 +516,7 @@ test.each([1, 4])(
   }
 )
 
-const filters: Parameters<typeof getEligibleEquipment>[2] = {
+const filters: Parameters<typeof getEligibleEquipment>[3] = {
   levelLow: 12,
   levelHigh: 15,
   useEquipped: false,

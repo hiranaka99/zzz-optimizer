@@ -181,7 +181,8 @@ function importNotes(
       )
         squads.replacedNotes.push(key)
     }
-    // The entry can exist without a note, for sections the player collapsed.
+    // Only adds what the player never set. The entry can exist without a note,
+    // for collapsed sections or kept gear.
     else {
       const description = old.description || row.description
       const keepGear = old.keepGear ?? row.keepGear
