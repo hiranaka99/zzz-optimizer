@@ -7,7 +7,7 @@ import {
   SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { type Team, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
   CharacterContext,
   DatabaseContext,
@@ -145,17 +145,18 @@ it.each([
   }
 )
 
+function Preview({ team, children }: { team: Team; children: ReactNode }) {
+  return (
+    <CharCalcMockCountProvider character={useCharacter(key)!} team={team}>
+      {children}
+    </CharCalcMockCountProvider>
+  )
+}
+
 it('adds the debuff to the 100% in the disc and W-Engine previews', () => {
-  const damage = (condValue: number) => {
-    const character = {
-      ...initialCharacterData(key),
-      promotion: 5 as const,
-      core: 6,
-      mindscape: 1,
-    }
-    const conditionals = [
-      { sheet: key, src: key, dst: null, condKey: 'aftershock_hit', condValue },
-    ] as const
+  const damage = (on: number) => {
+    const { teams, wrapper, hit } = setup(key, 1)
+    hit(on)
     const { result } = renderHook(
       () =>
         useZzzCalcContext()!
@@ -167,14 +168,10 @@ it('adds the debuff to the 100% in the disc and W-Engine previews', () => {
             )
           ).val,
       {
-        wrapper: ({ children }) => (
-          <CharCalcMockCountProvider
-            character={character}
-            conditionals={conditionals}
-          >
-            {children}
-          </CharCalcMockCountProvider>
-        ),
+        wrapper: ({ children }) =>
+          wrapper({
+            children: <Preview team={teams.get(key)!}>{children}</Preview>,
+          }),
       }
     )
     return result.current

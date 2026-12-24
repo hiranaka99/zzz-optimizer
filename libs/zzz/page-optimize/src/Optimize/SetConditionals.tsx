@@ -55,7 +55,7 @@ function SetSheets({
 }) {
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()!
-  const team = useTeam(character.key)
+  const team = useTeam(character.key)!
   const conditionals = useStableTeamSlice(team, filterConditionals)
   const setConditionals = useSetFrameConditionals(character.key)
   const active = conditionals.filter(isActiveFor(character.key, 'disc'))
@@ -103,10 +103,7 @@ function SetSheets({
         </Button>
       </Box>
       {!sets.length && <Typography>{t('noSetConditionals')}</Typography>}
-      <CharCalcMockCountProvider
-        character={character}
-        conditionals={conditionals}
-      >
+      <CharCalcMockCountProvider character={character} team={team}>
         <Box
           sx={{
             display: 'grid',

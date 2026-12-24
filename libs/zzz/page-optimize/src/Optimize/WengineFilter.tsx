@@ -203,10 +203,10 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
         </Button>
       </Box>
       <Typography>{t('wenginePreview')}</Typography>
-      {character && (
+      {character && team && (
         <CharCalcMockCountProvider
           character={character}
-          conditionals={conditionals}
+          team={team}
           wengineKeys={wengineKeys}
         >
           <Grid container spacing={1} columns={{ xs: 1, sm: 2, md: 3, lg: 4 }}>

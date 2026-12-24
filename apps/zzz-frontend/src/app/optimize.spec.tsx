@@ -23,6 +23,7 @@ import {
   setupAnby,
   setupRemielle,
   targetTurboVolt,
+  trackCards,
 } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -894,23 +895,6 @@ it('keeps Character Mechanics mounted when a wide viewport receives its first si
   act(() => measured.get(board)!())
   expect(mechanics()).toBe(heading)
 })
-
-function trackCards(renderCard: () => void): typeof theme {
-  return {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiCardHeader: {
-        styleOverrides: {
-          root: ({ ownerState }) => {
-            if (ownerState.avatar) renderCard()
-            return {}
-          },
-        },
-      },
-    },
-  }
-}
 
 it.each(['Disc filters', 'W-Engine filters and conditionals'])(
   'moves focus into %s and restores it on Close and Escape',
