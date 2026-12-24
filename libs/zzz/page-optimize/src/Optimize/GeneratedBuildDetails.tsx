@@ -2,7 +2,7 @@ import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
 import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import type { CompareBuild } from '@genshin-optimizer/game-opt/sheet-ui'
 import { CompareCalcContext } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { GeneratedBuild } from '@genshin-optimizer/zzz/db'
+import type { BuildGear } from '@genshin-optimizer/zzz/db'
 import {
   BuildCalcProvider,
   CharStatsDisplay,
@@ -21,8 +21,10 @@ import { useTranslation } from 'react-i18next'
 import type { PinnedBuild } from './BuildSummary'
 
 type DetailsProps = {
-  build: GeneratedBuild
-  number: number
+  build: BuildGear
+  title: string
+  /** The title as it reads within a sentence. */
+  name: string
   /** Compare with this build instead of the equipped one. */
   pinned?: PinnedBuild
 }
@@ -43,14 +45,13 @@ export function GeneratedBuildDetails(props: DetailsProps) {
 /** Shows a build against the calculator around it. */
 const BuildComparison = memo(function BuildComparison({
   build,
-  number,
+  title,
+  name,
   pinned,
 }: DetailsProps) {
   const { t } = useTranslation('page_optimize')
   const equipped = useZzzCalcContext()
-  const baseName = pinned
-    ? t('buildNumber', { number: pinned.number })
-    : t('currentlyEquippedBuild')
+  const baseName = pinned?.title ?? t('currentlyEquippedBuild')
   const [showSheet, setShowSheet] = useState(false)
   const compare = useMemo(
     (): CompareBuild | null =>
@@ -58,19 +59,19 @@ const BuildComparison = memo(function BuildComparison({
         ? {
             calc: equipped as Calculator,
             name: baseName,
-            currentName: t('buildNumber', { number }),
+            currentName: title,
             has: (tag) => listsFormula(equipped, tag),
           }
         : null,
-    [equipped, baseName, number, t]
+    [equipped, baseName, title]
   )
   return (
     <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
       <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
-        <ChangedStats equipped={equipped} pinned={pinned?.number} />
+        <ChangedStats equipped={equipped} pinned={pinned?.name} />
         <Button
           variant="outlined"
-          aria-label={t('buildCalculationSheet', { number })}
+          aria-label={t('buildCalculationSheet', { name })}
           aria-expanded={showSheet}
           endIcon={showSheet ? <ExpandLessIcon /> : <ExpandMoreIcon />}
           onClick={() => startTransition(() => setShowSheet((shown) => !shown))}
@@ -94,7 +95,8 @@ const ChangedStats = memo(function ChangedStats({
   pinned,
 }: {
   equipped: ReturnType<typeof useZzzCalcContext>
-  pinned?: number
+  /** The name of the build that `equipped` is, if it isn't the equipped one. */
+  pinned?: string
 }) {
   const { t } = useTranslation('page_optimize')
   const titleId = useId()
@@ -115,7 +117,7 @@ const ChangedStats = memo(function ChangedStats({
     return (
       <Typography>
         {pinned
-          ? t('noStatChangesVsBuild', { number: pinned })
+          ? t('noStatChangesVsBuild', { name: pinned })
           : t('noStatChanges')}
       </Typography>
     )
@@ -123,7 +125,7 @@ const ChangedStats = memo(function ChangedStats({
     <Box>
       <Typography id={titleId} component="p" variant="subtitle2">
         {pinned
-          ? t('changedStatsVsBuild', { number: pinned })
+          ? t('changedStatsVsBuild', { name: pinned })
           : t('changedStats')}
       </Typography>
       <Box

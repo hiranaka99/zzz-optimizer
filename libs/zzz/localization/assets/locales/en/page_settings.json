@@ -112,10 +112,10 @@
     "tooltip": {
       "ignoreDup": "Add imported discs and W-Engines to your inventory without checking for upgrades or duplicates. None of yours will be deleted.",
       "detectDup": "Match imported discs and W-Engines to your inventory and merge upgrades and duplicates.",
-      "keepNotInImport": "Assume the import is a partial inventory. Nothing will be deleted. Agents keep their squads, search settings, saved results and notes. The import only adds squads and notes to Agents without them.",
+      "keepNotInImport": "Assume the import is a partial inventory. Nothing will be deleted. Agents keep their squads, search settings, search results and notes. The import only adds squads and notes to Agents without them, and its saved builds.",
       "delNotInImport": "Treat the import as your full inventory. If it contains any valid discs, delete discs missing from the import. The same applies to W-Engines. $t(uploadCard.tooltip.replaceSquads)",
       "delNotInImportIgnoreDup": "No discs or W-Engines will be deleted while Detect Updates/Dupes is off. $t(uploadCard.tooltip.replaceSquads)",
-      "replaceSquads": "Squads, search settings, saved results and notes in the import replace those of the same Agents. Other Agents keep theirs."
+      "replaceSquads": "Squads, search settings, search results and notes in the import replace those of the same Agents. Other Agents keep theirs. Your saved builds stay, and those in the import are added."
     },
     "hintPaste": "...or paste your data below.",
     "rejected": {
@@ -135,7 +135,7 @@
       "wengineKey": "Unknown W-Engine:",
       "row": "Entry could not be read"
     },
-    "replacedSquads": "The import replaces the squad, search settings and saved results of:",
+    "replacedSquads": "The import replaces the squad, search settings and search results of:",
     "replacedNotes": "The import replaces the note of:",
     "dbSource": "Data source:",
     "replaceDatabase": "Update Database"

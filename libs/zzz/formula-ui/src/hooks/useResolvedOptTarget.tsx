@@ -5,6 +5,7 @@ import {
   teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
 import {
+  useCharacterContext,
   useDatabaseContext,
   useStableTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
@@ -60,6 +61,28 @@ export function ResolvedOptTargetProvider({
   children: ReactNode
 }) {
   const target = useTeamOptTarget(team)
+  return (
+    <ResolvedOptTargetContext.Provider value={target}>
+      {children}
+    </ResolvedOptTargetContext.Provider>
+  )
+}
+
+/**
+ * Resolves the target again, for the build whose calculator is around it. Its
+ * gear can enable a hit that is inactive with the equipped gear.
+ */
+export function BuildOptTargetProvider({ children }: { children: ReactNode }) {
+  const { ref, recommended } = useResolvedOptTarget()
+  const key = useCharacterContext()!.key
+  const { rows, statRows } = useCharCatalogRows(key, useZzzCalcContext())
+  const target = useMemo(
+    () => ({
+      ...resolveOptTarget(key, recommended ? undefined : ref, rows),
+      statRows,
+    }),
+    [key, ref, recommended, rows, statRows]
+  )
   return (
     <ResolvedOptTargetContext.Provider value={target}>
       {children}

@@ -1,0 +1,125 @@
+import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
+import type { BuildGear } from '@genshin-optimizer/zzz/db'
+import {
+  BuildCalcProvider,
+  BuildOptTargetProvider,
+  OptTargetSelectedLabel,
+  useEquippedOptTargetValue,
+  useResolvedOptTarget,
+} from '@genshin-optimizer/zzz/formula-ui'
+import { Typography } from '@mui/material'
+import { type ReactNode, Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Comparison, type PinnedBuild } from './BuildSummary'
+
+type ScoreProps = {
+  build: BuildGear
+  /** Next to the score of an older search, say which one is new, or leave this
+   * one out if they are the same. */
+  show?: 'value' | 'now' | 'change'
+}
+
+type CalcProps = {
+  build: BuildGear
+  /** The equipped gear can't do the target's hit. */
+  inactive: boolean
+}
+
+/** Scores a build and what it is compared with, both for the current target. */
+export function CurrentScore({
+  pinned,
+  equippedValue,
+  ...props
+}: ScoreProps & {
+  pinned?: PinnedBuild
+  /** Compare with the equipped gear, which has this value. */
+  equippedValue?: number
+}) {
+  const { ref, tag } = useResolvedOptTarget()
+  const inactive = !!ref && !tag
+  // A new W-Engine loads its sheet first
+  return (
+    <Suspense fallback={null}>
+      {pinned ? (
+        <BuildCalc build={pinned.build} inactive={inactive}>
+          <ScoreVsPinned {...props} inactive={inactive} name={pinned.name} />
+        </BuildCalc>
+      ) : (
+        <Score {...props} inactive={inactive} base={equippedValue} />
+      )}
+    </Suspense>
+  )
+}
+
+function BuildCalc({
+  build,
+  inactive,
+  children,
+}: CalcProps & { children: ReactNode }) {
+  return (
+    <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
+      {inactive ? (
+        <BuildOptTargetProvider>{children}</BuildOptTargetProvider>
+      ) : (
+        children
+      )}
+    </BuildCalcProvider>
+  )
+}
+
+/** The calculator around it has the pinned gear. */
+function ScoreVsPinned(props: ScoreProps & CalcProps & { name: string }) {
+  return <Score {...props} base={useEquippedOptTargetValue()} />
+}
+
+function Score({
+  build,
+  inactive,
+  ...props
+}: ScoreProps & CalcProps & { base: number | undefined; name?: string }) {
+  return (
+    <BuildCalc build={build} inactive={inactive}>
+      <ScoreText {...props} />
+    </BuildCalc>
+  )
+}
+
+function ScoreText({
+  show = 'value',
+  base,
+  name,
+}: Omit<ScoreProps, 'build'> & { base: number | undefined; name?: string }) {
+  const { t } = useTranslation('page_optimize')
+  const { ref, tag } = useResolvedOptTarget()
+  const value = useEquippedOptTargetValue()
+  if (!ref || !tag || value === undefined || !Number.isFinite(value))
+    return null
+  const unit = getUnitStr(tag.q ?? '')
+  const score = base !== undefined && valueString(base, unit)
+  return (
+    <>
+      {show !== 'change' && (
+        <Typography component="div">
+          {show === 'now' && `${t('scoreNow')} `}
+          {ref.sheet === 'stat' ? (
+            <OptTargetSelectedLabel formulaRef={ref} inline />
+          ) : (
+            t([`metric.${ref.dim}`, 'unknownMetric'])
+          )}{' '}
+          <strong>{valueString(value, unit)}</strong>
+        </Typography>
+      )}
+      {base !== undefined && Number.isFinite(base) && (
+        <Comparison
+          value={value}
+          base={base}
+          label={
+            name
+              ? t('vsBuildScore', { name, score })
+              : t('vsEquipped', { score })
+          }
+        />
+      )}
+    </>
+  )
+}

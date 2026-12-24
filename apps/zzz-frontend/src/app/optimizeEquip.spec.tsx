@@ -431,7 +431,8 @@ it('undoes all swaps once from Setup and refreshes the build comparison', async 
   ).toBeTruthy()
   expect(screen.queryByRole('button', undo)).toBeNull()
   expect(screen.queryByText(/Equipped build 1 on Anby/)).toBeNull()
-  expect(screen.getByText(/vs equipped/i)).toBeTruthy()
+  const row = within(screen.getByRole('group', { name: 'Build 1' }))
+  expect(row.getByText(/vs equipped/i)).toBeTruthy()
 }, 30000)
 
 it('preserves later locks and unrelated assignments when undoing a transfer', async () => {

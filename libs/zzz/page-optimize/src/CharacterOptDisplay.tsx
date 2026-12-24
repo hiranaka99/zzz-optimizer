@@ -25,14 +25,7 @@ import { statHighlightScope } from '@genshin-optimizer/zzz/ui/highlight'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import {
-  Box,
-  Button,
-  Stack,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
+import { Box, Button, Stack, useMediaQuery, useTheme } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
 import type { ReactNode, RefObject } from 'react'
 import {
@@ -53,6 +46,7 @@ import { EquippedGrid } from './Optimize/EquippedGrid'
 import type { OptTargetHandle } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
 import { setupBoardLayout, setupSectionId } from './optimizeSections'
+import { SectionHeading } from './SectionHeading'
 import { TabContent } from './TabContent'
 import { TargetTile } from './TargetTile'
 import { TeammatesSection } from './Teammates'
@@ -113,32 +107,6 @@ export function CharacterOptDisplay({
         </VisitedPanel>
       </Suspense>
     </OptTargetTagRowSxProvider>
-  )
-}
-
-function SectionHeading({
-  title,
-  adornment,
-}: {
-  title: string
-  adornment?: ReactNode
-}) {
-  const { t } = useTranslation('page_optimize')
-  return (
-    <Typography
-      variant="h6"
-      component="h2"
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1,
-        fontWeight: 700,
-        mb: 0.75,
-      }}
-    >
-      {t(title)}
-      {adornment}
-    </Typography>
   )
 }
 

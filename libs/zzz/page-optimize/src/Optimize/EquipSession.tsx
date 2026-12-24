@@ -1,6 +1,6 @@
 import {
   type BuildEquipChange,
-  type GeneratedBuild,
+  type BuildGear,
   undoBuildEquip,
 } from '@genshin-optimizer/zzz/db'
 import {
@@ -22,10 +22,11 @@ import { useTranslation } from 'react-i18next'
 
 type LastEquip = {
   change: BuildEquipChange
-  build: GeneratedBuild
-  number: number
-  /** What the gear it replaced scored on the same target. */
-  replaced?: number
+  build: BuildGear
+  /** The build within a sentence, such as "build 1" or its saved name. */
+  name: string
+  /** How much better it scored than the gear it replaced, if known. */
+  gain?: string
 }
 
 type EquipState = {
@@ -103,7 +104,7 @@ export function UndoEquip() {
         sx={{ minHeight: { xs: 44, sm: 32 } }}
       >
         {t('undoEquip', {
-          number: last.number,
+          name: last.name,
           agent: t(`charNames_gen:${last.change.agent}`),
         })}
       </Button>
