@@ -57,6 +57,8 @@
     "disconnectedSite": "Disconnected. Start Live Import in ZZZ-Fetcher, and add {{origin}} under More settings → Extra Zenless Optimizer sites. This site will retry automatically.",
     "outOfDate": "Out of date. ZZZ-Fetcher missed game data. Log in to ZZZ again to capture a fresh inventory.",
     "invalidMessage": "Paused. ZZZ-Fetcher sent invalid data. Check for updates, then turn Live Import off and on.",
+    "unknownItems": "Paused. This version of Zenless Optimizer doesn't know {{names}} yet. Reload to check for an update.",
+    "manyUnknownItems": "Paused. This version of Zenless Optimizer doesn't know {{names}} and {{more}} more yet. Reload to check for an update.",
     "incompatible": "Paused. Update ZZZ-Fetcher and Zenless Optimizer to compatible versions, then turn Live Import off and on."
   },
   "DatabaseCard": {

@@ -25,6 +25,7 @@ import {
   useDatabaseContext,
   useLiveImport,
 } from '@genshin-optimizer/zzz/db-ui'
+import { i18n as appI18n } from '@genshin-optimizer/zzz/i18n'
 import PageSettings from '@genshin-optimizer/zzz/page-settings'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
@@ -545,6 +546,7 @@ beforeAll(async () => {
   await loadLiveImportClient()
   await i18n.init({
     lng: 'en',
+    interpolation: appI18n.options.interpolation,
     resources: { en: { ui, page_settings, discNames_gen, wengineNames_gen } },
   })
 })
@@ -896,6 +898,10 @@ function startImport() {
 
 function click(label: string) {
   fireEvent.click(screen.getByText(label))
+}
+
+function doesNotKnow(names: string) {
+  return `Paused. This version of Zenless Optimizer doesn't know ${names} yet. Reload to check for an update.`
 }
 
 it('previews equipment-only changes, including displaced gear and unequips, before approval', () => {
@@ -1403,7 +1409,9 @@ it('does not resume deltas on top of a rejected snapshot with the same saved cur
       }
     )
   )
-  expect(screen.getByRole('status').textContent).toContain('invalid data')
+  expect(screen.getByRole('status').textContent).toBe(
+    doesNotKnow('Unknown Set')
+  )
   expect(activeDatabase().exportZOOD()).toEqual(before)
 })
 
@@ -1424,7 +1432,9 @@ it('rejects unknown catalog rows in deltas without closing a valid Fetcher sessi
   }
   const before = activeDatabase().exportZOOD()
   act(() => Fetcher.sockets[0].emit(delta))
-  expect(screen.getByRole('status').textContent).toContain('invalid data')
+  expect(screen.getByRole('status').textContent).toBe(
+    doesNotKnow('Unknown Set')
+  )
   expect(activeDatabase().exportZOOD()).toEqual(before)
   act(() =>
     Fetcher.sockets[0].emit({
@@ -1450,9 +1460,268 @@ it('keeps the existing link and asks for compatible data instead of reassignment
       discs: [{ ...original.discs[0], setKey: 'UnknownSet' }],
     })
   )
-  expect(screen.getByRole('status').textContent).toContain('invalid data')
+  expect(screen.getByRole('status').textContent).toBe(
+    doesNotKnow('Unknown Set')
+  )
   expect(activeDatabase().exportZOOD()).toEqual(before)
   expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+})
+
+const inventory = login.at(-1) as LiveSnapshot
+const [nekomata] = inventory.agents
+const unknownAgent = { ...nekomata, id: 'MadeUpAgent12', key: 'MadeUpAgent12' }
+const unknownEngine = { ...inventory.wengines[0], key: 'MadeUpEngineMarkIV' }
+const unknownDisc = { ...inventory.discs[0], setKey: 'MadeUpDiscSet' }
+
+function linkInventory() {
+  const view = startImport()
+  click('Review inventory')
+  click('Link and import')
+  return view
+}
+function send(changes: Partial<LiveSnapshot>, seq = 2) {
+  act(() => Fetcher.sockets[0].emit({ ...inventory, ...changes, seq }))
+}
+function update(changes: object, seq = 2) {
+  const { runId, captureSession, account } = inventory
+  act(() =>
+    Fetcher.sockets[0].emit({
+      protocolVersion: 1,
+      type: 'delta',
+      runId,
+      captureSession,
+      account,
+      baseSeq: seq - 1,
+      seq,
+      ...changes,
+    })
+  )
+}
+
+describe('with items that this version does not know', () => {
+  it.each([
+    [
+      'Agent',
+      { agents: [...inventory.agents, unknownAgent] },
+      'Made Up Agent 12',
+    ],
+    [
+      'W-Engine',
+      { wengines: [unknownEngine, ...inventory.wengines.slice(1)] },
+      'Made Up Engine Mark IV',
+    ],
+    [
+      'disc set',
+      { discs: [unknownDisc, ...inventory.discs.slice(1)] },
+      'Made Up Disc Set',
+    ],
+  ])(
+    'names an unknown %s in a complete inventory, stores nothing and resumes later',
+    (_, changes, name) => {
+      linkInventory()
+      const before = activeDatabase().exportZOOD()
+      send(changes)
+      expect(screen.getByRole('status').textContent).toBe(doesNotKnow(name))
+      expect(activeDatabase().exportZOOD()).toEqual(before)
+      expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+
+      send({ discs: inventory.discs.slice(1) }, 3)
+      expect(screen.getByRole('status').textContent).toContain('Live.')
+      expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+    }
+  )
+
+  it.each([
+    ['Agent', { agents: { upsert: [unknownAgent] } }, 'Made Up Agent 12'],
+    [
+      'W-Engine',
+      {
+        wengines: {
+          upsert: [{ ...unknownEngine, id: 'wengine:900', location: '' }],
+        },
+      },
+      'Made Up Engine Mark IV',
+    ],
+    [
+      'disc set',
+      { discs: { upsert: [{ ...unknownDisc, id: 'disc:900', location: '' }] } },
+      'Made Up Disc Set',
+    ],
+  ])(
+    'names an unknown %s in a single update, stores nothing and resumes later',
+    (_, changes, name) => {
+      linkInventory()
+      const before = activeDatabase().exportZOOD()
+      update(changes)
+      expect(screen.getByRole('status').textContent).toBe(doesNotKnow(name))
+      expect(activeDatabase().exportZOOD()).toEqual(before)
+      expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+
+      send({ discs: inventory.discs.slice(1) }, 3)
+      expect(screen.getByRole('status').textContent).toContain('Live.')
+      expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+    }
+  )
+
+  it.each(['Review inventory', 'Back up, link and mirror'])(
+    'names them when the player chooses "%s" on an unlinked slot',
+    (button) => {
+      startImport()
+      send({
+        agents: [...inventory.agents, unknownAgent],
+        wengines: [unknownEngine],
+        discs: [unknownDisc],
+      })
+      click(button)
+      expect(screen.getByRole('alert').textContent).toBe(
+        doesNotKnow(
+          'Made Up Agent 12, Made Up Engine Mark IV, Made Up Disc Set'
+        )
+      )
+      expect(screen.queryByText('Link and import')).toBeNull()
+      expect(activeDatabase().liveImport.accountId).toBeUndefined()
+      expect(activeDatabase().discs.size).toBe(0)
+
+      send({}, 3)
+      expect(screen.queryByRole('alert')).toBeNull()
+      click(button)
+      if (button === 'Review inventory') click('Link and import')
+      expect(screen.getByRole('status').textContent).toContain('Live.')
+    }
+  )
+
+  it('stops blaming them on an unlinked slot when a later inventory is broken', () => {
+    startImport()
+    const agents = [...inventory.agents, unknownAgent]
+    send({ agents })
+    click('Review inventory')
+    expect(screen.getByRole('alert').textContent).toBe(
+      doesNotKnow('Made Up Agent 12')
+    )
+    send(
+      { agents: [...agents.slice(1), { ...nekomata, specialty: 'stun' }] },
+      3
+    )
+    expect(screen.getByRole('alert').textContent).toContain('invalid data')
+  })
+
+  describe.each([
+    ['a malformed Agent', { ...nekomata, unexpected: true }, 'status'],
+    ['a wrong specialty', { ...nekomata, specialty: 'stun' }, 'alert'],
+  ] as const)('and with %s', (_, broken, unlinkedRole) => {
+    const invalidData =
+      'Paused. ZZZ-Fetcher sent invalid data. Check for updates, then turn Live Import off and on.'
+    const agents = [
+      unknownAgent,
+      broken,
+      ...inventory.agents.slice(1),
+    ] as LiveSnapshot['agents']
+
+    it.each([
+      ['a complete inventory', () => send({ agents })],
+      [
+        'a single update',
+        () => update({ agents: { upsert: [unknownAgent, broken] } }),
+      ],
+    ])('calls %s invalid', (_, receive) => {
+      linkInventory()
+      const before = activeDatabase().exportZOOD()
+      receive()
+      expect(screen.getByRole('status').textContent).toBe(invalidData)
+      expect(activeDatabase().exportZOOD()).toEqual(before)
+      expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+    })
+
+    it('calls the inventory for an unlinked slot invalid', () => {
+      startImport()
+      send({ agents })
+      // Malformed data never reaches the review.
+      if (unlinkedRole === 'alert') click('Review inventory')
+      expect(screen.getByRole(unlinkedRole).textContent).toBe(invalidData)
+      expect(activeDatabase().liveImport.accountId).toBeUndefined()
+      expect(activeDatabase().chars.size).toBe(0)
+    })
+  })
+
+  it('lists each of them once, whatever refers to them', () => {
+    linkInventory()
+    send({
+      agents: [...inventory.agents, unknownAgent],
+      wengines: [
+        { ...unknownEngine, id: 'wengine:901', location: 'MadeUpAgent12' },
+        { ...unknownEngine, id: 'wengine:902', location: '' },
+      ],
+      discs: ['1', '2', '3'].map((slotKey, i) => ({
+        ...unknownDisc,
+        id: `disc:90${i}`,
+        slotKey: slotKey as '1' | '2' | '3',
+        mainStatKey: (['hp', 'atk', 'def'] as const)[i],
+        substats: [
+          { key: 'crit_', upgrades: 2 },
+          { key: 'atk_', upgrades: 1 },
+          { key: 'pen', upgrades: 2 },
+          { key: 'def_', upgrades: 3 },
+        ],
+        location: 'MadeUpAgent12',
+      })),
+    })
+    expect(screen.getByRole('status').textContent).toBe(
+      doesNotKnow('Made Up Agent 12, Made Up Engine Mark IV, Made Up Disc Set')
+    )
+  })
+
+  it('shortens a long list and a long name', () => {
+    linkInventory()
+    const keys = [
+      `MadeUp${'x'.repeat(5000)}`,
+      ...['Two', 'Three', 'Four', 'Five', 'Six', 'Seven'].map(
+        (n) => `MadeUp${n}`
+      ),
+    ]
+    send({
+      wengines: keys.map((key, i) => ({
+        ...unknownEngine,
+        id: `wengine:${900 + i}`,
+        key,
+        location: '',
+      })),
+    })
+    expect(screen.getByRole('status').textContent).toBe(
+      doesNotKnow(
+        `Made Up${'x'.repeat(33)}…, Made Up Two, Made Up Three, Made Up Four, Made Up Five and 2 more`
+      )
+    )
+  })
+
+  it.each([
+    ['markup', '<b>Bold</b> $&'],
+    ['a translation key', '$t(count.chars)'],
+    ['a placeholder', 'A{{x}}B {{more}}'],
+    ['repeated placeholders', '{{names}}{{names}}{{names}}{{names}}'],
+  ])('shows a name with %s as plain text', (_, key) => {
+    linkInventory()
+    send({ discs: [{ ...unknownDisc, setKey: key }] })
+    const status = screen.getByRole('status')
+    expect(status.textContent).toBe(doesNotKnow(key))
+    expect(status.children).toHaveLength(0)
+
+    // A long list uses another text.
+    const keys = [key, 'Bb', 'Cc', 'Dd', 'Ee', 'Ff']
+    send(
+      {
+        discs: keys.map((setKey, i) => ({
+          ...unknownDisc,
+          id: `disc:${900 + i}`,
+          setKey,
+          location: '',
+        })),
+      },
+      3
+    )
+    expect(status.textContent).toBe(
+      doesNotKnow(`${key}, Bb, Cc, Dd, Ee and 1 more`)
+    )
+  })
 })
 
 it('protects linked inventory and progression before storage events, including queued saves and deletes, but accepts flags', () => {

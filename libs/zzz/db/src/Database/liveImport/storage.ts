@@ -197,6 +197,13 @@ export class LiveImport {
   cancel() {
     this.session?.cancel()
   }
+  /**
+   * The keys in a snapshot that this version doesn't know. Undefined if the
+   * data is broken. The catalog check loads with the reconciler, not at startup.
+   */
+  unknownItems(...args: Parameters<Reconciliation['unknownItems']>) {
+    return this.sync.unknownItems(...args)
+  }
   preview(...args: Parameters<Reconciliation['preview']>) {
     return this.sync.preview(...args)
   }

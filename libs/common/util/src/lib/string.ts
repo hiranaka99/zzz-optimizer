@@ -5,6 +5,13 @@ export function strPadLeft(string: string, pad: string, length: number) {
   return (new Array(length + 1).join(pad) + string).slice(-length)
 }
 
+/** Cuts off a string that is longer than `max` characters, and adds "…". */
+export function shorten(text: string, max: number) {
+  // Count characters, so an emoji is never cut in half.
+  const start = Array.from(text.slice(0, 2 * max + 2))
+  return start.length > max ? `${start.slice(0, max).join('')}…` : text
+}
+
 //fuzzy compare strings. longer the distance, the higher the mismatch.
 export function hammingDistance(str1: string, str2: string) {
   let dist = 0
