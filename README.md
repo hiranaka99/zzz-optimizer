@@ -52,6 +52,20 @@ Only one tab can import across both sites. Close the active tab to hand over to 
 
 See the [multi-tab browser test](docs/live-import.md) for a repeatable local check. [Real gameplay verification](https://github.com/hiranaka99/ZZZ-Fetcher/issues/38) is still pending.
 
+## Type checking
+
+Run `yarn run nx run-many -t typecheck`, or `yarn run nx run <project>:typecheck` for one project.
+
+Two versions of TypeScript are installed side by side:
+
+- `@typescript/native` is TypeScript 7. It provides the `tsc` command, which only the `typecheck` targets use.
+- `typescript` is TypeScript 6 (`tsc6`). Nx, its plugins and the builds use its JavaScript API. TypeScript 7 has a different one that Nx does not support yet.
+
+`nx.json` passes these options to every `typecheck` target. An explicit command with more than one `tsc` needs `{args}` after each of them.
+
+- `--incremental` saves what was checked in `dist/out-tsc`, one file per tsconfig. Delete that folder to check from scratch. Don't declare it as an Nx output, because worktrees share the Nx cache.
+- `--checkers 4` is TypeScript 7's default. TypeScript 6 rejects it, so the check fails if `tsc` ever points to the wrong version.
+
 ## Releasing
 
 Publishing a GitHub release deploys it to the site. See [RELEASING.md](RELEASING.md).
