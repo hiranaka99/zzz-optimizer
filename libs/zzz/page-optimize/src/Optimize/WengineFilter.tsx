@@ -1,7 +1,7 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
 import { CardThemed, SqBadge } from '@genshin-optimizer/common/ui'
 import { objKeyMap } from '@genshin-optimizer/common/util'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
 import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import {
@@ -47,9 +47,11 @@ import { useFilterValue } from './useFilterValue'
 import { WengineLevelFilter } from './WengineLevelFilter'
 export const WengineFilter = memo(function WengineFilter({
   wengines,
+  squad,
   opener,
 }: {
   wengines: ICachedWengine[]
+  squad: readonly CharacterKey[]
   opener: RefObject<HTMLButtonElement | null>
 }) {
   const { database } = useDatabaseContext()
@@ -97,7 +99,7 @@ export const WengineFilter = memo(function WengineFilter({
                 conditionals="wengine"
               >
                 <WengineLevelFilter />
-                <SpecialtySelector />
+                <SpecialtySelector squad={squad} />
                 <EquipmentFilterToggle
                   selected={optConfig.useEquippedWengine}
                   onClick={() =>
@@ -108,6 +110,9 @@ export const WengineFilter = memo(function WengineFilter({
                 >
                   {t('useEquippedWengines')}
                 </EquipmentFilterToggle>
+                <Typography variant="body2" color="text.secondary">
+                  {t('squadWenginesLeftOut')}
+                </Typography>
                 <Suspense fallback={<Skeleton width="100%" height={500} />}>
                   <WengineCondSelector wengines={wengines} />
                 </Suspense>
@@ -125,7 +130,7 @@ export const WengineFilter = memo(function WengineFilter({
   )
 })
 
-function SpecialtySelector() {
+function SpecialtySelector({ squad }: { squad: readonly CharacterKey[] }) {
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { wEngineTypes, wlevelLow, wlevelHigh, useEquippedWengine } = optConfig
@@ -135,10 +140,11 @@ function SpecialtySelector() {
     () =>
       countWenginesBySpecialty(
         characterKey,
+        squad,
         { wlevelLow, wlevelHigh, useEquippedWengine },
         wengines
       ),
-    [characterKey, wengines, wlevelLow, wlevelHigh, useEquippedWengine]
+    [characterKey, squad, wengines, wlevelLow, wlevelHigh, useEquippedWengine]
   )
   return (
     <WengineToggle

@@ -20,7 +20,8 @@ export function CharacterEditorDialog({
     <CharacterDialog title={title} onClose={onClose}>
       <Suspense
         fallback={
-          <Typography role="status" sx={{ p: 2 }}>
+          // Marked so that the app may still reload if the editor is missing.
+          <Typography role="status" data-loading-dialog sx={{ p: 2 }}>
             {t('loadingCharacterEditor')}
           </Typography>
         }
