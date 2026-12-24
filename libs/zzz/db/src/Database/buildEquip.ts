@@ -1,3 +1,4 @@
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   allDiscSlotKeys,
   type CharacterKey,
@@ -9,7 +10,7 @@ import type {
   ICachedWengine,
 } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
-import type { GeneratedBuild } from './DataManagers'
+import type { BeforeCopyChange, BuildGear } from './DataManagers'
 
 type Equipment = ICachedDisc | ICachedWengine
 type Slot = DiscSlotKey | 'wengine'
@@ -28,25 +29,37 @@ function occupant(character: ICachedCharacter | undefined, slot: Slot) {
 // occupant leaves the other agent's slot empty. An empty location is inventory.
 export type BuildEquipPlan = {
   agent: CharacterKey
-  build: GeneratedBuild
+  build: BuildGear
+  allowEmptySlots: boolean
   items: Equipment[]
   slots: { incoming: Equipment; displaced?: Equipment | undefined }[]
+  /** The build has nothing for these, so the agent's gear stays. */
+  kept: Slot[]
 }
 
+/**
+ * A saved build may have empty slots, but not only those. Search results need
+ * every piece. An ID without its piece is never an empty slot.
+ */
 export function planBuildEquip(
   db: ZzzDatabase,
   agent: CharacterKey,
-  build: GeneratedBuild
+  build: BuildGear,
+  { allowEmptySlots = false } = {}
 ): BuildEquipPlan | undefined {
   const character = db.chars.get(agent)
   if (!character) return
   const slots: BuildEquipPlan['slots'] = []
   const items: Equipment[] = []
+  const kept: Slot[] = []
   for (const slot of [...allDiscSlotKeys, 'wengine'] as const) {
     const manager = slot === 'wengine' ? db.wengines : db.discs
-    const incoming = manager.get(
-      slot === 'wengine' ? build.wengineId : build.discIds[slot]
-    )
+    const id = slot === 'wengine' ? build.wengineId : build.discIds[slot]
+    if (!id && allowEmptySlots) {
+      kept.push(slot)
+      continue
+    }
+    const incoming = manager.get(id)
     if (!incoming || ('slotKey' in incoming && incoming.slotKey !== slot))
       return
     if (
@@ -65,7 +78,16 @@ export function planBuildEquip(
       return
     if (incoming !== displaced) slots.push({ incoming, displaced })
   }
-  return { agent, build, slots, items }
+  if (!items.length) return
+  return { agent, build, allowEmptySlots, slots, items, kept }
+}
+
+export function wornGear(character: ICachedCharacter): BuildGear {
+  const worn = (slot: Slot) => occupant(character, slot) || undefined
+  return {
+    discIds: objKeyMap(allDiscSlotKeys, worn),
+    wengineId: worn('wengine'),
+  }
 }
 
 export type BuildEquipChange = {
@@ -75,12 +97,14 @@ export type BuildEquipChange = {
   identities: ReadonlySet<symbol>
 }
 
+/** Also saves a Before copy of the gear worn, or changes nothing. */
 export function applyBuildEquip(
   db: ZzzDatabase,
   plan: BuildEquipPlan
 ): BuildEquipChange | 'conflict' | 'failed' {
   // Frozen records also catch same-ID edits, including to a displaced item.
-  const current = planBuildEquip(db, plan.agent, plan.build)
+  const { agent, build, allowEmptySlots } = plan
+  const current = planBuildEquip(db, agent, build, { allowEmptySlots })
   if (
     !current?.slots.length ||
     current.items.some((item, i) => item !== plan.items[i]) ||
@@ -96,7 +120,12 @@ export function applyBuildEquip(
     ...slot,
     destination: plan.agent,
   }))
-  const after = commitSwaps(db, swaps, plan.items)
+  const copy = db.generatedBuildList.planBeforeCopy(
+    plan.agent,
+    wornGear(db.chars.get(plan.agent)!),
+    plan.build
+  )
+  const after = commitSwaps(db, swaps, plan.items, copy)
   if (typeof after === 'string') return after
   const identities = new Set<symbol>()
   for (const { incoming, displaced } of after) {
@@ -135,6 +164,10 @@ function assignedItem(
   return undefined
 }
 
+/**
+ * Leaves the Before copy that the equip made. The agent wears that gear again,
+ * so the next equip makes no other copy of it.
+ */
 export function undoBuildEquip(db: ZzzDatabase, change: BuildEquipChange) {
   const swaps: Swap[] = []
   for (const [i, after] of change.after.entries()) {
@@ -169,7 +202,8 @@ export function undoBuildEquip(db: ZzzDatabase, change: BuildEquipChange) {
 function commitSwaps(
   db: ZzzDatabase,
   slots: Swap[],
-  checked: Equipment[] = []
+  checked: Equipment[] = [],
+  copy?: BeforeCopyChange
 ): BuildEquipChange['after'] | 'conflict' | 'failed' {
   if (!db.canEditInventory()) return 'conflict'
   // Run the real swap logic against immutable records in isolation. Nothing
@@ -199,7 +233,7 @@ function commitSwaps(
     if (displaced) items.push(displaced)
     items.push(incoming)
   }
-  const failure = saveEquipment(db, staged, checked, items)
+  const failure = saveEquipment(db, staged, checked, items, copy)
   if (failure) return failure
 
   db.chars.copyFrom(staged.chars)
@@ -211,6 +245,9 @@ function commitSwaps(
       const manager = equipmentManager(db, item)
       manager.trigger(item.id, 'update', manager.get(item.id))
     }
+    if (!copy) return
+    db.generatedBuildList.publishSaved(copy.id, copy.list)
+    for (const id of copy.removed) db.generatedBuildList.remove(id)
   })
   return after
 }
@@ -219,8 +256,10 @@ function saveEquipment(
   db: ZzzDatabase,
   staged: ZzzDatabase,
   checked: Equipment[],
-  items: Equipment[]
+  items: Equipment[],
+  copy: BeforeCopyChange | undefined
 ) {
+  const { generatedBuildList: lists } = db
   const meta = db.dbMeta.toStorageKey()
   const saved = new Map<string, string>()
   const written: string[] = []
@@ -233,6 +272,16 @@ function saveEquipment(
       if (raw === undefined || raw !== record) return 'conflict'
       saved.set(item.id, raw)
     }
+    if (copy) {
+      // Another page may have named a copy that would be renewed or removed, or
+      // saved a build under the ID of a new copy.
+      for (const id of [copy.id, ...copy.removed]) {
+        const list = lists.get(id)
+        const raw = db.storage.getString(id)
+        if (raw !== (list && lists.serialize(list))) return 'conflict'
+        if (raw !== undefined) saved.set(id, raw)
+      }
+    }
     const raw = db.storage.getString(meta)
     if (raw !== JSON.stringify(db.dbMeta.get())) return 'conflict'
     saved.set(meta, raw)
@@ -241,12 +290,19 @@ function saveEquipment(
       db.storage.setString(item.id, value)
       written.push(item.id)
     }
+    if (copy) {
+      db.storage.setString(copy.id, lists.serialize(copy.list))
+      written.push(copy.id)
+    }
     db.storage.set(meta, staged.dbMeta.get())
     return undefined
   } catch {
     // Restore in reverse write order so a quota failure can release space first.
-    for (const key of written.reverse())
-      db.storage.setString(key, saved.get(key)!)
+    for (const key of written.reverse()) {
+      const old = saved.get(key)
+      if (old === undefined) db.storage.remove(key)
+      else db.storage.setString(key, old)
+    }
     return 'failed'
   }
 }

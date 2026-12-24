@@ -1,6 +1,10 @@
 import { zodTypedRecord } from '@genshin-optimizer/common/database'
 import { objKeyMap } from '@genshin-optimizer/common/util'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import {
+  allCharacterKeys,
+  allDiscSlotKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
 import { z } from 'zod'
 import type { DiscIds, ZzzDatabase } from '../..'
@@ -15,26 +19,35 @@ const discIdsSchema = zodTypedRecord(
   discIdValueSchema
 ) as z.ZodType<DiscIds>
 
-const generatedBuildSchema = z.object({
-  value: z.number(),
+const buildGearSchema = z.object({
   wengineId: z.string().optional(),
   discIds: discIdsSchema,
 })
 
+/** The pieces of a build. An empty place has no ID. */
+export type BuildGear = z.infer<typeof buildGearSchema>
+
+const generatedBuildSchema = buildGearSchema.extend({ value: z.number() })
+
 export type GeneratedBuild = z.infer<typeof generatedBuildSchema>
 
-const generatedBuildListSchema = z.object({
-  builds: z.array(generatedBuildSchema).catch([]),
-  buildDate: z
-    .number()
-    .int()
-    .positive()
-    .refine((date) => Number.isFinite(new Date(date).getTime()))
-    .catch(0),
+const dateSchema = z
+  .number()
+  .int()
+  .positive()
+  .refine((date) => Number.isFinite(new Date(date).getTime()))
+  .catch(0)
+
+const buildSearchSchema = z.object({
+  buildDate: dateSchema,
   // The dimension belongs to the original formula, even if the player
   // switches to a different metric on the same hit.
   target: z.unknown().optional(),
   targetLabel: z.string().trim().min(1).optional().catch(undefined),
+})
+
+const searchResultsSchema = buildSearchSchema.extend({
+  builds: z.array(generatedBuildSchema).catch([]),
   // What the search assumed. Lists from before these were saved lack them.
   critMode: z.enum(critModeKeys).optional().catch(undefined),
   /** Only those that were on. */
@@ -43,10 +56,73 @@ const generatedBuildListSchema = z.object({
   partial: z.literal(true).optional().catch(undefined),
 })
 
+// A saved build is an entry with an Agent and one set of pieces. It has no
+// score of its own, as it is recalculated wherever it is shown.
+const savedBuildSchema = buildSearchSchema.extend({
+  builds: z
+    .array(buildGearSchema)
+    .min(1)
+    .transform(([gear]) => [{ ...gear, value: 0 }]),
+  agent: z.enum(allCharacterKeys),
+  name: z.string().trim().catch(''),
+  savedDate: dateSchema,
+  /** A Before copy, until the player names it. */
+  automatic: z.literal(true).optional().catch(undefined),
+})
+
+/** How many Before copies each Agent keeps. */
+export const maxBeforeCopies = 5
+
+type SavedBuildFields = Pick<
+  z.infer<typeof savedBuildSchema>,
+  'agent' | 'name' | 'savedDate' | 'automatic'
+>
+
+/** The results of a search or, with an Agent, one of their saved builds. */
 export type GeneratedBuildList = Omit<
-  z.infer<typeof generatedBuildListSchema>,
+  z.infer<typeof searchResultsSchema>,
   'target'
-> & { target?: FormulaRef | undefined }
+> & { target?: FormulaRef | undefined } & Partial<SavedBuildFields>
+
+export const isSavedBuild = (
+  list: GeneratedBuildList | undefined
+): list is GeneratedBuildList & SavedBuildFields => !!list?.agent
+
+/** The search that found a build, to tell the player where it is from. */
+export type BuildSearch = Pick<
+  GeneratedBuildList,
+  'target' | 'targetLabel' | 'buildDate'
+>
+
+export type SavedBuild = SavedBuildFields & {
+  id: string
+  gear: BuildGear
+  /** Missing for gear that the Agent wore. */
+  search?: BuildSearch | undefined
+}
+
+/** What an equip changes in the Before copies: it adds or renews one. */
+export type BeforeCopyChange = {
+  id: string
+  list: GeneratedBuildList
+  removed: string[]
+}
+
+export const isSameGear = (a: BuildGear, b: BuildGear) =>
+  a.wengineId === b.wengineId &&
+  allDiscSlotKeys.every((slot) => a.discIds[slot] === b.discIds[slot])
+
+const savedNow = ({
+  gear,
+  search,
+  ...fields
+}: Omit<SavedBuild, 'id' | 'savedDate'>): GeneratedBuildList => ({
+  buildDate: 0,
+  ...search,
+  builds: [{ ...gear, value: 0 }],
+  ...fields,
+  savedDate: Date.now(),
+})
 
 export class GeneratedBuildListDataManager extends DataManager<
   string,
@@ -68,10 +144,14 @@ export class GeneratedBuildListDataManager extends DataManager<
       type: 'discs' | 'wengines'
     ) => string | undefined
   ): GeneratedBuildList | undefined {
-    const result = generatedBuildListSchema.safeParse(obj)
+    // One with an unknown Agent is invalid. It must not turn into results.
+    const isSaved = (obj as { agent?: unknown } | null)?.agent !== undefined
+    const result = (isSaved ? savedBuildSchema : searchResultsSchema).safeParse(
+      obj
+    )
     if (!result.success) return undefined
 
-    const { builds: rawBuilds, target: _, targetLabel, ...run } = result.data
+    const { builds: rawBuilds, target: _, targetLabel, ...rest } = result.data
     const target = this.database.validateFormulaRef(result.data.target)
 
     // Validate builds with database lookups
@@ -95,7 +175,7 @@ export class GeneratedBuildListDataManager extends DataManager<
     })
 
     return {
-      ...run,
+      ...rest,
       builds,
       target,
       targetLabel: target ? targetLabel : undefined,
@@ -105,6 +185,90 @@ export class GeneratedBuildListDataManager extends DataManager<
     const id = this.generateKey()
     this.set(id, { ...data })
     return id
+  }
+  /** The search results with this ID, but never a saved build. */
+  results(id: string | undefined): GeneratedBuildList | undefined {
+    const list = this.get(id)
+    return isSavedBuild(list) ? undefined : list
+  }
+  /** The Agent's saved builds, newest first. */
+  savedBuilds(agent: CharacterKey): SavedBuild[] {
+    return this.entries
+      .flatMap(([id, list]) => {
+        if (!isSavedBuild(list) || list.agent !== agent) return []
+        const { name, savedDate, automatic, target, targetLabel, buildDate } =
+          list
+        const search = (buildDate || targetLabel) && {
+          target,
+          targetLabel,
+          buildDate,
+        }
+        const [gear] = list.builds
+        return {
+          id,
+          agent,
+          name,
+          savedDate,
+          automatic,
+          gear,
+          search: search || undefined,
+        }
+      })
+      .sort((a, b) => b.savedDate - a.savedDate)
+  }
+  /** Throws if the browser storage is full, and then keeps nothing. */
+  saveBuild(build: Omit<SavedBuild, 'id' | 'savedDate' | 'automatic'>) {
+    return this.store(this.generateKey(), savedNow(build))
+  }
+  /**
+   * Makes a Before copy a normal saved build. Throws if the browser storage is
+   * full, and then keeps the old name.
+   */
+  renameBuild(id: string, name: string) {
+    const list = this.get(id)
+    return (
+      isSavedBuild(list) &&
+      this.store(id, { ...list, name, automatic: undefined })
+    )
+  }
+  /**
+   * The Before copy of the gear that the Agent wears. If there is one already,
+   * it gets the new date, so that it isn't the next to go. Nothing is stored
+   * yet, as that has to happen together with the equip.
+   */
+  planBeforeCopy(
+    agent: CharacterKey,
+    worn: BuildGear,
+    equipping: BuildGear
+  ): BeforeCopyChange | undefined {
+    if (!worn.wengineId && !Object.values(worn.discIds).some(Boolean)) return
+    const saved = this.savedBuilds(agent)
+    const same = saved.filter(({ gear }) => isSameGear(gear, worn))
+    const existing = same.find(({ automatic }) => automatic)
+    if (same.length && !existing) return
+    const id = existing?.id ?? this.generateKey()
+    const valid = this.validate(
+      savedNow({ agent, name: '', gear: worn, automatic: true })
+    )
+    const list = valid && this.toCache(valid, id)
+    if (!list) return
+    const others = saved.filter((copy) => copy.automatic && copy !== existing)
+    const removed = others
+      // Undo takes this gear off again, and must not leave it lost.
+      .filter(({ gear }) => !isSameGear(gear, equipping))
+      .reverse()
+      .slice(0, Math.max(0, others.length + 1 - maxBeforeCopies))
+      .map(({ id }) => id)
+    return { id, list, removed }
+  }
+  /** Unlike `set`, this changes nothing if the storage can't save it. */
+  private store(id: string, list: GeneratedBuildList) {
+    const valid = this.validate(list)
+    const cached = valid && this.toCache(valid, id)
+    if (!cached || !this.database.isCurrent()) return false
+    this.saveStorageEntry(id, cached)
+    this.publishSaved(id, cached)
+    return true
   }
   /**
    * Reads a list from a file once all gear in it is stored. An ID that no gear

@@ -180,12 +180,12 @@ export class OptConfigDataManager extends DataManager<
       }
     })
 
-    // Validate generatedBuildListId exists in database
-    const generatedBuildListId =
-      rawGeneratedBuildListId &&
-      this.database.generatedBuildList.get(rawGeneratedBuildListId)
-        ? rawGeneratedBuildListId
-        : undefined
+    // The next search would overwrite a saved build
+    const generatedBuildListId = this.database.generatedBuildList.results(
+      rawGeneratedBuildListId
+    )
+      ? rawGeneratedBuildListId
+      : undefined
 
     return {
       ...rest,
@@ -222,7 +222,7 @@ export class OptConfigDataManager extends DataManager<
       return false
     }
     const lists = this.database.generatedBuildList
-    const existing = lists.get(optConfig.generatedBuildListId)
+    const existing = lists.results(optConfig.generatedBuildListId)
     const id = existing ? optConfig.generatedBuildListId! : lists.generateKey()
     const validated = lists.validate(list)
     const result = validated && lists.toCache(validated, id)

@@ -1,5 +1,8 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import {
+  useDatabaseContext,
+  useSavedBuilds,
+} from '@genshin-optimizer/zzz/db-ui'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import {
   Button,
@@ -22,6 +25,7 @@ export function DeleteCharacterButton({
 }) {
   const { t } = useTranslation(['page_characters', 'charNames_gen'])
   const { database } = useDatabaseContext()
+  const savedBuilds = useSavedBuilds(characterKey).length
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const descriptionId = useId()
@@ -54,6 +58,8 @@ export function DeleteCharacterButton({
         <DialogContent>
           <DialogContentText id={descriptionId}>
             {t('characterEditor.deleteDescription')}
+            {!!savedBuilds &&
+              ` ${t('characterEditor.deleteSavedBuilds', { count: savedBuilds })}`}
           </DialogContentText>
         </DialogContent>
         <DialogActions>

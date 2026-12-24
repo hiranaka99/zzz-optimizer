@@ -151,7 +151,7 @@ A variant of an enemy from the game's data, with its DEF, Stun DMG Multiplier an
 _Avoid_: Boss (some enemies in Shiyu Defense aren't bosses)
 
 **Search**:
-One attempt to find the best builds for an Agent's optimization target, from its start until its builds are saved, or it is stopped or fails.
+One attempt to find the best builds for an Agent's optimization target, from its start until its results are stored, or it is stopped or fails.
 _Avoid_: Run, optimization, session
 
 **Upgrade candidate**:
@@ -162,6 +162,18 @@ _Avoid_: Better disc (it may turn out worse), recommendation
 An Agent whose gear the player keeps: no other Agent's Search uses their Drive Discs or W-Engine, even when equipped gear is allowed. Their own Search still does. The other squad members' gear is left out of a Search as well, but that alone doesn't make them protected.
 _Avoid_: Locked Agent (a lock is the in-game mark on a piece of gear), excluded Agent
 
+**Search results**:
+The builds that an Agent's last Search found, best first. The next Search replaces them.
+_Avoid_: Saved results, saved builds
+
 **Current results**:
-Saved builds whose Search would still give the same answer, because nothing it used has changed.
+Search results whose Search would still give the same answer, because nothing it used has changed.
 _Avoid_: Fresh, valid
+
+**Saved build**:
+A set of pieces that the player keeps for one Agent under a name, from the Search results or from the gear the Agent wore. It holds pieces, not stats: its value always comes from the current target, squad, enemy and gear levels. A piece that is deleted leaves an empty slot, and no Search replaces it. Equipping the build leaves the Agent's gear in its empty slots as it is.
+_Avoid_: Search result, loadout
+
+**Before copy**:
+A Saved build that the app makes of the gear an Agent wears just before a Search result or Saved build is equipped on them. It is shown as "Before" with its date. Only the last few of each Agent are kept, until the player renames one, which makes it a normal Saved build.
+_Avoid_: Backup, snapshot, history
