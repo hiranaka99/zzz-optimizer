@@ -26,7 +26,8 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { ErrorMessage } from './ErrorMessage'
 import Footer from './Footer'
 import Header from './Header'
-import { lazyPage, renewFailedPages } from './pages'
+import { isLoadError, lazyPage, pageOf, renewFailedPages } from './pages'
+import { pageFailed, reloadOnce } from './reload'
 
 const PageHome = lazyPage('/')
 const PageDiscs = lazyPage('/discs')
@@ -110,6 +111,15 @@ function Content() {
   const locked = useInventoryLocked()
   const location = useLocation()
   const { pathname } = location
+  const loading = (
+    <Skeleton
+      role="progressbar"
+      aria-label={t('pageTitle')}
+      variant="rectangular"
+      width="100%"
+      height="65vh"
+    />
+  )
   return (
     <Box
       sx={{
@@ -132,20 +142,15 @@ function Content() {
         <Container maxWidth={false} sx={{ px: { xs: 0.5, sm: 1, md: 3 } }}>
           <ErrorBoundary
             resetKeys={[location, database]}
-            onError={renewFailedPages}
+            onError={(error, dialogOpen) => {
+              renewFailedPages()
+              pageFailed(pageOf(pathname))
+              return isLoadError(error) && !dialogOpen && reloadOnce()
+            }}
+            pending={loading}
             fallback={(error) => <ErrorMessage error={error} />}
           >
-            <Suspense
-              fallback={
-                <Skeleton
-                  role="progressbar"
-                  aria-label={t('pageTitle')}
-                  variant="rectangular"
-                  width="100%"
-                  height="65vh"
-                />
-              }
-            >
+            <Suspense fallback={loading}>
               {locked && pathname !== '/settings' && pathname !== '/' && (
                 <InventoryNotice />
               )}

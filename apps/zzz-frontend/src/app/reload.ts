@@ -1,0 +1,66 @@
+// Per tab, and apart from this app's stored entries in localStorage. Other
+// sites can share this origin's storage, hence the long name.
+const attemptKey = 'zenlessOptimizerReloaded'
+
+/** The page on screen, once its own file has loaded and until it fails. */
+let shownPage: string | undefined
+
+/**
+ * Forgets the last reload once the player leaves a page that didn't fail. Its
+ * own file loading is too early: a part of it can still be missing, even one
+ * that only loads on a click, and the tab would reload over and over.
+ */
+function leavePage() {
+  if (shownPage === undefined) return
+  shownPage = undefined
+  try {
+    sessionStorage.removeItem(attemptKey)
+  } catch {
+    // Without storage there is no attempt to forget either.
+  }
+}
+window.addEventListener('pagehide', leavePage)
+
+export function pageShown(page: string) {
+  if (page !== shownPage) leavePage()
+  shownPage = page
+}
+
+export function pageFailed(page: string) {
+  if (page !== shownPage) leavePage()
+  shownPage = undefined
+}
+
+/**
+ * Whether a dialog is open that a reload would take from the player. One that
+ * is still waiting for its content doesn't count: that may be what's missing.
+ * Neither do drawers. They hold no unsaved input, and the phone's menu is still
+ * closing when the page that was tapped in it fails.
+ */
+export function isDialogOpen() {
+  const dialogs = document.querySelectorAll(
+    '[role="dialog"], [role="alertdialog"], dialog[open], .MuiModal-root:not(.MuiPopover-root)'
+  )
+  return [...dialogs].some(
+    (dialog) =>
+      !dialog.closest('.MuiDrawer-root') &&
+      (!dialog.querySelector('[data-loading-dialog]') ||
+        dialog.querySelector('input, textarea, select, [contenteditable]'))
+  )
+}
+
+/**
+ * Requests a reload, unless this tab has already tried one. Returns whether it
+ * did. If the attempt can't be remembered, it doesn't reload.
+ */
+export function reloadOnce() {
+  if (!navigator.onLine) return false
+  try {
+    if (sessionStorage.getItem(attemptKey)) return false
+    sessionStorage.setItem(attemptKey, 'true')
+  } catch {
+    return false
+  }
+  location.reload()
+  return true
+}

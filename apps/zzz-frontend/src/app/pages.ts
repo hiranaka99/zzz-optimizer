@@ -1,5 +1,6 @@
 import { loadBackupCodec } from '@genshin-optimizer/common/util'
-import { type ComponentType, createElement, lazy } from 'react'
+import { type ComponentType, createElement, lazy, useEffect } from 'react'
+import { pageShown } from './reload'
 
 // React.lazy and speculative navigation share the browser's module cache.
 const imports = {
@@ -23,16 +24,20 @@ export function lazyPage(path: keyof typeof imports) {
   }>
   const create = () =>
     lazy(() =>
-      load().catch((cause) => {
+      load().catch((error) => {
         failedPages.add(renew)
-        throw new PageLoadError('Could not load the page', { cause })
+        throw error
       })
     )
   const renew = () => {
     Page = create()
   }
   let Page = create()
-  return () => createElement(Page)
+  return () => {
+    // Runs once the import has resolved: until then, the component suspends.
+    useEffect(() => pageShown(path), [])
+    return createElement(Page)
+  }
 }
 
 // React.lazy keeps a failed import for good. Replace it only once its error is
@@ -43,25 +48,29 @@ export function renewFailedPages() {
   failedPages.clear()
 }
 
-class PageLoadError extends Error {}
-
 // How Chrome, Firefox and Safari report a missing script, and Vite missing CSS.
 const missingFile =
   /dynamically imported module|Importing a module script failed|not a valid JavaScript MIME type|Unable to preload CSS/i
 
 /**
  * Whether the app's own code is missing: a page, or a part that a page loads
- * later. The browser doesn't mark those errors, so go by their text.
+ * later. The browser doesn't mark those errors, so go by their text. Code that
+ * loads and then throws is not missing.
  */
-export function isLoadError(error: unknown) {
+export function isLoadError(error: unknown): boolean {
   return (
-    error instanceof PageLoadError ||
-    (error instanceof Error && missingFile.test(error.message))
+    error instanceof Error &&
+    (missingFile.test(error.message) || isLoadError(error.cause))
   )
 }
 
+/** The page of an address, such as `/characters` of `/characters/Anby`. */
+export function pageOf(path: string) {
+  return path.match(/^\/[^/?#]*/)?.[0] ?? '/'
+}
+
 export function prefetchRoute(path: string) {
-  const route = path.match(/^\/[^/?#]*/)?.[0] ?? '/'
+  const route = pageOf(path)
   if (!Object.hasOwn(imports, route)) return
   // A speculative failure shouldn't break the current page. Navigation
   // still goes through React.lazy and handles import failures normally.

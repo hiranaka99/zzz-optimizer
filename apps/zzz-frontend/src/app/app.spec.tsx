@@ -2,14 +2,18 @@ import {
   createTestDBStorage,
   DBLocalStorage,
 } from '@genshin-optimizer/common/database'
+import { ModalWrapper } from '@genshin-optimizer/common/ui'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
 import { theme } from '@genshin-optimizer/zzz/theme'
-import { CharacterSingleSelectionModal } from '@genshin-optimizer/zzz/ui/character'
+import {
+  CharacterEditorDialog,
+  CharacterSingleSelectionModal,
+} from '@genshin-optimizer/zzz/ui/character'
 import { WengineSelectionModal } from '@genshin-optimizer/zzz/ui/wengine'
-import { ThemeProvider } from '@mui/material'
+import { Dialog, ThemeProvider } from '@mui/material'
 import {
   act,
   fireEvent,
@@ -19,7 +23,14 @@ import {
   within,
 } from '@testing-library/react'
 import { createInstance } from 'i18next'
-import { type ComponentType, type ReactNode, Suspense } from 'react'
+import {
+  type ComponentType,
+  lazy,
+  type ReactNode,
+  StrictMode,
+  Suspense,
+  useState,
+} from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
@@ -42,7 +53,45 @@ async function openApp(
     default: ComponentType
   }
   location.hash = `#/${path}`
-  return render(<App />)
+  return render(<App />, { wrapper: StrictMode })
+}
+
+/** Leaves the app's document, as a reload does. */
+function closeApp({ unmount }: { unmount: () => void }) {
+  window.dispatchEvent(new Event('pagehide'))
+  unmount()
+}
+
+/** How Chrome reports a script that a release has removed. */
+const missingFile = () => {
+  throw new TypeError(
+    'Failed to fetch dynamically imported module: https://optimizer.example/assets/page-1a2b3c4d.js'
+  )
+}
+
+/** A part that a page only loads once it renders. */
+const missingPart = () =>
+  lazy(async (): Promise<{ default: ComponentType }> => missingFile())
+
+/** Counts the reloads that are requested, since jsdom can't do them. */
+function stubReload() {
+  const reload = vi.fn()
+  const address = location
+  vi.stubGlobal(
+    'location',
+    new Proxy({} as Location, {
+      get: (_, key) =>
+        key === 'reload' ? reload : Reflect.get(address, key, address),
+      set: (_, key, value) => Reflect.set(address, key, value, address),
+    })
+  )
+  return reload
+}
+
+/** Waits long enough for a failed load to have requested a reload. */
+async function expectNoReload(reload: ReturnType<typeof vi.fn>, earlier = 0) {
+  await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  expect(reload).toHaveBeenCalledTimes(earlier)
 }
 
 function openPage(path: string) {
@@ -253,21 +302,37 @@ describe('App', () => {
 
   describe('when a page fails', () => {
     beforeEach(() => {
+      // The apps of earlier tests still listen for their document to close.
+      window.dispatchEvent(new Event('pagehide'))
       vi.spyOn(console, 'error').mockImplementation(() => {})
       onTestFinished(() => {
         vi.restoreAllMocks()
         localStorage.clear()
+        sessionStorage.clear()
         location.hash = ''
       })
     })
 
-    it('keeps the header and footer around a message when the page cannot be loaded', async () => {
+    it('reloads once by itself, without a message, when the page cannot be loaded', async () => {
+      const reload = stubReload()
+      await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.getByRole('progressbar')).toBeTruthy()
+      expect(screen.getByRole('banner')).toBeTruthy()
+    })
+
+    it('keeps the header and footer around a message when the reload did not help', async () => {
       vi.stubGlobal('fetch', () => Promise.reject(new Error('Offline')))
       localStorage.setItem('i18nextLng', 'de')
-      await openApp('settings', () => {
-        throw new TypeError('Failed to fetch dynamically imported module')
-      })
+      const reload = stubReload()
+      const app = await openApp('settings', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      closeApp(app)
+
+      await openApp('settings', missingFile)
       const message = await screen.findByRole('alert')
+      expect(reload).toHaveBeenCalledOnce()
       expect(message.textContent).toContain('This page could not be loaded.')
       expect(
         within(message).getByRole('button', { name: 'Reload' })
@@ -281,17 +346,276 @@ describe('App', () => {
       expect(screen.getByRole('contentinfo').textContent).toContain('HoYoverse')
     })
 
-    it('reloads only when asked after a page throws while rendering', async () => {
-      const reload = vi.fn()
-      const address = location
-      vi.stubGlobal(
-        'location',
-        new Proxy({} as Location, {
-          get: (_, key) =>
-            key === 'reload' ? reload : Reflect.get(address, key, address),
-          set: (_, key, value) => Reflect.set(address, key, value, address),
-        })
+    it('reloads once when a part that the page needs keeps failing', async () => {
+      const reload = stubReload()
+      const loadPage = () => {
+        const Part = missingPart()
+        const OtherPart = missingPart()
+        return () => (
+          <>
+            The page
+            <Suspense fallback={null}>
+              <Part />
+            </Suspense>
+            <Suspense fallback={null}>
+              <OtherPart />
+            </Suspense>
+          </>
+        )
+      }
+      const app = await openApp('discs', loadPage)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      expect(screen.queryByRole('alert')).toBeNull()
+      closeApp(app)
+
+      await openApp('discs', loadPage)
+      const message = await screen.findByRole('alert')
+      expect(message.textContent).toContain('This page could not be loaded.')
+      expect(reload).toHaveBeenCalledOnce()
+    })
+
+    it('reloads once when a part that opens on a click keeps failing', async () => {
+      const reload = stubReload()
+      const loadPage = () => {
+        const Part = missingPart()
+        return () => {
+          const [show, setShow] = useState(false)
+          return (
+            <>
+              <button type="button" onClick={() => setShow(true)}>
+                Open
+              </button>
+              <Suspense fallback={null}>{show && <Part />}</Suspense>
+            </>
+          )
+        }
+      }
+      const app = await openApp('discs', loadPage)
+      fireEvent.click(await screen.findByText('Open'))
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      closeApp(app)
+
+      await openApp('discs', loadPage)
+      fireEvent.click(await screen.findByText('Open'))
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      expect(reload).toHaveBeenCalledOnce()
+    })
+
+    it('can reload once again after a page has loaded', async () => {
+      const reload = stubReload()
+      const app = await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      closeApp(app)
+
+      await openApp('discs', (name) =>
+        name === 'discs' ? () => 'The discs page' : missingFile()
       )
+      await screen.findByText('The discs page')
+      openPage('wengines')
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(2))
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('can reload once again after the player closed a page that had loaded', async () => {
+      const reload = stubReload()
+      const app = await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      closeApp(app)
+      const fixed = await openApp('discs', () => () => 'The discs page')
+      await screen.findByText('The discs page')
+      closeApp(fixed)
+
+      await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(2))
+    })
+
+    it('does not reload again for another page that fails right after the first', async () => {
+      const reload = stubReload()
+      const app = await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      closeApp(app)
+      const loadPage = vi.fn(missingFile)
+      await openApp('discs', loadPage)
+      await screen.findByRole('alert')
+      openPage('wengines')
+      await waitFor(() => expect(loadPage).toHaveBeenLastCalledWith('wengines'))
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      await expectNoReload(reload, 1)
+    })
+
+    it('shows the message without reloading while offline', async () => {
+      const reload = stubReload()
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      const app = await openApp('discs', missingFile)
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      await expectNoReload(reload)
+      closeApp(app)
+
+      // The connection is back, so this one hasn't been tried yet.
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+      await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+    })
+
+    it.each<[string, (props: { children: ReactNode }) => ReactNode]>([
+      ['MUI dialog', ({ children }) => <Dialog open>{children}</Dialog>],
+      [
+        'bare MUI modal',
+        ({ children }) => (
+          <ModalWrapper open>
+            <div>{children}</div>
+          </ModalWrapper>
+        ),
+      ],
+      ['native dialog', ({ children }) => <dialog open>{children}</dialog>],
+    ])(
+      'shows the message without reloading while a %s is open',
+      async (_, Editor) => {
+        const reload = stubReload()
+        await openApp('discs', () => {
+          const Part = missingPart()
+          return () => {
+            const [show, setShow] = useState(false)
+            return (
+              <Editor>
+                <button type="button" onClick={() => setShow(true)}>
+                  Open
+                </button>
+                <Suspense fallback={null}>{show && <Part />}</Suspense>
+              </Editor>
+            )
+          }
+        })
+        fireEvent.click(await screen.findByText('Open'))
+        expect(await screen.findByRole('alert')).toBeTruthy()
+        await expectNoReload(reload)
+      }
+    )
+
+    it('reloads when the open dialog is only waiting for the missing part', async () => {
+      vi.stubGlobal('fetch', async () => Response.json({}))
+      const reload = stubReload()
+      await openApp('discs', () => {
+        const Part = missingPart()
+        return () => (
+          <CharacterEditorDialog characterKey="Anby" onClose={() => {}}>
+            <Part />
+          </CharacterEditorDialog>
+        )
+      })
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it("reloads while the phone's menu closes behind a tapped page", async () => {
+      const reload = stubReload()
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('max-width'),
+        addEventListener() {},
+        removeEventListener() {},
+      }))
+      await openApp('discs', (name) =>
+        name === 'discs' ? () => 'The discs page' : missingFile()
+      )
+      await screen.findByText('The discs page')
+      fireEvent.click(screen.getByLabelText('open drawer'))
+      const menu = await screen.findByRole('dialog')
+      fireEvent.click(within(menu).getByText('W-Engines'))
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('shows the message when a loaded editor goes back to loading', async () => {
+      vi.stubGlobal('fetch', async () => Response.json({}))
+      const reload = stubReload()
+      await openApp('discs', () => {
+        const Part = missingPart()
+        return () => {
+          const [show, setShow] = useState(false)
+          return (
+            <CharacterEditorDialog characterKey="Anby" onClose={() => {}}>
+              <input aria-label="Level" onChange={() => setShow(true)} />
+              {show && <Part />}
+            </CharacterEditorDialog>
+          )
+        }
+      })
+      fireEvent.change(await screen.findByLabelText('Level'), {
+        target: { value: '60' },
+      })
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      await expectNoReload(reload)
+    })
+
+    it.each<[string, ('getItem' | 'setItem')[]]>([
+      ['blocked', ['getItem', 'setItem']],
+      ['full', ['setItem']],
+    ])(
+      'shows the message without reloading while the tab storage is %s',
+      async (_, methods) => {
+        const reload = stubReload()
+        for (const method of methods) {
+          const original: (...args: string[]) => unknown =
+            Storage.prototype[method]
+          vi.spyOn(Storage.prototype, method).mockImplementation(function (
+            this: Storage,
+            ...args: string[]
+          ) {
+            // i18next reads its own entry while the app starts.
+            if (this === sessionStorage && args[0] !== 'i18nextLng')
+              throw new Error('No storage')
+            return original.apply(this, args) as string
+          })
+        }
+        await openApp('discs', missingFile)
+        expect(await screen.findByRole('alert')).toBeTruthy()
+        await expectNoReload(reload)
+      }
+    )
+
+    it('shows the message if the requested reload never happens', async () => {
+      const reload = stubReload()
+      await openApp('discs', missingFile)
+      vi.useFakeTimers()
+      onTestFinished(() => {
+        vi.useRealTimers()
+      })
+      await act(() => vi.advanceTimersByTimeAsync(5_000))
+      expect(reload).toHaveBeenCalledOnce()
+      expect(screen.queryByRole('alert')).toBeNull()
+      await act(() => vi.advanceTimersByTimeAsync(10_000))
+      expect(screen.getByRole('alert')).toBeTruthy()
+      expect(reload).toHaveBeenCalledOnce()
+    })
+
+    it.each([
+      ['its code throws', 'Cannot read properties of undefined'],
+      ['its data is missing', 'Failed to fetch'],
+    ])(
+      'shows the message without reloading when a page loads but %s',
+      async (_, error) => {
+        const reload = stubReload()
+        await openApp('discs', () => {
+          throw new TypeError(error)
+        })
+        const message = await screen.findByRole('alert')
+        expect(message.textContent).toContain('An unexpected error occurred.')
+        await expectNoReload(reload)
+      }
+    )
+
+    it('requests no reload and shows no message when the pages load', async () => {
+      const reload = stubReload()
+      await openApp('discs', (name) => () => `The ${name} page`)
+      await screen.findByText('The discs page')
+      openPage('wengines')
+      await screen.findByText('The wengines page')
+      await expectNoReload(reload)
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('reloads only when asked after a page throws while rendering', async () => {
+      const reload = stubReload()
       await openApp('discs', () => () => {
         throw new Error('Broken sheet')
       })
