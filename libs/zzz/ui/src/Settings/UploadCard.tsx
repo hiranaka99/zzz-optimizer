@@ -1,3 +1,4 @@
+import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
 import { iconInlineProps } from '@genshin-optimizer/common/svgicons'
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import type {
@@ -6,7 +7,10 @@ import type {
   IZZZDatabase,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import {
+  useDatabaseContext,
+  useInventoryLocked,
+} from '@genshin-optimizer/zzz/db-ui'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import CheckBox from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlank from '@mui/icons-material/CheckBoxOutlineBlank'
@@ -50,10 +54,10 @@ function parseUpload(data: string): IZZZDatabase | string {
 
 export function UploadCard({
   index,
-  onReplace,
+  onClose,
 }: {
   index: number
-  onReplace: () => void
+  onClose: () => void
 }) {
   const { databases } = useDatabaseContext()
   const database = databases[index]
@@ -92,7 +96,7 @@ export function UploadCard({
     setParsed('')
     setPaste('')
     setFilename('')
-    onReplace()
+    onClose()
   }
   const readFile = (file?: File) => {
     if (!file) return
@@ -247,6 +251,9 @@ export function UploadCard({
       <ZOUploadAction
         index={index}
         importedDatabase={preview?.importedDatabase}
+        parsed={parsed}
+        keepNotInImport={keepNotInImport}
+        ignoreDups={ignoreDups}
         reset={reset}
       />
     </CardThemed>
@@ -394,42 +401,95 @@ function MergeResult({
 function ZOUploadAction({
   index,
   importedDatabase,
+  parsed,
+  keepNotInImport,
+  ignoreDups,
   reset,
 }: {
   index: number
   importedDatabase?: ZzzDatabase
+  parsed: IZZZDatabase | string
+  keepNotInImport: boolean
+  ignoreDups: boolean
   reset: () => void
 }) {
-  const { databases, setDatabase, database: active } = useDatabaseContext()
+  const {
+    databases,
+    setDatabase,
+    reloadDatabases,
+    database: active,
+  } = useDatabaseContext()
   const database = databases[index]
   const { t } = useTranslation('page_settings')
-  const [saving, setSaving] = useState(false)
+  const accountId = useDataEntryBase(
+    database.dbMeta,
+    () => database.liveImport.accountId
+  )
+  const locked = useInventoryLocked({ accountId })
+  const [status, setStatus] = useState<'idle' | 'saving' | 'refused'>('idle')
+  // The latest upload, unless the user cancelled it.
   const pending = useRef<AbortController | null>(null)
   // A layout effect, so this runs before the button for a new preview can be
   // clicked. A passive one can run after the click and abort that upload.
-  useLayoutEffect(() => () => pending.current?.abort(), [importedDatabase])
+  useLayoutEffect(
+    () => () => pending.current?.abort(),
+    [importedDatabase, locked]
+  )
+  // Only the user changes these or closes the dialog. A new preview without
+  // such a change means that the database was reloaded.
+  useLayoutEffect(
+    () => () => {
+      pending.current?.abort()
+      pending.current = null
+    },
+    [parsed, keepNotInImport, ignoreDups]
+  )
+  useEffect(() => {
+    if (status === 'idle' && locked) reset()
+    if (status !== 'refused') return
+    // Report once the reloaded database and its preview are on screen. The save
+    // can notice Live Import before this page hears that another tab enabled it.
+    const liveImport = locked || (accountId && active.liveImportEnabled())
+    setStatus('idle')
+    if (liveImport) reset()
+    alert(
+      t(
+        liveImport
+          ? 'uploadCard.error.liveImport'
+          : 'uploadCard.error.databaseChanged'
+      )
+    )
+  }, [accountId, active, locked, reset, status, t])
   const replaceDB = useCallback(async () => {
     if (!importedDatabase) return
     const controller = new AbortController()
     pending.current = controller
-    setSaving(true)
+    const { signal } = controller
+    let refused = false
+    setStatus('saving')
     try {
-      if (
-        !(await database.replaceWith(
-          importedDatabase,
-          active,
-          controller.signal
-        ))
-      )
-        return
-      setDatabase(index, importedDatabase)
-      reset()
+      if (await database.replaceWith(importedDatabase, active, signal)) {
+        setDatabase(index, importedDatabase)
+        reset()
+      } else refused = true
     } catch {
-      alert(t('liveImport.failed'))
-    } finally {
-      setSaving(false)
+      refused = signal.aborted
+      if (!refused) alert(t('liveImport.failed'))
     }
-  }, [active, database, index, importedDatabase, reset, setDatabase, t])
+    // The save can notice another tab's change before its storage event.
+    if (refused && !signal.aborted && !active.isCurrent()) reloadDatabases?.()
+    const cancelled = pending.current !== controller
+    setStatus(refused && !cancelled ? 'refused' : 'idle')
+  }, [
+    active,
+    database,
+    index,
+    importedDatabase,
+    reloadDatabases,
+    reset,
+    setDatabase,
+    t,
+  ])
 
   return (
     <>
@@ -437,7 +497,7 @@ function ZOUploadAction({
       <CardContent sx={{ py: 1 }}>
         <Button
           color={importedDatabase ? 'success' : 'error'}
-          disabled={!importedDatabase || saving}
+          disabled={!importedDatabase || status !== 'idle'}
           onClick={replaceDB}
           startIcon={<UploadFileIcon />}
         >
