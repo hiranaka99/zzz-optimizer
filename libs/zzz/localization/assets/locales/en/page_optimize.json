@@ -13,6 +13,7 @@
     "buildLimit": "Search stopped because the build limit changed.",
     "workers": "Search stopped because the number of workers changed.",
     "setup": "Search stopped because the setup changed.",
+    "protectedAgents": "Search stopped because the protected agents changed.",
     "inventory": "Search stopped because your inventory changed."
   },
   "searchDetails": "Search details",
@@ -294,6 +295,15 @@
   "useEquippedWengines": "Use equipped W-Engines",
   "squadWenginesLeftOut": "The other squad members’ W-Engines are always left out, because the score counts the buffs from their gear.",
   "wenginePreview": "Stats are shown at Level 60/60, Phase 1. The optimizer uses each W-Engine’s saved level and phase.",
+  "protectedAgents": {
+    "title": "Protected agents",
+    "help": "Other agents’ searches leave out the Drive Discs and W-Engine of the agents you turn on.",
+    "keepGear": "Keep this Agent’s gear",
+    "squad": "Protect this squad",
+    "squadHelp": "Turns the switch on for each current member. Changing the squad later changes nobody’s switch.",
+    "squadDone": "Every member of this squad is protected.",
+    "empty": "No agent wears gear."
+  },
   "restrictions": {
     "custom": "Active filters",
     "defaults": "Defaults",

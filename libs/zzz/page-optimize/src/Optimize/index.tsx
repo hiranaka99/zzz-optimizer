@@ -216,6 +216,7 @@ function OptimizeWrapper({
       team,
       wengines: filteredWengines,
       discsBySlot,
+      protectedAgents,
       numWorkers,
       calc,
       targetRef: ref,

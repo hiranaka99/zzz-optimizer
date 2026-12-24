@@ -30,6 +30,7 @@ import {
   EquipmentFilterDialog,
   EquipmentFilterToggle,
 } from './EquipmentFilterControls'
+import { ProtectedAgentsButton } from './ProtectedAgents'
 import {
   RecommendedIcon,
   RecommendedNote,
@@ -97,6 +98,7 @@ export const DiscFilter = memo(function DiscFilter({
               <Typography variant="body2" color="text.secondary">
                 {t('squadDiscsLeftOut')}
               </Typography>
+              <ProtectedAgentsButton />
               <EquipmentFilterToggle
                 selected={optConfig.allowRainbow}
                 onClick={() =>

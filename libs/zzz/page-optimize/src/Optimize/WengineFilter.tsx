@@ -44,6 +44,7 @@ import {
   EquipmentFilterToggle,
   filterConditionals,
 } from './EquipmentFilterControls'
+import { ProtectedAgentsButton } from './ProtectedAgents'
 import { useFilterValue } from './useFilterValue'
 import { WengineLevelFilter } from './WengineLevelFilter'
 export const WengineFilter = memo(function WengineFilter({
@@ -114,6 +115,7 @@ export const WengineFilter = memo(function WengineFilter({
                 <Typography variant="body2" color="text.secondary">
                   {t('squadWenginesLeftOut')}
                 </Typography>
+                <ProtectedAgentsButton />
                 <Suspense fallback={<Skeleton width="100%" height={500} />}>
                   <WengineCondSelector wengines={wengines} />
                 </Suspense>

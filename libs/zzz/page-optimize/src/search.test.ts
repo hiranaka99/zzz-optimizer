@@ -3,6 +3,7 @@ import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { Progress } from '@genshin-optimizer/game-opt/solver'
 import {
   allDiscSlotKeys,
+  type CharacterKey,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import {
@@ -141,17 +142,21 @@ function setup(filters: Partial<OptConfig> = {}) {
     const filters = database.optConfigs.get(
       change.optConfigId ?? given.optConfigId ?? optConfigId
     )!
+    const protectedAgents = database.chars.keys.filter(
+      (key) => database.charMeta.get(key).keepGear
+    )
     search.setInputs({
       optConfigId,
       filters,
       ...getEligibleEquipment(
         agent,
         [agent],
-        [],
+        protectedAgents,
         filters,
         database.discs.values,
         database.wengines.values
       ),
+      protectedAgents,
       ...given,
     } as SearchInputs)
   }
@@ -491,6 +496,57 @@ it('names one reason when several inputs change at once', async () => {
   await test.start()
   test.render({ team: 'team', numWorkers: 1 })
   expect(test.search.get().stopped).toBe('setup')
+})
+
+/** A search that may use the disc that Billy wears. */
+function setupWithBillysGear() {
+  const test = setup({ useEquipped: true })
+  const protect = (key: CharacterKey, keepGear: boolean) => {
+    test.database.chars.getOrCreate(key)
+    test.database.charMeta.set(key, { keepGear })
+    test.render()
+  }
+  return { ...test, protect }
+}
+
+it('names the protection when it changes the gear that a search may use', async () => {
+  const { search, start, finish, protect } = setupWithBillysGear()
+  protect('Billy', false)
+  await start()
+  protect('Billy', true)
+  expect(search.get()).toMatchObject({
+    status: 'stopped',
+    stopped: 'protectedAgents',
+  })
+  await start()
+  protect('Billy', false)
+  expect(search.get().stopped).toBe('protectedAgents')
+  await start()
+  await finish()
+  protect('Billy', true)
+  expect(search.get()).toMatchObject({ status: 'finished', current: false })
+})
+
+it('carries on when Agents without eligible gear get or lose protection', async () => {
+  const { search, start, finish, protect } = setupWithBillysGear()
+  protect('Nicole', false)
+  await start()
+  protect('Nicole', true)
+  protect(agent, true)
+  protect('Nicole', false)
+  expect(search.get().status).toBe('running')
+  await finish()
+  protect('Nicole', true)
+  expect(search.get()).toMatchObject({ status: 'finished', current: true })
+})
+
+it('names the inventory when a protected Agent leaves the roster and frees their gear', async () => {
+  const { database, search, start, render, protect } = setupWithBillysGear()
+  protect('Billy', true)
+  await start()
+  database.chars.remove('Billy')
+  render()
+  expect(search.get().stopped).toBe('inventory')
 })
 
 it('stops for another number of workers, but keeps finished results current', async () => {

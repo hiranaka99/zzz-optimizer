@@ -34,6 +34,7 @@ const stopReasons = [
   'discFilters',
   'buildLimit',
   'setup',
+  'protectedAgents',
   'inventory',
   'workers',
 ] as const
@@ -55,6 +56,8 @@ export type SearchInputs = {
   /** The pieces that the filters allow, in inventory order, which breaks ties. */
   wengines: BuildSolverArgs['wengines']
   discsBySlot: BuildSolverArgs['discsBySlot']
+  /** Whose pieces the player keeps out of it. */
+  protectedAgents: readonly CharacterKey[]
   numWorkers: number
   calc: Calculator | null | undefined
   /** What `targetRef` stands for in `calc`. Missing while it is inactive. */
@@ -85,6 +88,8 @@ const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
           samePieces(old[slot], next[slot], discStatsChanged)
         ),
     },
+    // It only matters through the pieces, and then explains their change.
+    protectedAgents: undefined,
     numWorkers: { reason: 'workers', same: Object.is },
     // `team` stands for it, without the Agent's own gear.
     calc: undefined,
@@ -345,12 +350,35 @@ function changedInput(old: SearchInputs, next: SearchInputs) {
       changed.add(rule.reason)
   }
   for (const key of Object.keys(inputRules) as InputKey[]) compare(key)
+  if (changed.has('inventory') && onlyProtectionChanged(old, next)) {
+    changed.delete('inventory')
+    changed.add('protectedAgents')
+  }
   // Saving builds revalidates the config, which copies its arrays.
   if (old.filters !== next.filters)
     for (const group of Object.keys(filterReasons) as FilterGroup[])
       if (!sameJson(filterValues(old, group), filterValues(next, group)))
         changed.add(filterReasons[group])
   return stopReasons.find((reason) => changed.has(reason))
+}
+
+/** Whether only pieces of Agents who got or lost protection came or went. */
+function onlyProtectionChanged(old: SearchInputs, next: SearchInputs) {
+  const isProtected = (
+    { protectedAgents }: SearchInputs,
+    { location }: { location: CharacterKey | '' }
+  ) => !!location && protectedAgents.includes(location)
+  const others = (inputs: SearchInputs) =>
+    [
+      ...inputs.wengines,
+      ...allDiscSlotKeys.flatMap((slot) => inputs.discsBySlot[slot]),
+    ].filter((piece) => isProtected(old, piece) === isProtected(next, piece))
+  const before = others(old)
+  const after = others(next)
+  return (
+    before.length === after.length &&
+    after.every((piece, i) => piece === before[i])
+  )
 }
 
 function sameJson(old: unknown, next: unknown) {
