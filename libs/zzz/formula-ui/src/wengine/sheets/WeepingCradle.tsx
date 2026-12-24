@@ -3,7 +3,7 @@ import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as WeepingCradle from '@genshin-optimizer/zzz/formula/meta/wengine/WeepingCradle'
 import dm from '@genshin-optimizer/zzz/stats/wengine/WeepingCradle'
-import { tagToTagField, trans } from '../../util'
+import { trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'WeepingCradle'
@@ -37,7 +37,7 @@ const sheet: UISheetElement = {
         label: ch('cond_stacks'),
         metadata: cond.stacks,
         fields: [
-          tagToTagField(buff.cond_dmg_.tag),
+          { title: ch('cond_dmg_'), fieldRef: buff.cond_dmg_.tag },
           {
             title: 'Duration', // TODO: L10n,
             fieldValue: dm.duration,

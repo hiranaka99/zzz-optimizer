@@ -11,17 +11,16 @@ export const buffs = {
       name: 'passive_crit_',
     },
   },
-  basic_ether_dmg_: {
+  basic_dash_ether_dmg_: {
     sheet: 'RiotSuppressorMarkVI',
-    name: 'basic_ether_dmg_',
+    name: 'basic_dash_ether_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'dmg_',
       sheet: 'RiotSuppressorMarkVI',
       attribute: 'ether',
-      damageType1: 'basic',
-      name: 'basic_ether_dmg_',
+      name: 'basic_dash_ether_dmg_',
     },
   },
 } as const

@@ -1,101 +1,10 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-  SrcDstDisplayContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import {
-  CharacterContext,
-  DatabaseContext,
-  useCharacter,
-  useTeam,
-  useWengine,
-} from '@genshin-optimizer/zzz/db-ui'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import {
-  CharCalcProvider,
-  ResolvedOptTargetProvider,
-  useEquippedOptTargetValue,
-  useSetFrameConditionals,
-  WengineSheetDisplay,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import { Suspense } from 'react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { TeammatesSection } from './Teammates'
+import { open, score } from './squadTestFixture'
 
-function Score() {
-  return <output>{useEquippedOptTargetValue()}</output>
-}
-
-type Main = 'Roxy' | 'Velina' | 'Piper'
-
-function Squad({ main }: { main: Main }) {
-  const character = useCharacter(main)!
-  const team = useTeam(main)!
-  const wengine = useWengine(character.equippedWengine)
-  const set = useSetFrameConditionals(main)
-  const members = Object.fromEntries(
-    team.teammates.map(({ characterKey }) => [characterKey, characterKey])
-  )
-  return (
-    <CharacterContext.Provider value={character}>
-      <TagContext.Provider value={{ src: main, dst: main, preset: 'preset0' }}>
-        <CharCalcProvider
-          character={character}
-          team={team}
-          wengineId={character.equippedWengine}
-          discIds={character.equippedDiscs}
-        >
-          <ResolvedOptTargetProvider team={team}>
-            <Score />
-            <SrcDstDisplayContext.Provider
-              value={{
-                srcDisplay: members,
-                dstDisplay: members,
-                showSrcPicker: false,
-                showDstPicker: false,
-              }}
-            >
-              <ConditionalValuesContext.Provider
-                value={team.frames[0].conditionals}
-              >
-                <SetConditionalContext.Provider
-                  value={(sheet, condKey, src, dst, condValue) =>
-                    set([{ sheet, condKey, src, dst, condValue }])
-                  }
-                >
-                  {wengine && <WengineSheetDisplay wengine={wengine} />}
-                  <TeammatesSection />
-                </SetConditionalContext.Provider>
-              </ConditionalValuesContext.Provider>
-            </SrcDstDisplayContext.Provider>
-          </ResolvedOptTargetProvider>
-        </CharCalcProvider>
-      </TagContext.Provider>
-    </CharacterContext.Provider>
-  )
-}
-
-function open(database: ZzzDatabase, main: Main) {
-  return render(
-    <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider
-        value={{ database, databases: [database], setDatabase: () => {} }}
-      >
-        <Suspense fallback={null}>
-          <Squad main={main} />
-        </Suspense>
-      </DatabaseContext.Provider>
-    </ThemeProvider>
-  )
-}
-
-const score = () => Number(screen.getByRole('status').textContent)
 const shareLabel = (member: string) =>
   new RegExp(`Share of ${member}’s Anomaly buildup`)
 const share = (member: string) =>

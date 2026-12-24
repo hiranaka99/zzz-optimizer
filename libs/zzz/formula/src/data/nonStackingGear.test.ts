@@ -1,20 +1,10 @@
 import { compileTagMapValues } from '@genshin-optimizer/pando/engine'
-import type {
-  CharacterKey,
-  DiscSetKey,
-  WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
-import {
-  charTagMapNodeEntries,
-  discTagMapNodeEntries,
-  teamData,
-  wengineTagMapNodeEntries,
-  withMember,
-} from '..'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { charTagMapNodeEntries, teamData, withMember } from '..'
 import { Calculator } from '../calculator'
 import { conditionals } from '../meta'
 import { data, keys, values } from '.'
+import { type GearKey, gearEntries } from './testGear'
 import {
   conditionalEntries,
   enemyDebuff,
@@ -26,16 +16,12 @@ import {
 
 Object.assign(values, compileTagMapValues(keys, data))
 
-type GearKey = DiscSetKey | WengineKey
 type Wearer = {
   key: CharacterKey
   /** Settings of the gear, by name. Left out, each is on at its maximum */
   conds?: Record<string, number>
   crit_?: number
 }
-
-const isWengine = (gear: GearKey): gear is WengineKey =>
-  (allWengineKeys as readonly string[]).includes(gear)
 
 function gearConds(gear: GearKey, conds?: Wearer['conds']) {
   if (conds) return Object.entries(conds)
@@ -67,16 +53,7 @@ function squadWearing(gear: GearKey, wearers: readonly Wearer[]) {
           core: 0,
         }),
         ownBuff.initial.crit_.add(wearer?.crit_ ?? 0),
-        ...(!wearer
-          ? []
-          : isWengine(gear)
-            ? wengineTagMapNodeEntries({
-                key: gear,
-                level: 60,
-                modification: 5,
-                phase: 1,
-              })
-            : discTagMapNodeEntries({}, { [gear]: 4 }))
+        ...(wearer ? gearEntries(gear) : [])
       )
     }),
     ...wearers.flatMap(({ key, conds }) =>
@@ -110,6 +87,7 @@ const squadEffects: [
   ['BunnyInWonderland', defense, [['DMG', combat.common_dmg_, 0.18]]],
   ['KingOfTheSummit', stun, [['CRIT DMG', combat.crit_dmg_, 0.15]]],
   ['MoonlightLullaby', support, [['DMG', combat.common_dmg_, 0.18]]],
+  ['ProtoPunk', defense, [['DMG', combat.common_dmg_, 0.15]]],
   ['SwingJazz', support, [['DMG', combat.common_dmg_, 0.15]]],
   [
     'FreedomBlues',
@@ -161,6 +139,7 @@ const squadEffects: [
     ],
   ],
   ['ReverbMarkIII', support, [['ATK', combat.atk_, 0.08]]],
+  ['RoaringFurnace', stun, [['DMG', combat.common_dmg_, 0.2]]],
   ['SpectralGaze', stun, [['DEF reduction', enemyDebuff.common.defRed_, 0.25]]],
   ['SpringEmbrace', defense, [['Energy Regen', combat.enerRegen_, 0.1]]],
   ['TheVault', support, [['DMG', combat.common_dmg_, 0.15]]],
@@ -180,6 +159,8 @@ const squadEffects: [
       ['Daze', combat.dazeInc_, 0.12],
     ],
   ],
+  ['UnfetteredGameBall', support, [['CRIT Rate', combat.crit_, 0.12]]],
+  ['WeepingCradle', support, [['DMG', combat.common_dmg_, 0.202]]],
   ['YesterdayCalls', stun, [['CRIT DMG', combat.crit_dmg_, 0.3]]],
 ]
 
@@ -249,4 +230,46 @@ describe('squad effects that do not stack', () => {
       expect(squad(read) - bare(read)).toBeCloseTo(0, 8)
     }
   )
+})
+
+// Phase 1 values, ZZZ 3.4: dm-localization/assets/locales/en/{disc,wengine}_*_gen.json.
+// Weeping Cradle starts at 10% and gains 1.7% up to 6 times, 20.2% in all (#719).
+describe('squad effects reach each wearer and a teammate without the gear', () => {
+  const dmg = combat.common_dmg_
+  const crit = combat.crit_
+  const cradle = ['Rina', 'Nicole'] as const
+  it.each<
+    [
+      GearKey,
+      number,
+      Record<string, number>,
+      readonly [CharacterKey, CharacterKey],
+      Read,
+    ]
+  >([
+    ['ProtoPunk', 0.15, { def_assist_or_evasive_assist: 1 }, defense, dmg],
+    ['ProtoPunk', 0, {}, defense, dmg],
+    ['UnfetteredGameBall', 0.12, { anomaly_counter: 1 }, support, crit],
+    ['UnfetteredGameBall', 0, {}, support, crit],
+    ['WeepingCradle', 0.1, { attack: 1 }, cradle, dmg],
+    ['WeepingCradle', 0.202, { attack: 1, stacks: 6 }, cradle, dmg],
+    ['WeepingCradle', 0, { stacks: 6 }, cradle, dmg],
+  ])('%s gives %d with %o', (gear, value, conds, pair, read) => {
+    for (const wearers of [pair.slice(0, 1), pair]) {
+      // Swing Jazz with its setting off gives no DMG or CRIT Rate
+      const bare = squadWearing(
+        'SwingJazz',
+        wearers.map((key) => ({ key, conds: {} }))
+      )
+      const squad = squadWearing(
+        gear,
+        wearers.map((key) => ({ key, conds }))
+      )
+      for (const member of [...wearers, 'Billy'] as const)
+        expect(
+          squad(read, member) - bare(read, member),
+          `${member}, ${wearers.length} wearers`
+        ).toBeCloseTo(value, 8)
+    }
+  })
 })
