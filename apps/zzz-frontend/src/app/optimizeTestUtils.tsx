@@ -46,6 +46,7 @@ import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/p
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
+import upgrades from '../../../../libs/zzz/localization/assets/locales/en/upgrades.json'
 import wengine_CannonRotor from '../../../../libs/zzz/localization/assets/locales/en/wengine_CannonRotor.json'
 import wengine_JoyauDore from '../../../../libs/zzz/localization/assets/locales/en/wengine_JoyauDore.json'
 import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
@@ -151,6 +152,7 @@ export async function renderOptimize(
         page_characters,
         page_wengine,
         ui,
+        upgrades,
         page_optimize,
         disc,
         discNames_gen,

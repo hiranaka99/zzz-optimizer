@@ -1,0 +1,52 @@
+{
+  "title": "Upgrade candidates",
+  "intro": "Compares each disc with the one that this agent wears in the same slot.",
+  "missingTarget": "Select an optimization target to compare discs.",
+  "inactiveTarget": "This target is unavailable with this squad and its current settings, so discs can’t be compared.",
+  "chooseTarget": "Choose target",
+  "missingGear": "This agent wears no gear to compare with.",
+  "chooseGear": "Equip gear",
+  "basis": {
+    "title": "What the numbers use",
+    "target": "Target",
+    "now": "now <strong>{{value}}</strong>",
+    "squad": "Squad",
+    "enemy": "Enemy",
+    "def": "DEF {{value}}",
+    "stunned": "Stunned, with a {{value}}% Stun DMG Multiplier",
+    "notStunned": "Not stunned"
+  },
+  "method": {
+    "title": "How it works",
+    "oneDisc": "Only one disc is swapped at a time, so a full search may find more.",
+    "maxLevel": "Every disc counts as it would be at its maximum level. Set effects count too, including a set that the swap breaks. Your equipped discs count as they are now. Stat limits aren’t checked.",
+    "chances": "The chance and the average cover every way the remaining rolls can fall.",
+    "assumeOdds": "They assume that each of a disc’s four substats is equally likely to be raised. The game doesn’t state the odds, so this is unverified.",
+    "newSubstat": "The odds of gaining a new substat are unknown. A disc with fewer than four substats shows only its best and worst case and comes last."
+  },
+  "checking": "Checking discs…",
+  "progress": "Checked discs",
+  "failed": "Could not compare the discs. Close and reopen this section to try again.",
+  "noDiscs": "No disc in your inventory passes this agent’s disc filters.",
+  "checked_one": "{{count}} disc checked.",
+  "checked_other": "{{count}} discs checked.",
+  "better_zero": "None can beat the equipped build.",
+  "better_one": "{{count}} can beat the equipped build.",
+  "better_other": "{{count}} can beat the equipped build.",
+  "list": "Discs by average gain",
+  "showMore": "Show {{count}} more",
+  "row": {
+    "slot": "Slot {{slot}}",
+    "level": "{{rarity}}-Rank · Lv. {{level}}/{{max}}",
+    "wornBy": "Worn by {{agent}}",
+    "gain": "Gain",
+    "average": "Average gain",
+    "chance": "Chance to beat",
+    "best": "Best case",
+    "worst": "Worst case",
+    "emptySlot": "Compared with an empty slot.",
+    "itself": "Already equipped. Compared with itself as it is now, at Lv. {{level}}.",
+    "unfinished": "The equipped disc counts as it is now, at Lv. {{level}} of {{max}}.",
+    "unknownOdds": "It still gains a substat, and the odds for that are unknown."
+  }
+}

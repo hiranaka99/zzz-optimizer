@@ -1,0 +1,110 @@
+import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
+import {
+  getTeamFrame0,
+  type Team,
+  teamCharacterKeys,
+} from '@genshin-optimizer/zzz/db'
+import type { FormulaRef, Tag } from '@genshin-optimizer/zzz/formula'
+import * as enemyMeta from '@genshin-optimizer/zzz/formula/meta/common/enemy'
+import { useCharacterNames } from '@genshin-optimizer/zzz/ui/character'
+import { Box, Typography } from '@mui/material'
+import type { ReactNode } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import { TagDisplay } from '../components'
+import { OptTargetSelectedLabel } from '../optTargetDisplay'
+
+/** The target, squad and enemy that an Agent's upgrade candidates count with. */
+export function UpgradeBasis({
+  formulaRef,
+  tag,
+  current,
+  details,
+  team,
+}: {
+  formulaRef: FormulaRef
+  /** The live target */
+  tag: Tag
+  /** The target's value with the equipped build, once it is known */
+  current: number | undefined
+  /** More about the target, such as its metric */
+  details?: ReactNode
+  team: Team
+}) {
+  const { t } = useTranslation('upgrades')
+  const { names } = useCharacterNames()
+  const { conditionals, enemyStats } = getTeamFrame0(team)
+  const { isStunned } = enemyMeta.conditionals
+  const stunned = conditionals.some(
+    ({ sheet, condKey, condValue }) =>
+      sheet === isStunned.sheet && condKey === isStunned.name && condValue
+  )
+  return (
+    <Box
+      component="dl"
+      aria-label={t('basis.title')}
+      sx={{
+        m: 0,
+        display: 'grid',
+        gridTemplateColumns: 'max-content minmax(0, 1fr)',
+        columnGap: 1.5,
+        typography: 'body2',
+        overflowWrap: 'anywhere',
+        fontVariantNumeric: 'tabular-nums',
+        '& > dt': { color: 'text.secondary' },
+        '& > dd': { m: 0 },
+      }}
+    >
+      <dt>{t('basis.target')}</dt>
+      <dd>
+        <OptTargetSelectedLabel
+          formulaRef={formulaRef}
+          attribute={tag.attribute}
+          inline
+        />
+        <div>
+          {details}
+          {current !== undefined && (
+            <>
+              {details && ' · '}
+              <Trans
+                t={t}
+                i18nKey="basis.now"
+                values={{
+                  value: valueString(current, getUnitStr(tag.q ?? '')),
+                }}
+              />
+            </>
+          )}
+        </div>
+      </dd>
+      <dt>{t('basis.squad')}</dt>
+      <dd>
+        {teamCharacterKeys(team)
+          .map((key) => names[key])
+          .join(', ')}
+      </dd>
+      <dt>{t('basis.enemy')}</dt>
+      <dd>
+        {t('basis.def', { value: team.enemyDef })}
+        {' · '}
+        {stunned
+          ? t('basis.stunned', { value: team.enemyStunMultiplier })
+          : t('basis.notStunned')}
+        {enemyStats.map(({ tag, value }, i) => (
+          <Typography
+            key={`${tag.q}:${tag.attribute}:${i}`}
+            component="span"
+            variant="body2"
+          >
+            {' · '}
+            <TagDisplay
+              tag={{ ...tag, qt: 'common', et: 'enemy', sheet: 'agg' }}
+            />{' '}
+            {value}
+            {getUnitStr(tag.q)}
+          </Typography>
+        ))}
+      </dd>
+    </Box>
+  )
+}
