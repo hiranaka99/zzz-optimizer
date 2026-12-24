@@ -64,9 +64,6 @@ export class LiveImport {
   get hasBackup() {
     return !!this.db.storage.getString(backupKey(this.db.dbIndex))
   }
-  clearBackup(slot = this.db.dbIndex) {
-    this.db.storage.remove(backupKey(slot))
-  }
   backupJSON() {
     // Even reading a value that this version can't parse would remove it.
     if (isOutdated()) return undefined
@@ -145,19 +142,6 @@ export class LiveImport {
       )
       this.removals.forEach((ids, i) => this.db.storage.set(removalKey(i), ids))
     } else if (this.unlinked) this.db.storage.set(linkKey, this.unlinked)
-  }
-  clearStorage() {
-    this.cancel()
-    const { storage, dbIndex } = this.db
-    withSlotAccount(storage, dbIndex, undefined, () => storage.remove(linkKey))
-    storage.remove(idsKey)
-    for (const key of this.removalKeys) this.db.storage.remove(key)
-  }
-  reset() {
-    this.clearStorage()
-    this.clearBackup()
-    this.setLink(undefined)
-    this.unlinked = undefined
   }
   unlink() {
     this.cancel()

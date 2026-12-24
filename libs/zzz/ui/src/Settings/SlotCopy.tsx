@@ -4,6 +4,7 @@ import {
   deleteSlotCopy,
   isOutdated,
   parseSlotCopyHeader,
+  type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import {
   useDatabaseContext,
@@ -12,15 +13,15 @@ import {
 import Delete from '@mui/icons-material/Delete'
 import RestoreIcon from '@mui/icons-material/Restore'
 import { Box, Button, Stack, Typography } from '@mui/material'
-import { useEffect, useId, useState } from 'react'
+import { type RefObject, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /**
  * Replaces a database, which saves a copy of it first. If only the copy can't
  * be saved, asks whether to go on without one. Undefined if the player doesn't.
  */
-export async function replaceWithCopy(
-  replace: (options: { withoutCopy: boolean }) => Promise<boolean>,
+export async function replaceWithCopy<T>(
+  replace: (options: { withoutCopy: boolean }) => Promise<T>,
   question: string
 ) {
   try {
@@ -32,11 +33,18 @@ export async function replaceWithCopy(
   }
 }
 
+type SlotChange = 'restore' | 'delete'
 /**
- * Restores a slot from its copy. Use it above the database cards, which remount
- * when another tab swaps the slots.
+ * The last edit of each inactive slot that is still being saved. False if it
+ * fails, which its card reports.
  */
-export function useRestoreCopy() {
+export type PendingEdits = Map<number, Promise<boolean>>
+
+/**
+ * Restores a slot from its copy, or deletes what it holds. Use it above the
+ * database cards, which remount when another tab swaps the slots.
+ */
+export function useSlotChanges(edits: RefObject<PendingEdits>) {
   const {
     databases,
     database: active,
@@ -46,6 +54,7 @@ export function useRestoreCopy() {
   const { t } = useTranslation('page_settings')
   const [state, setState] = useState<{
     index: number
+    change: SlotChange
     status: 'saving' | 'refused'
   }>()
   // Report once the reloaded databases are on screen.
@@ -54,39 +63,35 @@ export function useRestoreCopy() {
     setState(undefined)
     // The app already shows why an outdated tab doesn't save.
     if (isOutdated()) return
+    if (state.change === 'delete') {
+      alert(t('DatabaseCard.deleteChanged'))
+      return
+    }
     const managed =
       databases[state.index].liveImport.accountId && active.liveImportEnabled()
     alert(
       t(managed ? 'DatabaseCard.copy.liveImport' : 'DatabaseCard.copy.changed')
     )
   }, [state, databases, active, t])
-  /** `header` is that of the copy on the card. */
-  const restore = async (index: number, header: string) => {
-    if (isOutdated()) return
-    const database = databases[index]
-    const { name } = database.dbMeta.get()
-    const { accountId } = database.liveImport
-    const question = [
-      t(
-        database.isEmpty
-          ? 'DatabaseCard.copy.confirmRestoreEmpty'
-          : 'DatabaseCard.copy.confirmRestore',
-        { name }
-      ),
-      accountId && t('DatabaseCard.copy.confirmUnlink', { account: accountId }),
-    ]
-    if (!window.confirm(question.filter(Boolean).join(' '))) return
-    setState({ index, status: 'saving' })
+  /**
+   * Shows the database that `save` returns. False if it was refused, and
+   * undefined if the player doesn't want to go on.
+   */
+  const run = async (
+    index: number,
+    change: SlotChange,
+    save: () => Promise<ZzzDatabase | false | undefined>
+  ) => {
+    setState({ index, change, status: 'saving' })
+    // Edits that this tab finishes later would look like those of another tab.
+    if ((await Promise.all(edits.current.values())).includes(false)) {
+      setState(undefined)
+      return
+    }
     try {
-      const next = await database.openCopy(header)
-      const saved =
-        !!next &&
-        (await replaceWithCopy(
-          (options) => database.replaceWith(next, active, options),
-          t('DatabaseCard.copy.confirmWithoutCopy', { name })
-        ))
-      if (saved) setDatabase(index, next)
-      if (saved !== false) {
+      const next = await save()
+      if (next) setDatabase(index, next)
+      if (next !== false) {
         setState(undefined)
         return
       }
@@ -105,9 +110,47 @@ export function useRestoreCopy() {
     }
     // The save can notice another tab's change before its storage event.
     if (!active.isCurrent()) reloadDatabases?.()
-    setState({ index, status: 'refused' })
+    setState({ index, change, status: 'refused' })
   }
-  return { restoring: !!state, restore }
+  /** `header` is that of the copy on the card. */
+  const onRestore = (index: number, header: string) => {
+    if (isOutdated()) return
+    const database = databases[index]
+    const { name } = database.dbMeta.get()
+    const { accountId } = database.liveImport
+    const question = [
+      t(
+        database.isEmpty
+          ? 'DatabaseCard.copy.confirmRestoreEmpty'
+          : 'DatabaseCard.copy.confirmRestore',
+        { name }
+      ),
+      accountId && t('DatabaseCard.copy.confirmUnlink', { account: accountId }),
+    ]
+    if (!window.confirm(question.filter(Boolean).join(' '))) return
+    run(index, 'restore', async () => {
+      const next = await database.openCopy(header)
+      if (!next) return false
+      const saved = await replaceWithCopy(
+        (options) => database.replaceWith(next, active, options),
+        t('DatabaseCard.copy.confirmWithoutCopy', { name })
+      )
+      return saved && next
+    })
+  }
+  const onDelete = (index: number) => {
+    if (isOutdated()) return
+    const database = databases[index]
+    const { name } = database.dbMeta.get()
+    if (!window.confirm(t('DatabaseCard.confirmDelete', { name }))) return
+    run(index, 'delete', () =>
+      replaceWithCopy(
+        (options) => database.deleteData(active, options),
+        t('DatabaseCard.confirmDeleteWithoutCopy', { name })
+      )
+    )
+  }
+  return { saving: !!state, onRestore, onDelete }
 }
 
 export function SlotCopyInfo({

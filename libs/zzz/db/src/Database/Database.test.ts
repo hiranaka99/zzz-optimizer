@@ -290,22 +290,6 @@ describe('bulk edits', () => {
     ])
   })
 
-  it('clears saved builds before gear without writing intermediate lists', () => {
-    const db = new ZzzDatabase(1, createTestSandboxStorage())
-    const builds = [disc, upgraded].map((d) =>
-      savedBuild(db.discs.new({ ...d, location: 'Anby' }))
-    )
-    db.generatedBuildList.new({ builds, buildDate: 1 })
-    const events: string[] = []
-    db.generatedBuildList.followAny((_, reason) => events.push(reason))
-    db.discs.followStore(() => events.push('discs'))
-    db.clear()
-    expect(events).toEqual(['remove', 'discs'])
-    expect(db.chars.size).toBe(0)
-    expect(db.discs.size).toBe(0)
-    expect(db.generatedBuildList.size).toBe(0)
-  })
-
   it('publishes the six-disc swap once and only retriggers the Agent for combat changes', () => {
     const db = new ZzzDatabase(1, createTestSandboxStorage())
     const discIds = objKeyMap(allDiscSlotKeys, (slotKey) => {
@@ -354,7 +338,7 @@ describe('bulk edits', () => {
       false
     )
     expect(result.discs.new).toHaveLength(2)
-    db.clear()
+    db.discs.clear()
     expect(snapshots).toEqual([2, 0])
   })
 
@@ -434,31 +418,34 @@ describe('bulk edits', () => {
     expect(reloaded.discs.size).toBe(4)
     reloaded.discs.remove('zzz_disc_4')
     expect(reloaded.discs.size).toBe(3)
-    reloaded.clear()
+    reloaded.discs.clear()
     expect(reloaded.discs.size).toBe(0)
     expect(reloaded.discs.new(disc)).toBe('zzz_disc_0')
   })
 
-  it('resets metadata once when clearing and keeps tracking subsequent edits', () => {
+  it('resets metadata once when deleting and tracks later edits of the empty slot', async () => {
     const storage = createTestSandboxStorage()
     const db = new ZzzDatabase(3, storage)
     db.dbMeta.set({ name: 'Test', optCharKey: 'Anby' })
     db.discs.new(disc)
     db.discs.new(upgraded)
-    const writes = vi.spyOn(storage, 'set')
-    db.clear()
+    const writes = vi.spyOn(storage, 'setString')
+    const empty = (await db.deleteData()) as ZzzDatabase
     expect(
       writes.mock.calls.filter(([key]) => key === 'zzz_dbMeta')
     ).toHaveLength(1)
-    expect(db.dbMeta.get().name).toBe('Database 3')
-    expect(db.dbMeta.get().optCharKey).toBeUndefined()
-    expect(db.dbMeta.get().lastEdit).toBeGreaterThan(0)
-    writes.mockClear()
-    db.displayDisc.set({ ascending: true })
-    expect(writes.mock.calls.map(([key]) => key)).toEqual(['zzz_display_disc'])
-    db.discs.new(disc)
+    const { dbMeta } = new ZzzDatabase(3, storage)
+    expect(dbMeta.get()).toEqual({
+      name: 'Database 3',
+      lastEdit: expect.any(Number),
+    })
+    expect(dbMeta.get().lastEdit).toBeGreaterThan(0)
+    const edits = vi.spyOn(storage, 'set')
+    empty.displayDisc.set({ ascending: true })
+    expect(edits.mock.calls.map(([key]) => key)).toEqual(['zzz_display_disc'])
+    empty.discs.new(disc)
     expect(
-      writes.mock.calls.filter(([key]) => key === 'zzz_dbMeta')
+      edits.mock.calls.filter(([key]) => key === 'zzz_dbMeta')
     ).toHaveLength(1)
   })
 
@@ -887,7 +874,7 @@ describe('Drive Disc import previews', () => {
       expect(importedDatabase.chars.get('AstraYao')?.equippedDiscs['4']).toBe(
         ignore ? 'zzz_disc_2' : equipped
       )
-      importedDatabase.clear()
+      for (const manager of importedDatabase.dataManagers) manager.clear()
       expect(parsed).toEqual(JSON.parse(file))
       expect(active.exportZOOD()).toEqual(before)
       expect(active.storage.entries).toEqual(storageBefore)

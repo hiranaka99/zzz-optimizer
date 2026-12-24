@@ -81,11 +81,6 @@ export class DBMetaEntry extends DataEntry<
       }
     })
   }
-  override clear() {
-    if (this.batch)
-      this.batch.patch = { ...this.init(this.database), optCharKey: undefined }
-    else super.clear()
-  }
   override importZOOD(
     zoodDb: IZZZDatabase & IZenlessObjectDescription,
     _result: ImportResult

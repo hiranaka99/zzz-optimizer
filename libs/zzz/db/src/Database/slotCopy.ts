@@ -7,9 +7,10 @@ import type { IZZZDatabase } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import { isOutdated } from './outdated'
 
-// One copy per slot, from before it was last replaced. Separate from the copy
-// that Live Import makes, and not a prefix of any manager's records. A database
-// keeps its slot when it is swapped with the active one, and so does its copy.
+// One copy per slot, from before it was last replaced or deleted. Separate from
+// the copy that Live Import makes, and not a prefix of any manager's records. A
+// database keeps its slot when it is swapped with the active one, and so does
+// its copy.
 const prefix = 'zzz_extraDatabaseCopy_'
 const copyKey = (slot: number) => `${prefix}${slot}`
 

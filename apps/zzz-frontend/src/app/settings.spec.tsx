@@ -312,12 +312,15 @@ it('keeps the pre-sync copy and restores a failed inactive deletion before a ret
   writes.mockRestore()
   const revision = localStorage.getItem('zzz_databaseRevision')
   fireEvent.click(screen.getAllByText('Delete')[1])
+  // Closing the page before the copy is ready deletes nothing.
   act(() => {
     window.dispatchEvent(new Event('pagehide'))
   })
+  expect(localStorage.getItem(backup)).toBe('original')
+  expect(savedSlot(2).chars.size).toBe(1)
+  await screen.findByDisplayValue('Database 2')
   expect(localStorage.getItem(backup)).toBeNull()
   expect(localStorage.getItem('zzz_databaseRevision')).not.toBe(revision)
-  await screen.findByDisplayValue('Database 2')
   expect(alert).toHaveBeenCalledOnce()
 })
 

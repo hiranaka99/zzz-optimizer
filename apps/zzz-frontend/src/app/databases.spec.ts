@@ -473,11 +473,15 @@ it('retries a failed backup before releasing live storage to another slot', asyn
   app.unmount()
 })
 
-it('keeps backing up metadata edits after a reset', async () => {
+it('keeps backing up metadata edits after a delete', async () => {
+  await populate(1)
   const app = openApp()
+  await act(async () => {
+    const { database, setDatabase } = app.result.current
+    setDatabase(0, (await database.deleteData()) as ZzzDatabase)
+  })
   const { database } = app.result.current
-  database.clear()
-  await database.toExtraLocalDB()
+  expect(summary(recover(1))).toEqual(['Database 1', 0, 0, 0])
   database.dbMeta.set({ name: 'New inventory' })
   window.dispatchEvent(new Event('pagehide'))
   expect(recover(1).dbMeta.get().name).toBe('New inventory')
@@ -579,8 +583,9 @@ it.each([1, 2] as const)(
     expect(normalizedExport(imported)).toEqual(expected)
     expectSavedBuild(imported)
     const backup = JSON.stringify(imported.exportZOOD())
-    imported.clear()
-    await imported.toExtraLocalDB()
+    expect(
+      await imported.deleteData(reload.result.current.database)
+    ).toBeTruthy()
     reload.unmount()
 
     const afterReset = openApp()
@@ -956,19 +961,16 @@ describe('in a tab that is older than the saved data', () => {
     ],
     [
       'deleting the active database',
-      ({ database, setDatabase }) => {
-        database.clear()
-        setDatabase(0, database)
+      async ({ database, setDatabase }) => {
+        const empty = await database.deleteData()
+        if (empty) setDatabase(0, empty)
       },
     ],
     [
       'deleting an inactive database',
-      ({ databases, setDatabase }) => {
-        databases[1].clear()
-        return databases[1].toExtraLocalDB({
-          clearPreSync: true,
-          onSaved: () => setDatabase(1, databases[1]),
-        })
+      async ({ database, databases, setDatabase }) => {
+        const empty = await databases[1].deleteData(database)
+        if (empty) setDatabase(1, empty)
       },
     ],
     [
@@ -1143,7 +1145,7 @@ describe('in a tab that is older than the saved data', () => {
       const { result } = await openTab()
       const inactive = result.current.databases[1]
       inactive.dbMeta.set({ name: 'Renamed' })
-      const saved = inactive.toExtraLocalDB({ clearPreSync: true })
+      const saved = inactive.toExtraLocalDB()
       updateElsewhere()
       const before = { ...localStorage }
       if (end === 'is cut short') window.dispatchEvent(new Event('pagehide'))

@@ -300,16 +300,6 @@ export class ZzzDatabase extends Database {
     return this.dataManagers.every((manager) => !manager.size)
   }
 
-  clear() {
-    if (!this.isCurrent()) return
-    this.liveImport.reset()
-    this.orderedKeys.clear()
-    if (this.storage.getString(orderKey)) this.storage.remove(orderKey)
-    this.dbMeta.batchEdits(() => {
-      for (const dm of [...this.dataManagers].reverse()) dm.clear()
-      this.dataEntries.forEach((de) => de.clear())
-    })
-  }
   exportZOOD() {
     const zood: Partial<IZZZDatabase & IZenlessObjectDescription> = {
       format: 'ZOD',
@@ -415,13 +405,6 @@ export class ZzzDatabase extends Database {
     countCharacters(result.characters)
 
     return result
-  }
-  clearStorage() {
-    this.liveImport.clearStorage()
-    this.orderedKeys.clear()
-    this.storage.remove(orderKey)
-    this.dataManagers.map((dm) => dm.clearStorage())
-    this.dataEntries.map((de) => de.clearStorage())
   }
   saveStorage() {
     this.liveImport.saveStorage()
@@ -539,17 +522,46 @@ export class ZzzDatabase extends Database {
   async replaceWith(
     next: ZzzDatabase,
     active: ZzzDatabase = this,
+    options: { signal?: AbortSignal; withoutCopy?: boolean } = {}
+  ) {
+    if (next === this || next.dbIndex !== this.dbIndex) return false
+    return this.replace(next, active, options)
+  }
+
+  /**
+   * Empty this slot in the same way as `replaceWith`, also while Live Import
+   * manages it. The account link goes too. Returns the empty database, or
+   * false if another change came first.
+   */
+  async deleteData(
+    active: ZzzDatabase = this,
+    options: { withoutCopy?: boolean } = {}
+  ) {
+    const next = new ZzzDatabase(
+      this.dbIndex,
+      new StagingStorage(),
+      this.validation
+    )
+    next.dbMeta.set({ lastEdit: Date.now() })
+    const saved = await this.replace(next, active, {
+      ...options,
+      deletes: true,
+    })
+    return saved && next
+  }
+
+  private async replace(
+    next: ZzzDatabase,
+    active: ZzzDatabase,
     {
       signal,
       withoutCopy = false,
-    }: { signal?: AbortSignal; withoutCopy?: boolean } = {}
+      deletes = false,
+    }: { signal?: AbortSignal; withoutCopy?: boolean; deletes?: boolean }
   ) {
-    if (
-      next === this ||
-      next.dbIndex !== this.dbIndex ||
-      !active.canEditInventory(this)
-    )
-      return false
+    const canReplace = () =>
+      deletes ? active.isCurrent() : active.canEditInventory(this)
+    if (!canReplace()) return false
     const revision = localStorage.getItem('zzz_databaseRevision')
     const storage = this.storage
     const snapshot = next.snapshot()
@@ -561,7 +573,7 @@ export class ZzzDatabase extends Database {
     if (
       signal?.aborted ||
       storage !== this.storage ||
-      !active.canEditInventory(this) ||
+      !canReplace() ||
       !this.isCurrent() ||
       revision !== localStorage.getItem('zzz_databaseRevision')
     )
@@ -570,11 +582,14 @@ export class ZzzDatabase extends Database {
     try {
       if (withoutCopy && !keepsOldCopy)
         writeSlotCopy(this.dbIndex, undefined, undo)
+      if (deletes) writeEntry(preSyncKey(this.dbIndex), undefined, undo)
       this.writeDiff(next, snapshot, undo)
       if (!active.isCurrent() || !this.isCurrent()) {
         rollback(undo)
         return false
       }
+      // If the storage is full, the copy only fits in place of the backup.
+      if (deletes) writeEntry(backupKey(this.dbIndex), compressed, undo)
       if (copy) writeSlotCopy(this.dbIndex, copy, undo)
       next.saveBackup(compressed)
     } catch (cause) {
@@ -809,11 +824,9 @@ export class ZzzDatabase extends Database {
   }
   override async toExtraLocalDB({
     current,
-    clearPreSync = false,
     onSaved,
   }: {
     current?: () => boolean
-    clearPreSync?: boolean
     onSaved?: () => void
   } = {}) {
     if (!this.isCurrent()) return false
@@ -828,7 +841,6 @@ export class ZzzDatabase extends Database {
     const pending = {
       committed: () => {
         saved = true
-        if (clearPreSync) localStorage.removeItem(preSyncKey(this.dbIndex))
         onSaved?.()
       },
       current: () =>

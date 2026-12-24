@@ -237,6 +237,37 @@ it.each([
   }
 )
 
+it('restores every kind of data after a delete, which leaves none of it in the slot', async () => {
+  const db = newActive()
+  fill(db)
+  const before = content(db)
+  const stored = records()
+  const deleted = (await db.deleteData()) as ZzzDatabase
+  expect(deleted.isEmpty).toBe(true)
+  const empty = content(new ZzzDatabase(1, createTestSandboxStorage()))
+  const lastEdit = expect.any(Number)
+  for (const slot of [
+    deleted,
+    reload(),
+    new ZzzDatabase(1, new SandboxStorage(ZzzDatabase.loadBackup(1))),
+  ])
+    expect(content(slot)).toEqual({
+      ...empty,
+      dbMeta: { ...empty.dbMeta, lastEdit },
+    })
+  expect(Object.keys(records()).sort()).toEqual([
+    'zzz_dbIndex',
+    'zzz_dbMeta',
+    'zzz_db_ver',
+    'zzz_display_character',
+    'zzz_display_disc',
+    'zzz_display_wengine',
+  ])
+  expect(content(await restore(deleted))).toEqual(before)
+  expect(records()).toEqual(stored)
+  expect(content(reload())).toEqual(before)
+})
+
 it('migrates a copy in an older format', async () => {
   const db = newActive()
   fill(db)
