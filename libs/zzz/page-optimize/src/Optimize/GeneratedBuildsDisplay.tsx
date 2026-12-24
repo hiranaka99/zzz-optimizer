@@ -20,7 +20,7 @@ import { useTranslation } from 'react-i18next'
 import { countConditionals, idleFourPiece } from '../assumptions'
 import { useSearchState } from '../useSearch'
 import { BuildRow } from './BuildRow'
-import { Comparison, type PinnedBuild } from './BuildSummary'
+import { Comparison, changeText, type PinnedBuild } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
 import { EquipBuild, type PreviousSearch } from './EquipBuild'
 import { type Pin, PinButton } from './PinButton'
@@ -182,9 +182,13 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
           <EquipBuild
             plan={plan}
             build={build}
-            index={index}
+            name={name}
             previous={previous}
-            baseValue={score.baseValue}
+            gain={
+              score.baseValue === undefined
+                ? undefined
+                : changeText(build.value, score.baseValue)
+            }
           />
         </>
       }

@@ -1,6 +1,6 @@
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { SavedBuild } from '@genshin-optimizer/zzz/db'
+import { planBuildEquip, type SavedBuild } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
@@ -28,12 +28,13 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import { memo, useEffect, useId, useRef, useState } from 'react'
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionHeading } from '../SectionHeading'
 import { BuildRow } from './BuildRow'
 import type { PinnedBuild } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
+import { EquipBuild, EquipConfirmation } from './EquipBuild'
 import { type Pin, PinButton } from './PinButton'
 import { BuildNameDialog, SaveBuild } from './SaveBuild'
 
@@ -81,6 +82,7 @@ export const SavedBuilds = memo(function SavedBuilds({
         <SectionHeading title="savedBuilds" />
         <SaveEquippedGear />
       </Box>
+      <EquipConfirmation builds={builds.map(({ gear }) => gear)} />
       <Typography color="text.secondary">
         {t(builds.length ? 'savedBuildsHelp' : 'noSavedBuilds')}
       </Typography>
@@ -146,11 +148,18 @@ function SavedBuildRow({
   onDelete: () => void
 }) {
   const { t } = useTranslation('page_optimize')
+  const { database } = useDatabaseContext()
+  const character = useCharacterContext()!
   const { gear } = saved
   const isPinned = pinned?.build === gear
   const name = saved.name || t('unnamedBuild')
   const discs = useDiscs(gear.discIds)
   const wengine = useWengine(gear.wengineId)
+  // The plan reads the current gear of the build and Agent from the database.
+  const plan = useMemo(
+    () => planBuildEquip(database, character.key, gear, true),
+    [database, character, gear, discs, wengine]
+  )
   const { ref, tag } = useResolvedOptTarget()
   const emptySlots = [
     ...(wengine ? [] : [t('wengine')]),
@@ -177,7 +186,9 @@ function SavedBuildRow({
           />
           {!!emptySlots.length && (
             <Typography variant="body2" sx={{ color: 'warning.light' }}>
-              {t('emptySlots', { slots: emptySlots.join(', ') })}
+              {plan
+                ? t('emptySlots', { slots: emptySlots.join(', ') })
+                : t('noPiecesLeft')}
             </Typography>
           )}
           <SavedFrom saved={saved} />
@@ -195,6 +206,7 @@ function SavedBuildRow({
           )}
           <RenameBuild id={saved.id} name={name} />
           <DeleteBuild id={saved.id} name={name} onDelete={onDelete} />
+          <EquipBuild plan={plan} build={gear} name={name} saved />
         </>
       }
     />

@@ -1,6 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import type { DiscIds } from '../Interfaces'
+import { applyBuildEquip, planBuildEquip, undoBuildEquip } from './buildEquip'
 import { ZzzDatabase } from './Database'
 import { initialWengine } from './DataManagers/WengineDataManager'
 import { content, importFile, newDatabase } from './uploadTestUtils'
@@ -339,5 +340,83 @@ describe('saved builds in an upload', () => {
     )
     importFile(db, file(slot([0], [])))
     expect(byName(db)).toEqual([build('Kept', 0), { name: 'Lost' }])
+  })
+})
+
+describe('equipping a saved build', () => {
+  /** Anby wears other gear, and Billy wears the disc of the saved build. */
+  function setupWorn() {
+    const { db, gear } = setup()
+    for (const agent of ['Anby', 'Billy'] as const) db.chars.getOrCreate(agent)
+    db.discs.set(gear.discIds[1]!, { location: 'Billy' })
+    const worn = {
+      disc1: db.discs.new({ ...disc, level: 3, location: 'Anby' }),
+      disc2: db.discs.new({ ...disc, slotKey: '2', location: 'Anby' }),
+      wengine: db.wengines.new({
+        ...initialWengine('DemaraBatteryMarkII'),
+        location: 'Anby',
+      }),
+    }
+    const plan = (ids: { discIds: DiscIds; wengineId?: string }) => {
+      db.generatedBuildList.saveBuild({ agent: 'Anby', name: 'A', gear: ids })
+      const [saved] = db.generatedBuildList.savedBuilds('Anby')
+      return planBuildEquip(db, 'Anby', saved.gear, true)
+    }
+    return { db, gear, worn, plan }
+  }
+  const wears = (db: ZzzDatabase, agent: CharacterKey = 'Anby') => {
+    const { equippedDiscs, equippedWengine } = db.chars.get(agent)!
+    return [equippedDiscs[1], equippedDiscs[2], equippedWengine]
+  }
+
+  it('moves the pieces it has, keeps the gear in its empty slots, and can be undone', () => {
+    const { db, gear, worn, plan } = setupWorn()
+    const planned = plan({ discIds: gear.discIds })!
+    expect(planned.kept).toEqual(['2', '3', '4', '5', '6', 'wengine'])
+    const change = applyBuildEquip(db, planned)
+    if (typeof change === 'string') throw Error(change)
+    for (const current of [db, reload(db)]) {
+      expect(wears(current)).toEqual([
+        gear.discIds[1],
+        worn.disc2,
+        worn.wengine,
+      ])
+      expect(wears(current, 'Billy')).toEqual([worn.disc1, '', ''])
+    }
+    expect(undoBuildEquip(db, change)).toBeUndefined()
+    for (const current of [db, reload(db)]) {
+      expect(wears(current)).toEqual([worn.disc1, worn.disc2, worn.wengine])
+      expect(wears(current, 'Billy')).toEqual([gear.discIds[1], '', ''])
+    }
+  })
+
+  it('has nothing to move only while the Agent wears all pieces it has', () => {
+    const { db, worn, plan } = setupWorn()
+    const gear = { discIds: { 2: worn.disc2 } as DiscIds }
+    expect(plan(gear)?.slots).toEqual([])
+    db.discs.set(worn.disc2, { location: '' })
+    expect(plan(gear)?.slots).toHaveLength(1)
+  })
+
+  it('is not possible without any pieces', () => {
+    expect(setupWorn().plan({ discIds: {} as DiscIds })).toBeUndefined()
+  })
+
+  it.each(['deleted', 'levelled'])(
+    'moves nothing if a piece was %s after the review',
+    (change) => {
+      const { db, gear, worn, plan } = setupWorn()
+      const planned = plan(gear)!
+      const id = gear.discIds[1]!
+      if (change === 'levelled') db.discs.set(id, { level: 9 })
+      else db.discs.remove(id)
+      expect(applyBuildEquip(db, planned)).toBe('conflict')
+      expect(wears(db)).toEqual([worn.disc1, worn.disc2, worn.wengine])
+    }
+  )
+
+  it('leaves search results with a missing piece as they are', () => {
+    const { db, gear } = setupWorn()
+    expect(planBuildEquip(db, 'Anby', gear)).toBeUndefined()
   })
 })
