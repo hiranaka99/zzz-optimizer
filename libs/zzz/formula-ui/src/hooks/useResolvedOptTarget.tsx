@@ -8,12 +8,7 @@ import {
   useDatabaseContext,
   useStableTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
-import {
-  lookupFormulaRef,
-  moveCombinedAbloomTarget,
-  recommendedTarget,
-  sameFormula,
-} from '@genshin-optimizer/zzz/formula'
+import { moveCombinedAbloomTarget } from '@genshin-optimizer/zzz/formula'
 import {
   createContext,
   type ReactNode,
@@ -21,7 +16,7 @@ import {
   useLayoutEffect,
   useMemo,
 } from 'react'
-import { dimReadForDisplay } from '../catalogListing'
+import { resolveOptTarget } from '../agentCalculator'
 import { useCharCatalogRows } from './useCharCatalogRows'
 import { useZzzCalcContext } from './useZzzCalcContext'
 
@@ -46,26 +41,11 @@ function useFrameTarget(team: Team) {
   useLayoutEffect(() => {
     if (chosen !== saved) database.teams.setFrame0(key, { ref: chosen })
   }, [chosen, saved, database, key])
-  const recommended = !chosen
-  const raw = useMemo(() => chosen ?? recommendedTarget(key), [chosen, key])
   const { rows, statRows } = useCharCatalogRows(key, calc)
-  return useMemo(() => {
-    const looked = lookupFormulaRef(raw)
-    const row =
-      looked && rows.find(({ entry }) => sameFormula(entry, looked.ref))
-    const live = row && dimReadForDisplay(row, looked.ref.dim, looked.ref)
-    return {
-      statRows,
-      ref: looked?.ref,
-      /** The player hasn't chosen a target, so this is the recommended one */
-      recommended,
-      tag: live?.tag,
-      entry: looked?.entry,
-      calcRead: live?.read,
-      dims: row ? [...row.reads.keys()] : [],
-      reads: row?.reads,
-    }
-  }, [raw, recommended, rows, statRows])
+  return useMemo(
+    () => ({ ...resolveOptTarget(key, chosen, rows), statRows }),
+    [key, chosen, rows, statRows]
+  )
 }
 
 export const ResolvedOptTargetContext = createContext<ReturnType<
