@@ -8,6 +8,8 @@ import {
   DiscEditor,
   DiscEditorSnackbarProvider,
 } from '@genshin-optimizer/zzz/ui/disc-editor'
+// The editor imports its body on demand. Load it before the tests start.
+import '@genshin-optimizer/zzz/ui/disc-editor-body'
 import { DiscSwapModal } from '@genshin-optimizer/zzz/ui/disc-swap'
 import {
   WengineEditor,
@@ -30,8 +32,7 @@ import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/pa
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 
 const i18n = createInstance()
-// Whichever test opens the disc editor first imports it cold, which can take
-// over 5s on a busy machine. Leave each test longer than that wait.
+// Leave each test longer than its 10s waits, so a failed wait reports its own error.
 vi.setConfig({ testTimeout: 20_000 })
 beforeAll(async () => {
   await i18n.init({
@@ -196,6 +197,8 @@ it('waits for a screenshot to open the editor and queues each pasted image once'
 
   fireEvent.paste(window, { clipboardData: { files } })
   fireEvent.paste(window, { clipboardData: { files } })
+  // Inside `act`, React shows the loaded editor without its 300 ms pause.
+  await act(() => vi.dynamicImportSettled())
   const queue = await screen.findByText(
     /Screenshots in file-queue/,
     {},
@@ -245,6 +248,7 @@ async function openDiscEditor(mode: 'empty' | 'spare' | 'equipped') {
       </DiscEditorSnackbarProvider>
     )
   )
+  await act(() => vi.dynamicImportSettled())
   const dialog = await screen.findByRole(
     'dialog',
     { name: 'Disc Editor' },

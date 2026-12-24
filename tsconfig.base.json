@@ -214,6 +214,9 @@
       "@genshin-optimizer/zzz/ui/disc-editor": [
         "./libs/zzz/ui/src/Disc/DiscEditor/index.tsx"
       ],
+      "@genshin-optimizer/zzz/ui/disc-editor-body": [
+        "./libs/zzz/ui/src/Disc/DiscEditor/DiscEditor.tsx"
+      ],
       "@genshin-optimizer/zzz/ui/disc-swap": [
         "./libs/zzz/ui/src/Disc/DiscSwapModal.tsx"
       ],

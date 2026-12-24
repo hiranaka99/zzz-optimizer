@@ -80,11 +80,13 @@ function expectRoster(query: string) {
   expect(screen.queryByRole('button', { name: /Nicole/ })).toBeNull()
 }
 
+// The file's first test also pays for the first render of the roster and picker.
+// That takes 0.6 s on its own, and took 3.6 s next to the other suites.
 it('opens the entire catalog with new agents first from a filtered, sorted roster', async () => {
   filteredRoster()
   expectFreshPicker(1)
   expect(document.activeElement).toBe(await screen.findByRole('textbox'))
-})
+}, 20000)
 
 it('keeps the active filters and sort local to each database', () => {
   const { storage, view } = filteredRoster()

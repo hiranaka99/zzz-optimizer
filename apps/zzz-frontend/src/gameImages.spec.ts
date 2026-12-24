@@ -20,6 +20,9 @@ async function buildImages(entry: string) {
   return result.output
 }
 
+// This and the W-Engine test below encode an image of every agent or W-Engine in a
+// real build. Each takes 0.3 s on its own, but the encoding needs the CPU: the
+// W-Engine build alone took up to 23 s on a very busy machine (#665).
 it('ships the agent picker artwork as external, transparent WebP at twice its display height', async () => {
   const output = await buildImages('gen/chars/select/index.ts')
   expect(output.some((file) => file.fileName.endsWith('.png'))).toBe(false)
@@ -47,12 +50,10 @@ it('ships the agent picker artwork as external, transparent WebP at twice its di
         file.type === 'chunk' && file.code.includes(basename(portrait.fileName))
     )
   ).toBe(true)
-})
+}, 60000)
 
-// This encodes the thumbnail of every W-Engine in a real build. On a busy
-// machine that can outlast the default 5 s.
 it('ships only 2x thumbnails for 80px W-Engine row artwork', {
-  timeout: 30000,
+  timeout: 60000,
 }, async () => {
   const output = await buildImages('wengineThumbnails.mts')
   const thumbnails = output.filter((file) => file.fileName.endsWith('.webp'))
