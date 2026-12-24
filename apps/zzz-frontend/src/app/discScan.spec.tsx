@@ -32,8 +32,7 @@ const wait = { timeout: 10_000 }
 
 // The text on the next scanned card. Its set effect repeats the set's name.
 let setName = ''
-const cardText = () => [
-  `${setName} [4]`,
+const upgradedStats = [
   'Lv. 12/15',
   'Main Stat',
   'CRIT Rate 19.2%',
@@ -43,6 +42,8 @@ const cardText = () => [
   'HP +1 224',
   'DEF +1 30',
 ]
+let statTexts = upgradedStats
+const cardText = () => [`${setName} [4]`, ...statTexts]
 const scannedStats = {
   slotKey: '4',
   level: 12,
@@ -110,6 +111,7 @@ beforeAll(async () => {
   })
 })
 beforeEach(() => {
+  statTexts = upgradedStats
   vi.stubGlobal('Worker', ScanWorker)
   vi.stubGlobal('OffscreenCanvas', class {})
   vi.stubGlobal(
@@ -177,28 +179,8 @@ async function chooseSet(name: string) {
   fireEvent.click(await screen.findByRole('option', { name }, wait))
 }
 
-it('adds a scan without a known set only after the player chooses one', async () => {
-  const database = await openEditor()
-  // A set chosen before the scan is not the scanned disc's set.
-  await chooseSet('Swing Jazz')
-  expect(setPicker().value).toBe('Swing Jazz')
-
-  setName = 'Gilded Lantern Waltz'
-  upload()
-  await screen.findByText(/Could not detect set key\. Choose/, {}, wait)
-  await waitFor(() => expect(setPicker().value).toBe(''))
-  const add = button('Add Disc')
-  expect(add.disabled).toBe(true)
-
-  await chooseSet('Astral Voice')
-  expect(add.disabled).toBe(false)
-  fireEvent.click(add)
-  expect(database.discs.values).toEqual([
-    expect.objectContaining({ ...scannedStats, setKey: 'AstralVoice' }),
-  ])
-})
-
-it('pauses automatic capture on a scan without a known set until the player chooses one', async () => {
+/** Open the editor with a screen to share. Its clock is then a fake one. */
+async function openCapture() {
   vi.stubGlobal(
     'VideoFrame',
     class {
@@ -223,12 +205,42 @@ it('pauses automatic capture on a scan without a known set until the player choo
   })
   const database = await openEditor()
   vi.useFakeTimers()
-  const nextCapture = () => act(() => vi.advanceTimersByTimeAsync(5_000))
+  return {
+    database,
+    startCapture: () =>
+      act(async () => {
+        fireEvent.click(button('Capture Screen'))
+      }),
+    nextCapture: () => act(() => vi.advanceTimersByTimeAsync(5_000)),
+  }
+}
+
+it('adds a scan without a known set only after the player chooses one', async () => {
+  const database = await openEditor()
+  // A set chosen before the scan is not the scanned disc's set.
+  await chooseSet('Swing Jazz')
+  expect(setPicker().value).toBe('Swing Jazz')
 
   setName = 'Gilded Lantern Waltz'
-  await act(async () => {
-    fireEvent.click(button('Capture Screen'))
-  })
+  upload()
+  await screen.findByText(/Could not detect set key\. Choose/, {}, wait)
+  await waitFor(() => expect(setPicker().value).toBe(''))
+  const add = button('Add Disc')
+  expect(add.disabled).toBe(true)
+
+  await chooseSet('Astral Voice')
+  expect(add.disabled).toBe(false)
+  fireEvent.click(add)
+  expect(database.discs.values).toEqual([
+    expect.objectContaining({ ...scannedStats, setKey: 'AstralVoice' }),
+  ])
+})
+
+it('pauses automatic capture on a scan without a known set until the player chooses one', async () => {
+  const { database, startCapture, nextCapture } = await openCapture()
+
+  setName = 'Gilded Lantern Waltz'
+  await startCapture()
   await nextCapture()
   expect(screen.getByText(/Could not detect set key\. Choose/)).toBeTruthy()
 
@@ -240,9 +252,7 @@ it('pauses automatic capture on a scan without a known set until the player choo
 
   // Starting the capture again doesn't replace the scan either.
   fireEvent.click(button('Stop Capture'))
-  await act(async () => {
-    fireEvent.click(button('Capture Screen'))
-  })
+  await startCapture()
   await nextCapture()
   await nextCapture()
   expect(setPicker().value).toBe('')
@@ -255,6 +265,87 @@ it('pauses automatic capture on a scan without a known set until the player choo
   expect(database.discs.values).toEqual([
     expect.objectContaining({ ...scannedStats, setKey: 'AstralVoice' }),
   ])
+})
+
+it('captures Lv. 0 discs one after another without pausing', async () => {
+  const { database, startCapture, nextCapture } = await openCapture()
+  const paused = () => screen.queryByText(disc.editor.capturePausedInvalid)
+
+  setName = 'Swing Jazz'
+  statTexts = [
+    'Lv. 00/15',
+    'Main Stat',
+    'CRIT Rate 6%',
+    'Sub-Stats',
+    'ATK 3%',
+    'PEN 9',
+    'HP 112',
+  ]
+  await startCapture()
+  await nextCapture()
+  expect(screen.queryByText(/Could not detect/)).toBeNull()
+
+  // The next capture adds the disc before it.
+  setName = 'Astral Voice'
+  statTexts = [
+    'Lv. 00/12',
+    'Main Stat',
+    'CRIT Rate 4%',
+    'Sub-Stats',
+    'ATK 2%',
+    'PEN 6',
+  ]
+  await nextCapture()
+  expect(paused()).toBeNull()
+  expect(screen.queryByText(/Could not detect/)).toBeNull()
+  await nextCapture()
+  expect(paused()).toBeNull()
+
+  const lv0 = { slotKey: '4', level: 0, mainStatKey: 'crit_' }
+  const atk = { key: 'atk_', upgrades: 1 }
+  const pen = { key: 'pen', upgrades: 1 }
+  expect(database.discs.values).toEqual([
+    expect.objectContaining({
+      ...lv0,
+      setKey: 'SwingJazz',
+      rarity: 'S',
+      substats: [atk, pen, { key: 'hp', upgrades: 1 }],
+    }),
+    expect.objectContaining({
+      ...lv0,
+      setKey: 'AstralVoice',
+      rarity: 'A',
+      substats: [atk, pen],
+    }),
+  ])
+})
+
+it('pauses automatic capture on a Lv. 0 disc with too few substats', async () => {
+  const { database, startCapture, nextCapture } = await openCapture()
+
+  setName = 'Swing Jazz'
+  statTexts = [
+    'Lv. 00/15',
+    'Main Stat',
+    'CRIT Rate 6%',
+    'Sub-Stats',
+    'ATK 3%',
+    'PEN 9',
+  ]
+  await startCapture()
+  await nextCapture()
+  await nextCapture()
+  expect(screen.getByText(disc.editor.capturePausedInvalid)).toBeTruthy()
+  expect(
+    screen.getByText(
+      'S-rank disc (level 0) should have at least 3 substats. It currently has 2 substats.'
+    )
+  ).toBeTruthy()
+
+  // It stays paused, and nothing is added.
+  await nextCapture()
+  expect(screen.getByText(disc.editor.capturePausedInvalid)).toBeTruthy()
+  expect(database.discs.values).toEqual([])
 })
 
 it('lets the player choose the set of a scan made while editing a saved disc', async () => {
