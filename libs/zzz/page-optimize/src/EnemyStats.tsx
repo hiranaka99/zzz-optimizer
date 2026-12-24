@@ -34,6 +34,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useCallback } from 'react'
+import { EnemyPresetField } from './Enemy/EnemyPresetField'
 
 export function EnemyStatsSection() {
   const { database } = useDatabaseContext()
@@ -69,6 +70,7 @@ export function EnemyStatsSection() {
 
   return (
     <Stack spacing={1}>
+      <EnemyPresetField />
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
         <NumberInputLazy
           label="Enemy DEF"

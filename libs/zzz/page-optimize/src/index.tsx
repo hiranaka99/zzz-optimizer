@@ -70,6 +70,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import { CharacterOptDisplay } from './CharacterOptDisplay'
+import { EnemyPickSession } from './Enemy/EnemyPickSession'
 import { EquipSession, UndoEquip } from './Optimize/EquipSession'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
@@ -239,13 +240,15 @@ const OptimizePageContent = memo(function OptimizePageContent({
           {!compact && searchButton}
         </CommandBar>
         <SearchFinished hidden={tab === 'setup'} seen={seen} />
-        <CharacterOptDisplay
-          key={characterKey}
-          tab={tab}
-          sectionKeys={sectionKeys}
-          targetRef={targetRef}
-          openSetup={openSetup}
-        />
+        <EnemyPickSession characterKey={characterKey}>
+          <CharacterOptDisplay
+            key={characterKey}
+            tab={tab}
+            sectionKeys={sectionKeys}
+            targetRef={targetRef}
+            openSetup={openSetup}
+          />
+        </EnemyPickSession>
       </Box>
     </SearchContext.Provider>
   )

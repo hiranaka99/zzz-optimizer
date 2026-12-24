@@ -20,6 +20,7 @@ export const setupSectionId = (key: string) => `opt-section-${key}`
 export const searchControlsId = 'opt-search-controls'
 export const hitModeId = 'opt-hit-mode'
 export const targetOptionsId = 'opt-target-options'
+export const enemyPickerId = 'opt-enemy-picker'
 
 /** For controls that go away or disable themselves once they are used. */
 export function focusSearchControls() {

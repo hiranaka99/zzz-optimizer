@@ -1,0 +1,151 @@
+import {
+  type AttributeKey,
+  allAttributeKeys,
+} from '@genshin-optimizer/zzz/consts'
+import type {
+  EnemyChoice,
+  EnemyValues,
+} from '@genshin-optimizer/zzz/stats/enemies'
+import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
+import type { Theme } from '@mui/material'
+import { Fragment, memo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { resKeys } from './enemyPreset'
+
+/** One choice of the picker. A section can add the level of its fight. */
+export type EnemyOption = {
+  enemy: EnemyChoice
+  /** Stored with the pick. `enemy.values` have to be for this level. */
+  level?: number
+}
+
+/**
+ * Styles for a list of `EnemyOptionRow`. There are hundreds of rows, so they
+ * are plain elements without styles of their own.
+ */
+export const enemyOptionSx = (theme: Theme) => ({
+  '& [role="option"]': {
+    minHeight: 44,
+    py: 1,
+    px: 1.5,
+    borderRadius: '12px',
+    cursor: 'pointer',
+    // Clear the sticky heading when keys move up the list
+    scrollMarginTop: 32,
+    overflowWrap: 'anywhere',
+    typography: 'body2',
+    fontVariantNumeric: 'tabular-nums',
+    // Rows off screen cost nothing until they are scrolled to.
+    contentVisibility: 'auto',
+    containIntrinsicSize: 'auto 88px',
+    '&:hover': { bgcolor: 'action.hover' },
+    '&[aria-selected="true"]': { bgcolor: 'action.selected' },
+    '&[data-active]': {
+      outline: '2px solid currentColor',
+      outlineOffset: -2,
+    },
+  },
+  '& [data-name]': { typography: 'body1', fontWeight: 700 },
+  '& [data-label]': { color: 'text.secondary' },
+  ...Object.fromEntries(
+    allAttributeKeys.map((key) => [
+      `& [data-attribute="${key}"]`,
+      { color: theme.palette[key].main },
+    ])
+  ),
+})
+
+/** Attributes with the same RES together, the highest first, without 0%. */
+function resGroups(res: EnemyValues['res_']) {
+  const groups = new Map<number, AttributeKey[]>()
+  for (const attribute of allAttributeKeys) {
+    const value = attribute === 'lumiflux' ? 0 : res[attribute]
+    if (!value) continue
+    const group = groups.get(value)
+    if (group) group.push(attribute)
+    else groups.set(value, [attribute])
+  }
+  return [...groups].sort(([a], [b]) => b - a)
+}
+
+function EnemyValuesText({ values }: { values: EnemyValues }) {
+  const { t } = useTranslation('page_optimize')
+  // Most enemies have the same values for several kinds of RES.
+  const lines = new Map<string, (typeof resKeys)[number][]>()
+  for (const q of resKeys) {
+    const signature = JSON.stringify(values[q])
+    lines.set(signature, [...(lines.get(signature) ?? []), q])
+  }
+  return (
+    <>
+      <div>
+        <span data-label>{t('enemyPicker.def')}</span>{' '}
+        <strong>{values.def}</strong>
+        {' · '}
+        <span data-label>{t('enemyPicker.stunMultiplier')}</span>{' '}
+        <strong>{values.stunMultiplier}%</strong>
+      </div>
+      {[...lines.values()].map((kinds) => {
+        const groups = resGroups(values[kinds[0]])
+        return (
+          <div key={kinds[0]}>
+            <span data-label>
+              {kinds.map((q) => t(`enemyPicker.${q}`)).join(', ')}
+            </span>{' '}
+            {groups.length ? (
+              groups.map(([value, attributes], i) => (
+                <Fragment key={value}>
+                  {i > 0 && ' · '}
+                  {attributes.map((attribute, i) => (
+                    <Fragment key={attribute}>
+                      {i > 0 && ', '}
+                      <span data-attribute={attribute}>
+                        <AttributeName attribute={attribute} />
+                      </span>
+                    </Fragment>
+                  ))}{' '}
+                  <strong>{value}%</strong>
+                </Fragment>
+              ))
+            ) : (
+              <strong>0%</strong>
+            )}
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+/** An enemy with the values that picking it fills in. */
+export const EnemyOptionRow = memo(function EnemyOptionRow({
+  id,
+  option,
+  selected,
+  active,
+  onPick,
+}: {
+  id: string
+  option: EnemyOption
+  selected: boolean
+  active: boolean
+  onPick: (option: EnemyOption) => void
+}) {
+  const { name, values } = option.enemy
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: The combobox owns focus and handles keyboard selection via aria-activedescendant.
+    <div
+      id={id}
+      role="option"
+      tabIndex={-1}
+      aria-selected={selected}
+      data-active={active || undefined}
+      // Keep the focus in the search field.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => onPick(option)}
+    >
+      <div data-name>{name}</div>
+      <EnemyValuesText values={values} />
+    </div>
+  )
+})
