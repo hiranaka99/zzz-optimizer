@@ -94,6 +94,9 @@ export const DiscFilter = memo(function DiscFilter({
               >
                 {t('useEquippedDiscs')}
               </EquipmentFilterToggle>
+              <Typography variant="body2" color="text.secondary">
+                {t('squadDiscsLeftOut')}
+              </Typography>
               <EquipmentFilterToggle
                 selected={optConfig.allowRainbow}
                 onClick={() =>
