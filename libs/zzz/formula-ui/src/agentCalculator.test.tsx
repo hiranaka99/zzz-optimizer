@@ -8,7 +8,11 @@ import {
   discSlotToMainStatKeys,
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  initialWengine,
+  type TargetHit,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
 import {
   CharacterContext,
   DatabaseContext,
@@ -331,7 +335,7 @@ describe('a target with several hits', () => {
   const ultimate = hit('Billy', 'UltimateStarlightShineBright_0')
   const anomaly = hit('Billy', 'anomalyDmgInst', 'anomalyDmg')
   const cannon = hit('CannonRotor', 'damage')
-  type Hits = { ref: FormulaRef; count: number }[]
+  type Hits = TargetHit[]
   const calculate = async (database: ZzzDatabase, hits: Hits) => {
     expect(database.teams.setTargetHits('Billy', hits)).toBe(true)
     return (await calculateAgent(database, 'Billy'))!
@@ -360,6 +364,155 @@ describe('a target with several hits', () => {
       [b, a, c],
     ])
       expect((await calculate(database, order)).value).toBe(value)
+  })
+
+  describe('for a Stunned enemy and for one that isn’t', () => {
+    const state = (database: ZzzDatabase, key: CharacterKey, on: boolean) =>
+      database.teams.setConditional(key, 'enemy', 'isStunned', key, null, +on)
+    // Hugo's Totalize, Corin's DMG and Nekomata's CRIT DMG depend on it
+    // themselves. Trigger, a teammate and a disc set change it for others.
+    it.each<[CharacterKey, CharacterKey, FormulaRef[]]>([
+      [
+        'Hugo',
+        'Trigger',
+        [
+          hit('Hugo', 'EXSpecialAttackSoulHunterPunishment_0').ref,
+          hit('Hugo', 'anomalyDmgInst', 'anomalyDmg').ref,
+        ],
+      ],
+      [
+        'Corin',
+        'Rina',
+        [
+          hit('Corin', 'BasicAttackWipeout_0').ref,
+          hit('Corin', 'anomalyDmgInst', 'anomalyDmg').ref,
+        ],
+      ],
+      [
+        'Nekomata',
+        'Trigger',
+        [
+          hit('Nekomata', 'standardDmgInst').ref,
+          hit('Nekomata', 'anomalyDmgInst', 'anomalyDmg').ref,
+        ],
+      ],
+    ])(
+      'adds up what each hit of %s deals alone in its state',
+      async (key, teammate, refs) => {
+        const { database } = newDatabase()
+        const { chars, teams } = database
+        for (const agent of [key, teammate]) {
+          chars.getOrCreate(agent)
+          chars.set(agent, { level: 60, core: 6, mindscape: 6 })
+          for (const slot of ['1', '2', '3', '4'] as const)
+            equipDisc(database, agent, slot, 'ShiningAria')
+        }
+        teams.getOrCreate(key)
+        teams.setTeammate(key, teammate, 0)
+        teams.set(key, { enemyStunMultiplier: 175 })
+        teams.setEnemyStat(key, { q: 'resRed_' }, 15)
+        const alone = async (ref: FormulaRef, stunned: boolean) => {
+          state(database, key, stunned)
+          teams.setTargetHits(key, [{ ref, count: 1 }])
+          return (await calculateAgent(database, key))!.value!
+        }
+        const hits = refs.flatMap((ref, i) => [
+          { ref, count: 2 + i, stunned: true },
+          { ref, count: 0.5 + i, stunned: false },
+        ])
+        const values: number[] = []
+        for (const { ref, stunned } of hits)
+          values.push(await alone(ref, stunned))
+        for (const i of [0, 2]) expect(values[i]).toBeGreaterThan(values[i + 1])
+        const sum = hits.reduce(
+          (sum, { count }, i) => sum + count * values[i],
+          0
+        )
+
+        const totals = new Set<number | undefined>()
+        for (const order of [hits, [...hits].reverse()]) {
+          expect(teams.setTargetHits(key, order)).toBe(true)
+          const { calc, target, value } = (await calculateAgent(database, key))!
+          // Each one alone, also through what the solver gets
+          expect(
+            target.hits.map(({ calcRead }) => calc.compute(calcRead!).val)
+          ).toEqual(order.map((hit) => values[hits.indexOf(hit)]))
+          const score = targetFrames(target)!.map(
+            ({ tag, multiplier, preset = 'preset0' }) =>
+              multiplier *
+              calc.compute(new Read(tag, undefined).with('preset', preset)).val
+          )
+          expect(score.reduce((sum, value) => sum + value)).toBe(value)
+          expect(value! / sum).toBeCloseTo(1, 12)
+          expect((await shownOnOptimize(database, key)).value).toBe(value)
+          totals.add(value)
+        }
+        // The first hit decides about the shared settings, but not about the total.
+        expect(totals.size).toBe(1)
+      }
+    )
+
+    it('needs a second preset only while the hits differ', async () => {
+      const { database } = roster()
+      const { teams } = database
+      const setup = () => readAgentSetup(database, 'Billy')!
+      const both = [basic, ultimate].map((hit) => ({ ...hit, count: 2 }))
+      for (const hits of [both.slice(0, 1), both]) {
+        const { target } = await calculate(database, hits)
+        expect(setup().squad).not.toHaveProperty('bothStates')
+        for (const frame of targetFrames(target)!)
+          expect(frame).not.toHaveProperty('preset')
+      }
+      const mixed = await calculate(database, [
+        both[0],
+        { ...both[1], stunned: false },
+      ])
+      expect(setup().squad.bothStates).toBe(true)
+      expect(mixed.target.hits.map(({ preset }) => preset)).toEqual([
+        'preset0',
+        'preset1',
+      ])
+      // The enemy settings decide for the one that is left.
+      teams.setTargetHits('Billy', ([first]) => [first])
+      state(database, 'Billy', false)
+      expect(setup().squad).not.toHaveProperty('bothStates')
+    })
+
+    it('still shares every other setting', async () => {
+      const { database } = roster()
+      const { teams } = database
+      const hits = [
+        { ...basic, count: 1, stunned: true },
+        { ...basic, count: 1, stunned: false },
+      ]
+      const values = async () => {
+        const { calc, target } = await calculate(database, hits)
+        return target.hits.map(({ calcRead }) => calc.compute(calcRead!).val)
+      }
+      teams.setTargetSettings('Billy', { critMode: 'avg' })
+      let before = await values()
+      for (const change of [
+        () =>
+          teams.setBonusStat('Billy', { q: 'atk', qt: 'combat' }, 500, false),
+        () => teams.setEnemyStat('Billy', { q: 'resRed_' }, 30),
+        () =>
+          teams.setConditional(
+            'Billy',
+            'UnfetteredGameBall',
+            'anomaly_counter',
+            'Nicole',
+            null,
+            0
+          ),
+        () => teams.set('Billy', { enemyDef: 500 }),
+        () => teams.setTargetSettings('Billy', { critMode: 'nonCrit' }),
+      ]) {
+        change()
+        const after = await values()
+        after.forEach((value, i) => expect(value).not.toBe(before[i]))
+        before = after
+      }
+    })
   })
 
   it('has no value without any available hit', async () => {

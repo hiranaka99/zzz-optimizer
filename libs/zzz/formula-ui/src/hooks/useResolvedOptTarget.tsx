@@ -1,6 +1,9 @@
+import type { Preset } from '@genshin-optimizer/game-opt/engine'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   getMainCharacterKey,
   getTeamTarget,
+  isEnemyStunned,
   type Team,
   teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
@@ -16,11 +19,31 @@ import {
   useLayoutEffect,
   useMemo,
 } from 'react'
-import { moveTargetHits, resolveOptTarget } from '../agentCalculator'
+import {
+  moveTargetHits,
+  presetRows,
+  resolveOptTarget,
+} from '../agentCalculator'
+import type { CatalogJoinedRow } from '../catalogListing'
 import { useCharCatalogRows } from './useCharCatalogRows'
 import { useZzzCalcContext } from './useZzzCalcContext'
 
 const savedHits = (team: Team) => getTeamTarget(team).hits
+const enemyIsStunned = (team: Team) =>
+  isEnemyStunned(
+    getTeamTarget(team).settings.conditionals,
+    getMainCharacterKey(team)
+  )
+
+/** The page already shares the rows of the shared settings. */
+function useHitRows(key: CharacterKey, shared: CatalogJoinedRow[]) {
+  const calc = useZzzCalcContext()
+  return useMemo(() => {
+    const others = calc && presetRows(key, calc)
+    return (preset: Preset) =>
+      preset === 'preset0' || !others ? shared : others(preset)
+  }, [key, calc, shared])
+}
 
 /**
  * Keep the saved hits, but only offer a search tag for a live dimension.
@@ -45,9 +68,11 @@ function useTeamOptTarget(team: Team) {
     database.teams.setTargetHits(key, chosen)
   }, [chosen, saved, database, key])
   const { rows, statRows } = useCharCatalogRows(key, calc)
+  const stunned = enemyIsStunned(team)
+  const hitRows = useHitRows(key, rows)
   return useMemo(
-    () => ({ ...resolveOptTarget(key, chosen, rows), statRows }),
-    [key, chosen, rows, statRows]
+    () => ({ ...resolveOptTarget(key, chosen, stunned, hitRows), statRows }),
+    [key, chosen, stunned, hitRows, statRows]
   )
 }
 
@@ -76,15 +101,16 @@ export function ResolvedOptTargetProvider({
  * gear can enable a hit that is inactive with the equipped gear.
  */
 export function BuildOptTargetProvider({ children }: { children: ReactNode }) {
-  const { list, recommended } = useResolvedOptTarget()
+  const { list, recommended, enemyStunned } = useResolvedOptTarget()
   const key = useCharacterContext()!.key
   const { rows, statRows } = useCharCatalogRows(key, useZzzCalcContext())
+  const hitRows = useHitRows(key, rows)
   const target = useMemo(
     () => ({
-      ...resolveOptTarget(key, recommended ? [] : list, rows),
+      ...resolveOptTarget(key, recommended ? [] : list, enemyStunned, hitRows),
       statRows,
     }),
-    [key, list, recommended, rows, statRows]
+    [key, list, recommended, enemyStunned, hitRows, statRows]
   )
   return (
     <ResolvedOptTargetContext.Provider value={target}>
