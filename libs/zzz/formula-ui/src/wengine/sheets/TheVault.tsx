@@ -31,6 +31,7 @@ const sheet: UISheetElement = {
         metadata: cond.ether_hit,
         fields: [
           tagToTagField(buff.cond_dmg_.tag),
+          tagToTagField(buff.cond_enerRegen.tag),
           {
             title: 'Duration', // TODO: L10n,
             fieldValue: dm.duration,

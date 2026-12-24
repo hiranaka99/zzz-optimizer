@@ -16,6 +16,7 @@ import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
 import {
   calculatorForWengines,
   charTagMapNodeEntries,
+  conditionalEntries,
   loadFormulaSheets,
   own,
   teamData,
@@ -272,6 +273,50 @@ test('keeps the worker of a finished search for 30 seconds', async () => {
     vi.useRealTimers()
   }
 })
+
+// Nicole has 1.56 Energy Regen at Core F. 2 pieces of Bloodwing Nocturne add 20%
+// of it, and The Vault's own stat another 50%. In combat, Weeping Cradle adds 0.6
+// and The Vault 0.5 at Phase 1 (#772).
+test.each([
+  ['WeepingCradle', 'offField', 2.472],
+  ['TheVault', 'ether_hit', 3.152],
+] as const)(
+  'a minimum Energy Regen counts what %s adds while its %s setting is on',
+  async (key, setting, highest) => {
+    vi.stubGlobal('Worker', SolverWorker)
+    solver = createBuildSolver()
+    await loadFormulaSheets(['Nicole'], [])
+    const find = (on: number, minimum: number) =>
+      solver.findBuilds(
+        args({
+          characterKey: 'Nicole',
+          calc: zzzCalculatorWithEntries([
+            ...teamData(['Nicole']),
+            ...withMember(
+              'Nicole',
+              ...charTagMapNodeEntries({
+                ...initialCharacterData('Nicole'),
+                level: 60,
+                promotion: 5,
+              })
+            ),
+            conditionalEntries(key, 'Nicole', null)(setting, on),
+          ]).withTag({ src: 'Nicole', dst: 'Nicole' }),
+          wengines: [
+            engine('other', 'BashfulDemon'),
+            { ...engine(key, key), phase: 1 },
+          ],
+          statFilters: [limit({ q: 'enerRegen', qt: 'final' }, minimum)],
+        }),
+        () => {}
+      )
+    await expect(find(1, highest - 0.01)).resolves.toMatchObject([
+      { wengineId: key },
+    ])
+    await expect(find(1, highest + 0.01)).resolves.toEqual([])
+    await expect(find(0, highest - 0.01)).resolves.toEqual([])
+  }
+)
 
 test('names the limits no build reaches and how close builds come', async () => {
   vi.stubGlobal('Worker', SolverWorker)

@@ -11,4 +11,15 @@ export const buffs = {
       name: 'cond_dmg_',
     },
   },
+  cond_enerRegen: {
+    sheet: 'TheVault',
+    name: 'cond_enerRegen',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'enerRegen',
+      sheet: 'TheVault',
+      name: 'cond_enerRegen',
+    },
+  },
 } as const

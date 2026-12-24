@@ -118,8 +118,14 @@ const wengineCases: SheetCase<WengineKey>[] = [
   [
     'WeepingCradle',
     'Rina',
-    { attack: 1, stacks: 6 },
-    ['Squad DMG Bonus 20.2%'],
+    { offField: 1, attack: 1, stacks: 6 },
+    ['Energy Regen 0.600', 'Squad DMG Bonus 20.2%'],
+  ],
+  [
+    'TheVault',
+    'Nicole',
+    { ether_hit: 1 },
+    ['DMG Bonus 15%', 'Energy Regen 0.500'],
   ],
   [
     'UnfetteredGameBall',

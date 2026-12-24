@@ -2,7 +2,7 @@ import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { ZzzDatabase } from '../Database'
 
-// The scope of these effects changed, and their settings didn't (#720)
+// These effects changed, and their settings didn't (#720, #772)
 it('loads a saved squad with its gear settings still on', () => {
   const setting = (
     sheet: string,
@@ -15,10 +15,17 @@ it('loads a saved squad with its gear settings still on', () => {
     setting('YunkuiTales', 'uponLaunchExSpecialChainOrUlt', 'Koleda', 3),
     setting('BellicoseBlaze', 'fire_aftershocks', 'ZhuYuan', 2),
     setting('RiotSuppressorMarkVI', 'charge', 'ZhuYuan', 1),
+    setting('WeepingCradle', 'attack', 'Nicole', 1),
+    setting('WeepingCradle', 'stacks', 'Nicole', 6),
+    setting('TheVault', 'ether_hit', 'Nicole', 1),
   ]
   const storage = createTestSandboxStorage()
   storage.set('zzz_team_ZhuYuan', {
-    teammates: [{ characterKey: 'ZhuYuan' }, { characterKey: 'Koleda' }],
+    teammates: [
+      { characterKey: 'ZhuYuan' },
+      { characterKey: 'Koleda' },
+      { characterKey: 'Nicole' },
+    ],
     frames: [{ conditionals }],
   })
   const team = new ZzzDatabase(1, storage, validation).teams.get('ZhuYuan')

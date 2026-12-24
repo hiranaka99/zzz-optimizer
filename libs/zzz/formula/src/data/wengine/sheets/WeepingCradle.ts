@@ -5,6 +5,7 @@ import {
   allBoolConditionals,
   allNumConditionals,
   own,
+  ownBuff,
   registerBuff,
   teamBuff,
 } from '../../util'
@@ -18,7 +19,7 @@ import {
 const key: WengineKey = 'WeepingCradle'
 const { phase } = own.wengine
 
-const { attack } = allBoolConditionals(key)
+const { offField, attack } = allBoolConditionals(key)
 const { stacks } = allNumConditionals(key, true, 0, 6)
 
 const sheet = registerWengine(
@@ -27,6 +28,16 @@ const sheet = registerWengine(
   entriesForWengine(key),
 
   // Conditional buffs
+  registerBuff(
+    'cond_enerRegen',
+    ownBuff.combat.enerRegen.add(
+      cmpSpecialtyAndEquipped(
+        key,
+        offField.ifOn(subscript(phase, dm.enerRegen))
+      )
+    ),
+    showSpecialtyAndEquipped(key)
+  ),
   // "Increase all units' DMG against a struck target". The game puts it on the
   // enemy, which is the same as a squad buff against one enemy. ZZZ 3.4:
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/14121.json#L98

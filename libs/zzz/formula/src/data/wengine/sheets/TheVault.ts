@@ -1,7 +1,13 @@
 import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/TheVault'
-import { allBoolConditionals, own, registerBuff, teamBuff } from '../../util'
+import {
+  allBoolConditionals,
+  own,
+  ownBuff,
+  registerBuff,
+  teamBuff,
+} from '../../util'
 import {
   cmpSpecialtyAndEquipped,
   entriesForWengine,
@@ -25,6 +31,18 @@ const sheet = registerWengine(
     teamBuff.combat.common_dmg_.addOnce(
       key,
       cmpSpecialtyAndEquipped(key, ether_hit.ifOn(subscript(phase, dm.dmg_)))
+    ),
+    showSpecialtyAndEquipped(key)
+  ),
+  // The equipper's own, unlike the DMG. ZZZ 3.4:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/13103.json#L98
+  registerBuff(
+    'cond_enerRegen',
+    ownBuff.combat.enerRegen.add(
+      cmpSpecialtyAndEquipped(
+        key,
+        ether_hit.ifOn(subscript(phase, dm.enerRegen))
+      )
     ),
     showSpecialtyAndEquipped(key)
   )
