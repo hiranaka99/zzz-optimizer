@@ -3,6 +3,7 @@ import {
   downloadDatabase,
   downloadStoredEntries,
   useDatabaseContext,
+  useOutdated,
 } from '@genshin-optimizer/zzz/db-ui'
 import Download from '@mui/icons-material/Download'
 import Refresh from '@mui/icons-material/Refresh'
@@ -14,10 +15,15 @@ import { isLoadError } from './pages'
  * Shown in place of a page or of the whole app. Another file may be the one
  * that is missing, so only use code and translations loaded at startup.
  */
-export function ErrorMessage({ error }: { error: unknown }) {
+export function ErrorMessage({ error }: { error?: unknown }) {
   const { t } = useTranslation('ui')
   // Outside the provider there is no open database.
   const database: ZzzDatabase | undefined = useDatabaseContext().database
+  const outdated = useOutdated()
+  let text = 'error.unexpected'
+  // With an open database, OutdatedMessage tells the player instead.
+  if (outdated && !database) text = 'error.newerData'
+  else if (isLoadError(error)) text = 'error.load'
   const download = () => {
     if (database)
       try {
@@ -30,7 +36,7 @@ export function ErrorMessage({ error }: { error: unknown }) {
   }
   return (
     <Alert severity="error" sx={{ my: 1 }}>
-      {t(isLoadError(error) ? 'error.load' : 'error.unexpected')}
+      {t(text)}
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1.5 }}>
         <Button startIcon={<Refresh />} onClick={() => location.reload()}>
           {t('error.reload')}

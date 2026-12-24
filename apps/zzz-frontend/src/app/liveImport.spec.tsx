@@ -40,7 +40,7 @@ import {
 } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import page_settings from '../../../../libs/zzz/localization/assets/locales/en/page_settings.json'
@@ -1548,4 +1548,81 @@ it('leaves other slots untouched when a player reviews and cancels in a named sl
   expect(activeDatabase().exportZOOD()).toEqual(local.exportZOOD())
   for (const slot of [1, 2, 3])
     expect(localStorage.getItem(`zzz_extraDatabase_${slot}`)).toBeNull()
+})
+
+describe('in a tab that is older than the saved data', () => {
+  /** Opens a linked tab with its own copy of every module, as in a browser. */
+  async function openLiveTab() {
+    vi.stubGlobal('origin', 'http://localhost:4200')
+    vi.stubGlobal('WebSocket', Fetcher)
+    localStorage.setItem('zzzLiveImportEnabled', 'true')
+    const db = activeDatabase()
+    const input = login.at(-1) as LiveSnapshot
+    const review = db.liveImport.preview(input, 'auto')
+    if (typeof review === 'string') throw Error(review)
+    expect(db.liveImport.apply(input, review)).toBe('applied')
+    vi.resetModules()
+    const tab = await import('@genshin-optimizer/zzz/db-ui')
+    await tab.loadLiveImportClient()
+    const { result } = renderHook(
+      () => ({ ...tab.useLiveImport(), outdated: tab.useOutdated() }),
+      {
+        wrapper: ({ children }) => (
+          <tab.DatabaseProvider>
+            <tab.LiveImportProvider>{children}</tab.LiveImportProvider>
+          </tab.DatabaseProvider>
+        ),
+      }
+    )
+    act(() => Fetcher.sockets[0].emit(...login))
+    expect(result.current.status).toBe('live')
+    return result
+  }
+
+  it.each<[string, () => unknown]>([
+    [
+      'the other tab reports the update',
+      () =>
+        window.dispatchEvent(
+          new StorageEvent('storage', { key: 'zzz_db_ver' })
+        ),
+    ],
+    [
+      'the next change arrives',
+      () => Fetcher.sockets[0].emit(...serverMessages(swap)),
+    ],
+    [
+      'the connection drops',
+      () => {
+        Fetcher.sockets[0].onclose?.({ code: 1006 })
+        return vi.advanceTimersByTimeAsync(5000)
+      },
+    ],
+  ])('leaves Live Import to the newer tab when %s', async (_, hear) => {
+    const result = await openLiveTab()
+    vi.useFakeTimers()
+    localStorage.setItem('zzz_db_ver', '10')
+    const before = { ...localStorage }
+    await act(async () => {
+      await hear()
+    })
+    expect(result.current.outdated).toBe(true)
+    expect(result.current.status).toBe('outdatedTab')
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(Fetcher.sockets).toHaveLength(1)
+    // Late frames of the closed connection are ignored as well.
+    act(() => Fetcher.sockets[0].emit(...serverMessages(upgrade)))
+    act(() => result.current.setEnabled(false))
+    expect(result.current.enabled).toBe(true)
+    expect({ ...localStorage }).toEqual(before)
+  })
+
+  it('closes its connection', async () => {
+    await openLiveTab()
+    localStorage.setItem('zzz_db_ver', '10')
+    await act(async () => {
+      Fetcher.sockets[0].emit(...serverMessages(swap))
+    })
+    expect(Fetcher.sockets[0].closed).toBe(1000)
+  })
 })

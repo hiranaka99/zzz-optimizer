@@ -88,7 +88,8 @@ export function TeammatesSection() {
           onHide={() => setPickingSlot(undefined)}
           onSelect={(ck) => {
             if (pickingSlot) {
-              if (ck) database.chars.getOrCreate(ck)
+              // An outdated tab would add them to its roster in memory only.
+              if (ck && database.isCurrent()) database.chars.getOrCreate(ck)
               setTeammate(ck, pickingSlot)
             }
             setPickingSlot(undefined)

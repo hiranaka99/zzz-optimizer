@@ -34,7 +34,7 @@ import {
 import { z } from 'zod'
 import type { ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
-import type { OptConfig } from './OptConfigDataManager'
+import { defaultOptConfig, type OptConfig } from './OptConfigDataManager'
 
 export type critModeKey = 'avg' | 'crit' | 'nonCrit' | 'doubleCrit'
 export const critModeKeys = ['avg', 'crit', 'nonCrit', 'doubleCrit'] as const
@@ -486,7 +486,7 @@ export class TeamDataManager extends DataManager<
 
   getOrCreate(key: CharacterKey): Team {
     if (!this.get(key)) {
-      this.set(key, initialTeam(key))
+      this.setNeeded(key, initialTeam(key))
     }
     return this.get(key) as Team
   }
@@ -643,6 +643,21 @@ export class TeamDataManager extends DataManager<
         t.characterKey === characterKey ? { ...t, optConfigId } : t
       ),
     }))
+  }
+
+  /** Start the filters of the Agent that this squad is for. */
+  createOptConfig(key: CharacterKey) {
+    const team = this.get(key)
+    if (!team) return
+    const { optConfigs } = this.database
+    const optConfigId = optConfigs.generateKey()
+    optConfigs.setNeeded(optConfigId, defaultOptConfig(key))
+    this.setNeeded(key, {
+      ...team,
+      teammates: team.teammates.map((t) =>
+        t.characterKey === key ? { ...t, optConfigId } : t
+      ),
+    })
   }
 
   /** UI picker index 0–1 maps to teammates slots [1] and [2]. */

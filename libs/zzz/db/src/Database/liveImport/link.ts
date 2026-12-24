@@ -4,6 +4,7 @@ import {
   loadJsonOrB64GzipFromStorage,
   SandboxStorage,
 } from '@genshin-optimizer/common/database'
+import { isOutdated } from '../outdated'
 
 export const linkKey = 'zzz_liveImport'
 export const idsKey = 'zzz_liveImport_ids'
@@ -127,6 +128,8 @@ export function slotAccount(
 ): string | null | undefined {
   const backup = `zzz_extraDatabase_${slot}`
   if (!(backup in localStorage)) return
+  // Even reading a value that this version can't parse would remove it.
+  if (isOutdated()) return null
   const storage = new DBLocalStorage(localStorage)
   const key = accountKey(slot)
   const value = storage.get(key)

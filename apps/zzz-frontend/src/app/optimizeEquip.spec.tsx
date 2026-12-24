@@ -15,13 +15,21 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { rejectStorageWrite } from '../../../../tools/testing/rejectStorageWrite'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
+import * as testUtils from './optimizeTestUtils'
+
+const { renderOptimize, setupAnby } = testUtils
 
 beforeAll(loadLiveImport)
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
 
-function setupBuild(transfer = false) {
+function setupBuild(
+  transfer = false,
+  { setupAnby, targetTurboVolt } = testUtils
+) {
   vi.stubGlobal('Worker', SolverWorker)
   const { database } = setupAnby({
     optWengine: true,
@@ -71,9 +79,9 @@ function setupBuild(transfer = false) {
   return { database, discIds, wengineId, oldEngine, oldDisc }
 }
 
-async function openBuild(transfer = false) {
-  const setup = setupBuild(transfer)
-  const view = await renderOptimize(setup.database)
+async function openBuild(transfer = false, utils = testUtils) {
+  const setup = setupBuild(transfer, utils)
+  const view = await utils.renderOptimize(setup.database)
   fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
   await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
   return { ...setup, view }
@@ -676,3 +684,41 @@ it('preserves a newer saved assignment even if the open page has not seen it yet
   expect(database.wengines.getStorage(oldEngine).location).toBe('Anby')
   expect(database.discs.getStorage(discIds[1]).location).toBe('Billy')
 }, 30000)
+
+it.each<[string, () => unknown, () => unknown]>([
+  ['equipping a build', () => {}, equip],
+  [
+    'undoing it',
+    equip,
+    () =>
+      fireEvent.click(screen.getByRole('button', { name: /undo.*build 1/i })),
+  ],
+  [
+    'saving search results',
+    () => {},
+    async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+      await screen.findByRole('button', { name: 'Retry' }, { timeout: 10000 })
+    },
+  ],
+])(
+  'leaves it to the app to explain why an outdated tab refuses %s',
+  async (_, prepare, use) => {
+    // A tab stays outdated until a reload, so give this one its own modules.
+    vi.resetModules()
+    const { database } = await openBuild(
+      false,
+      await import('./optimizeTestUtils.js')
+    )
+    prepare()
+    const before = database.storage.entries
+    localStorage.setItem('zzz_db_ver', '10')
+    await act(async () => {
+      await use()
+    })
+    expect(database.isCurrent()).toBe(false)
+    expect(database.storage.entries).toEqual(before)
+    expect(screen.queryByRole('alert')).toBeNull()
+  },
+  30000
+)

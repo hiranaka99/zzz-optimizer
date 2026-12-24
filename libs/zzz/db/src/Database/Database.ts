@@ -38,6 +38,7 @@ import {
 } from './liveImport/link'
 import { LiveImport } from './liveImport/storage'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
+import { isOutdated } from './outdated'
 import { saveSlotSummary } from './slotSummary'
 import { importSquads } from './squadImport'
 
@@ -233,11 +234,17 @@ export class ZzzDatabase extends Database {
         this.generatedBuildList.values.some((list) => list.target))
     )
   }
-  /** Recheck this slot once, before a calculator can consume any saved rows. */
+  /**
+   * Recheck this slot once, before a calculator can consume any saved rows.
+   * False in a tab that is about to reload the slot instead.
+   */
   enableFormulaValidation(validation: FormulaValidation) {
     if (this.validation) return true
-    if (!this.isCurrent()) return false
+    const canSave = this.isCurrent()
+    // An outdated tab never reloads. It keeps the checked rows in memory.
+    if (!canSave && !isOutdated()) return false
     this.validation = validation
+    const publish = canSave ? 'setCached' : 'publishSaved'
     for (const [key, team] of this.teams.entries) {
       if (
         !team.frames.some(({ ref, conditionals }) => ref || conditionals.length)
@@ -245,13 +252,13 @@ export class ZzzDatabase extends Database {
         continue
       const valid = this.teams.validate(team, key)
       if (valid && JSON.stringify(team.frames) !== JSON.stringify(valid.frames))
-        this.teams.setCached(key, { ...team, frames: valid.frames })
+        this.teams[publish](key, { ...team, frames: valid.frames })
     }
     for (const [id, list] of this.generatedBuildList.entries) {
       if (!list.target) continue
       const target = validation.validateFormulaRef(list.target)
       if (!target || !shallowCompareObj(list.target, target))
-        this.generatedBuildList.setCached(id, {
+        this.generatedBuildList[publish](id, {
           ...list,
           target,
           targetLabel: target ? list.targetLabel : undefined,
@@ -281,6 +288,7 @@ export class ZzzDatabase extends Database {
   }
 
   clear() {
+    if (!this.isCurrent()) return
     this.liveImport.reset()
     this.orderedKeys.clear()
     if (this.storage.getString(orderKey)) this.storage.remove(orderKey)
@@ -578,7 +586,10 @@ export class ZzzDatabase extends Database {
     | { current: () => boolean; committed: () => void } = 'unwatched'
   static loadBackup(slot: number): Record<string, string> {
     const snapshot = loadJsonOrB64GzipFromStorage(backupKey(slot))
-    const display = new DBLocalStorage(localStorage).get(displayKey(slot))
+    // Even reading a value that this version can't parse would remove it.
+    const display = isOutdated()
+      ? undefined
+      : new DBLocalStorage(localStorage).get(displayKey(slot))
     for (const key of displayEntries)
       if (typeof display?.[key] === 'string') snapshot[key] = display[key]
     return snapshot
@@ -587,7 +598,25 @@ export class ZzzDatabase extends Database {
     return `zzz_backupPending_${this.dbIndex}`
   }
   // Storage events can arrive after a click, a socket frame or pagehide.
-  isCurrent = () => true
+  private isLatestRevision = () => true
+  /**
+   * Which guard a write needs:
+   * - Anything saved through a database checks its `isCurrent()`. That is false
+   *   in an outdated tab, and also in one that has yet to load what another tab
+   *   of the same version saved.
+   * - Entries read or written without a database, such as slot summaries and
+   *   accounts, check `isOutdated()`. So does reading an entry with
+   *   `DBLocalStorage.get`, which removes one that it can't parse.
+   *
+   * The tab that opened the active slot vouches for it through `watchBackup`.
+   * An inactive slot has no such watcher. Previews are never saved, so they
+   * always stay usable.
+   */
+  isCurrent = () =>
+    this.isLatestRevision() &&
+    (this.isStaging ||
+      !(this.storage instanceof SandboxStorage) ||
+      !isOutdated())
   // A swapped-out instance can still be edited as an inactive slot, but
   // late solver callbacks must never save through it.
   private active = true
@@ -639,7 +668,8 @@ export class ZzzDatabase extends Database {
     this.active = true
     const liveStorage = this.storage
     if (cache)
-      this.isCurrent = () => this.storage === liveStorage && cache.current()
+      this.isLatestRevision = () =>
+        this.storage === liveStorage && cache.current()
     let firstEdit = true
     const edited = (reason: TriggerString) => {
       if (reason === 'invalid') return
@@ -690,7 +720,7 @@ export class ZzzDatabase extends Database {
       // Other inactive slots may still be saving through this generation.
       // They survive local swaps but must still reject edits from stale tabs.
       if (this.storage !== liveStorage)
-        this.isCurrent = cache?.current ?? (() => true)
+        this.isLatestRevision = cache?.current ?? (() => true)
       this.active = false
       this.backupState = 'unwatched'
     }
@@ -720,6 +750,7 @@ export class ZzzDatabase extends Database {
         onSaved?.()
       },
       current: () =>
+        !isOutdated() &&
         this.storage === storage &&
         (inactive
           ? localStorage.getItem('zzz_dbIndex') !== String(this.dbIndex) &&
