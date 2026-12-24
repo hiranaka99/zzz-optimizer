@@ -119,7 +119,7 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('otherEtherVeil'),
         metadata: cond.otherEtherVeil,
         fields: [
-          fieldForBuff(buff.m6_atk_),
+          buffField('m6_atk_'),
           {
             title: ch('harmony.crit_'),
             fieldRef: buff.m6_harmony_crit_.tag,

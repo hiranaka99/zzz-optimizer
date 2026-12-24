@@ -3,6 +3,7 @@
   "etherVeilWellspringCond": "Ether Veil: Wellspring is active",
   "basic_flat_dmg": "Basic Attack: Final Verdict Flat DMG Bonus",
   "abilityCond": "Zhao is inside an Ether Veil without its own setting",
+  "ability_common_dmg_": "Squad DMG Bonus while Zhao is inside any Ether Veil",
   "m2Cond": "Zhao recovers HP",
   "m4_basic_crit_dmg_": "Basic Attack: Final Verdict CRIT DMG",
   "m6CoreBuff": "Core Passive: Ideal Colleague CRIT Rate Buff Multiplier",
