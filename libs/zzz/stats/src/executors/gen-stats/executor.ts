@@ -14,6 +14,7 @@ import { workspaceRoot } from '@nx/devkit'
 import type { GenStatsExecutorSchema } from './schema'
 import { getCharactersData } from './src/characterData'
 import { getDiscsData } from './src/discData'
+import { getEnemyTable, serializeEnemyTable } from './src/enemyData'
 import { extractRecommendedDiscs } from './src/recommendedDiscs'
 import { getWenginesData } from './src/wengineData'
 
@@ -116,6 +117,13 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
     `${proj_path}/src/wengineStat_gen.json`,
     JSON.stringify({ wengine: runtimeWengines(allStat.wengine) }, undefined, 2)
   )
+  const { table, leftOut } = getEnemyTable()
+  writeFileIfChanged(
+    `${proj_path}/src/enemies_gen.json`,
+    serializeEnemyTable(table)
+  )
+  for (const { name, monsterId, variantId, reason } of leftOut)
+    console.log(`Left out ${name} (${monsterId}, ${variantId}): ${reason}`)
 
   return { success: true }
 }
