@@ -107,6 +107,7 @@ export function targetTurboVolt(database: ZzzDatabase) {
   })
 }
 
+/** A theme that calls `renderCard` whenever the header of a gear card renders */
 export function trackCards(renderCard: () => void): typeof theme {
   return {
     ...theme,

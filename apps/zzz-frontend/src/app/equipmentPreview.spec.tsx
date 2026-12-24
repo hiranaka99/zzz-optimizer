@@ -10,20 +10,20 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { renderOptimize, trackCards } from './optimizeTestUtils'
 
-function setup(main: CharacterKey, mate: CharacterKey) {
+function setup(main: CharacterKey, teammate: CharacterKey) {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.dbMeta.set({ optCharKey: main })
   database.chars.getOrCreate(main)
-  database.chars.getOrCreate(mate)
+  database.chars.getOrCreate(teammate)
   database.teams.getOrCreate(main)
-  database.teams.setTeammate(main, mate, 0)
+  database.teams.setTeammate(main, teammate, 0)
   database.teams.setTeammateOptConfigId(
     main,
     main,
     database.optConfigs.new({ optWengine: true })
   )
   /** Saves a setting of a squad member, or of their gear */
-  const set = (
+  const saveSetting = (
     src: CharacterKey,
     sheet: CharacterKey | DiscSetKey | WengineKey,
     condKey: string,
@@ -38,7 +38,7 @@ function setup(main: CharacterKey, mate: CharacterKey) {
       null,
       value
     )
-  return { database, set }
+  return { database, saveSetting }
 }
 
 /** Opens a dialog, and reads the bonuses on one of its cards */
@@ -47,9 +47,11 @@ async function openPreview(name: RegExp, title: string, showAll: boolean) {
     fireEvent.click(screen.getByRole('button', { name }))
   })
   const dialog = within(screen.getByRole('dialog'))
-  // The page has loaded the squad's sheets, so the set cards are there at once
+  // Without waiting: the page has loaded the squad's sheets, so opening the set
+  // effects suspends nothing
   if (showAll)
     fireEvent.click(dialog.getByRole('button', { name: /^Show all/ }))
+  // The sheets of W-Engines that nobody wears load now
   const heading = await dialog.findByRole(
     'heading',
     { name: title, level: 3 },
@@ -65,8 +67,8 @@ async function openPreview(name: RegExp, title: string, showAll: boolean) {
 
 // 3.4, #670. 10% from HakushinData c89ce79, equipment/33500.json:5.
 it('previews White Water Ballad in a squad member’s Ether Veil', async () => {
-  const { database, set } = setup('Billy', 'Lucia')
-  set('Lucia', 'Lucia', 'etherVeil', 1)
+  const { database, saveSetting } = setup('Billy', 'Lucia')
+  saveSetting('Lucia', 'Lucia', 'etherVeil', 1)
   // Lucia wears the set as well, with both of its settings on
   for (const slotKey of ['1', '2', '3', '4'] as const)
     database.discs.new({
@@ -80,8 +82,8 @@ it('previews White Water Ballad in a squad member’s Ether Veil', async () => {
       lock: false,
       trash: false,
     })
-  set('Lucia', 'WhiteWaterBallad', 'inEtherVeil', 1)
-  set('Lucia', 'WhiteWaterBallad', 'activateExtendVeil', 1)
+  saveSetting('Lucia', 'WhiteWaterBallad', 'inEtherVeil', 1)
+  saveSetting('Lucia', 'WhiteWaterBallad', 'activateExtendVeil', 1)
   await renderOptimize(database)
   const { card, rows } = await openPreview(
     /^Set conditionals/,
@@ -95,13 +97,13 @@ it('previews White Water Ballad in a squad member’s Ether Veil', async () => {
     card.getByRole('button', { name: /^Equipper is inside an Ether Veil/ })
   expect(own().getAttribute('aria-pressed')).toBe('false')
   expect(rows()).toEqual(inVeil)
-  act(() => set('Lucia', 'Lucia', 'etherVeil', 0))
+  act(() => saveSetting('Lucia', 'Lucia', 'etherVeil', 0))
   expect(rows()).toEqual([])
-  // The set still counts as equipped, with its own setting
+  // With no Ether Veil on, the set's own setting still turns the bonus on
   fireEvent.click(own())
   expect(rows()).toEqual(inVeil)
   fireEvent.click(own())
-  act(() => set('Lucia', 'Lucia', 'etherVeil', 1))
+  act(() => saveSetting('Lucia', 'Lucia', 'etherVeil', 1))
   expect(rows()).toEqual(inVeil)
   // Her setting stays saved, but she no longer counts
   act(() => database.teams.setTeammate('Billy', null, 0))
@@ -111,12 +113,13 @@ it('previews White Water Ballad in a squad member’s Ether Veil', async () => {
   expect(rows()).toEqual([])
 }, 40000)
 
-// 3.4 wengine_JoyauDore_gen.json, phase 1. Remielle's EX Special Attack takes
-// the Attribute of the next squad member, here Velina's Wind (#282).
+// 3.4, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json:8, phase 1.
+// Remielle's EX Special Attack takes the Attribute of the next squad member, here
+// Velina's Wind (#282).
 it('previews Joyau Dore on Remielle next to a Wind Agent who wears it too', async () => {
-  const { database, set } = setup('Remielle', 'Velina')
+  const { database, saveSetting } = setup('Remielle', 'Velina')
   database.wengines.new({ ...initialWengine('JoyauDore'), location: 'Velina' })
-  set('Velina', 'JoyauDore', 'windExSpecialUsed', 2)
+  saveSetting('Velina', 'JoyauDore', 'windExSpecialUsed', 2)
   await renderOptimize(database)
   const { rows } = await openPreview(
     /^W-Engine filters and conditionals/,
@@ -126,7 +129,7 @@ it('previews Joyau Dore on Remielle next to a Wind Agent who wears it too', asyn
   const passive = expect.stringMatching(/^Anomaly Proficiency ?70/)
   // Velina's copy is hers alone
   await waitFor(() => expect(rows()).toEqual([passive]))
-  act(() => set('Remielle', 'JoyauDore', 'windExSpecialUsed', 2))
+  act(() => saveSetting('Remielle', 'JoyauDore', 'windExSpecialUsed', 2))
   expect(rows()).toEqual([
     passive,
     expect.stringMatching(/^Vortex and Windswept DMG Bonus ?14/),
@@ -143,14 +146,14 @@ it.each([
   ['W-Engine', /^W-Engine filters/, 'Starlight Engine', false],
 ] as const)(
   'leaves the other %s cards alone on switching one effect',
-  async (_, ...args) => {
-    const { database, set } = setup('Billy', 'Lucia')
-    set('Lucia', 'Lucia', 'etherVeil', 1)
+  async (_, name, title, showAll) => {
+    const { database, saveSetting } = setup('Billy', 'Lucia')
+    saveSetting('Lucia', 'Lucia', 'etherVeil', 1)
     for (const key of ['StarlightEngine', 'SteamOven'] as const)
       database.wengines.new(initialWengine(key))
     const renderCard = vi.fn()
     await renderOptimize(database, true, trackCards(renderCard))
-    const { card, rows } = await openPreview(...args)
+    const { card, rows } = await openPreview(name, title, showAll)
     const before = rows().length
     renderCard.mockClear()
     fireEvent.click(card.getAllByRole('button', { pressed: false }).at(-1)!)

@@ -444,19 +444,14 @@ export function CharCalcMockCountProvider({
   const members = useStableTeamSlice(team, teamCharacterKeys)
   const conditionals = useStableTeamSlice(team, previewConditionals)
   const teammates = useFullTeammateMemberEntries(team, character.key)
-  readTeamSheets(
-    members,
-    useMemo(
-      () => [...wengineKeys, ...equippedEngines(teammates)],
-      [wengineKeys, teammates]
-    )
-  )
+  readTeamSheets(members, [...wengineKeys, ...equippedEngines(teammates)])
   const calc = useMemo(
     () =>
       zzzCalculatorWithEntries([
         // Of several wearers of an effect that doesn't stack, the last one gives
-        // it. Rotate the squad to put the Agent there, so that a preview shows it
-        // even if a teammate wears the same gear. Everyone keeps their neighbors.
+        // it. Put the Agent there, so that a preview shows it even if a teammate
+        // wears the same gear. The Agent is always first in a team, so this only
+        // rotates it, and everyone keeps the same previous and next member.
         ...teamData([
           ...members.filter((key) => key !== character.key),
           character.key,
