@@ -288,11 +288,31 @@ export function targetFrames(
   wengines: readonly { key: WengineKey }[] = []
 ): TargetFrame[] | undefined {
   if (!available) return undefined
-  return countedHits(hits).flatMap(({ ref, tag: live, count }) => {
-    const tag =
-      live ?? (wengines.some(({ key }) => key === ref?.sheet) && toTag(ref))
-    return tag ? [{ tag, multiplier: count }] : []
-  })
+  return countedHits(hits)
+    .map((hit) => hitFrame(hit, wengines))
+    .filter(notEmpty)
+}
+
+/**
+ * The same terms in the order of `hits`, to say what each hit adds to a score.
+ * One that adds nothing to any build has none.
+ * @returns undefined unless the target has several hits
+ */
+export function hitFrames(
+  { hits, several, available }: ResolvedOptTarget,
+  wengines: readonly { key: WengineKey }[] = []
+): (TargetFrame | undefined)[] | undefined {
+  if (!several || !available) return undefined
+  return hits.map((hit) => hitFrame(hit, wengines))
+}
+
+function hitFrame(
+  { ref, tag: live, count }: ResolvedTargetHit,
+  wengines: readonly { key: WengineKey }[]
+): TargetFrame | undefined {
+  const tag =
+    live ?? (wengines.some(({ key }) => key === ref?.sheet) && toTag(ref))
+  return tag ? { tag, multiplier: count } : undefined
 }
 
 export type AgentSetup = CalculatorInputs & {

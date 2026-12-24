@@ -24,6 +24,7 @@ import { expect, it } from 'vitest'
 import {
   calculateAgent,
   calculateSetup,
+  hitFrames,
   loadCalculatorSheets,
   readAgentSetup,
   targetFrames,
@@ -410,6 +411,27 @@ describe('a target with several hits', () => {
     expect(worn.target.hits[0].available).toBe(true)
     expect(targetFrames(worn.target)).toEqual(frames)
     expect(score(worn.calc, frames)).toBe(worn.value)
+  })
+
+  it('has a term for each of several hits in their order, to say what it adds', async () => {
+    const { database } = roster()
+    const { target } = await calculate(database, [
+      { ...cannon, count: 4 },
+      { ...basic, count: 20 },
+      { ...cannon, count: 1 },
+    ])
+    const { tag } = target.hits[1]
+    expect(hitFrames(target)).toEqual([
+      undefined,
+      { tag, multiplier: 20 },
+      undefined,
+    ])
+    const frames = hitFrames(target, [{ key: 'CannonRotor' }])!
+    expect(frames.map((frame) => frame?.multiplier)).toEqual([4, 20, 1])
+    const { target: single } = await calculate(database, [
+      { ...basic, count: 20 },
+    ])
+    expect(hitFrames(single)).toBeUndefined()
   })
 
   it('recommends one hit while none is chosen, with the saved settings', async () => {

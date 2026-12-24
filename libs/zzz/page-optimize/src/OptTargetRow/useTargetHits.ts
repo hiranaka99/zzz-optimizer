@@ -34,6 +34,15 @@ const savedCount = (team: Team) => ({
 
 type HitsEdit = (hits: readonly TargetHit[]) => readonly TargetHit[] | false
 
+/** What the player calls the target. A single hit has no name. */
+export function useTargetName() {
+  const { key } = useCharacterContext()!
+  const { several } = useResolvedOptTarget()
+  const name = useTeamSlice(key, savedName)
+  return several ? name : undefined
+}
+const savedName = (team: Team) => getTeamTarget(team).name
+
 /** Changes a hit of the target. No change if it returns nothing. */
 export type ChangeHit = (
   change: (ref: FormulaRef) => FormulaRef | undefined

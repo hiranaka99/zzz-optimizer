@@ -21,6 +21,7 @@ import {
 import { hasConditionals } from '@genshin-optimizer/zzz/formula'
 import {
   AriaAbloomStatus,
+  hitFrames,
   OrdinaryLuminizeEstimate,
   OrdinaryLuminizeStatus,
   TeamEntriesContext,
@@ -64,6 +65,7 @@ import {
 import { Trans, useTranslation } from 'react-i18next'
 import { activeConditionals, canUseSetConditionals } from '../assumptions'
 import type { OptTargetHandle } from '../OptTargetRow'
+import { useTargetName } from '../OptTargetRow/useTargetHits'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import type { SearchSnapshot } from '../search'
 import { TabContent } from '../TabContent'
@@ -150,6 +152,7 @@ function OptimizeWrapper({
   const limits = useSearchState((state) => state.limits)
   const missingInput = useSearchState((state) => state.ready === false)
   const hitMode = useTargetSetting(characterKey, 'critMode')
+  const targetName = useTargetName()
   const conditionals = useStableTeamSlice(
     useTeam(characterKey),
     assumedConditionals
@@ -196,6 +199,10 @@ function OptimizeWrapper({
     () => targetFrames(resolvedTarget, filteredWengines),
     [resolvedTarget, filteredWengines]
   )
+  const frames = useMemo(
+    () => hitFrames(resolvedTarget, filteredWengines),
+    [resolvedTarget, filteredWengines]
+  )
   const wengineConditionals = useMemo(
     () => filteredWengines.some(({ key }) => hasConditionals(key)),
     [filteredWengines]
@@ -228,6 +235,8 @@ function OptimizeWrapper({
       numWorkers,
       calc,
       hits: resolvedTarget.list,
+      hitFrames: frames,
+      targetName,
       targetLabel: () => targetRef.current?.getLabel(),
     })
   })

@@ -32,7 +32,7 @@ export function CharStatsDisplay() {
   const character = useCharacterContext()
   const calc = useZzzCalcContext()
   const collapse = useOptCategoryCollapse()
-  const { ref: optRef } = useResolvedOptTarget()
+  const { hits } = useResolvedOptTarget()
   const { statRows, categorySections, otherRows } = useCharCatalogRows(
     character?.key,
     calc
@@ -43,10 +43,12 @@ export function CharStatsDisplay() {
       <CatalogFieldRow
         key={`${row.entry.sheet}:${row.entry.name}`}
         row={row}
-        optRef={sameFormula(optRef, row.entry) ? optRef : undefined}
+        optRefs={hits.flatMap(({ ref }) =>
+          ref && sameFormula(ref, row.entry) ? [ref] : []
+        )}
       />
     ),
-    [optRef]
+    [hits]
   )
 
   return (
@@ -72,13 +74,21 @@ type DisplayedDim = {
 
 type CatalogFieldProps = {
   row: CatalogJoinedRow
-  optRef: FormulaRef | undefined
+  /**
+   * The hits of the target that are this formula. The row shows it the way that
+   * the target has it, or the first of several hits with the same metric.
+   */
+  optRefs: FormulaRef[]
 }
 
 // Calculators rebuild their listing reads on frame edits. A read's tag and
 // accumulator fully specify the query. The values still follow CalcContext.
 function sameFields(prev: CatalogFieldProps, next: CatalogFieldProps) {
-  if (prev.optRef !== next.optRef || prev.row.entry !== next.row.entry)
+  if (
+    prev.row.entry !== next.row.entry ||
+    prev.optRefs.length !== next.optRefs.length ||
+    !prev.optRefs.every((ref, i) => shallowCompareObj(ref, next.optRefs[i]))
+  )
     return false
   if (prev.row === next.row) return true
   if (prev.row.reads.size !== next.row.reads.size) return false
@@ -96,18 +106,22 @@ function sameFields(prev: CatalogFieldProps, next: CatalogFieldProps) {
 
 const CatalogFieldRow = memo(function CatalogFieldRow({
   row,
-  optRef,
+  optRefs,
 }: CatalogFieldProps) {
   const { entry, reads } = row
   const displayed = useMemo((): DisplayedDim[] => {
     const dims: DisplayedDim[] = []
     for (const dim of reads.keys()) {
-      const shown = dimReadForDisplay({ entry, reads }, dim, optRef)
+      const shown = dimReadForDisplay(
+        { entry, reads },
+        dim,
+        optRefs.find((ref) => ref.dim === dim)
+      )
       if (!shown) continue
       dims.push({ dim, ...shown })
     }
     return dims
-  }, [entry, reads, optRef])
+  }, [entry, reads, optRefs])
 
   const readByJoinId = useMemo(() => {
     const map = new Map<string, Read<ZzzTag>>()

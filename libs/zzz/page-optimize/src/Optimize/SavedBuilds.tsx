@@ -14,8 +14,8 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import {
   targetMetricKey,
+  useEquippedHitTotals,
   useEquippedOptTargetValue,
-  useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { COMMAND_BAR_BOTTOM } from '@genshin-optimizer/zzz/ui/command-bar'
 import BookmarkAddIcon from '@mui/icons-material/BookmarkAdd'
@@ -38,9 +38,10 @@ import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionHeading } from '../SectionHeading'
 import { BuildRow } from './BuildRow'
-import type { PinnedBuild } from './BuildSummary'
+import { CurrentKeyStats, type PinnedBuild } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
 import { EquipBuild, EquipConfirmation } from './EquipBuild'
+import { CurrentHits } from './HitShares'
 import { type Pin, PinButton } from './PinButton'
 import { BuildNameDialog, SaveBuild } from './SaveBuild'
 import { savedBuildName, savedTime, slotNames } from './savedBuildName'
@@ -58,6 +59,7 @@ export const SavedBuilds = memo(function SavedBuilds({
 }) {
   const { t } = useTranslation('page_optimize')
   const baseValue = useEquippedOptTargetValue()
+  const baseHits = useEquippedHitTotals()
   const section = useRef<HTMLElement>(null)
   const deleted = useRef(false)
   // The focused button goes away with its build. Stay in the list.
@@ -100,6 +102,7 @@ export const SavedBuilds = memo(function SavedBuilds({
           key={build.id}
           saved={build}
           baseValue={baseValue}
+          baseHits={baseHits}
           pinned={pinned}
           onPin={onPin}
           onDelete={() => {
@@ -139,6 +142,7 @@ function SaveEquippedGear() {
 function SavedBuildRow({
   saved,
   baseValue,
+  baseHits,
   pinned,
   onPin,
   onDelete,
@@ -146,6 +150,8 @@ function SavedBuildRow({
   saved: SavedBuild
   /** The equipped gear's value for the current target. */
   baseValue: number | undefined
+  /** What each of several hits adds to that. */
+  baseHits: number[] | undefined
   pinned?: PinnedBuild
   onPin?: (pin: Pin | undefined) => void
   onDelete: () => void
@@ -164,7 +170,6 @@ function SavedBuildRow({
       planBuildEquip(database, character.key, gear, { allowEmptySlots: true }),
     [database, character, gear, discs, wengine]
   )
-  const { hits } = useResolvedOptTarget()
   const emptySlots: BuildEquipPlan['kept'] = [
     ...(wengine ? [] : (['wengine'] as const)),
     ...allDiscSlotKeys.filter((slot) => !discs[slot]),
@@ -176,7 +181,7 @@ function SavedBuildRow({
       name={name}
       discs={discs}
       wengine={wengine}
-      dim={hits.find(({ available }) => available)?.ref?.dim}
+      keyStats={<CurrentKeyStats />}
       pinned={pinned}
       score={
         <>
@@ -195,6 +200,13 @@ function SavedBuildRow({
           )}
           {!saved.automatic && <SavedFrom saved={saved} />}
         </>
+      }
+      hits={
+        <CurrentHits
+          build={gear}
+          pinned={isPinned ? undefined : pinned}
+          equipped={pinned ? undefined : baseHits}
+        />
       }
       actions={
         <>
@@ -225,7 +237,8 @@ function SavedFrom({ saved: { savedDate, search } }: { saved: SavedBuild }) {
         <>
           <br />
           {t('savedFrom', {
-            target: search.targetLabel ?? t('unknownTarget'),
+            target:
+              search.targetName ?? search.targetLabel ?? t('unknownTarget'),
             metric: t([
               targetMetricKey({ several: !!search.hits, ref: search.target }),
               'unknownMetric',

@@ -13,20 +13,27 @@ import {
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
+  largestHit,
   targetMetricKey,
   useEquippedOptTargetValue,
 } from '@genshin-optimizer/zzz/formula-ui'
 import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { IconButton, Stack, Tooltip, Typography } from '@mui/material'
-import { memo, useMemo } from 'react'
+import { type ComponentProps, memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { countConditionals, idleFourPiece } from '../assumptions'
 import { useSearchState } from '../useSearch'
 import { BuildRow } from './BuildRow'
-import { Comparison, changeText, type PinnedBuild } from './BuildSummary'
+import {
+  Comparison,
+  changeText,
+  KeyStats,
+  type PinnedBuild,
+} from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
 import { EquipBuild, type PreviousSearch } from './EquipBuild'
+import { ResultHits, useCurrentHits } from './HitShares'
 import { type Pin, PinButton } from './PinButton'
 import { SaveBuild } from './SaveBuild'
 import { savedTime } from './savedBuildName'
@@ -54,12 +61,14 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     builds,
     target,
     targetLabel,
+    targetName,
     hits,
     buildDate,
     critMode,
     conditionals,
     partial,
   } = generatedBuildList
+  const currentHits = useCurrentHits(generatedBuildList, current)
   const metric = t([
     targetMetricKey({ several: !!hits, ref: target }),
     'unknownMetric',
@@ -68,7 +77,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     !hits && target?.sheet === 'stat' && targetLabel ? targetLabel : metric
   const previous = useMemo(() => {
     if (current) return undefined
-    const parts = [targetLabel ?? t('unknownTarget'), metric]
+    const parts = [targetName ?? targetLabel ?? t('unknownTarget'), metric]
     // Older lists don't say what they assumed.
     if (critMode) parts.push(t('hitMode', { mode: t(`hitModes.${critMode}`) }))
     if (conditionals) {
@@ -81,7 +90,17 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     }
     parts.push(savedTime(t, buildDate))
     return parts.join(' · ')
-  }, [current, targetLabel, t, metric, critMode, conditionals, key, buildDate])
+  }, [
+    current,
+    targetName,
+    targetLabel,
+    t,
+    metric,
+    critMode,
+    conditionals,
+    key,
+    buildDate,
+  ])
   const scores = builds.map(({ value }) => valueString(value))
   // An integer and a rounded decimal can display the same value with different trailing zeros.
   const rounded = scores.map(Number)
@@ -110,6 +129,8 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
           previous={previous}
           list={generatedBuildList}
           baseValue={current ? baseValue : undefined}
+          hits={currentHits?.hits ?? hits}
+          baseHits={currentHits?.equipped}
           valueLabel={valueLabel}
           tied={rounded.indexOf(rounded[i]) !== rounded.lastIndexOf(rounded[i])}
           best={builds[0]}
@@ -126,10 +147,16 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
   previous,
   onPin,
   list,
+  hits,
+  baseHits,
   ...score
 }: ResultScoreProps & {
   previous?: PreviousSearch
   list: GeneratedBuildList
+  /** Those of the search, if it was for several. */
+  hits: ComponentProps<typeof ResultHits>['hits']
+  /** What they add to the equipped gear, while the results still apply to it. */
+  baseHits: number[] | undefined
   onPin?: (pin: Pin | undefined) => void
 }) {
   const { build, index, tied, pinned } = score
@@ -160,7 +187,16 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
       pinned={pinned}
       discs={discs}
       wengine={wengine}
-      dim={(list.target ?? list.hits?.find(({ ref }) => ref)?.ref)?.dim}
+      keyStats={<KeyStats dim={scoredDim(list, build)} />}
+      hits={
+        <ResultHits
+          build={build}
+          hits={hits}
+          current={!previous}
+          equipped={baseHits}
+          pinned={pinned}
+        />
+      }
       idleSet={idleSet}
       actions={
         <>
@@ -175,7 +211,7 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
           <SaveBuild
             gear={build}
             search={list}
-            suggestion={list.targetLabel ?? title}
+            suggestion={list.targetName ?? list.targetLabel ?? title}
             button={(open) => (
               <Tooltip title={t('saveBuild.result', { number })}>
                 <IconButton sx={{ width: 44, height: 44 }} onClick={open}>
@@ -200,6 +236,17 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
     />
   )
 })
+
+/** The metric of its hit, or of the one that added the most to the build. */
+function scoredDim(
+  { target, hits }: GeneratedBuildList,
+  { hitValues }: GeneratedBuild
+) {
+  const largest =
+    hits && hitValues && hits[largestHit(hitValues, (i) => !!hits[i].ref)]?.ref
+  // Older lists don't say what each hit added.
+  return (largest ?? target ?? hits?.find(({ ref }) => ref)?.ref)?.dim
+}
 
 type ResultScoreProps = {
   build: GeneratedBuild
