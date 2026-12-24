@@ -3,10 +3,15 @@ import { deepFreeze, objKeyMap } from '@genshin-optimizer/common/util'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { ICharacter } from '@genshin-optimizer/zzz/zood'
-import { parseCharacter } from '@genshin-optimizer/zzz/zood'
-import type { ICachedCharacter } from '../../Interfaces'
+import { keyRejectReasons, parseCharacter } from '@genshin-optimizer/zzz/zood'
+import type {
+  ICachedCharacter,
+  IZenlessObjectDescription,
+  IZZZDatabase,
+} from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataManager } from '../DataManager'
+import { type ImportResult, takeKnownRows } from '../exim'
 
 export class CharacterDataManager extends DataManager<
   CharacterKey,
@@ -34,6 +39,17 @@ export class CharacterDataManager extends DataManager<
   }
   override validate(obj: unknown) {
     return parseCharacter(obj)
+  }
+  override importZOOD(
+    zood: IZenlessObjectDescription & IZZZDatabase,
+    result: ImportResult
+  ) {
+    const characters = takeKnownRows(
+      zood['characters'],
+      (row) => keyRejectReasons('characterKey', row),
+      result.characters
+    )
+    super.importZOOD({ ...zood, characters }, result)
   }
   protected override setValidated(
     key: CharacterKey,

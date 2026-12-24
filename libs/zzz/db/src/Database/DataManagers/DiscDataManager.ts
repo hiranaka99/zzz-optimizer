@@ -1,6 +1,10 @@
 import { deepFreeze } from '@genshin-optimizer/common/util'
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
-import { parseStoredDisc, validateDisc } from '@genshin-optimizer/zzz/zood'
+import type { IDisc, RejectReason } from '@genshin-optimizer/zzz/zood'
+import {
+  parseStoredDisc,
+  parseUploadedDisc,
+  validateDisc,
+} from '@genshin-optimizer/zzz/zood'
 import type {
   ICachedDisc,
   IZenlessObjectDescription,
@@ -246,26 +250,40 @@ export class DiscDataManager extends EquipmentDataManager<
     const discs = Array.isArray(rows) ? rows : []
     const valid: { disc: IDisc; id: string | undefined }[] = []
     const invalid: IDisc[] = []
+    const invalidReasons: RejectReason[][] = []
+    const rejectedIds: unknown[] = []
+    let hasEquipment = false
     for (const row of discs) {
-      const disc = this.validate(row)
+      // Storage reads replace unknown values. An upload must not turn a disc
+      // into a different one.
+      const parsed = parseUploadedDisc(row, (row) => this.validate(row))
       // Scanner IDs can conflict with native duplicate resolution.
-      if (disc)
+      if (parsed.disc) {
+        // An owner this app doesn't know still says who wears the disc.
+        const owner: unknown = row.location
+        hasEquipment ||= typeof owner === 'string' && !!owner
         valid.push({
-          disc: deepFreeze(disc, 3),
+          disc: deepFreeze(parsed.disc, 3),
           id: native ? (row as ICachedDisc).id : undefined,
         })
-      else {
+      } else {
         const copy = structuredClone(row)
         if (!native) delete (copy as { id?: string })?.id
         invalid.push(copy)
+        rejectedIds.push((row as ICachedDisc | null)?.id)
+        invalidReasons.push(parsed.reasons)
       }
     }
     return (target: DiscDataManager, result: ImportResult) => {
       result.discs.import = valid.length + invalid.length
-      if (invalid.length) result.discs.invalid = structuredClone(invalid)
+      if (invalid.length) {
+        result.discs.invalid = structuredClone(invalid)
+        result.discs.invalidReasons = structuredClone(invalidReasons)
+        for (const id of rejectedIds) result.rejectedIds.discs.add(id)
+      }
       target.merging = true
       try {
-        target.mergeDiscs(valid, result)
+        target.mergeDiscs(valid, hasEquipment, result)
       } finally {
         target.merging = false
       }
@@ -273,6 +291,7 @@ export class DiscDataManager extends EquipmentDataManager<
   }
   private mergeDiscs(
     valid: { disc: IDisc; id: string | undefined }[],
+    hasEquipment: boolean,
     result: ImportResult
   ) {
     result.discs.beforeMerge = this.size
@@ -300,7 +319,6 @@ export class DiscDataManager extends EquipmentDataManager<
 
     const buckets = result.ignoreDups ? undefined : new Map(this.buckets)
     const tails = new Map<string[], number>()
-    const hasEquipment = valid.some(({ disc }) => disc.location)
     const importOrder = new Set<string>()
     let reused = false
     for (const { disc, id } of valid) {

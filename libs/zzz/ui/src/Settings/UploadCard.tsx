@@ -11,6 +11,7 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
+import type { RejectReason } from '@genshin-optimizer/zzz/zood'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import CheckBox from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlank from '@mui/icons-material/CheckBoxOutlineBlank'
@@ -28,8 +29,10 @@ import {
   Typography,
 } from '@mui/material'
 import {
+  Fragment,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -261,13 +264,14 @@ export function UploadCard({
 }
 
 function ZOODUploadInfo({
-  importResult: { source, discs },
+  importResult: { source, discs, characters, wengines },
   importedDatabase,
 }: {
   importResult: ImportResult
   importedDatabase: ZzzDatabase
 }) {
   const { t } = useTranslation('page_settings')
+  const leftOut = [...characters.invalidReasons, ...wengines.invalidReasons]
   return (
     <CardThemed>
       <CardContent sx={{ py: 1 }}>
@@ -306,9 +310,105 @@ function ZOODUploadInfo({
               />
             </Grid> */}
           </Grid>
+          {!!leftOut.length && (
+            <Grid size={12}>
+              <LeftOut reasons={leftOut} />
+            </Grid>
+          )}
         </Grid>
       </CardContent>
     </CardThemed>
+  )
+}
+
+function LeftOut({ reasons }: { reasons: RejectReason[][] }) {
+  const { t } = useTranslation('page_settings')
+  const id = useId()
+  return (
+    <CardThemed bgt="light">
+      <CardContent sx={{ py: 1 }}>
+        <Typography id={id}>{t('uploadCard.rejected.leftOut')}</Typography>
+      </CardContent>
+      <Divider />
+      <CardContent>
+        <Typography>{t('uploadCard.rejected.leftOutHint')}</Typography>
+        <Reasons reasons={reasons} aria-labelledby={id} />
+      </CardContent>
+    </CardThemed>
+  )
+}
+
+const maxNameLength = 60
+function shorten(name: string) {
+  // Count characters, so an emoji is never cut in half.
+  const start = Array.from(name.slice(0, 2 * maxNameLength + 2))
+  return start.length > maxNameLength
+    ? `${start.slice(0, maxNameLength).join('')}…`
+    : name
+}
+
+/** Lists why rows were rejected. Rows with the same reasons share a line. */
+function Reasons({
+  reasons,
+  ...labels
+}: {
+  reasons: RejectReason[][]
+  'aria-label'?: string
+  'aria-labelledby'?: string
+}) {
+  const { t } = useTranslation('page_settings')
+  const lines = useMemo(() => {
+    const lines = new Map<string, { row: RejectReason[]; count: number }>()
+    for (const row of reasons) {
+      const key = JSON.stringify(row)
+      const line = lines.get(key)
+      if (line) line.count++
+      else lines.set(key, { row, count: 1 })
+    }
+    return [...lines]
+  }, [reasons])
+  return (
+    <Box
+      component="ul"
+      {...labels}
+      sx={{
+        my: 1,
+        pl: 3,
+        maxHeight: '15em',
+        overflowY: 'auto',
+        overflowWrap: 'anywhere',
+      }}
+    >
+      {lines.map(([key, { row, count }]) => (
+        <Typography component="li" key={key}>
+          {row.map((reason, i) => (
+            <Fragment key={reason.field}>
+              {i > 0 && ' · '}
+              {t(`uploadCard.rejected.${reason.field}`, {
+                slot: 'slotKey' in reason ? reason.slotKey : undefined,
+              })}
+              {/* Names come from the file, so they never go through t(). */}
+              {reason.field !== 'row' && (
+                <>
+                  {' '}
+                  {reason.value === undefined ? (
+                    t('uploadCard.rejected.missing')
+                  ) : (
+                    <bdi>{shorten(reason.value)}</bdi>
+                  )}
+                </>
+              )}
+            </Fragment>
+          ))}
+          {count > 1 && (
+            <>
+              {' × '}
+              <strong>{count}</strong>
+            </>
+          )}
+        </Typography>
+      ))}
+    </Box>
   )
 }
 
@@ -360,6 +460,11 @@ function MergeResult({
             <strong>{result.remove.length}</strong>
           </Typography>
         )}
+        {!!result.remove.length && !!result.invalid.length && (
+          <Typography sx={{ color: 'warning.main' }}>
+            {t('uploadCard.rejected.removed')}
+          </Typography>
+        )}
         {'notInImport' in result && !!result.notInImport && (
           <Typography>
             <Trans t={t} i18nKey="count.notInImport" />{' '}
@@ -380,6 +485,10 @@ function MergeResult({
               <Trans t={t} i18nKey="count.invalid" />{' '}
               <strong>{result.invalid.length}</strong> / {total}
             </Typography>
+            <Reasons
+              reasons={result.invalidReasons}
+              aria-label={t('uploadCard.rejected.reasons')}
+            />
             <Box
               component="textarea"
               sx={{
@@ -388,7 +497,12 @@ function MergeResult({
                 minHeight: '10em',
                 resize: 'vertical',
               }}
-              value={JSON.stringify(result.invalid, undefined, 2)}
+              value={JSON.stringify(
+                result.invalid,
+                (_key, value) =>
+                  typeof value === 'string' ? shorten(value) : value,
+                2
+              )}
               disabled
             />
           </div>

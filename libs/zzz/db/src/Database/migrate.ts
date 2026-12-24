@@ -37,7 +37,7 @@ export function migrateZOOD(
     function migrateData(oldKey: string, newKey: CharacterKey) {
       const chars = zood['characters'] as ICharacter[]
       if (chars) {
-        const char = chars.find((c) => (c.key as string) === oldKey)
+        const char = chars.find((c) => (c?.key as string) === oldKey)
         if (char) {
           char.key = newKey
           ;(char as any).id = newKey
@@ -66,7 +66,7 @@ export function migrateZOOD(
       const weng = zood['wengines'] as IWengine[]
       if (weng) {
         weng
-          .filter((weng) => (weng.location as string) === oldKey)
+          .filter((weng) => (weng?.location as string) === oldKey)
           .forEach((weng) => (weng.location = newKey))
       }
     }
