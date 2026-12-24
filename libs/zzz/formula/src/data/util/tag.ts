@@ -243,7 +243,6 @@ export const enemyTag = {
   // behavior of ModifyAttackData, where buffs are applied to the actual hit
   // rather than the character itself (prevents recursive buffs)
   common: {
-    lvl: fixed,
     def: agg,
     defRed_: agg,
     res_: agg,

@@ -4,7 +4,6 @@ import { allDiscMainStatKeys, allDiscSubStatKeys } from './disc'
 export const otherStatKeys = [
   'char_lvl',
   'wengine_lvl',
-  'common_lvl',
   'enemyDef', // Enemy DEF
   'enemyDefRed_', // Enemy DEF shred
   'enemyRes_', // Enemy Resistance
@@ -175,7 +174,6 @@ export const statKeyTextMap: Partial<Record<string, string>> = {
   char_chain: 'Chain Attack Level',
   char_core: 'Core Skill Level',
   wengine_lvl: 'W-Engine Level',
-  common_lvl: 'Enemy Level',
   phase: 'Phase',
   modification: 'Modification',
   enemyDef: 'Enemy DEF',

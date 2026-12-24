@@ -185,7 +185,6 @@ describe('formula-tree identity query labels', () => {
   it('maps lvl identity reads onto existing display keys', () => {
     expect(getTagLabel(own.char.lvl.tag)).toBe('char_lvl')
     expect(getTagLabel(own.wengine.lvl.tag)).toBe('wengine_lvl')
-    expect(getTagLabel(enemy.common.lvl.tag)).toBe('common_lvl')
     expect(getTagLabel(own.wengine.phase.tag)).toBe('phase')
     expect(getTagLabel(own.wengine.modification.tag)).toBe('modification')
   })
@@ -198,10 +197,5 @@ describe('formula-tree identity query labels', () => {
   it('renders W-Engine Level for own.wengine.lvl', () => {
     const { container } = render(<TagLabel tag={own.wengine.lvl.tag} />)
     expect(container.textContent).toContain('W-Engine Level')
-  })
-
-  it('renders Enemy Level for enemy.common.lvl', () => {
-    const { container } = render(<TagLabel tag={enemy.common.lvl.tag} />)
-    expect(container.textContent).toContain('Enemy Level')
   })
 })
