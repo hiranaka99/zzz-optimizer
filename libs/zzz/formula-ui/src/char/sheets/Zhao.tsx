@@ -71,7 +71,8 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('abilityCond'),
         metadata: cond.inEtherVeil,
-        fields: [fieldForBuff(buff.ability_common_dmg_)],
+        // Wellspring and squad members' Ether Veils also turn this buff on
+        fields: [buffField('ability_common_dmg_')],
       },
     },
   ],

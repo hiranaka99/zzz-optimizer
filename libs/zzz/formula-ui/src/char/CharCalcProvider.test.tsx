@@ -572,6 +572,11 @@ it('keeps Zhao’s squad DMG from her saved setting or a squad member’s Wellsp
   const check = (on: boolean) => {
     expect(state.score()).toBeCloseTo(on ? granted : granted / 1.1, 6)
     expect(state.view.queryAllByText('10%')).toHaveLength(on ? 1 : 0)
+    expect(
+      state.view.queryAllByText(
+        'Squad DMG Bonus while Zhao is inside any Ether Veil'
+      )
+    ).toHaveLength(on ? 1 : 0)
   }
   check(true)
   manual()
