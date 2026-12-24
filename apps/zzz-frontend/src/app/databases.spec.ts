@@ -924,7 +924,6 @@ describe('in a tab that is older than the saved data', () => {
       'equipping a build',
       ({ applyBuildEquip, database, planBuildEquip }) => {
         const plan = planBuildEquip(database, 'Nicole', {
-          value: 1,
           wengineId: 'zzz_wengine_0',
           discIds: objKeyMap(allDiscSlotKeys, (slot) => `zzz_disc_1${slot}`),
         })!

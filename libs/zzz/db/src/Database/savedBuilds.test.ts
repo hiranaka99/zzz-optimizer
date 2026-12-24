@@ -417,6 +417,6 @@ describe('equipping a saved build', () => {
 
   it('leaves search results with a missing piece as they are', () => {
     const { db, gear } = setupWorn()
-    expect(planBuildEquip(db, 'Anby', { value: 1, ...gear })).toBeUndefined()
+    expect(planBuildEquip(db, 'Anby', gear)).toBeUndefined()
   })
 })
