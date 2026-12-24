@@ -331,14 +331,13 @@ it('refuses incomplete or invalid inventories instead of repairing rows during r
       { lock: 0 },
       { level: 2.5 },
       { level: 15 },
-      { setKey: 'bad' },
       { mainStatKey: 'hp' },
       { substats: [...disc.substats, disc.substats[0]] },
       { mainStatKey: 'atk_' },
     ].map((patch) => ({ discs: [{ ...disc, ...patch }] })),
-    ...[{ modification: 0 }, { level: 61 }, { phase: 6 }, { key: 'bad' }].map(
-      (patch) => ({ wengines: [{ ...engine, ...patch }] })
-    ),
+    ...[{ modification: 0 }, { level: 61 }, { phase: 6 }].map((patch) => ({
+      wengines: [{ ...engine, ...patch }],
+    })),
     ...[
       { id: 'Nekomata' },
       { specialty: 'attack' },
@@ -352,6 +351,14 @@ it('refuses incomplete or invalid inventories instead of repairing rows during r
       db.liveImport.preview({ ...snapshot, ...change }),
       JSON.stringify(change)
     ).toBe('invalid')
+  for (const change of [
+    { discs: [{ ...disc, setKey: 'bad' }] },
+    { wengines: [{ ...engine, key: 'bad' }] },
+  ])
+    expect(
+      db.liveImport.preview({ ...snapshot, ...change }),
+      JSON.stringify(change)
+    ).toBe('unknown')
 })
 
 const next = {

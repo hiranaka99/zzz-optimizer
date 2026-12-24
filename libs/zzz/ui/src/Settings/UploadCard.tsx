@@ -1,6 +1,7 @@
 import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
 import { AnvilIcon, iconInlineProps } from '@genshin-optimizer/common/svgicons'
 import { CardThemed } from '@genshin-optimizer/common/ui'
+import { shorten } from '@genshin-optimizer/common/util'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   type ImportResult,
@@ -344,13 +345,6 @@ function ZOODUploadInfo({
 }
 
 const maxNameLength = 60
-function shorten(name: string) {
-  // Count characters, so an emoji is never cut in half.
-  const start = Array.from(name.slice(0, 2 * maxNameLength + 2))
-  return start.length > maxNameLength
-    ? `${start.slice(0, maxNameLength).join('')}…`
-    : name
-}
 
 /** Lists why rows were rejected. Rows with the same reasons share a line. */
 function Reasons({
@@ -398,7 +392,7 @@ function Reasons({
                   {reason.value === undefined ? (
                     t('uploadCard.rejected.missing')
                   ) : (
-                    <bdi>{shorten(reason.value)}</bdi>
+                    <bdi>{shorten(reason.value, maxNameLength)}</bdi>
                   )}
                 </>
               )}
@@ -551,7 +545,9 @@ function MergeResult({
             value={JSON.stringify(
               result.invalid,
               (_key, value) =>
-                typeof value === 'string' ? shorten(value) : value,
+                typeof value === 'string'
+                  ? shorten(value, maxNameLength)
+                  : value,
               2
             )}
             disabled

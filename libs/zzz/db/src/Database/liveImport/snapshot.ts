@@ -41,40 +41,49 @@ const locations = new Set<string>(allLocationKeys)
 const agents = new Set<string>(allCharacterKeys)
 const sets = new Set<string>(allDiscSetKeys)
 const engines = new Set<string>(allWengineKeys)
-function known({ agents: rows, discs, wengines }: Rows) {
-  return (
-    rows.every(
-      ({ key, specialty }) =>
-        agents.has(key) &&
-        getCharacterMeta(key as CharacterKey)?.specialty === specialty
-    ) &&
-    discs.every(
-      ({ location, setKey }) => locations.has(location) && sets.has(setKey)
-    ) &&
-    wengines.every(
-      ({ location, key }) => locations.has(location) && engines.has(key)
-    )
+/** The keys of the Agents, W-Engines and disc sets missing from the catalog. */
+function unknownKeys({ agents: rows, discs, wengines }: Rows) {
+  const unknown = new Set<string>()
+  for (const { key } of rows) if (!agents.has(key)) unknown.add(key)
+  for (const { location } of [...wengines, ...discs])
+    if (!locations.has(location)) unknown.add(location)
+  for (const { key } of wengines) if (!engines.has(key)) unknown.add(key)
+  for (const { setKey } of discs) if (!sets.has(setKey)) unknown.add(setKey)
+  return [...unknown]
+}
+// A wrong specialty means that the data is broken.
+function check(rows: Rows) {
+  const mismatch = rows.agents.some(
+    ({ key, specialty }) =>
+      agents.has(key) &&
+      getCharacterMeta(key as CharacterKey)?.specialty !== specialty
   )
+  if (mismatch) return 'invalid'
+  return unknownKeys(rows).length ? 'unknown' : 'known'
+}
+/** Undefined if the data is broken, whatever else is unknown. */
+export function unknownItems(snapshot: LiveSnapshot) {
+  return check(snapshot) === 'invalid' ? undefined : unknownKeys(snapshot)
 }
 
 // The parser owns these rows. Keep the recursive mutation guard in development
 // without walking every scalar again on production socket frames.
 function publish(snapshot: LiveSnapshot) {
-  validated.set(snapshot, known(snapshot))
+  validated.set(snapshot, check(snapshot))
   return process.env['NODE_ENV'] === 'production'
     ? Object.freeze(snapshot)
     : deepFreeze(snapshot)
 }
-const validated = new WeakMap<object, boolean>()
+const validated = new WeakMap<object, ReturnType<typeof check>>()
 export const validatedSnapshot = liveSnapshot.transform(publish)
 export function inventory(input: unknown) {
   const snapshot =
     input && typeof input === 'object' && validated.has(input)
       ? input
       : validatedSnapshot.safeParse(input).data
-  return snapshot && validated.get(snapshot)
-    ? (snapshot as Inventory)
-    : undefined
+  const result = snapshot && validated.get(snapshot)
+  if (!result) return 'invalid'
+  return result === 'known' ? (snapshot as Inventory) : result
 }
 
 const { protocolVersion, runId, captureSession, seq, account } =
@@ -127,9 +136,8 @@ export function deltaRows(changes: LiveDelta) {
     discs: changes.discs?.upsert ?? [],
     wengines: changes.wengines?.upsert ?? [],
   }
-  return parsedDeltas.has(changes) && known(rows)
-    ? (rows as Pick<Inventory, keyof Rows>)
-    : undefined
+  const result = parsedDeltas.has(changes) ? check(rows) : 'invalid'
+  return result === 'known' ? (rows as Pick<Inventory, keyof Rows>) : result
 }
 const parsedDeltas = new WeakSet<LiveDelta>()
 export const validatedDelta = delta.transform((changes) => {
