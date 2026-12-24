@@ -277,11 +277,11 @@ test('keeps the worker of a finished search for 30 seconds', async () => {
 })
 
 /**
- * Searches for a build of `characterKey` with at least `minimum` Energy Regen,
- * among `keys` and 2 pieces of Bloodwing Nocturne, with a setting of the first
- * W-Engine at `on`
+ * Prepares a search for a build of `characterKey` among `keys` and 2 pieces of
+ * Bloodwing Nocturne. The returned function runs it for a minimum Energy Regen,
+ * with a setting of the first W-Engine at `on`.
  */
-async function searchEnergyRegen(
+async function energyRegenSearch(
   characterKey: CharacterKey,
   keys: WengineKey[]
 ) {
@@ -315,13 +315,20 @@ async function searchEnergyRegen(
 // Nicole has 1.56 Energy Regen at Core F. 2 pieces of Bloodwing Nocturne add 20%
 // of it, and The Vault's own stat another 50%. In combat, Weeping Cradle adds 0.6
 // and The Vault 0.5 at Phase 1 (#772).
+// ZZZ 3.4:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1031.json#L80
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1031.json#L245-L250
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/equipment/34400.json#L4
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/13103.json#L17-L22
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/13103.json#L98
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/14121.json#L98
 test.each([
   ['WeepingCradle', 'offField', 2.472],
   ['TheVault', 'ether_hit', 3.152],
 ] as const)(
   'a minimum Energy Regen counts what %s adds while its %s setting is on',
   async (key, setting, highest) => {
-    const search = await searchEnergyRegen('Nicole', [key, 'BashfulDemon'])
+    const search = await energyRegenSearch('Nicole', [key, 'BashfulDemon'])
     const find = (on: number, minimum: number) => search(setting, on, minimum)
     await expect(find(1, highest - 0.01)).resolves.toMatchObject([
       { wengineId: key },
@@ -333,13 +340,20 @@ test.each([
 
 // Anby has 1.2 Energy Regen, and Ben 1.56 at Core F. 2 pieces of Bloodwing
 // Nocturne add 20% of it. The two W-Engines raise Energy Generation Rate (#773).
+// ZZZ 3.4:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1011.json#L74
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1121.json#L75
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1121.json#L239-L244
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/equipment/34400.json#L4
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/13101.json#L98
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/13011.json#L98
 test.each([
   ['Anby', 'DemaraBatteryMarkII', 'dodgeCounterOrAssistHit', 1.44],
   ['Ben', 'SpringEmbrace', 'when_attacked', 1.872],
 ] as const)(
   'a minimum Energy Regen for %s counts Bloodwing Nocturne, but not what %s adds',
   async (characterKey, key, setting, highest) => {
-    const search = await searchEnergyRegen(characterKey, [key])
+    const search = await energyRegenSearch(characterKey, [key])
     for (const on of [0, 1]) {
       await expect(search(setting, on, highest - 0.01)).resolves.toMatchObject([
         { wengineId: key },
