@@ -3,9 +3,10 @@ import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
 import type { IZZZDatabase } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import type { DataManager } from './DataManager'
-import type {
-  BuildGear,
-  GeneratedBuildList,
+import {
+  type BuildGear,
+  type GeneratedBuildList,
+  maxCopies,
 } from './DataManagers/GeneratedBuildListDataManager'
 import {
   defaultOptConfig,
@@ -143,7 +144,10 @@ export function importSquads(
     for (const id of lists.keys())
       if (!used.has(id) && resultsIn(id)) newLists.add(id)
   }
-  for (const id of newSavedBuilds(db, lists)) newLists.add(id)
+  const saved = newSavedBuilds(db, lists)
+  const copies = extraCopies(db, lists, saved)
+  for (const id of saved) if (!copies.uploaded.has(id)) newLists.add(id)
+  for (const id of copies.stored) oldLists.add(id)
   const newConfigIds = assignIds(optConfigs, configs, newConfigs, oldConfigs)
   const newListIds = assignIds(generatedBuildList, lists, newLists, oldLists)
 
@@ -170,8 +174,8 @@ export function importSquads(
 }
 
 /**
- * The saved builds that the slot doesn't have yet. Those of the slot always
- * stay, so a build counts once for each equal one that is already there.
+ * The saved builds that the slot doesn't have yet. Those of the slot stay, so a
+ * build counts once for each equal one that is already there.
  */
 function newSavedBuilds(db: ZzzDatabase, lists: Records<GeneratedBuildList>) {
   const key = ({ agent, name, savedDate, builds }: GeneratedBuildList) =>
@@ -186,6 +190,32 @@ function newSavedBuilds(db: ZzzDatabase, lists: Records<GeneratedBuildList>) {
     stored.set(key(list), equal - 1)
     return []
   })
+}
+
+/** The automatic copies beyond the last few of each Agent, by their IDs. */
+function extraCopies(
+  { generatedBuildList }: ZzzDatabase,
+  lists: Records<GeneratedBuildList>,
+  added: string[]
+) {
+  const extra = { stored: new Set<string>(), uploaded: new Set<string>() }
+  const kept = new Map<CharacterKey, number>()
+  const copies = [
+    ...generatedBuildList.entries.map(
+      ([id, list]) => ({ id, list, from: 'stored' }) as const
+    ),
+    ...added.map(
+      (id) => ({ id, list: lists.get(id)!, from: 'uploaded' }) as const
+    ),
+  ]
+    .filter(({ list }) => list.automatic)
+    .sort((a, b) => (b.list.savedDate ?? 0) - (a.list.savedDate ?? 0))
+  for (const { id, list, from } of copies) {
+    const count = kept.get(list.agent!) ?? 0
+    if (count < maxCopies) kept.set(list.agent!, count + 1)
+    else extra[from].add(id)
+  }
+  return extra
 }
 
 function importNotes(

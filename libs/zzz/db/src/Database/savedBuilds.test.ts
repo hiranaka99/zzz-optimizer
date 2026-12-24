@@ -330,6 +330,68 @@ describe('saved builds in an upload', () => {
     }
   )
 
+  describe('that are automatic copies', () => {
+    /** The dates of its copies, and those of its named builds. */
+    function slotWith(copies: number[], named: number[] = []) {
+      const source = slot([0], [])
+      const [row] = file(
+        slot([0], [{ saved: 'Named', gear: 0 }])
+      ).generatedBuildList
+      const rows = [
+        ...copies.map((savedDate) => ({
+          savedDate,
+          name: '',
+          automatic: true,
+        })),
+        ...named.map((savedDate) => ({ savedDate })),
+      ].map((entry, i) => ({
+        ...row,
+        id: `zzz_generatedBuildList_${i}`,
+        ...entry,
+      }))
+      const db = newDatabase()
+      importFile(db, file(source, { generatedBuildList: rows }))
+      return db
+    }
+    const dates = (db: ZzzDatabase, automatic: true | undefined) =>
+      db.generatedBuildList
+        .savedBuilds('Anby')
+        .filter((build) => build.automatic === automatic)
+        .map(({ savedDate }) => savedDate)
+
+    it('stay copies in a backup', () => {
+      const source = slotWith([3, 1, 2], [4])
+      const db = newDatabase()
+      importFile(db, file(source))
+      expect(content(db)).toEqual(content(source))
+      expect(dates(db, true)).toEqual([3, 2, 1])
+      expect(dates(db, undefined)).toEqual([4])
+    })
+
+    it.each([
+      { keep: true, ignoreDups: false },
+      { keep: false, ignoreDups: true },
+    ])(
+      'keep only the last five with those of the slot, and never fewer named builds (%o)',
+      (options) => {
+        const db = slotWith([10, 20, 30, 40], [1, 2, 3])
+        const upload = file(slotWith([15, 25, 35, 45, 5], [4, 5, 6]))
+        const other = { ...upload.generatedBuildList[0], agent: 'Billy' }
+        upload.generatedBuildList.push({
+          ...other,
+          id: 'zzz_generatedBuildList_9',
+        })
+        for (let i = 0; i < 2; i++) {
+          importFile(db, upload, options)
+          expect(dates(db, true)).toEqual([45, 40, 35, 30, 25])
+          expect(dates(db, undefined)).toEqual([6, 5, 4, 3, 2, 1])
+          expect(db.generatedBuildList.savedBuilds('Billy')).toHaveLength(1)
+          expect(db.generatedBuildList.size).toBe(12)
+        }
+      }
+    )
+  })
+
   it('stay in the slot with a full inventory that lacks one of their pieces', () => {
     const db = slot(
       [0, 1],
@@ -418,5 +480,236 @@ describe('equipping a saved build', () => {
   it('leaves search results with a missing piece as they are', () => {
     const { db, gear } = setupWorn()
     expect(planBuildEquip(db, 'Anby', gear)).toBeUndefined()
+  })
+})
+
+describe('the copy of the gear that an equip replaces', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+  /** Anby wears disc 0, or nothing. The others are in the inventory. */
+  function setupDiscs(count: number, wearing = true) {
+    vi.useFakeTimers({ toFake: ['Date'], now: 1000 })
+    const db = newDatabase()
+    for (const agent of ['Anby', 'Billy'] as const) db.chars.getOrCreate(agent)
+    const discs = Array.from({ length: count }, (_, level) =>
+      db.discs.new({ ...disc, level })
+    )
+    if (wearing) db.discs.set(discs[0], { location: 'Anby' })
+    return { db, discs }
+  }
+  const gearOf = (id: string) => ({ discIds: { 1: id } as DiscIds })
+  /** Each equip is a second after the one before. */
+  function equip(db: ZzzDatabase, id: string, agent: CharacterKey = 'Anby') {
+    vi.advanceTimersByTime(1000)
+    return applyBuildEquip(db, planBuildEquip(db, agent, gearOf(id), true)!)
+  }
+  const list = (db: ZzzDatabase, agent: CharacterKey = 'Anby') =>
+    db.generatedBuildList
+      .savedBuilds(agent)
+      .map(({ name, automatic, gear, savedDate }) => [
+        automatic ? 'copy' : name,
+        gear.discIds[1],
+        savedDate,
+      ])
+  const worn = (db: ZzzDatabase) => db.chars.get('Anby')!.equippedDiscs[1]
+  /** The last equip replaces disc 4, for which there is no copy yet. */
+  function setupFull() {
+    const { db, discs } = setupDiscs(8)
+    for (const id of discs.slice(1, 6)) equip(db, id)
+    return { db, discs }
+  }
+
+  it('has all pieces, the date and no search, and is there after a reload', () => {
+    const { db, discs } = setupDiscs(2)
+    const disc2 = db.discs.new({ ...disc, slotKey: '2', location: 'Anby' })
+    const wengineId = db.wengines.new({
+      ...initialWengine('SteamOven'),
+      location: 'Anby',
+    })
+    db.discs.set(discs[1], { location: 'Billy' })
+    equip(db, discs[1])
+    for (const current of [db, reload(db)]) {
+      expect(current.generatedBuildList.savedBuilds('Anby')).toEqual([
+        {
+          id: expect.any(String),
+          agent: 'Anby',
+          name: '',
+          automatic: true,
+          savedDate: 2000,
+          gear: expect.objectContaining({
+            discIds: expect.objectContaining({ 1: discs[0], 2: disc2 }),
+            wengineId,
+          }),
+        },
+      ])
+      // Billy's gear changed as well, but nobody equipped a build on them.
+      expect(list(current, 'Billy')).toEqual([])
+    }
+  })
+
+  it('brings the gear back, and saves what it replaces only once', () => {
+    const { db, discs } = setupDiscs(2)
+    equip(db, discs[1])
+    equip(db, discs[0])
+    expect(worn(db)).toBe(discs[0])
+    const both = [
+      ['copy', discs[1], 3000],
+      ['copy', discs[0], 2000],
+    ]
+    expect(list(db)).toEqual(both)
+    equip(db, discs[1])
+    equip(db, discs[0])
+    expect(list(reload(db))).toEqual(both)
+  })
+
+  it('is not made for saved gear, but is if only another Agent saved it', () => {
+    const { db, discs } = setupDiscs(3)
+    const save = (agent: CharacterKey) =>
+      db.generatedBuildList.saveBuild({
+        agent,
+        name: 'A',
+        gear: gearOf(discs[0]),
+      })
+    save('Anby')
+    equip(db, discs[1])
+    expect(list(db)).toEqual([['A', discs[0], 1000]])
+    db.generatedBuildList.remove(
+      db.generatedBuildList.savedBuilds('Anby')[0].id
+    )
+    db.discs.set(discs[0], { location: 'Anby' })
+    save('Billy')
+    equip(db, discs[2])
+    expect(list(db)).toEqual([['copy', discs[0], 3000]])
+  })
+
+  it('is not made if the Agent wears nothing, or by moving single pieces', () => {
+    const { db, discs } = setupDiscs(3, false)
+    equip(db, discs[0])
+    db.discs.set(discs[1], { location: 'Anby' })
+    db.discs.set(discs[1], { location: '' })
+    expect(list(db)).toEqual([])
+  })
+
+  it('replaces the oldest of five, but no named build or copy of others', () => {
+    const { db, discs } = setupDiscs(8)
+    const other = db.discs.new({ ...disc, level: 9, location: 'Billy' })
+    equip(db, db.discs.new({ ...disc, level: 10 }), 'Billy')
+    db.generatedBuildList.saveBuild({
+      agent: 'Anby',
+      name: 'Named',
+      gear: gearOf(discs[7]),
+    })
+    for (const id of discs.slice(1, 6)) equip(db, id)
+    expect(list(db)).toHaveLength(6)
+    equip(db, discs[6])
+    for (const current of [db, reload(db)]) {
+      expect(list(current)).toEqual([
+        ['copy', discs[5], 8000],
+        ['copy', discs[4], 7000],
+        ['copy', discs[3], 6000],
+        ['copy', discs[2], 5000],
+        ['copy', discs[1], 4000],
+        ['Named', discs[7], 2000],
+      ])
+      expect(list(current, 'Billy')).toEqual([['copy', other, 2000]])
+    }
+  })
+
+  it('stays when it is the oldest and the one to equip, so that Undo loses nothing', () => {
+    const { db, discs } = setupFull()
+    const change = equip(db, discs[0])
+    const discsLeft = [5, 4, 3, 2, 0].map((n) => discs[n])
+    expect(list(db).map(([, id]) => id)).toEqual(discsLeft)
+    if (typeof change === 'string') throw Error(change)
+    expect(undoBuildEquip(db, change)).toBeUndefined()
+    expect(worn(db)).toBe(discs[5])
+    expect(list(reload(db)).map(([, id]) => id)).toEqual(discsLeft)
+  })
+
+  it('is made by the equip only: Undo makes none, and the next equip reuses it', () => {
+    const { db, discs } = setupDiscs(3)
+    const change = equip(db, discs[1])
+    if (typeof change === 'string') throw Error(change)
+    expect(undoBuildEquip(db, change)).toBeUndefined()
+    const copies = [['copy', discs[0], 2000]]
+    expect(list(db)).toEqual(copies)
+    equip(db, discs[2])
+    expect(list(reload(db))).toEqual(copies)
+  })
+
+  it.each(['Old gear', ''])(
+    'is a named build for good once the player names it "%s"',
+    (name) => {
+      const { db, discs } = setupFull()
+      const lists = db.generatedBuildList
+      lists.renameBuild(lists.savedBuilds('Anby').at(-1)!.id, name)
+      const loaded = reload(db)
+      for (const id of discs.slice(6)) equip(loaded, id)
+      expect(list(reload(loaded))).toEqual([
+        ['copy', discs[6], 8000],
+        ['copy', discs[5], 7000],
+        ['copy', discs[4], 6000],
+        ['copy', discs[3], 5000],
+        ['copy', discs[2], 4000],
+        [name, discs[0], 2000],
+      ])
+    }
+  )
+
+  describe('and the equip change nothing', () => {
+    function expectUnchanged(
+      db: ZzzDatabase,
+      id: string,
+      result: 'failed' | 'conflict'
+    ) {
+      const before = { content: content(db), storage: { ...entries(db) } }
+      expect(equip(db, id)).toBe(result)
+      vi.restoreAllMocks()
+      expect(content(db)).toEqual(before.content)
+      expect(entries(db)).toEqual(before.storage)
+    }
+    const entries = (db: ZzzDatabase) => Object.fromEntries(db.storage.entries)
+
+    it.each([1, 2, 3, 4])('if write %i does not fit', (failing) => {
+      const { db, discs } = setupFull()
+      let writes = 0
+      for (const method of ['set', 'setString'] as const) {
+        const write = db.storage[method].bind(db.storage)
+        vi.spyOn(db.storage, method).mockImplementation((key, value) => {
+          if (++writes === failing) throw Error('full')
+          write(key, value)
+        })
+      }
+      expectUnchanged(db, discs[6], 'failed')
+      expect(writes).toBeGreaterThanOrEqual(failing)
+    })
+
+    it('if another tab named the copy that would go', () => {
+      const { db, discs } = setupFull()
+      const other = reload(db)
+      const { id } = other.generatedBuildList.savedBuilds('Anby').at(-1)!
+      other.generatedBuildList.renameBuild(id, 'Keep')
+      expectUnchanged(db, discs[6], 'conflict')
+      expect(list(reload(db)).at(-1)).toEqual(['Keep', discs[0], 2000])
+    })
+
+    it('if another tab saved a build under the same ID', () => {
+      const { db, discs } = setupDiscs(3)
+      reload(db).generatedBuildList.saveBuild({
+        agent: 'Anby',
+        name: 'Theirs',
+        gear: gearOf(discs[2]),
+      })
+      expectUnchanged(db, discs[1], 'conflict')
+      expect(list(reload(db))).toEqual([['Theirs', discs[2], 1000]])
+    })
+
+    it('in a tab that may not save', () => {
+      const { db, discs } = setupFull()
+      db.isCurrent = () => false
+      expectUnchanged(db, discs[6], 'conflict')
+    })
   })
 })
