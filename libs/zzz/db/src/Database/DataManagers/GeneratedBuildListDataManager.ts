@@ -3,7 +3,7 @@ import { objKeyMap } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
 import { z } from 'zod'
-import type { DiscIds, IZZZDatabase, ZzzDatabase } from '../..'
+import type { DiscIds, ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
 import type { ImportResult } from '../exim'
 import { conditionalSchema, critModeKeys } from './TeamDataManager'
@@ -58,6 +58,16 @@ export class GeneratedBuildListDataManager extends DataManager<
     super(database, 'generatedBuildList')
   }
   override validate(obj: unknown): GeneratedBuildList | undefined {
+    return this.read(obj, (id) => id)
+  }
+  /** `storedId` translates the IDs of gear in `obj` to those stored here. */
+  private read(
+    obj: unknown,
+    storedId: (
+      id: string | undefined,
+      type: 'discs' | 'wengines'
+    ) => string | undefined
+  ): GeneratedBuildList | undefined {
     const result = generatedBuildListSchema.safeParse(obj)
     if (!result.success) return undefined
 
@@ -67,18 +77,19 @@ export class GeneratedBuildListDataManager extends DataManager<
     // Validate builds with database lookups
     const builds: GeneratedBuild[] = rawBuilds.map((build) => {
       const { discIds: discIdsRaw, value } = build
-      let { wengineId } = build
+      let wengineId = storedId(build.wengineId, 'wengines')
 
       // Validate wengineId exists in database
       if (wengineId && !this.database.wengines.get(wengineId))
         wengineId = undefined
 
       // Validate discIds - ensure each disc exists and matches its slot
-      const discIds = objKeyMap(allDiscSlotKeys, (slotKey) =>
-        this.database.discs.get(discIdsRaw[slotKey])?.slotKey === slotKey
-          ? discIdsRaw[slotKey]
+      const discIds = objKeyMap(allDiscSlotKeys, (slotKey) => {
+        const discId = storedId(discIdsRaw[slotKey], 'discs')
+        return this.database.discs.get(discId)?.slotKey === slotKey
+          ? discId
           : undefined
-      )
+      })
 
       return { discIds, wengineId, value }
     })
@@ -95,29 +106,18 @@ export class GeneratedBuildListDataManager extends DataManager<
     this.set(id, { ...data })
     return id
   }
-  override importZOOD(zood: IZZZDatabase, { rejectedIds }: ImportResult) {
-    // Imported lists replace a whole run. Merging with the existing ID as a
-    // partial update would assign its target to an unrelated legacy score.
-    const lists = zood[this.dataKey]
-    if (!Array.isArray(lists)) return
-    for (const entry of lists) {
-      const id = entry?.id
-      if (typeof id !== 'string' || !id) continue
-      const list = this.validate(entry)
-      if (!list) continue
-      const builds = list.builds.map(({ value, wengineId, discIds }) => ({
-        value,
-        wengineId: rejectedIds.wengines.has(wengineId) ? undefined : wengineId,
-        discIds: objKeyMap(allDiscSlotKeys, (slot) =>
-          rejectedIds.discs.has(discIds[slot]) ? undefined : discIds[slot]
-        ),
-      }))
-      this.setValidated(
-        id,
-        { ...list, builds },
-        this.get(id) ? 'update' : 'new'
-      )
-    }
+  /**
+   * Reads a list from a file once all gear in it is stored. An ID that no gear
+   * in the file has leaves its place empty. Here it would mean other gear.
+   */
+  readUpload(
+    row: unknown,
+    { rejectedIds, discIds, wengineIds }: ImportResult
+  ): GeneratedBuildList | undefined {
+    const storedIds = { discs: discIds, wengines: wengineIds }
+    return this.read(row, (id, type) =>
+      id && !rejectedIds[type].has(id) ? storedIds[type].get(id) : undefined
+    )
   }
   private removals: { discs: Set<string>; wengines: Set<string> } | undefined
   batchRemovals(remove: () => void) {

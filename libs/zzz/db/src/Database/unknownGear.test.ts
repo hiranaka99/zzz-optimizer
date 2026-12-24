@@ -4,6 +4,7 @@ import type { DiscIds } from '../Interfaces'
 import { ZzzDatabase } from './Database'
 import { initialWengine } from './DataManagers/WengineDataManager'
 import { currentDBVersion } from './migrate'
+import { newDatabase, squadWithResults, upload } from './uploadTestUtils'
 
 const disc = {
   setKey: 'SwingJazz',
@@ -15,23 +16,6 @@ const disc = {
   location: '',
   lock: false,
   trash: false,
-}
-
-/** An upload as parsed from JSON, so it can hold values the types rule out. */
-function upload(data: object, source = 'Zenless Optimizer') {
-  return JSON.parse(
-    JSON.stringify({
-      format: 'ZOD',
-      dbVersion: currentDBVersion,
-      version: 1,
-      source,
-      ...data,
-    })
-  )
-}
-
-function newDatabase() {
-  return new ZzzDatabase(1, createTestSandboxStorage())
 }
 
 describe('reading unknown values from storage', () => {
@@ -203,7 +187,7 @@ describe('uploading unknown discs', () => {
         { id: 'QingYi', key: 'QingYi', level: 50 },
         { id: 'Astra', key: 'Astra', level: 40 },
       ],
-      wengines: [{ id: 'engine', key: 'SteamOven', location: 'QingYi' }],
+      wengines: [{ id: 'zzz_wengine_0', key: 'SteamOven', location: 'QingYi' }],
       discs: [{ ...disc, location: 'Astra' }],
     })
     const { discs, characters } = db.importZOOD(file, false, false)
@@ -212,7 +196,7 @@ describe('uploading unknown discs', () => {
     expect(db.chars.get('Qingyi')?.level).toBe(50)
     expect(db.chars.get('AstraYao')?.level).toBe(40)
     expect(db.discs.values[0].location).toBe('AstraYao')
-    expect(db.wengines.get('engine')?.location).toBe('Qingyi')
+    expect(db.wengines.get('zzz_wengine_0')?.location).toBe('Qingyi')
   })
 
   it('imports the rest of a file in an old format that has unreadable entries', () => {
@@ -220,7 +204,10 @@ describe('uploading unknown discs', () => {
     const file = upload({
       dbVersion: 1,
       characters: [null, { id: 'QingYi', key: 'QingYi', level: 50 }],
-      wengines: [null, { id: 'engine', key: 'SteamOven', location: 'QingYi' }],
+      wengines: [
+        null,
+        { id: 'zzz_wengine_0', key: 'SteamOven', location: 'QingYi' },
+      ],
       discs: [null, { ...disc, location: 'QingYi' }],
     })
     const { discs, characters, wengines } = db.importZOOD(file, false, false)
@@ -228,7 +215,7 @@ describe('uploading unknown discs', () => {
       expect(invalidReasons).toEqual([[{ field: 'row' }]])
     expect(db.chars.get('Qingyi')?.level).toBe(50)
     expect(db.discs.values[0].location).toBe('Qingyi')
-    expect(db.wengines.get('engine')?.location).toBe('Qingyi')
+    expect(db.wengines.get('zzz_wengine_0')?.location).toBe('Qingyi')
   })
 
   it('removes a stored disc whose only match was rejected, unless every disc was', () => {
@@ -261,18 +248,14 @@ describe('uploading unknown Agents and W-Engines', () => {
         null,
       ],
       wengines: [
-        { id: 'known', key: 'SteamOven', level: 30 },
+        { id: 'zzz_wengine_1', key: 'SteamOven', level: 30 },
         { id: 'new', key: 'NewEngine', level: 60 },
         // Without its key this must not count as an edit of the stored one.
         { id: existing, level: 1 },
         { key: 'Another', level: 60 },
       ],
     })
-    const { importedDatabase, importResult } = db.previewZOOD(
-      file,
-      false,
-      false
-    )
+    const { importedDatabase, importResult } = db.previewZOOD(file, true, false)
     expect(importResult.characters.invalid).toEqual([file.characters[0], null])
     expect(importResult.characters.invalidReasons).toEqual([
       [{ field: 'characterKey', value: 'NewAgent' }],
@@ -284,18 +267,19 @@ describe('uploading unknown Agents and W-Engines', () => {
       [{ field: 'wengineKey' }],
       [{ field: 'wengineKey', value: 'Another' }],
     ])
-    expect(db.importZOOD(file, false, false)).toEqual(importResult)
+    expect(db.importZOOD(file, true, false)).toEqual(importResult)
     for (const { chars, wengines } of [importedDatabase, db]) {
       expect(chars.keys).toEqual(['Anby'])
       expect(chars.get('Anby')?.level).toBe(42)
-      expect(wengines.keys).toEqual([existing, 'known'])
+      expect(wengines.keys).toEqual([existing, 'zzz_wengine_1'])
       expect(wengines.get(existing)?.level).toBe(60)
-      expect(wengines.get('known')?.level).toBe(30)
+      expect(wengines.get('zzz_wengine_1')?.level).toBe(30)
     }
   })
 })
 
 describe('saved results in an upload with unknown gear', () => {
+  const fileList = 'zzz_generatedBuildList_file'
   function file(discs: object[], source?: string) {
     return upload(
       {
@@ -304,17 +288,15 @@ describe('saved results in an upload with unknown gear', () => {
           { id: 'zzz_wengine_0', key: 'NewEngine', level: 60 },
           { id: 'zzz_wengine_1', key: 'SteamOven', level: 60 },
         ],
-        generatedBuildList: [
-          {
-            id: 'list',
-            buildDate: 1,
-            builds: ['zzz_wengine_0', 'zzz_wengine_1'].map((wengineId) => ({
-              value: 1,
-              wengineId,
-              discIds: { 5: 'zzz_disc_0', 6: 'zzz_disc_1' },
-            })),
-          },
-        ],
+        ...squadWithResults({
+          id: fileList,
+          buildDate: 1,
+          builds: ['zzz_wengine_0', 'zzz_wengine_1'].map((wengineId) => ({
+            value: 1,
+            wengineId,
+            discIds: { 5: 'zzz_disc_0', 6: 'zzz_disc_1' },
+          })),
+        }),
       },
       source
     )
@@ -332,7 +314,7 @@ describe('saved results in an upload with unknown gear', () => {
     (remove) => {
       const db = newDatabase()
       const discId = db.discs.new(disc as IDisc)
-      const wengineId = db.wengines.new(initialWengine('SteamOven'))
+      const wengineId = db.wengines.new(initialWengine('TheVault'))
       expect([discId, wengineId]).toEqual(['zzz_disc_0', 'zzz_wengine_0'])
       const local = db.generatedBuildList.new({
         buildDate: 1,
@@ -344,7 +326,7 @@ describe('saved results in an upload with unknown gear', () => {
         false
       )
       const lists = importedDatabase.generatedBuildList
-      expect(lists.get('list')?.builds).toEqual([
+      expect(lists.get(fileList)?.builds).toEqual([
         { value: 1, discIds: { 6: 'zzz_disc_1' } },
         {
           value: 1,
@@ -354,7 +336,9 @@ describe('saved results in an upload with unknown gear', () => {
       ])
       // The player's own results still mean the player's own gear.
       expect(lists.get(local)?.builds).toEqual([
-        { value: 2, wengineId, discIds: remove ? {} : { 5: discId } },
+        remove
+          ? { value: 2, discIds: {} }
+          : { value: 2, wengineId, discIds: { 5: discId } },
       ])
     }
   )
@@ -364,15 +348,13 @@ describe('saved results in an upload with unknown gear', () => {
     // Without an ID of its own, this disc is stored as zzz_disc_0.
     db.importZOOD(file([rejected, disc]), false, false)
     expect(db.discs.keys).toEqual(['zzz_disc_0'])
-    expect(db.generatedBuildList.get('list')?.builds[0].discIds).toEqual({})
+    expect(db.generatedBuildList.get(fileList)?.builds[0].discIds).toEqual({})
   })
 
   it('leaves the place empty for a scanner file, whose own IDs are not used', () => {
     const db = newDatabase()
     db.discs.new(disc as IDisc)
     db.importZOOD(file([rejected], 'Scanner'), true, false)
-    expect(
-      db.generatedBuildList.get('list')?.builds[0].discIds['5']
-    ).toBeUndefined()
+    expect(db.generatedBuildList.get(fileList)?.builds[0].discIds).toEqual({})
   })
 })

@@ -73,16 +73,21 @@
     "currentDB": "Current Database"
   },
   "count": {
-    "chars": "Characters:",
+    "chars": "Agents:",
     "discs": "Discs: ",
     "wengines": "W-Engines:",
     "teams": "Teams:",
+    "squads": "Squads:",
     "builds": "Builds:",
     "new": "New:",
     "unchanged": "Unchanged:",
     "upgraded": "Upgraded:",
+    "updated": "Updated:",
+    "replaced": "Replaced:",
     "removed": "Removed:",
     "notInImport": "Not in Import:",
+    "notInImportKept": "Not in Import (kept):",
+    "differentKept": "Different in Import (kept):",
     "dbTotal": "Merged Total:",
     "invalid": "Invalid:"
   },
@@ -102,17 +107,20 @@
     },
     "hint": "Load your JSON file here...",
     "tooltip": {
-      "ignoreDup": "Add imported discs to your inventory without checking for upgrades or duplicates.",
-      "detectDup": "Match imported discs to your inventory and merge upgrades and duplicates.",
-      "keepNotInImport": "Assume the import is a partial inventory. Nothing will be deleted.",
-      "delNotInImport": "Treat the import as your full inventory. If it contains any valid discs, delete discs missing from the import."
+      "ignoreDup": "Add imported discs and W-Engines to your inventory without checking for upgrades or duplicates. None of yours will be deleted.",
+      "detectDup": "Match imported discs and W-Engines to your inventory and merge upgrades and duplicates.",
+      "keepNotInImport": "Assume the import is a partial inventory. Nothing will be deleted. Agents keep their squads, search settings, saved results and notes. The import only adds squads and notes to Agents without them.",
+      "delNotInImport": "Treat the import as your full inventory. If it contains any valid discs, delete discs missing from the import. The same applies to W-Engines. $t(uploadCard.tooltip.replaceSquads)",
+      "delNotInImportIgnoreDup": "No discs or W-Engines will be deleted while Detect Updates/Dupes is off. $t(uploadCard.tooltip.replaceSquads)",
+      "replaceSquads": "Squads, search settings, saved results and notes in the import replace those of the same Agents. Other Agents keep theirs."
     },
     "hintPaste": "...or paste your data below.",
     "rejected": {
       "reasons": "Reasons",
-      "removed": "Invalid discs don't count as present in the import. A disc you still own can be removed if its entry was rejected.",
-      "leftOut": "Left out",
-      "leftOutHint": "These Agents and W-Engines will not be uploaded. The rest of the file will.",
+      "removed": {
+        "discs": "Invalid discs don't count as present in the import. A disc you still own can be removed if its entry was rejected.",
+        "wengines": "Invalid W-Engines don't count as present in the import. A W-Engine you still own can be removed if its entry was rejected."
+      },
       "missing": "missing",
       "setKey": "Unknown set:",
       "slotKey": "Unknown slot:",
@@ -124,6 +132,8 @@
       "wengineKey": "Unknown W-Engine:",
       "row": "Entry could not be read"
     },
+    "replacedSquads": "The import replaces the squad, search settings and saved results of:",
+    "replacedNotes": "The import replaces the note of:",
     "dbSource": "Data source:",
     "replaceDatabase": "Update Database"
   }

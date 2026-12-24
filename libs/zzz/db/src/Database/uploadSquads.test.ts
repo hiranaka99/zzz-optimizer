@@ -1,0 +1,597 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
+import type { DiscIds } from '../Interfaces'
+import type { ZzzDatabase } from './Database'
+import { defaultOptConfig } from './DataManagers/OptConfigDataManager'
+import { content, importFile, newDatabase } from './uploadTestUtils'
+
+const disc: IDisc = {
+  setKey: 'SwingJazz',
+  rarity: 'S',
+  level: 0,
+  slotKey: '1',
+  mainStatKey: 'hp',
+  substats: [],
+  location: '',
+  lock: false,
+  trash: false,
+}
+const engine: IWengine = {
+  key: 'DeepSeaVisitor',
+  level: 60,
+  modification: 5,
+  phase: 1,
+  location: '',
+  lock: false,
+}
+
+/** `n` makes every value of the squad, its settings and its results its own. */
+function addSquad(
+  db: ZzzDatabase,
+  key: CharacterKey,
+  n: number,
+  { discId, wengineId }: { discId?: string; wengineId?: string } = {}
+) {
+  const generatedBuildListId = db.generatedBuildList.new({
+    buildDate: n,
+    builds: [{ value: n, discIds: { 1: discId } as DiscIds, wengineId }],
+  })
+  const optConfigId = db.optConfigs.new({ levelLow: n, generatedBuildListId })
+  db.teams.set(key, {
+    teammates: [{ characterKey: key, optConfigId }],
+    enemyLvl: n,
+  })
+  db.charMeta.set(key, { description: `Note ${n}` })
+}
+
+/** Everything the player sees of an Agent's squad, without internal IDs. */
+function squad(db: ZzzDatabase, key: CharacterKey) {
+  const team = db.teams.get(key)
+  const config = db.optConfigs.get(team?.teammates[0].optConfigId)
+  const list = db.generatedBuildList.get(config?.generatedBuildListId)
+  return {
+    enemyLvl: team?.enemyLvl,
+    levelLow: config?.levelLow,
+    results: list?.builds.map(({ value, discIds, wengineId }) => ({
+      value,
+      disc: db.discs.get(discIds['1'])?.setKey,
+      wengine: db.wengines.get(wengineId)?.key,
+    })),
+    note: db.charMeta.get(key).description,
+  }
+}
+/** What `squad` returns for `addSquad`. */
+const expected = (n: number, disc?: string, wengine?: string) => ({
+  enemyLvl: n,
+  levelLow: n,
+  results: [{ value: n, disc, wengine }],
+  note: `Note ${n}`,
+})
+const noSquad = {
+  enemyLvl: undefined,
+  levelLow: undefined,
+  results: undefined,
+  note: '',
+}
+
+const file = (db: ZzzDatabase, more: object = {}) =>
+  JSON.parse(JSON.stringify({ ...db.exportZOOD(), ...more }))
+
+/** The stored records of the squads, byte for byte. */
+const squadStorage = (db: ZzzDatabase) =>
+  db.storage.entries.filter(([key]) =>
+    /^zzz_(team|optConfig|generatedBuildList|charMeta)_/.test(key)
+  )
+
+describe('uploading squads without deleting', () => {
+  it('leaves the squad, settings, results and note of an Agent as they are', () => {
+    const db = newDatabase()
+    addSquad(db, 'Anby', 1)
+    const before = squadStorage(db)
+    const other = newDatabase()
+    addSquad(other, 'Anby', 2)
+    importFile(db, file(other), { keep: true })
+    expect(squadStorage(db)).toEqual(before)
+  })
+
+  it('gives an Agent without a squad the one from the file', () => {
+    const db = newDatabase()
+    addSquad(db, 'Anby', 1)
+    const before = squadStorage(db)
+    const other = newDatabase()
+    addSquad(other, 'Nicole', 2)
+    addSquad(other, 'Anby', 3)
+    importFile(db, file(other), { keep: true })
+    expect(squad(db, 'Nicole')).toEqual(expected(2))
+    // Those of Anby in the file are not used, so they are not stored either.
+    expect(db.optConfigs.size).toBe(2)
+    expect(db.generatedBuildList.size).toBe(2)
+    expect(squadStorage(db)).toEqual(expect.arrayContaining(before))
+  })
+
+  it('adds a note only where the Agent has none', () => {
+    const db = newDatabase()
+    db.charMeta.set('Anby', { description: 'Mine' })
+    db.charMeta.set('Nicole', { collapsedOptCategories: ['a'] })
+    const other = newDatabase()
+    for (const key of ['Anby', 'Nicole', 'Billy'] as const)
+      other.charMeta.set(key, {
+        description: 'Theirs',
+        collapsedOptCategories: ['b'],
+      })
+    importFile(db, file(other), { keep: true })
+    expect(file(db).charMetas).toEqual([
+      { id: 'Anby', description: 'Mine', collapsedOptCategories: [] },
+      { id: 'Nicole', description: 'Theirs', collapsedOptCategories: ['a'] },
+      { id: 'Billy', description: 'Theirs', collapsedOptCategories: ['b'] },
+    ])
+  })
+})
+
+describe('uploading squads with deleting', () => {
+  it('replaces the squad with everything that belongs to it, and keeps those of other Agents', () => {
+    const db = newDatabase()
+    addSquad(db, 'Nicole', 1)
+    addSquad(db, 'Anby', 2)
+    const kept = squad(db, 'Nicole')
+    const other = newDatabase()
+    addSquad(other, 'Anby', 3)
+    importFile(db, file(other))
+    expect(squad(db, 'Anby')).toEqual(expected(3))
+    expect(squad(db, 'Nicole')).toEqual(kept)
+    expect(db.optConfigs.size).toBe(2)
+    expect(db.generatedBuildList.size).toBe(2)
+  })
+
+  it('takes a squad without settings from the file as it is', () => {
+    const db = newDatabase()
+    addSquad(db, 'Anby', 1)
+    // The file's settings are missing, and their ID means Anby's old ones.
+    const teammates = [{ characterKey: 'Anby', optConfigId: 'zzz_optConfig_0' }]
+    importFile(
+      db,
+      file(newDatabase(), { teams: [{ id: 'Anby', teammates, enemyLvl: 2 }] })
+    )
+    expect(squad(db, 'Anby')).toEqual({
+      ...noSquad,
+      enemyLvl: 2,
+      note: 'Note 1',
+    })
+    expect(db.optConfigs.size).toBe(0)
+    expect(db.generatedBuildList.size).toBe(0)
+  })
+})
+
+describe.each([true, false])(
+  'IDs of settings and results that mean those of another Agent (keep: %s)',
+  (keep) => {
+    it('leaves that Agent alone, and the file its own', () => {
+      const db = newDatabase()
+      addSquad(db, 'Nicole', 1)
+      addSquad(db, 'Billy', 2)
+      const before = squadStorage(db)
+      const other = newDatabase()
+      addSquad(other, 'Anby', 3)
+      addSquad(other, 'Ellen', 4)
+      expect(other.optConfigs.keys).toEqual(db.optConfigs.keys)
+      importFile(db, file(other), { keep })
+      expect(squadStorage(db)).toEqual(expect.arrayContaining(before))
+      expect(squad(db, 'Anby')).toEqual(expected(3))
+      expect(squad(db, 'Ellen')).toEqual(expected(4))
+      expect(db.optConfigs.size).toBe(4)
+      expect(db.generatedBuildList.size).toBe(4)
+    })
+
+    it('keeps settings that a stored squad shares with a replaced one', () => {
+      const db = newDatabase()
+      addSquad(db, 'Nicole', 1)
+      const { optConfigId } = db.teams.get('Nicole')!.teammates[0]
+      db.teams.set('Anby', {
+        teammates: [{ characterKey: 'Anby', optConfigId }],
+      })
+      const other = newDatabase()
+      addSquad(other, 'Anby', 2)
+      importFile(db, file(other), { keep })
+      expect(squad(db, 'Nicole')).toEqual(expected(1))
+      expect(squad(db, 'Anby').levelLow).toBe(keep ? 1 : 2)
+    })
+
+    it('changes nothing when the same file is uploaded again', () => {
+      const db = newDatabase()
+      addSquad(db, 'Nicole', 1)
+      addSquad(db, 'Anby', 2)
+      const other = newDatabase()
+      addSquad(other, 'Ellen', 3)
+      addSquad(other, 'Anby', 4)
+      // Nothing uses these.
+      other.optConfigs.new({ levelLow: 5 })
+      other.optConfigs.new({ levelLow: 6 })
+      other.generatedBuildList.new({ buildDate: 7, builds: [] })
+      importFile(db, file(other), { keep })
+      const once = content(db)
+      importFile(db, file(other), { keep })
+      expect(content(db)).toEqual(once)
+    })
+  }
+)
+
+describe('a complete backup', () => {
+  it.each([true, false])(
+    'is the same again in an empty slot (keep: %s)',
+    (keep) => {
+      const source = newDatabase()
+      source.discs.new({ ...disc, setKey: 'FangedMetal' })
+      const discId = source.discs.new({ ...disc, location: 'Anby', lock: true })
+      source.discs.new({ ...disc, trash: true })
+      source.discs.remove('zzz_disc_0')
+      source.wengines.new({ ...engine, key: 'HellfireGears' })
+      const wengineId = source.wengines.new({ ...engine, location: 'Nicole' })
+      source.wengines.remove('zzz_wengine_0')
+      const unused = source.optConfigs.new()
+      addSquad(source, 'Nicole', 1, { wengineId })
+      addSquad(source, 'Anby', 2, { discId, wengineId })
+      addSquad(source, 'Billy', 3)
+      // The squads, their settings and their results have different orders.
+      const [nicole, anby] = [
+        source.teams.get('Nicole')!,
+        source.teams.get('Anby')!,
+      ]
+      const shared = nicole.teammates[0].optConfigId!
+      source.teams.set('Nicole', {
+        teammates: [
+          {
+            characterKey: 'Nicole',
+            optConfigId: anby.teammates[0].optConfigId,
+          },
+          { characterKey: 'Anby', optConfigId: shared },
+        ],
+      })
+      source.teams.set('Anby', {
+        teammates: [{ characterKey: 'Anby', optConfigId: shared }],
+        frames: [
+          {
+            ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+            multiplier: 2,
+            critMode: 'crit',
+            bonusStats: [
+              { tag: { q: 'atk_', qt: 'combat' }, value: 0.1, disabled: true },
+            ],
+            conditionals: [],
+            enemyStats: [{ tag: { q: 'res_' }, value: 0.2 }],
+            description: 'Frame',
+          },
+        ],
+      })
+      // Nothing uses these.
+      source.optConfigs.new({ levelLow: 4 })
+      source.generatedBuildList.new({ buildDate: 5, builds: [] })
+      source.optConfigs.remove(unused)
+      source.dbMeta.set({ name: 'Backup', optCharKey: 'Anby' })
+      source.displayDisc.set({ ascending: true })
+      source.storage.setString('zzz_liveImport', 'linked')
+
+      const db = newDatabase()
+      importFile(db, file(source), { keep })
+      expect(content(db)).toEqual(content(source))
+      expect(JSON.stringify(file(db))).not.toContain('linked')
+    }
+  )
+})
+
+describe.each([true, false])(
+  'a squad that only opening Optimize created (keep: %s)',
+  (keep) => {
+    /** What the app stores before the player changes anything. */
+    function openOptimize(db: ZzzDatabase, key: CharacterKey, search = true) {
+      db.teams.getOrCreate(key)
+      if (!search) return
+      const id = db.optConfigs.new(defaultOptConfig(key))
+      db.teams.setTeammateOptConfigId(key, key, id)
+    }
+
+    it.each([true, false])(
+      'counts as none, and leaves nothing behind (with search settings: %s)',
+      (search) => {
+        const db = newDatabase()
+        addSquad(db, 'Nicole', 1)
+        openOptimize(db, 'Anby', search)
+        const other = newDatabase()
+        addSquad(other, 'Billy', 2)
+        addSquad(other, 'Anby', 3)
+        const upload = file(other)
+        expect(importFile(db, upload, { keep }).squads).toEqual({
+          import: 2,
+          new: ['Billy', 'Anby'],
+          unchanged: [],
+          replaced: [],
+          kept: [],
+          notInImport: 1,
+          beforeMerge: 1,
+          replacedNotes: [],
+        })
+        expect(squad(db, 'Anby')).toEqual(expected(3))
+        expect(db.teams.size).toBe(3)
+        expect(db.optConfigs.size).toBe(3)
+        expect(db.generatedBuildList.size).toBe(3)
+        const once = content(db)
+        expect(importFile(db, upload, { keep }).squads).toMatchObject({
+          new: [],
+          unchanged: ['Billy', 'Anby'],
+          beforeMerge: 3,
+        })
+        expect(content(db)).toEqual(once)
+      }
+    )
+
+    it('is the same again when it comes from a file', () => {
+      const other = newDatabase()
+      openOptimize(other, 'Anby')
+      const db = newDatabase()
+      expect(importFile(db, file(other), { keep }).squads.new).toEqual(['Anby'])
+      const once = content(db)
+      expect(importFile(db, file(other), { keep }).squads).toMatchObject({
+        new: [],
+        unchanged: ['Anby'],
+        beforeMerge: 1,
+      })
+      expect(content(db)).toEqual(once)
+    })
+
+    it.each([
+      ['enemy', (db: ZzzDatabase) => db.teams.set('Anby', { enemyLvl: 70 })],
+      [
+        'teammate',
+        (db: ZzzDatabase) => db.teams.setTeammate('Anby', 'Billy', 0),
+      ],
+      [
+        'target',
+        (db: ZzzDatabase) =>
+          db.teams.setFrame0('Anby', {
+            ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+          }),
+      ],
+      [
+        'filter',
+        (db: ZzzDatabase) =>
+          db.optConfigs.set('zzz_optConfig_0', { allowRainbow: true }),
+      ],
+      [
+        'search',
+        (db: ZzzDatabase) =>
+          db.optConfigs.set('zzz_optConfig_0', {
+            generatedBuildListId: db.generatedBuildList.new({
+              buildDate: 1,
+              builds: [],
+            }),
+          }),
+      ],
+    ])('is a real squad once the player changes the %s', (_, edit) => {
+      const db = newDatabase()
+      openOptimize(db, 'Anby')
+      const untouched = content(db)
+      edit(db)
+      expect(content(db)).not.toEqual(untouched)
+      const before = squadStorage(db)
+      const other = newDatabase()
+      addSquad(other, 'Anby', 2)
+      const { squads } = importFile(db, file(other), { keep })
+      expect(squads).toMatchObject({
+        new: [],
+        [keep ? 'kept' : 'replaced']: ['Anby'],
+        beforeMerge: 1,
+      })
+      if (keep) expect(squadStorage(db)).toEqual(expect.arrayContaining(before))
+    })
+  }
+)
+
+it.each([true, false])(
+  'leaves out settings and results that no squad uses, unless the slot has none (keep: %s)',
+  (keep) => {
+    const unused = (n: number) => {
+      const db = newDatabase()
+      for (let i = 0; i < n; i++) {
+        db.optConfigs.new({ levelLow: i })
+        db.generatedBuildList.new({ buildDate: n, builds: [] })
+      }
+      addSquad(db, 'Anby', n)
+      return file(db)
+    }
+    const db = newDatabase()
+    addSquad(db, 'Nicole', 1)
+    for (const n of [2, 3, 4]) importFile(db, unused(n), { keep })
+    expect(db.optConfigs.size).toBe(2)
+    expect(db.generatedBuildList.size).toBe(2)
+    expect(squad(db, 'Anby')).toEqual(expected(keep ? 2 : 4))
+
+    const empty = newDatabase()
+    importFile(empty, unused(2), { keep })
+    expect(empty.optConfigs.size).toBe(3)
+    importFile(empty, unused(2), { keep })
+    expect(empty.optConfigs.size).toBe(3)
+    expect(empty.generatedBuildList.size).toBe(3)
+  }
+)
+
+describe('the squad counts', () => {
+  it('list what happens to the squads of the file in both modes', () => {
+    const agents = ['Anby', 'Nicole', 'Billy', 'Koleda'] as const
+    const other = newDatabase()
+    // Other IDs than in the database, which must not count as a change.
+    addSquad(other, 'Ellen', 9)
+    agents
+      .slice(0, 3)
+      .reverse()
+      .forEach((key) => addSquad(other, key, agents.indexOf(key)))
+    other.optConfigs.set(other.teams.get('Nicole')!.teammates[0].optConfigId!, {
+      levelLow: 8,
+    })
+    const upload = file(other)
+    upload.teams.push({ id: 'NewAgent', teammates: [] })
+
+    for (const keep of [true, false]) {
+      const db = newDatabase()
+      agents.forEach((key, i) => addSquad(db, key, i))
+      const { squads } = importFile(db, upload, { keep })
+      expect(squads).toEqual({
+        import: 4,
+        new: ['Ellen'],
+        unchanged: ['Billy', 'Anby'],
+        replaced: keep ? [] : ['Nicole'],
+        kept: keep ? ['Nicole'] : [],
+        notInImport: 1,
+        beforeMerge: 4,
+        replacedNotes: [],
+      })
+      expect(squad(db, 'Nicole').levelLow).toBe(keep ? 1 : 8)
+      const again = importFile(db, upload, { keep }).squads
+      expect(again.replaced).toEqual([])
+      expect(again.unchanged).toHaveLength(keep ? 3 : 4)
+    }
+  })
+
+  it.each([
+    ['squad', (db: ZzzDatabase) => db.teams.set('Anby', { enemyDef: 1 })],
+    [
+      'settings',
+      (db: ZzzDatabase) => db.optConfigs.set('zzz_optConfig_0', { slot4: [] }),
+    ],
+    [
+      'results',
+      (db: ZzzDatabase) =>
+        db.generatedBuildList.set('zzz_generatedBuildList_0', { builds: [] }),
+    ],
+    [
+      'missing results',
+      (db: ZzzDatabase) =>
+        db.optConfigs.set('zzz_optConfig_0', {
+          generatedBuildListId: undefined,
+        }),
+    ],
+  ])('name an Agent of whom only this differs: %s', (_, change) => {
+    const db = newDatabase()
+    addSquad(db, 'Anby', 1)
+    const other = newDatabase()
+    addSquad(other, 'Anby', 1)
+    change(other)
+    expect(importFile(db, file(other)).squads.replaced).toEqual(['Anby'])
+    expect(importFile(db, file(other)).squads.replaced).toEqual([])
+  })
+
+  it('name the Agents whose note is replaced', () => {
+    const db = newDatabase()
+    for (const key of ['Anby', 'Billy', 'Koleda'] as const)
+      db.charMeta.set(key, { description: 'Mine' })
+    db.charMeta.set('Nicole', { collapsedOptCategories: ['a'] })
+    const other = newDatabase()
+    other.charMeta.set('Anby', { description: 'Theirs' })
+    other.charMeta.set('Billy', {
+      description: 'Mine',
+      collapsedOptCategories: ['a'],
+    })
+    // An empty note replaces the player's as well.
+    other.charMeta.set('Koleda', { description: '' })
+    other.charMeta.set('Nicole', { description: 'Theirs' })
+    const names = (keep: boolean) =>
+      db.previewZOOD(file(other), keep, false).importResult.squads.replacedNotes
+    expect(names(true)).toEqual([])
+    expect(names(false)).toEqual(['Anby', 'Koleda'])
+    importFile(db, file(other))
+    expect(names(false)).toEqual([])
+  })
+
+  it('name nobody when discs and W-Engines are not matched and get other IDs', () => {
+    const db = newDatabase()
+    const other = newDatabase()
+    addSquad(other, 'Anby', 1, {
+      discId: other.discs.new(disc),
+      wengineId: other.wengines.new(engine),
+    })
+    importFile(db, file(other))
+    const { squads, discs } = importFile(db, file(other), { ignoreDups: true })
+    expect(discs.new).toHaveLength(1)
+    expect(squads.unchanged).toEqual(['Anby'])
+  })
+})
+
+describe('saved results after an upload', () => {
+  const discSets = ['SwingJazz', 'FangedMetal', 'PufferElectro'] as const
+  const wengines = ['DeepSeaVisitor', 'HellfireGears', 'SteamOven'] as const
+
+  /** The first squad uses the first disc and W-Engine, and so on. */
+  function withGear(order: number[], agents: CharacterKey[], n: number) {
+    const db = newDatabase()
+    for (const i of order) {
+      db.discs.new({ ...disc, setKey: discSets[i] })
+      db.wengines.new({ ...engine, key: wengines[i] })
+    }
+    agents.forEach((key, i) =>
+      addSquad(db, key, n + i, {
+        discId: db.discs.keys[i],
+        wengineId: db.wengines.keys[i],
+      })
+    )
+    return db
+  }
+
+  describe.each([
+    { keep: true, ignoreDups: false },
+    { keep: false, ignoreDups: false },
+    { keep: true, ignoreDups: true },
+    { keep: false, ignoreDups: true },
+  ])('(keep: $keep, ignoreDups: $ignoreDups)', (options) => {
+    it.each(['Zenless Optimizer', 'Scanner'])(
+      'show the right gear if the IDs collide with those of a file from %s',
+      (source) => {
+        const db = withGear([0, 1], ['Anby', 'Nicole'], 1)
+        const other = withGear([1, 2, 0], ['Billy', 'Ellen', 'Anby'], 3)
+        importFile(db, file(other, { source }), options)
+        const { keep, ignoreDups } = options
+        expect(squad(db, 'Nicole')).toEqual(
+          expected(2, discSets[1], wengines[1])
+        )
+        expect(squad(db, 'Billy')).toEqual(
+          expected(3, discSets[1], wengines[1])
+        )
+        expect(squad(db, 'Ellen')).toEqual(
+          expected(4, discSets[2], wengines[2])
+        )
+        expect(squad(db, 'Anby')).toEqual(
+          expected(keep ? 1 : 5, discSets[0], wengines[0])
+        )
+        expect(db.discs.size).toBe(ignoreDups ? 5 : 3)
+      }
+    )
+  })
+
+  it('follow a disc whose ID the file gives to two', () => {
+    const other = withGear([0], ['Anby'], 1)
+    const [first] = file(other).discs
+    const discs = [first, { ...first, setKey: 'FangedMetal' }]
+    const db = newDatabase()
+    importFile(db, file(other, { discs }))
+    expect(db.discs.size).toBe(2)
+    expect(squad(db, 'Anby')).toEqual(expected(1, discSets[0], wengines[0]))
+  })
+
+  it.each([true, false])(
+    'show an empty place for gear that the file does not have (keep: %s)',
+    (keep) => {
+      const db = withGear([0], ['Nicole'], 1)
+      const other = withGear([1], ['Anby'], 2)
+      importFile(db, file(other, { discs: [], wengines: [] }), { keep })
+      expect(squad(db, 'Anby')).toEqual(expected(2))
+      expect(squad(db, 'Nicole')).toEqual(expected(1, discSets[0], wengines[0]))
+    }
+  )
+
+  it('lose only the gear that the upload removes', () => {
+    const db = withGear([0, 1], ['Anby', 'Nicole'], 1)
+    const other = newDatabase()
+    other.discs.new({ ...disc, setKey: discSets[1] })
+    other.wengines.new({ ...engine, key: wengines[1] })
+    importFile(db, file(other))
+    expect(squad(db, 'Anby')).toEqual(expected(1))
+    expect(squad(db, 'Nicole')).toEqual(expected(2, discSets[1], wengines[1]))
+  })
+})
