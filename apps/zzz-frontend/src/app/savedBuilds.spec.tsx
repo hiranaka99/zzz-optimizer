@@ -127,12 +127,15 @@ it('recalculates with the target, enemy, squad and gear of now', async () => {
     gear: { discIds: better, wengineId: database.wengines.keys[0] },
   })
   await renderOptimize(database)
-  const seen = new Set([score('Mine')])
+  const value = () =>
+    within(row('Mine')).getByText(/^[\d.]+$/, { selector: ':not(dd) > strong' })
+      .textContent
+  const seen = [value()]
   const change = async (edit: () => void) => {
     act(edit)
-    // A new teammate can load a sheet first.
-    await waitFor(() => expect(seen).not.toContain(score('Mine')))
-    seen.add(score('Mine'))
+    // The sheet of a new teammate hides the page while it loads.
+    await waitFor(() => expect(seen).not.toContain(value()), { timeout: 10000 })
+    seen.push(value())
   }
   await change(() => database.teams.set('Anby', { enemyDef: 2000 }))
   await change(() => {
