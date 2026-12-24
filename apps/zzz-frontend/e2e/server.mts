@@ -8,7 +8,7 @@ import { extname, join, normalize, resolve } from 'node:path'
 export const sitePath = '/zzz-optimizer/'
 const root = resolve(import.meta.dirname, '../../../dist/apps/zzz-frontend')
 
-const types: Record<string, string> = {
+const contentTypes: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.ico': 'image/x-icon',
@@ -29,7 +29,15 @@ const types: Record<string, string> = {
  * page, a worker or the test itself made it.
  */
 export async function serveBuild(onMissing: (path: string) => void) {
+  let open = 0
+  let lastActivity = performance.now()
   const server = createServer(async (request, response) => {
+    open++
+    // Also when the browser gives up on the response.
+    response.on('close', () => {
+      open--
+      lastActivity = performance.now()
+    })
     const { pathname } = new URL(request.url ?? '/', 'http://localhost')
     try {
       if (!pathname.startsWith(sitePath)) throw new Error('Outside the site')
@@ -39,7 +47,7 @@ export async function serveBuild(onMissing: (path: string) => void) {
       // `URL` has already resolved any `..`, unless it was encoded.
       if (file.startsWith('..')) throw new Error('Outside the build')
       const body = await readFile(join(root, file))
-      const type = types[extname(file)] ?? 'application/octet-stream'
+      const type = contentTypes[extname(file)] ?? 'application/octet-stream'
       response.writeHead(200, { 'Content-Type': type }).end(body)
     } catch {
       onMissing(pathname)
@@ -51,6 +59,8 @@ export async function serveBuild(onMissing: (path: string) => void) {
   const { port } = server.address() as AddressInfo
   return {
     url: `http://127.0.0.1:${port}${sitePath}`,
+    /** For how many milliseconds nothing has been requested or sent. */
+    quietFor: () => (open ? 0 : performance.now() - lastActivity),
     async close() {
       server.closeAllConnections()
       server.close()

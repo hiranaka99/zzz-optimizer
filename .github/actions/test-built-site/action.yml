@@ -16,6 +16,7 @@ runs:
         key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
     - name: Install browser
       shell: bash
+      # The e2e target would install the browser too, but the check below needs it.
       # The runner already has the system libraries. Only fetch them if one is
       # missing, so a problem with the package servers can't fail the test.
       run: |

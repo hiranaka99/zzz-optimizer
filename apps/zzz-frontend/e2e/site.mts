@@ -31,7 +31,8 @@ class Site {
 
   constructor(
     readonly page: Page,
-    readonly url: string
+    readonly url: string,
+    private readonly quietFor: () => number
   ) {}
 
   report(problem: string) {
@@ -43,9 +44,16 @@ class Site {
   async open(name: PageName) {
     this.visiting = name
     await this.page.goto(`${this.url}#${pages[name].path}`)
-    await this.shown(name)
-    // Also notice what fails after the page has appeared.
-    await this.page.waitForLoadState('networkidle')
+    await this.expectShown(name)
+  }
+
+  /** The addresses in the header, without the site's own part. */
+  async headerPaths() {
+    const hrefs = await this.page
+      .getByRole('banner')
+      .locator('a[href^="#/"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')))
+    return [...new Set(hrefs.map((href) => href?.slice(1)))]
   }
 
   async openFromHeader(name: PageName) {
@@ -55,7 +63,7 @@ class Site {
       .getByRole('banner')
       .locator(`a[href="#${pages[name].path}"]`)
       .click()
-    await this.shown(name)
+    await this.expectShown(name)
   }
 
   /** Runs the search for the seeded target, on the open Optimize page. */
@@ -73,13 +81,33 @@ class Site {
       page.getByRole('status').filter({ hasText: /^[1-9]\d* builds? found$/ }),
       'The search should find a build'
     ).toBeVisible()
+    await this.settle()
   }
 
-  private async shown(name: PageName) {
+  private async expectShown(name: PageName) {
     await expect(
       pages[name].shows(this.page),
       `${name} should appear`
     ).toBeVisible()
+    await this.settle()
+  }
+
+  /**
+   * Waits until the site has requested nothing for a moment, counted from now.
+   * This notices what fails just after the awaited content has appeared, and
+   * puts it down to the right page. Playwright's `networkidle` happens once per
+   * document, so on a slow machine it can be over before the content appears.
+   */
+  private async settle() {
+    const start = performance.now()
+    await expect
+      .poll(() => Math.min(this.quietFor(), performance.now() - start), {
+        message: 'The requests of the site should finish',
+        intervals: [50],
+      })
+      .toBeGreaterThanOrEqual(500)
+    // The page can still answer, so its errors up to here have arrived.
+    await this.page.evaluate(() => {})
   }
 }
 
@@ -88,7 +116,7 @@ export const test = base.extend<{ site: Site }>({
     let site: Site | undefined
     const server = await serveBuild((path) => site?.report(`404 for ${path}`))
     const { origin } = new URL(server.url)
-    site = new Site(page, server.url)
+    site = new Site(page, server.url, server.quietFor)
     const report = site.report.bind(site)
 
     context.on('weberror', (error) =>
@@ -122,10 +150,12 @@ export const test = base.extend<{ site: Site }>({
     }, seed)
 
     await use(site)
+    // Closing the server cuts off open requests, which is not a problem.
+    const problems = [...site.problems]
     await server.close()
-    if (site.problems.length)
+    if (problems.length)
       throw new Error(
-        `The built site has problems:\n${site.problems.map((line) => `- ${line}`).join('\n')}`
+        `The built site has problems:\n${problems.map((line) => `- ${line}`).join('\n')}`
       )
   },
 })

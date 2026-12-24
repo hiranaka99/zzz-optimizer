@@ -1,4 +1,4 @@
-import { expect, pageNames, test } from './site.mjs'
+import { expect, pageNames, pages, test } from './site.mjs'
 
 for (const name of pageNames)
   test(`${name} opens by its address`, async ({ site }) => {
@@ -7,6 +7,10 @@ for (const name of pageNames)
 
 test('Every page opens from the header', async ({ site }) => {
   await site.open('Settings')
+  expect(
+    (await site.headerPaths()).sort(),
+    'The page list in site.mts should match the header'
+  ).toEqual(pageNames.map((name) => pages[name].path).sort())
   for (const name of pageNames) await site.openFromHeader(name)
 })
 

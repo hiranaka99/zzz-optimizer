@@ -2,6 +2,9 @@
  * The stored entries of a small database. Leave its version and shape as they
  * are when the database moves on: like a returning player's data, the app's own
  * migrations carry it forward.
+ *
+ * The keys are from `libs/zzz/consts`, and the discs satisfy
+ * `discValidationSchema`. The numbers have no meaning beyond that.
  */
 const slots = {
   1: ['hp'],
@@ -20,7 +23,13 @@ const discs = Object.entries(slots).flatMap(([slotKey, mainStatKeys]) =>
       level: 15,
       slotKey,
       mainStatKey,
-      substats: [{ key: 'pen', upgrades: 1 }],
+      // No slot above has one of these as its main stat.
+      substats: [
+        { key: 'pen', upgrades: 3 },
+        { key: 'anomProf', upgrades: 2 },
+        { key: 'hp_', upgrades: 2 },
+        { key: 'def_', upgrades: 1 },
+      ],
       location: '',
       lock: false,
       trash: false,
