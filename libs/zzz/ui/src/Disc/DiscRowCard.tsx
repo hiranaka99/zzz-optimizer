@@ -30,6 +30,8 @@ export const DiscRowCard = memo(function DiscRowCard({
   onEdit,
   onMove,
   labels,
+  selected = false,
+  onSelect,
 }: {
   disc: ICachedDisc
   locked: boolean
@@ -37,6 +39,9 @@ export const DiscRowCard = memo(function DiscRowCard({
   onEdit?: ((id: string) => void) | undefined
   onMove: (discId: string, location: LocationKey) => void
   labels: DiscInventoryLabels
+  selected?: boolean
+  /** Shows a checkbox to select the disc */
+  onSelect?: ((id: string, selected: boolean) => void) | undefined
 }) {
   const { database } = useDatabaseContext()
   const discId = disc.id
@@ -44,7 +49,9 @@ export const DiscRowCard = memo(function DiscRowCard({
     disc
   const slot = labels.slots[slotKey]
   return (
-    <div className={`inventory-card disc-row ${rarityColor[rarity]}`}>
+    <div
+      className={`inventory-card disc-row ${rarityColor[rarity]}${selected ? ' selected' : ''}`}
+    >
       <div className="art">
         <img
           alt=""
@@ -101,7 +108,18 @@ export const DiscRowCard = memo(function DiscRowCard({
         onLockToggle={() => database.discs.set(discId, { lock: !disc.lock })}
         onEdit={onEdit && (() => onEdit(discId))}
         labels={labels}
-      />
+      >
+        {onSelect && (
+          <label className="select">
+            <input
+              type="checkbox"
+              aria-label={`${labels.select} ${labels.names[setKey]} ${slot}, ${labels.level} ${level}`}
+              checked={selected}
+              onChange={(event) => onSelect(discId, event.target.checked)}
+            />
+          </label>
+        )}
+      </InventoryActions>
     </div>
   )
 })

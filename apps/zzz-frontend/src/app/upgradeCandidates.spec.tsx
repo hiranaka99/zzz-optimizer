@@ -9,10 +9,10 @@ import {
   type OptConfig,
   type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
+import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
 import { enemyAttributes, getEnemy } from '@genshin-optimizer/zzz/stats/enemies'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
-import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
 import { enemyRow, heavyStriker } from './enemyPickerTestUtils'
 import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
 

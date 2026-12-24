@@ -19,36 +19,21 @@ import {
 import {
   UpgradeBasis,
   UpgradeMethod,
+  UpgradeResults,
   UpgradeRow,
+  useUpgradeWork,
 } from '@genshin-optimizer/zzz/formula-ui/upgrades'
 import {
+  canBeat,
   compareUpgrades,
   findUpgrades,
   getUpgradeDiscs,
-  isBetter,
-  type Upgrade,
   type UpgradeSetup,
 } from '@genshin-optimizer/zzz/solver'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import {
-  Box,
-  Button,
-  CardContent,
-  LinearProgress,
-  Stack,
-  Typography,
-} from '@mui/material'
-import {
-  type RefObject,
-  useContext,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
-import { flushSync } from 'react-dom'
+import { Box, Button, CardContent, Stack, Typography } from '@mui/material'
+import { type RefObject, useContext, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { useFilterValue } from './useFilterValue'
@@ -207,128 +192,37 @@ function useUpgradeDiscs() {
   return discs
 }
 
-type Progress = {
-  setup: UpgradeSetup
-  discs: readonly ICachedDisc[]
-  /** Ranked */
-  found: Upgrade[]
-  failed: boolean
-}
+type Work = { setup: UpgradeSetup; discs: readonly ICachedDisc[] }
+const findCandidates = ({ setup, discs }: Work, signal: AbortSignal) =>
+  findUpgrades(setup, discs, signal)
 
-/** Leaves the rows alone for a moment, so that they don't jump at every step. */
-const showEveryMs = 100
-
-/** The results so far. An edit drops them, and the work still to be done. */
-function useUpgrades(setup: UpgradeSetup, discs: readonly ICachedDisc[]) {
-  const [progress, setProgress] = useState<Progress>()
-  const complete = useRef<Progress>(undefined)
-  useEffect(() => {
-    // The Setup tab hid the results, and nothing changed since.
-    const last = complete.current
-    if (last?.setup === setup && last.discs === discs) return
-    const controller = new AbortController()
-    const { signal } = controller
-    async function work() {
-      const found: Upgrade[] = []
-      function show(failed = false) {
-        const ranked = [...found].sort(compareUpgrades)
-        const next = { setup, discs, found: ranked, failed }
-        if (found.length === discs.length) complete.current = next
-        setProgress(next)
-      }
-      let shown = 0
-      try {
-        for await (const step of findUpgrades(setup, discs, signal)) {
-          found.push(...step)
-          if (
-            found.length < discs.length &&
-            performance.now() - shown < showEveryMs
-          )
-            continue
-          show()
-          shown = performance.now()
-        }
-      } catch (error) {
-        if (signal.aborted) return
-        console.error(error)
-        show(true)
-      }
-    }
-    void work()
-    return () => controller.abort()
-  }, [setup, discs])
-  return progress?.setup === setup && progress.discs === discs
-    ? progress
-    : undefined
-}
-
-const pageSize = 20
-
-function Results({
-  setup,
-  discs,
-}: {
-  setup: UpgradeSetup
-  discs: readonly ICachedDisc[]
-}) {
+function Results({ setup, discs }: Work) {
   const { t } = useTranslation('upgrades')
-  const { found = [], failed = false } = useUpgrades(setup, discs) ?? {}
-  const [limit, setLimit] = useState(pageSize)
-  const list = useRef<HTMLUListElement>(null)
+  const work = useMemo(() => ({ setup, discs }), [setup, discs])
+  const inputs = useMemo(() => [work], [work])
+  const result = useUpgradeWork(inputs, findCandidates).get(work)
+  const found = useMemo(
+    () => [...(result?.found ?? [])].sort(compareUpgrades),
+    [result]
+  )
+  const failed = result?.state === 'failed'
   const done = found.length === discs.length
-  const better = found.filter((upgrade) =>
-    isBetter(
-      upgrade.kind === 'exact' ? upgrade.value : upgrade.best,
-      upgrade.current
-    )
-  ).length
+  const better = found.filter(canBeat).length
   return (
-    <>
-      <Typography role="status" sx={{ fontWeight: 700 }}>
-        {failed
+    <UpgradeResults
+      status={
+        failed
           ? t('failed')
           : !discs.length
             ? t('noDiscs')
             : done
               ? `${t('checked', { count: discs.length })} ${t('better', { count: better })}`
-              : t('checking')}
-      </Typography>
-      {!done && !failed && (
-        <LinearProgress
-          aria-label={t('progress')}
-          variant="determinate"
-          value={(found.length / discs.length) * 100}
-          sx={{ height: 8, borderRadius: '4px' }}
-        />
-      )}
-      {!!found.length && (
-        <Stack
-          ref={list}
-          component="ul"
-          aria-label={t('list')}
-          spacing={0.5}
-          sx={{ m: 0, p: 0, container: 'upgrades / inline-size' }}
-        >
-          {found.slice(0, limit).map((upgrade) => (
-            <UpgradeRow key={upgrade.disc.id} upgrade={upgrade} />
-          ))}
-        </Stack>
-      )}
-      {found.length > limit && (
-        <Button
-          variant="outlined"
-          color="inherit"
-          sx={{ minHeight: 44, alignSelf: 'flex-start' }}
-          onClick={() => {
-            flushSync(() => setLimit(limit + pageSize))
-            // The button can go away. Continue at the first new row.
-            const row = list.current?.children[limit]
-            if (row instanceof HTMLElement) row.focus()
-          }}
-        >
-          {t('showMore', { count: Math.min(pageSize, found.length - limit) })}
-        </Button>
-      )}
-    </>
+              : t('checking')
+      }
+      progress={done || failed ? undefined : found.length / discs.length}
+      items={found}
+    >
+      {(upgrade) => <UpgradeRow key={upgrade.disc.id} upgrade={upgrade} />}
+    </UpgradeResults>
   )
 }

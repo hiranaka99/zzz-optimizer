@@ -10,9 +10,14 @@ import {
   DiscEditor,
   DiscEditorSnackbarProvider,
 } from '@genshin-optimizer/zzz/ui/disc-editor'
-import { Box } from '@mui/material'
+import ChecklistIcon from '@mui/icons-material/Checklist'
+import { Box, Button } from '@mui/material'
 
 import { lazy, Suspense, useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { SelectionBar } from './SelectionBar'
+
+const noDiscs: ReadonlySet<string> = new Set()
 
 const DupModal = lazy(() =>
   import('./DupModal.js').then(({ DupModal }) => ({ default: DupModal }))
@@ -24,6 +29,17 @@ export default function PageDiscs() {
   const [showDup, onShowDup, onHideDup] = useBoolState(false)
   const { database } = useDatabaseContext()
   const locked = useInventoryLocked()
+  const { t } = useTranslation('disc')
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState(noDiscs)
+  const onSelect = useCallback((id: string, checked: boolean) => {
+    setSelected((old) => {
+      const next = new Set(old)
+      if (checked) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }, [])
   if (locked && show) onClose()
   const onAddNew = useCallback(() => {
     setDisc({})
@@ -69,7 +85,35 @@ export default function PageDiscs() {
             <DupModal show onHide={onHideDup} setDiscToEdit={onEdit} />
           )}
         </Suspense>
-        <DiscInventory onAdd={onAddNew} onEdit={onEdit} onShowDup={onShowDup} />
+        <DiscInventory
+          onAdd={onAddNew}
+          onEdit={onEdit}
+          onShowDup={onShowDup}
+          actions={
+            <Button
+              size="small"
+              color="secondary"
+              variant={selecting ? 'outlined' : 'text'}
+              aria-pressed={selecting}
+              onClick={() => {
+                setSelecting(!selecting)
+                setSelected(noDiscs)
+              }}
+              startIcon={<ChecklistIcon />}
+            >
+              {t('selection.start')}
+            </Button>
+          }
+          selection={selecting ? { ids: selected, onSelect } : undefined}
+          selectionBar={
+            selecting && (
+              <SelectionBar
+                selected={selected}
+                onClear={() => setSelected(noDiscs)}
+              />
+            )
+          }
+        />
       </Box>
     </DiscEditorSnackbarProvider>
   )

@@ -1,4 +1,5 @@
 import type { DiscSlotKey, LocationKey } from '@genshin-optimizer/zzz/consts'
+import type { ReactNode } from 'react'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 
 // Material Icons paths, shared across every idle row.
@@ -42,6 +43,7 @@ export function InventoryActions({
   onLockToggle,
   onEdit,
   labels,
+  children,
   ...equipment
 }: {
   wengineId?: string
@@ -55,10 +57,13 @@ export function InventoryActions({
   onLockToggle: () => void
   onEdit?: (() => void) | undefined
   labels: { locked: string; unlocked: string; edit: string }
+  /** Comes before the other controls */
+  children?: ReactNode
 }) {
   const title = lock ? labels.locked : labels.unlocked
   return (
     <div className="inventory-actions">
+      {children}
       <div>
         <LocationAutocomplete
           {...equipment}

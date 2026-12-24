@@ -19,6 +19,7 @@ export function useDiscInventoryLabels() {
       locked: t('ui:locked'),
       unlocked: t('ui:unlocked'),
       edit: t('edit'),
+      select: t('selection.select'),
     }),
     [t]
   )

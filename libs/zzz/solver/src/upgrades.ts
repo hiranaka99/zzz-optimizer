@@ -13,6 +13,7 @@ import type { Calculator, Tag } from '@genshin-optimizer/zzz/formula'
 import { buildDetachedSolverBase } from './config'
 import {
   type DiscStats,
+  isBetter,
   isMaxLevel,
   type RollResult,
   remainingRolls,
@@ -156,6 +157,13 @@ export async function* findUpgrades(
  */
 export const relativeGain = (value: number, current: number) =>
   current ? (value - current) / Math.abs(current) : value
+
+/** Whether a disc can beat the equipped build, at least in its best case. */
+export const canBeat = (upgrade: Upgrade) =>
+  isBetter(
+    upgrade.kind === 'exact' ? upgrade.value : upgrade.best,
+    upgrade.current
+  )
 
 /** The value to expect from a disc, unless its odds are unknown. */
 const expected = (upgrade: Upgrade) =>

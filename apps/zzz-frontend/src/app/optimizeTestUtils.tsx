@@ -25,7 +25,7 @@ import {
   screen,
 } from '@testing-library/react'
 import { createInstance } from 'i18next'
-import { Suspense } from 'react'
+import { type ReactNode, Suspense } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -126,11 +126,8 @@ export function trackCards(renderCard: () => void): typeof theme {
   }
 }
 
-export async function renderOptimize(
-  database: ZzzDatabase,
-  openBuilds = true,
-  testTheme = theme
-): Promise<RenderResult & { switchDatabase: (next: ZzzDatabase) => void }> {
+/** The providers of the app for a page with calculations, and its texts. */
+export async function testApp(testTheme = theme) {
   if (typeof ResizeObserver === 'undefined')
     vi.stubGlobal(
       'ResizeObserver',
@@ -181,24 +178,31 @@ export async function renderOptimize(
       },
     },
   })
-  const page = (database: ZzzDatabase) => (
+  return (database: ZzzDatabase, page: ReactNode, address = '/') => (
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[address]}>
         <ThemeProvider theme={testTheme}>
           <DatabaseContext.Provider
             value={{ database, databases: [database], setDatabase: () => {} }}
           >
             <LiveImportProvider>
               {/* As in the app, where a loading sheet hides the page. */}
-              <Suspense fallback={null}>
-                <PageOptimize />
-              </Suspense>
+              <Suspense fallback={null}>{page}</Suspense>
             </LiveImportProvider>
           </DatabaseContext.Provider>
         </ThemeProvider>
       </MemoryRouter>
     </I18nextProvider>
   )
+}
+
+export async function renderOptimize(
+  database: ZzzDatabase,
+  openBuilds = true,
+  testTheme = theme
+): Promise<RenderResult & { switchDatabase: (next: ZzzDatabase) => void }> {
+  const app = await testApp(testTheme)
+  const page = (database: ZzzDatabase) => app(database, <PageOptimize />)
   const view = render(page(database))
   // Cold team sheets can suspend the whole page beyond the default 1s wait.
   const builds = await screen.findByRole(

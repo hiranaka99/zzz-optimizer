@@ -33,11 +33,14 @@ import { useTranslation } from 'react-i18next'
 export const UpgradeRow = memo(function UpgradeRow({
   upgrade,
   agent,
+  target,
   action,
 }: {
   upgrade: Upgrade
   /** Who the numbers are for, in a list of several Agents */
   agent?: ReactNode
+  /** What the numbers are for, in a list of several Agents */
+  target?: ReactNode
   /** Something to do with the result, such as a link */
   action?: ReactNode
 }) {
@@ -78,7 +81,8 @@ export const UpgradeRow = memo(function UpgradeRow({
           <ComparedWith upgrade={upgrade} />
         </Box>
       </Box>
-      <Box>
+      <Box sx={{ minWidth: 0 }}>
+        {target}
         <Numbers upgrade={upgrade} />
         {action}
       </Box>
