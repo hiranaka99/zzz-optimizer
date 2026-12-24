@@ -33,6 +33,12 @@
   "liveImport": {
     "lockedInventory": "Live Import manages this inventory. Turn off Live Import in Settings to edit equipment or upload a file. You can still plan and save builds."
   },
+  "error": {
+    "load": "This page could not be loaded. Zenless Optimizer may have been updated, or you may be offline. Reload to try again.",
+    "unexpected": "An unexpected error occurred. Reload to try again.",
+    "reload": "Reload",
+    "download": "Download database"
+  },
   "unlocked": "Unlocked",
   "reset": "Reset",
   "filters": "Filters",
