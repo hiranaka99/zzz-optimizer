@@ -594,7 +594,7 @@ function ZOUploadAction({
         reset()
       } else refused = true
     } catch {
-      refused = signal.aborted
+      refused = signal.aborted || isOutdated()
       if (!refused) alert(t('liveImport.failed'))
     }
     if (refused && !upload.endedBy) {

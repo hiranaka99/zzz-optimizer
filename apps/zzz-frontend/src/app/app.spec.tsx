@@ -980,6 +980,84 @@ describe('App', () => {
       expect(reload).toHaveBeenCalledOnce()
     })
 
+    // Load the page first, so that a slow import can't pass for a blank page.
+    const slow = { timeout: 5000 }
+    const openOptimize = async () => {
+      await import('@genshin-optimizer/zzz/page-optimize')
+      openPage('optimize')
+      const tab = { name: 'Optimize & Builds' }
+      fireEvent.click(await screen.findByRole('tab', tab, slow))
+      await screen.findByRole('button', { name: 'Disc filters' }, slow)
+    }
+    const openEditor = async () => {
+      await import('@genshin-optimizer/zzz/formula-ui/roster-editor')
+      act(() => {
+        location.hash = '#/characters/Anby'
+      })
+      const dialog = await screen.findByRole('dialog', {}, slow)
+      await within(dialog).findByText('Done', {}, slow)
+    }
+    const target = { sheet: 'stat', name: 'atk', dim: 'final' } as const
+    it.each<[string, () => Promise<void>, (db: ZzzDatabase) => unknown]>([
+      [
+        'Optimize for a saved target',
+        openOptimize,
+        (db) => {
+          db.chars.getOrCreate('Anby')
+          db.teams.getOrCreate('Anby')
+          db.teams.setFrame0('Anby', { ref: target })
+          const id = db.optConfigs.new({})
+          db.teams.setTeammateOptConfigId('Anby', 'Anby', id)
+        },
+      ],
+      [
+        'Optimize for an Agent without filters',
+        openOptimize,
+        (db) => {
+          db.chars.getOrCreate('Anby')
+          db.teams.getOrCreate('Anby')
+        },
+      ],
+      [
+        'Optimize for an Agent without a squad',
+        openOptimize,
+        (db) => db.chars.getOrCreate('Anby'),
+      ],
+      ['Optimize without any Agent', openOptimize, () => {}],
+      [
+        'the editor for an Agent with a saved target',
+        openEditor,
+        (db) => {
+          db.chars.getOrCreate('Anby')
+          db.teams.getOrCreate('Anby')
+          db.teams.setFrame0('Anby', { ref: target })
+        },
+      ],
+      [
+        'the editor for an Agent without a squad',
+        openEditor,
+        (db) => db.chars.getOrCreate('Anby'),
+      ],
+    ])(
+      'still opens %s, and saves nothing',
+      {
+        timeout: 60000,
+      },
+      async (_, open, setup) => {
+        // Missing translations would hide the page for as long as they are retried.
+        vi.stubGlobal('fetch', async () => Response.json({}))
+        setup(new ZzzDatabase(1, new DBLocalStorage(localStorage)))
+        const app = await openApp('discs', (name) => () => `The ${name} page`)
+        await screen.findByText('The discs page')
+        await hearOfUpdate()
+        const before = { ...localStorage }
+        await open()
+        expectMessage()
+        closeApp(app)
+        expect({ ...localStorage }).toEqual(before)
+      }
+    )
+
     it.each(['before', 'after'])(
       'stays above a dialog that opened %s the update',
       async (when) => {

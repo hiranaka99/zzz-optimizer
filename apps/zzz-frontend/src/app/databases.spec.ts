@@ -19,6 +19,7 @@ import {
   DatabaseProvider,
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
+import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
@@ -850,9 +851,8 @@ async function openTab() {
   const { DatabaseProvider, useDatabaseContext, useOutdated } = await import(
     '@genshin-optimizer/zzz/db-ui'
   )
-  const { applyBuildEquip, getSlotSummary, planBuildEquip } = await import(
-    '@genshin-optimizer/zzz/db'
-  )
+  const { applyBuildEquip, getSlotSummary, planBuildEquip, slotAccount } =
+    await import('@genshin-optimizer/zzz/db')
   const { loadBackupCodec } = await import('@genshin-optimizer/common/util')
   await loadBackupCodec()
   const tab = renderHook(
@@ -862,6 +862,7 @@ async function openTab() {
       applyBuildEquip,
       getSlotSummary,
       planBuildEquip,
+      slotAccount,
     }),
     { wrapper: DatabaseProvider }
   )
@@ -1039,6 +1040,55 @@ describe('in a tab that is older than the saved data', () => {
     expect(result.current.outdated).toBe(true)
   })
 
+  // Reading them the usual way would remove them, and the newer version may
+  // still understand them.
+  it.each<[string, string, (tab: Tab) => unknown]>([
+    [
+      'the account of another slot',
+      'zzz_slotAccount_2',
+      ({ slotAccount }) => slotAccount(2, true),
+    ],
+    [
+      'the pre-sync backup',
+      'zzzLiveImportBackup_1',
+      ({ database }) => database.liveImport.backupJSON(),
+    ],
+    [
+      'the display settings of another slot',
+      'zzz_slotDisplay_2',
+      ({ databases }) => databases[1].dbMeta.get(),
+    ],
+  ])('leaves %s in place if it cannot read it', async (_, key, read) => {
+    await populate(1)
+    const { result } = await openTab()
+    updateElsewhere()
+    localStorage.setItem(key, 'from the future')
+    const before = { ...localStorage }
+    await act(async () => {
+      read(result.current)
+    })
+    expect({ ...localStorage }).toEqual(before)
+    expect(result.current.outdated).toBe(true)
+  })
+
+  it('checks saved targets and builds in memory only', async () => {
+    await populate(1)
+    saveOldTargets()
+    const { result } = await openTab()
+    const { database } = result.current
+    updateElsewhere()
+    const before = { ...localStorage }
+    await act(async () => {
+      expect(database.enableFormulaValidation(validation)).toBe(true)
+      hideTab()
+    })
+    window.dispatchEvent(new Event('pagehide'))
+    expect(database.needsFormulaValidation).toBe(false)
+    expect(database.teams.get('Anby')?.frames[0].ref).toBeUndefined()
+    expect(database.generatedBuildList.values[0].target).toBeUndefined()
+    expect({ ...localStorage }).toEqual(before)
+  })
+
   const storageEvent = (key: string) => () =>
     window.dispatchEvent(new StorageEvent('storage', { key }))
   it.each<[string, () => unknown]>([
@@ -1104,6 +1154,42 @@ describe('in a tab that is older than the saved data', () => {
       expect(result.current.outdated).toBe(true)
     }
   )
+})
+
+/** Saves a target that no longer exists, for a squad and for its builds. */
+function saveOldTargets() {
+  const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+  saveBuild(db)
+  const target = { sheet: 'stat', name: 'gone', dim: 'final' }
+  for (const [key, change] of [
+    ['zzz_team_Anby', (team: any) => (team.frames[0].ref = target)],
+    [db.generatedBuildList.keys[0], (list: any) => (list.target = target)],
+  ] as const) {
+    const record = db.storage.get(key)
+    change(record)
+    db.storage.set(key, record)
+  }
+}
+
+it('leaves saved targets to the reload in a stale tab of the same version', async () => {
+  await populate(1)
+  saveOldTargets()
+  const { result } = await openTab()
+  const { database } = result.current
+  localStorage.setItem('zzz_databaseRevision', 'other')
+  const before = { ...localStorage }
+  expect(database.enableFormulaValidation(validation)).toBe(false)
+  expect(database.needsFormulaValidation).toBe(true)
+  expect({ ...localStorage }).toEqual(before)
+  await act(async () => {
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'zzz_databaseRevision' })
+    )
+  })
+  expect(result.current.database === database).toBe(false)
+  expect(result.current.database.enableFormulaValidation(validation)).toBe(true)
+  const saved = JSON.parse(localStorage.getItem('zzz_team_Anby')!)
+  expect(saved.frames[0].ref).toBeUndefined()
 })
 
 it('reports no update to a tab that shares the saved format', async () => {

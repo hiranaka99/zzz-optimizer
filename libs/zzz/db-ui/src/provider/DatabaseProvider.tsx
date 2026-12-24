@@ -60,7 +60,8 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
     [reload]
   )
   const refresh = useEffectEvent(() => {
-    // Also from a hidden tab, to give up Live Import at once.
+    // Asking is what notifies the listeners, which show the message and give up
+    // Live Import. So ask first, also in a hidden tab.
     if (isOutdated()) return
     if (
       (!backgroundSync && document.visibilityState === 'hidden') ||

@@ -4,6 +4,7 @@ import {
 } from '@genshin-optimizer/common/database'
 import type { IZenlessObjectDescription, IZZZDatabase, ZzzDatabase } from '..'
 import type { ImportResult } from './exim'
+import { isOutdated } from './outdated'
 export class DataManager<
   CacheKey extends string,
   DataKey extends string,
@@ -46,11 +47,24 @@ export class DataManager<
   override clear() {
     this.database.dbMeta.batchEdits(() => super.clear())
   }
-  /** Publish a record only after all related storage writes have succeeded. */
+  /**
+   * Publish a record without saving it: after all related storage writes have
+   * succeeded, or in an outdated tab, which can't save.
+   */
   publishSaved(id: CacheKey, value: CacheValue) {
     const reason = this.get(id) ? 'update' : 'new'
     this.cache(id, value)
     this.trigger(id, reason, value)
+  }
+  /**
+   * Save a record that a page can't render without. An outdated tab will never
+   * save it, so there it only exists in memory.
+   */
+  setNeeded(key: CacheKey, value: StorageValue) {
+    if (this.set(key, value) || !isOutdated()) return
+    const valid = this.validate(value, key)
+    const cached = valid && this.toCache(valid, key)
+    if (cached) this.publishSaved(key, cached)
   }
   hydrate(keys: readonly string[]) {
     for (const key of keys) {

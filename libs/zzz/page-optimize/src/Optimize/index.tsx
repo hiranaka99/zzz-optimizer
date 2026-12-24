@@ -5,16 +5,13 @@ import {
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { valueString } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import {
-  defaultOptConfig,
-  getTeamFrame0,
-  type Team,
-} from '@genshin-optimizer/zzz/db'
+import { getTeamFrame0, type Team } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
   useCharacterContext,
   useDatabaseContext,
+  useOutdated,
   useStableTeamSlice,
   useTeam,
   useTeamSlice,
@@ -96,16 +93,8 @@ export function Optimize(props: OptimizeProps) {
   )
 
   useEffect(() => {
-    if (optConfigId) return
-    const newOptConfigId = database.optConfigs.new(
-      defaultOptConfig(characterKey)
-    )
-    database.teams.setTeammateOptConfigId(
-      characterKey,
-      characterKey,
-      newOptConfigId
-    )
-  }, [optConfigId, characterKey, database.optConfigs, database.teams])
+    if (!optConfigId) database.teams.createOptConfig(characterKey)
+  }, [optConfigId, characterKey, database.teams])
 
   if (!optConfigId) return null
   return (
@@ -149,6 +138,7 @@ function OptimizeWrapper({
   const search = useSearch()
   const status = useSearchState((state) => state.status)
   const failure = useSearchState((state) => state.failure)
+  const outdated = useOutdated()
   const results = useSearchState((state) => state.results)
   const current = useSearchState((state) => state.current)
   const limits = useSearchState((state) => state.limits)
@@ -308,7 +298,10 @@ function OptimizeWrapper({
                 discsBySlot={discsBySlot}
               />
             )}
-            {failure && <Alert severity="error">{t(failure)}</Alert>}
+            {/* The app already shows why an outdated tab doesn't save. */}
+            {failure && !(outdated && failure === 'searchSaveFailed') && (
+              <Alert severity="error">{t(failure)}</Alert>
+            )}
             <Box
               sx={{
                 display: 'flex',

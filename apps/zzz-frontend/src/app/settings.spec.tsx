@@ -874,11 +874,9 @@ describe('in a tab that is older than the saved data', () => {
       </I18nextProvider>
     )
     return () => {
+      const slot = { ...ZzzDatabase.loadBackup(2), zzz_db_ver: '10' }
       localStorage.setItem('zzz_db_ver', '10')
-      localStorage.setItem(
-        'zzz_extraDatabase_2',
-        JSON.stringify({ ...ZzzDatabase.loadBackup(2), zzz_db_ver: '10' })
-      )
+      localStorage.setItem('zzz_extraDatabase_2', JSON.stringify(slot))
     }
   }
 
@@ -917,6 +915,72 @@ describe('in a tab that is older than the saved data', () => {
     expect(screen.getByDisplayValue('Inventory 1')).toBeTruthy()
     expect(screen.getByDisplayValue('Inventory 2')).toBeTruthy()
     expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('disables everything that it would refuse', async () => {
+    vi.stubEnv('NX_SHOW_DEV_COMPONENTS', 'true')
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+    })
+    localStorage.setItem(
+      'zzz_liveImport',
+      JSON.stringify({
+        slot: 1,
+        accountId: 'Europe:10000001',
+        runId: 'run',
+        captureSession: 1,
+        seq: 1,
+      })
+    )
+    localStorage.setItem('zzz_liveImport_ids', '{}')
+    localStorage.setItem('zzzLiveImportBackup_1', '"original"')
+    const update = await openOlderTab()
+    const names = screen.getAllByDisplayValue(/^Inventory [12]$/)
+    const controls = () =>
+      [...document.querySelectorAll('button, [role="button"], input')].filter(
+        (control) =>
+          !control.matches(':disabled, [aria-disabled="true"]') &&
+          control.getAttribute('type') !== 'file'
+      )
+    const button = (label: string, index = 0) =>
+      screen.getAllByText(label)[index].closest('button, [role="button"]')!
+    expect(controls()).toEqual(
+      expect.arrayContaining([
+        ...names,
+        ...['Swap', 'Unlink', 'Upload', 'Delete', 'Add Dev Data'].map((label) =>
+          button(label)
+        ),
+        button('Download pre-sync backup'),
+      ])
+    )
+    update()
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(screen.getByText('This tab is outdated')).toBeTruthy()
+    // This tab still holds the active inventory, so it can hand out a copy.
+    expect(controls()).toEqual([button('Clipboard'), button('Download')])
+  })
+
+  it('does not blame the storage when an upload fails after the update', async () => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    const update = await openOlderTab()
+    const button = await openUpload(1)
+    const { setItem } = Storage.prototype
+    const full = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(function (this: Storage, key, value) {
+        if (value.includes('Uploaded')) {
+          full.mockRestore()
+          update()
+          throw new DOMException('Storage full', 'QuotaExceededError')
+        }
+        setItem.call(this, key, value)
+      })
+    fireEvent.click(button)
+    expect(await screen.findByText('This tab is outdated')).toBeTruthy()
+    await waitFor(() => expect(button.disabled).toBe(false), slowWait)
+    expect(alert).not.toHaveBeenCalled()
   })
 
   it('does not blame another change when an upload is refused', async () => {

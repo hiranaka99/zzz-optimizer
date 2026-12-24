@@ -34,42 +34,45 @@ export function saveSlotSummary(db: ZzzDatabase) {
   return summary
 }
 
+function readSlotSummary(slot: number): SlotSummary | undefined {
+  const raw = localStorage.getItem(`zzz_extraDatabaseSummary_${slot}`)
+  if (!raw) return undefined
+  try {
+    const summary: SlotSummary = JSON.parse(raw)
+    if (
+      typeof summary?.name === 'string' &&
+      (summary.accountId === undefined ||
+        typeof summary.accountId === 'string') &&
+      Number.isFinite(summary.lastEdit) &&
+      [summary.numChar, summary.numDiscs, summary.numWengines].every(
+        (n) => Number.isSafeInteger(n) && n >= 0
+      )
+    )
+      return summary
+  } catch {
+    // A damaged summary can be regenerated from its inventory.
+  }
+  return undefined
+}
+
 export function getSlotSummary(
   databases: ZzzDatabase[],
   index: number
 ): SlotSummary {
-  const raw = localStorage.getItem(`zzz_extraDatabaseSummary_${index + 1}`)
-  if (raw) {
-    try {
-      const summary: SlotSummary = JSON.parse(raw)
-      if (
-        typeof summary?.name === 'string' &&
-        (summary.accountId === undefined ||
-          typeof summary.accountId === 'string') &&
-        Number.isFinite(summary.lastEdit) &&
-        [summary.numChar, summary.numDiscs, summary.numWengines].every(
-          (n) => Number.isSafeInteger(n) && n >= 0
-        )
-      )
-        return {
-          ...summary,
-          accountId: isOutdated()
-            ? summary.accountId
-            : (slotAccount(index + 1, true) ?? undefined),
-        }
-    } catch {
-      // A damaged summary can be regenerated from its inventory.
-    }
+  const slot = index + 1
+  const saved = readSlotSummary(slot)
+  const empty = {
+    name: `Database ${slot}`,
+    lastEdit: 0,
+    numChar: 0,
+    numDiscs: 0,
+    numWengines: 0,
   }
-  // An outdated tab may be unable to open the inventory.
-  if (!(`zzz_extraDatabase_${index + 1}` in localStorage) || isOutdated())
-    return {
-      name: `Database ${index + 1}`,
-      lastEdit: 0,
-      numChar: 0,
-      numDiscs: 0,
-      numWengines: 0,
-    }
+  // An outdated tab may be unable to open the inventory or read its account.
+  if (isOutdated()) return saved ?? empty
+  if (saved)
+    return { ...saved, accountId: slotAccount(slot, true) ?? undefined }
+  if (!(`zzz_extraDatabase_${slot}` in localStorage)) return empty
   // Use the existing migration and validation path once for legacy slots.
   return saveSlotSummary(databases[index])
 }

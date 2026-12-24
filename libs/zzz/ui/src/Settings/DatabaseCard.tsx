@@ -132,6 +132,7 @@ function DataCard({
   // A newer version may have saved the other slots in its own format.
   const canOpen = () => current || !isOutdated()
   const hasData = Boolean(numChar || numDiscs || numWengines)
+  const canCopy = hasData && (current || !outdated)
   const copyToClipboard = () => {
     if (!canOpen()) return
     navigator.clipboard
@@ -234,6 +235,7 @@ function DataCard({
       >
         <TextFieldLazy
           key={reset}
+          disabled={outdated}
           size="small"
           fullWidth
           value={name}
@@ -280,7 +282,12 @@ function DataCard({
             >
               {t('liveImport.linked', { account: accountId })}
             </Typography>
-            <Button size="small" color="secondary" onClick={unlink}>
+            <Button
+              disabled={outdated}
+              size="small"
+              color="secondary"
+              onClick={unlink}
+            >
               {t('liveImport.unlink')}
             </Button>
           </Stack>
@@ -317,7 +324,7 @@ function DataCard({
               <Grid size={1}>
                 <Button
                   fullWidth
-                  disabled={!hasData || (outdated && !current)}
+                  disabled={!canCopy}
                   color="info"
                   onClick={copyToClipboard}
                   startIcon={<ContentPasteIcon />}
@@ -343,7 +350,7 @@ function DataCard({
               <Grid size={1}>
                 <Button
                   fullWidth
-                  disabled={!hasData || (outdated && !current)}
+                  disabled={!canCopy}
                   onClick={download}
                   startIcon={<Download />}
                 >
@@ -365,6 +372,7 @@ function DataCard({
                 <Grid size={2}>
                   <Button
                     fullWidth
+                    disabled={outdated}
                     onClick={downloadBackup}
                     startIcon={<Download />}
                   >
@@ -375,7 +383,7 @@ function DataCard({
               {shouldShowDevComponents && (
                 <Grid size={2}>
                   <Button
-                    disabled={locked}
+                    disabled={locked || outdated}
                     fullWidth
                     color="warning"
                     onClick={onAddDevData}

@@ -19,7 +19,9 @@ function storedVersion() {
 /**
  * Whether a newer version of the app saved the databases in a format that this
  * one doesn't know. Reads storage each time, since the other tab's storage
- * event can arrive late or never. Check it before every write.
+ * event can arrive late or never. The first call that finds a newer version
+ * also notifies the listeners. `ZzzDatabase.isCurrent` says which of the two a
+ * write has to check.
  */
 export function isOutdated() {
   if (!outdated && storedVersion() > currentDBVersion) {

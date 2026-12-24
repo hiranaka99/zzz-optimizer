@@ -233,11 +233,17 @@ export class ZzzDatabase extends Database {
         this.generatedBuildList.values.some((list) => list.target))
     )
   }
-  /** Recheck this slot once, before a calculator can consume any saved rows. */
+  /**
+   * Recheck this slot once, before a calculator can consume any saved rows.
+   * False in a tab that is about to reload the slot instead.
+   */
   enableFormulaValidation(validation: FormulaValidation) {
     if (this.validation) return true
-    if (!this.isCurrent()) return false
+    const canSave = this.isCurrent()
+    // An outdated tab never reloads. It keeps the checked rows in memory.
+    if (!canSave && !isOutdated()) return false
     this.validation = validation
+    const publish = canSave ? 'setCached' : 'publishSaved'
     for (const [key, team] of this.teams.entries) {
       if (
         !team.frames.some(({ ref, conditionals }) => ref || conditionals.length)
@@ -245,13 +251,13 @@ export class ZzzDatabase extends Database {
         continue
       const valid = this.teams.validate(team, key)
       if (valid && JSON.stringify(team.frames) !== JSON.stringify(valid.frames))
-        this.teams.setCached(key, { ...team, frames: valid.frames })
+        this.teams[publish](key, { ...team, frames: valid.frames })
     }
     for (const [id, list] of this.generatedBuildList.entries) {
       if (!list.target) continue
       const target = validation.validateFormulaRef(list.target)
       if (!target || !shallowCompareObj(list.target, target))
-        this.generatedBuildList.setCached(id, {
+        this.generatedBuildList[publish](id, {
           ...list,
           target,
           targetLabel: target ? list.targetLabel : undefined,
@@ -585,7 +591,10 @@ export class ZzzDatabase extends Database {
     | { current: () => boolean; committed: () => void } = 'unwatched'
   static loadBackup(slot: number): Record<string, string> {
     const snapshot = loadJsonOrB64GzipFromStorage(backupKey(slot))
-    const display = new DBLocalStorage(localStorage).get(displayKey(slot))
+    // Even reading a value that this version can't parse would remove it.
+    const display = isOutdated()
+      ? undefined
+      : new DBLocalStorage(localStorage).get(displayKey(slot))
     for (const key of displayEntries)
       if (typeof display?.[key] === 'string') snapshot[key] = display[key]
     return snapshot
@@ -596,9 +605,17 @@ export class ZzzDatabase extends Database {
   // Storage events can arrive after a click, a socket frame or pagehide.
   private isLatestRevision = () => true
   /**
-   * Every write to the saved databases checks this first. The tab that opened
-   * the active slot vouches for it through `watchBackup`. An inactive slot has
-   * no such watcher. Previews are never saved, so they always stay usable.
+   * Which guard a write needs:
+   * - Anything saved through a database checks its `isCurrent()`. That is false
+   *   in an outdated tab, and also in one that has yet to load what another tab
+   *   of the same version saved.
+   * - Entries read or written without a database, such as slot summaries and
+   *   accounts, check `isOutdated()`. So does reading an entry with
+   *   `DBLocalStorage.get`, which removes one that it can't parse.
+   *
+   * The tab that opened the active slot vouches for it through `watchBackup`.
+   * An inactive slot has no such watcher. Previews are never saved, so they
+   * always stay usable.
    */
   isCurrent = () =>
     this.isLatestRevision() &&

@@ -6,6 +6,7 @@ import {
 import {
   useDatabaseContext,
   useInventoryLocked,
+  useOutdated,
 } from '@genshin-optimizer/zzz/db-ui'
 import UndoIcon from '@mui/icons-material/Undo'
 import { Button, Snackbar, Typography } from '@mui/material'
@@ -72,6 +73,7 @@ export function UndoEquip() {
   const { last, restored, error } = useContext(EquipContext)!
   const { undo, dismiss } = useContext(EquipActionsContext)!
   const locked = useInventoryLocked()
+  const outdated = useOutdated()
   // Undo takes its own button away. Stay in the same bar.
   useEffect(() => {
     if (restored && document.activeElement === document.body)
@@ -105,7 +107,8 @@ export function UndoEquip() {
           agent: t(`charNames_gen:${last.change.agent}`),
         })}
       </Button>
-      {error && (
+      {/* The app already shows why an outdated tab doesn't save. */}
+      {error && !outdated && (
         <Typography role="alert" variant="body2">
           {t(error === 'failed' ? 'undoFailed' : 'undoConflict')}
         </Typography>
