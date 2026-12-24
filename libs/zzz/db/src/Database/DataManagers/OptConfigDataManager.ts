@@ -262,7 +262,7 @@ const sameDisc2pEffect = (a: DiscSetKey, b: DiscSetKey) =>
   !!Object.keys(disc2pEffect[a]).length &&
   shallowCompareObj(disc2pEffect[a], disc2pEffect[b])
 
-/** The sets, then every other set that is just as good as a 2-piece. */
+/** The sets, then every other set with the same 2-piece stats and values. */
 const withEqual2p = (sets: DiscSetKey[]) => [
   ...sets,
   ...allDiscSetKeys.filter(

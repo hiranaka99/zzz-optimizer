@@ -139,8 +139,8 @@ describe('OptConfigDataManager', () => {
 
       const effects = (keys: readonly DiscSetKey[]) =>
         keys
-          .filter((set) => set !== 'DawnsBloom')
           .map((set) => disc2pEffect[set])
+          .filter((effect) => Object.keys(effect).length)
       const left = allDiscSetKeys.filter((set) => !setFilter2.includes(set))
       for (const effect of effects(left))
         expect(effects(setFilter2)).not.toContainEqual(effect)
