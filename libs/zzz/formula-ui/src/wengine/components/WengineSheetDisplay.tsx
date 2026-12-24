@@ -20,7 +20,7 @@ import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import { Box, CardContent, CardHeader, Stack, Typography } from '@mui/material'
-import { use } from 'react'
+import { type ReactNode, use } from 'react'
 import { readTeamSheets, wengineUiSheets } from '../../teamSheets'
 
 export function WengineSheetDisplay({
@@ -28,7 +28,7 @@ export function WengineSheetDisplay({
   fade = false,
   wengine,
 }: {
-  headerAction?: React.ReactNode
+  headerAction?: ReactNode
   fade?: boolean
   wengine: IWengine
 }) {
@@ -40,19 +40,7 @@ export function WengineSheetDisplay({
   const mainStatKey = wengineStat['base_statkey']
   const substatKey = wengineStat['second_statkey']
   if (!wengineSheet) return null
-  let sheet = <WengineUiSheetElement uiSheetElement={wengineSheet} />
-  if (wengineKey === 'JoyauDore') {
-    // Keep a teammate's saved stacks off the main slider when switching wearers.
-    const { src } = use(TagContext)
-    const values = use(ConditionalValuesContext)
-    sheet = (
-      <ConditionalValuesContext.Provider
-        value={values.filter((row) => row.src === src)}
-      >
-        {sheet}
-      </ConditionalValuesContext.Provider>
-    )
-  }
+  const sheet = <WengineUiSheetElement uiSheetElement={wengineSheet} />
   return (
     <ZCard bgt="light" sx={{ height: '100%' }}>
       <CardHeader
@@ -84,8 +72,30 @@ export function WengineSheetDisplay({
           </span>
         </Typography>
       </CardContent>
-      <Box sx={{ opacity: fade ? 0.7 : 1 }}>{sheet}</Box>
+      <Box sx={{ opacity: fade ? 0.7 : 1 }}>
+        {wengineKey === 'JoyauDore' ? (
+          <OwnConditionalValues>{sheet}</OwnConditionalValues>
+        ) : (
+          sheet
+        )}
+      </Box>
     </ZCard>
+  )
+}
+
+/**
+ * Keeps a teammate's saved stacks off the main slider when switching wearers.
+ * Reads the settings here, so that changing one doesn't render the whole card.
+ */
+function OwnConditionalValues({ children }: { children: ReactNode }) {
+  const { src } = use(TagContext)
+  const values = use(ConditionalValuesContext)
+  return (
+    <ConditionalValuesContext.Provider
+      value={values.filter((row) => row.src === src)}
+    >
+      {children}
+    </ConditionalValuesContext.Provider>
   )
 }
 

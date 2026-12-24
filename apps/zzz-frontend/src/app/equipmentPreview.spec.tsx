@@ -149,7 +149,7 @@ it.each([
   async (_, name, title, showAll) => {
     const { database, saveSetting } = setup('Billy', 'Lucia')
     saveSetting('Lucia', 'Lucia', 'etherVeil', 1)
-    for (const key of ['StarlightEngine', 'SteamOven'] as const)
+    for (const key of ['StarlightEngine', 'SteamOven', 'JoyauDore'] as const)
       database.wengines.new(initialWengine(key))
     const renderCard = vi.fn()
     await renderOptimize(database, true, trackCards(renderCard))

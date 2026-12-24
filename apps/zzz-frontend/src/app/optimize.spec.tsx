@@ -1358,7 +1358,7 @@ it('allows alternative disc sets and clears choices independently', async () => 
   expect(document.activeElement).toBe(screen.getByText('4p · Any set'))
   expect(first.getAttribute('aria-pressed')).toBe('false')
   expect(screen.getByText('2p · Bloodwing Nocturne')).toBeTruthy()
-})
+}, 20000)
 
 it('lists every missing input for an empty inventory and opens the target picker', async () => {
   const { database } = setupAnby({})

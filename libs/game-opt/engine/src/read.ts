@@ -74,6 +74,11 @@ export class Read<Tag_ extends Tag = Tag> extends TypedRead<Tag_> {
   add(value: number | string | AnyNode): TagMapNodeEntry<Tag_> {
     return super.toEntry(typeof value === 'object' ? value : constant(value))
   }
+  /**
+   * Adds a squad or enemy effect that several members can give, but that counts
+   * once. If their values differ, the last member in the squad order with a value
+   * other than 0 counts, not the strongest.
+   */
   addOnce(
     sheet: Sheet<Tag_>,
     value: number | NumNode,
