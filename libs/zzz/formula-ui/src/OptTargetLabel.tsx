@@ -15,7 +15,7 @@ export const targetMetricKey = ({
 /** One hit of a target. The attribute can depend on the squad. */
 export function TargetHitLabel({
   hit: { ref, tag },
-  inline,
+  inline = false,
 }: {
   hit: Pick<ResolvedTargetHit, 'ref' | 'tag'>
   inline?: boolean
@@ -34,7 +34,7 @@ export function TargetHitLabel({
 /** Names a target: its hit, or every one of several hits with its count. */
 export function OptTargetLabel({
   target: { hits, several },
-  inline,
+  inline = false,
 }: {
   target: Pick<ResolvedOptTarget, 'hits' | 'several'>
   inline?: boolean

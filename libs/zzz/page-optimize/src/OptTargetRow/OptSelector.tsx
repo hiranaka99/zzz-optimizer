@@ -157,9 +157,14 @@ export function OptSelector({
             <Box
               sx={{
                 display: 'flex',
-                gap: 0.75,
+                columnGap: 0.75,
                 alignItems: 'center',
                 minWidth: 0,
+                // Phones have no room for the counts next to the name.
+                ...(several && {
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  alignItems: { xs: 'flex-start', sm: 'center' },
+                }),
               }}
             >
               {several ? (
