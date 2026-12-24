@@ -12,7 +12,7 @@ import { isOutdated } from './outdated'
 // database keeps its slot when it is swapped with the active one, and so does
 // its copy.
 const prefix = 'zzz_extraDatabaseCopy_'
-const copyKey = (slot: number) => `${prefix}${slot}`
+export const slotCopyKey = (slot: number) => `${prefix}${slot}`
 
 export type SlotCopySummary = {
   date: number
@@ -38,7 +38,7 @@ export class CopyUnreadableError extends Error {}
  * both, so that they are saved together.
  */
 export function slotCopyHeader(slot: number): string | undefined {
-  return localStorage.getItem(copyKey(slot))?.split('\n', 1)[0]
+  return localStorage.getItem(slotCopyKey(slot))?.split('\n', 1)[0]
 }
 
 /** Undefined if the header is damaged. */
@@ -76,7 +76,7 @@ export async function encodeSlotCopy(db: ZzzDatabase) {
 export async function readSlotCopy(slot: number, header: string) {
   await loadBackupCodec()
   if (slotCopyHeader(slot) !== header) return undefined
-  const raw = localStorage.getItem(copyKey(slot))!
+  const raw = localStorage.getItem(slotCopyKey(slot))!
   try {
     const content = JSON.parse(decodeBackupSync(raw.slice(header.length + 1)))
     if (content?.format === 'ZOD') return content as IZZZDatabase
@@ -102,10 +102,10 @@ export function followSlotCopies(callback: () => void) {
 
 /** False if another copy than the one with this header is stored now. */
 export function deleteSlotCopy(slot: number, header: string) {
-  const isCurrent = !isOutdated() && slotCopyHeader(slot) === header
-  if (isCurrent) localStorage.removeItem(copyKey(slot))
+  const deletes = !isOutdated() && slotCopyHeader(slot) === header
+  if (deletes) localStorage.removeItem(slotCopyKey(slot))
   for (const notify of listeners) notify()
-  return isCurrent
+  return deletes
 }
 
 /** Part of a transaction. An undefined `value` removes the entry. */
@@ -122,12 +122,4 @@ export function writeEntry(
   if (old === value) return
   write(value)
   undo.push(() => write(old))
-}
-
-export function writeSlotCopy(
-  slot: number,
-  entry: string | undefined,
-  undo: (() => void)[]
-) {
-  writeEntry(copyKey(slot), entry, undo)
 }

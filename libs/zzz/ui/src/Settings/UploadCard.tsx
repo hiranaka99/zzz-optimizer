@@ -47,7 +47,7 @@ import {
   useState,
 } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { replaceWithCopy } from './SlotCopy'
+import { replaceAfterCopying } from './SlotCopy'
 
 const InvisInput = styled('input')({ display: 'none' })
 
@@ -687,7 +687,7 @@ function ZOUploadAction({
     let refused = false
     setStatus('saving')
     try {
-      const saved = await replaceWithCopy(
+      const saved = await replaceAfterCopying(
         (options) =>
           database.replaceWith(importedDatabase, active, {
             signal,

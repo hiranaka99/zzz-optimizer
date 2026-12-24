@@ -161,3 +161,13 @@ _Avoid_: Locked Agent (a lock is the in-game mark on a piece of gear), excluded 
 **Current results**:
 Saved builds whose Search would still give the same answer, because nothing it used has changed.
 _Avoid_: Fresh, valid
+
+### Databases
+
+**Saved copy**:
+What a database held just before it was last replaced by an upload or a restore, or deleted. There is one for each database, made automatically, and its card in Settings offers Restore and Delete copy. A database that only has default entries is not copied, so an older copy stays.
+_Avoid_: Backup (the app's own stored form of a database, which follows every edit), undo
+
+**Pre-sync backup**:
+What a database held when the player linked it to Live Import to mirror the game's gear. Uploads and restores leave it alone, and the player can only download it. Deleting the database deletes it too.
+_Avoid_: Saved copy

@@ -64,6 +64,7 @@
   "DatabaseCard": {
     "title": "Database",
     "confirmDelete": "Are you sure you want to delete \"{{name}}\"? What it holds now becomes the saved copy on this card and replaces any older one. You can restore it until you remove it with \"Delete copy\".",
+    "confirmDeleteEmpty": "Are you sure you want to delete \"{{name}}\"? It only has default entries, so no new copy is saved. A copy on this card stays as it is.",
     "confirmDeleteWithoutCopy": "Could not save a copy of \"{{name}}\" first, so nothing was deleted. Delete it without a copy? You can't undo that, and it also deletes any older copy of this database.",
     "deleteChanged": "Your saved databases changed in the meantime, so nothing was deleted. Check this database, then try again.",
     "confirmDevData": "Add {{count}} S-rank discs (Lv.15) and all S-rank W-Engines (max level) to \"{{name}}\"?",

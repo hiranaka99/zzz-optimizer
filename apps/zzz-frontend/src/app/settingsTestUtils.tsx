@@ -56,12 +56,16 @@ export const disc = {
   trash: false,
 } as const
 
-export async function openUpload(slot: number) {
+/** Opens a file with one disc, or with what `fill` adds. */
+export async function openUpload(
+  slot: number,
+  fill = (source: ZzzDatabase): unknown => source.discs.new(disc)
+) {
   fireEvent.click(screen.getAllByText('Upload')[slot - 1])
   await screen.findByRole('textbox')
   const source = new ZzzDatabase(1, new SandboxStorage())
   source.dbMeta.set({ name: 'Uploaded' })
-  source.discs.new(disc)
+  fill(source)
   fireEvent.change(document.querySelector('input[type=file]')!, {
     target: {
       files: [new File([JSON.stringify(source.exportZOOD())], 'import.json')],

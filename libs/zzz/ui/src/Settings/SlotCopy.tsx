@@ -20,7 +20,7 @@ import { useTranslation } from 'react-i18next'
  * Replaces a database, which saves a copy of it first. If only the copy can't
  * be saved, asks whether to go on without one. Undefined if the player doesn't.
  */
-export async function replaceWithCopy<T>(
+export async function replaceAfterCopying<T>(
   replace: (options: { withoutCopy: boolean }) => Promise<T>,
   question: string
 ) {
@@ -131,7 +131,7 @@ export function useSlotChanges(edits: RefObject<PendingEdits>) {
     run(index, 'restore', async () => {
       const next = await database.openCopy(header)
       if (!next) return false
-      const saved = await replaceWithCopy(
+      const saved = await replaceAfterCopying(
         (options) => database.replaceWith(next, active, options),
         t('DatabaseCard.copy.confirmWithoutCopy', { name })
       )
@@ -142,9 +142,15 @@ export function useSlotChanges(edits: RefObject<PendingEdits>) {
     if (isOutdated()) return
     const database = databases[index]
     const { name } = database.dbMeta.get()
-    if (!window.confirm(t('DatabaseCard.confirmDelete', { name }))) return
+    const question = t(
+      database.isEmpty
+        ? 'DatabaseCard.confirmDeleteEmpty'
+        : 'DatabaseCard.confirmDelete',
+      { name }
+    )
+    if (!window.confirm(question)) return
     run(index, 'delete', () =>
-      replaceWithCopy(
+      replaceAfterCopying(
         (options) => database.deleteData(active, options),
         t('DatabaseCard.confirmDeleteWithoutCopy', { name })
       )

@@ -26,7 +26,6 @@ export {
   deleteSlotCopy,
   followSlotCopies,
   parseSlotCopyHeader,
-  type SlotCopySummary,
   slotCopyHeader,
 } from './slotCopy'
 export { getSlotSummary, type SlotSummary } from './slotSummary'

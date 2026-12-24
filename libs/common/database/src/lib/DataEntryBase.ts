@@ -103,9 +103,6 @@ export class DataEntryBase<
     this.data = data
     this.setCached(this.data)
   }
-  clearStorage() {
-    this.database.storage.remove(this.toStorageKey())
-  }
   saveStorage() {
     this.database.storage.set(this.toStorageKey(), this.deCache(this.data))
   }

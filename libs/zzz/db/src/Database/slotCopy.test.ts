@@ -299,14 +299,60 @@ it('migrates a copy in an older format', async () => {
   ).toEqual(['storedVoidflares', 'storedSpecialVoidflares'])
 })
 
+/** What the app creates by itself when a page of Anby is opened. */
+function openAnby(db: ZzzDatabase) {
+  db.chars.getOrCreate('Anby')
+  db.teams.getOrCreate('Anby')
+  db.teams.createOptConfig('Anby')
+}
+
 it.each<[string, (db: ZzzDatabase) => unknown]>([
   ['a note', (db) => db.charMeta.set('Anby', { description: 'My note' })],
-  ['a squad', (db) => db.teams.getOrCreate('Anby')],
-])('copies a slot that only has %s', async (_, edit) => {
+  ['an Agent with a level', (db) => db.chars.set('Anby', { level: 59 })],
+  ['a squad with a teammate', (db) => db.teams.setTeammate('Anby', 'Billy', 0)],
+  ['a squad with an enemy', (db) => db.teams.set('Anby', { enemyDef: 800 })],
+  [
+    'search settings',
+    (db) => db.optConfigs.set(db.optConfigs.keys[0], { levelLow: 3 }),
+  ],
+  ['search settings of no squad', (db) => db.optConfigs.new()],
+  [
+    'saved results',
+    (db) =>
+      db.optConfigs.newOrSetGeneratedBuildList(db.optConfigs.keys[0], {
+        buildDate: 1,
+        builds: [],
+      }),
+  ],
+  [
+    'results of no squad',
+    (db) => db.generatedBuildList.new({ buildDate: 1, builds: [] }),
+  ],
+  ['a disc', (db) => db.discs.new(disc)],
+  ['a W-Engine', (db) => db.wengines.new(engine)],
+])('copies a slot in which the player only added %s', async (_, edit) => {
   const db = newActive()
+  openAnby(db)
   edit(db)
   const before = content(db)
   const uploaded = await uploadTo(db, other)
+  expect(content(await restore(uploaded))).toEqual(before)
+})
+
+it('keeps the copy of a deleted database if the slot only has what the app creates by itself', async () => {
+  const db = newActive()
+  fill(db)
+  const before = content(db)
+  await db.deleteData()
+  const copy = slotCopyHeader(1)
+  expect(copy).toBeDefined()
+  openAnby(reload())
+  const opened = reload()
+  expect(opened.chars.size).toBe(1)
+  expect(opened.teams.size).toBe(1)
+  expect(opened.optConfigs.size).toBe(1)
+  const uploaded = await uploadTo(opened, other)
+  expect(slotCopyHeader(1)).toBe(copy)
   expect(content(await restore(uploaded))).toEqual(before)
 })
 

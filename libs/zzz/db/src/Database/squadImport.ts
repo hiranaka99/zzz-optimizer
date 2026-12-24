@@ -33,7 +33,7 @@ function readRows<T>(
   return records
 }
 
-const configIds = (teams: Iterable<Pick<Team, 'teammates'>>) =>
+export const configIds = (teams: Iterable<Pick<Team, 'teammates'>>) =>
   new Set(
     [...teams].flatMap(({ teammates }) =>
       teammates.flatMap(({ optConfigId }) => optConfigId ?? [])
@@ -76,10 +76,6 @@ export function importSquads(
     teams.readUpload(row, key as CharacterKey, configs)
   ) as Map<CharacterKey, Team>
 
-  const stored: Source = {
-    config: (id) => optConfigs.get(id),
-    list: (id) => generatedBuildList.get(id),
-  }
   const uploaded: Source = {
     config: (id) => configs.get(id ?? ''),
     list: (id) => lists.get(id ?? ''),
@@ -90,12 +86,11 @@ export function importSquads(
   const incoming = new Map<CharacterKey, Team>()
   for (const [key, team] of squads) {
     const old = teams.get(key)
-    const oldKey = old && comparisonKey(db, old, stored)
     if (!old) counts.new.push(key)
-    else if (oldKey === comparisonKey(db, team, uploaded)) {
+    else if (storedKey(db, old) === comparisonKey(db, team, uploaded)) {
       counts.unchanged.push(key)
       continue
-    } else if (untouchedKeys(db, key).includes(oldKey!)) {
+    } else if (isUntouchedSquad(db, key)) {
       // The player has no squad for this Agent yet.
       counts.new.push(key)
       counts.beforeMerge--
@@ -239,15 +234,28 @@ function gearStats(gear: (IDisc | IWengine) | undefined) {
 }
 
 /**
- * The squads the app creates by itself, for an Agent whose sheet or Optimize
- * page is opened.
+ * Whether the player never changed this Agent's squad or its search settings.
+ * The app creates them by itself when it opens the Agent's sheet or Optimize.
  */
-function untouchedKeys(db: ZzzDatabase, key: CharacterKey) {
-  const team = initialTeam(key)
-  return [undefined, defaultOptConfig(key)].map((config) =>
-    comparisonKey(db, team, { config: () => config, list: () => undefined })
+export function isUntouchedSquad(db: ZzzDatabase, key: CharacterKey) {
+  const stored = db.teams.get(key)
+  if (!stored) return false
+  const current = storedKey(db, stored)
+  return [undefined, defaultOptConfig(key)].some(
+    (config) =>
+      current ===
+      comparisonKey(db, initialTeam(key), {
+        config: () => config,
+        list: () => undefined,
+      })
   )
 }
+
+const storedKey = (db: ZzzDatabase, team: Team) =>
+  comparisonKey(db, team, {
+    config: (id) => db.optConfigs.get(id),
+    list: (id) => db.generatedBuildList.get(id),
+  })
 
 /** Equal for squads with the same settings, results and gear, whatever their IDs. */
 function comparisonKey(db: ZzzDatabase, team: Team, { config, list }: Source) {

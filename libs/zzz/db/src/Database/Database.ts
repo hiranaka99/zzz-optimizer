@@ -44,11 +44,12 @@ import {
   CopyUnreadableError,
   encodeSlotCopy,
   readSlotCopy,
+  slotCopyKey,
   writeEntry,
-  writeSlotCopy,
 } from './slotCopy'
 import { saveSlotSummary } from './slotSummary'
 import { importSquads } from './squadImport'
+import { isUntouched } from './untouched'
 
 // Storage keeps insertion order when an existing key is updated. Remember
 // reordered inventories separately so unchanged rows need no remove/reinsert.
@@ -295,9 +296,12 @@ export class ZzzDatabase extends Database {
     ] as const
   }
 
-  /** Without any gear, Agents, squads or notes that the player could miss. */
+  /**
+   * Without anything that the player could miss. Agents, squads and search
+   * settings that the app created by itself don't count until they are changed.
+   */
   get isEmpty() {
-    return this.dataManagers.every((manager) => !manager.size)
+    return isUntouched(this)
   }
 
   exportZOOD() {
@@ -433,12 +437,19 @@ export class ZzzDatabase extends Database {
     const { storage } = this
     let removed = false
     // Reinserted keys can move to the end even when every value rolls back.
-    undo.push(() => {
+    // Undone last, since saving their order must not take the room that other
+    // entries need. If it doesn't fit, only the order is lost.
+    undo.unshift(() => {
       if (!removed) return
-      this.orderedKeys = this.recordOrder(storage)
-      const order = encodeOrder(this.orderedKeys)
-      if (order) storage.setString(orderKey, order)
-      else storage.remove(orderKey)
+      const order = this.recordOrder(storage)
+      const encoded = encodeOrder(order)
+      try {
+        if (encoded) storage.setString(orderKey, encoded)
+        else storage.remove(orderKey)
+        this.orderedKeys = order
+      } catch {
+        // A reload lists these records last.
+      }
     })
     function write(key: string, value?: string) {
       const old = storage.getString(key)
@@ -581,16 +592,17 @@ export class ZzzDatabase extends Database {
     const undo: (() => void)[] = []
     try {
       if (withoutCopy && !keepsOldCopy)
-        writeSlotCopy(this.dbIndex, undefined, undo)
+        writeEntry(slotCopyKey(this.dbIndex), undefined, undo)
       if (deletes) writeEntry(preSyncKey(this.dbIndex), undefined, undo)
-      this.writeDiff(next, snapshot, undo)
+      // The records of the active slot take much more room than its backup, so
+      // there `saveBackup` can write it last, unless the slot is emptied.
+      const backup =
+        deletes || storage instanceof SandboxStorage ? compressed : undefined
+      this.writeSlot(next, snapshot, { backup, copy }, undo)
       if (!active.isCurrent() || !this.isCurrent()) {
         rollback(undo)
         return false
       }
-      // If the storage is full, the copy only fits in place of the backup.
-      if (deletes) writeEntry(backupKey(this.dbIndex), compressed, undo)
-      if (copy) writeSlotCopy(this.dbIndex, copy, undo)
       next.saveBackup(compressed)
     } catch (cause) {
       rollback(undo)
@@ -606,6 +618,28 @@ export class ZzzDatabase extends Database {
     return true
   }
 
+  /** A `backup` or `copy` that is left out stays as it is. */
+  private writeSlot(
+    next: ZzzDatabase,
+    snapshot: Record<string, string>,
+    {
+      backup,
+      copy,
+    }: { backup?: string | undefined; copy?: string | undefined },
+    undo: (() => void)[]
+  ) {
+    const entries: [key: string, value: string][] = []
+    if (backup) entries.push([backupKey(this.dbIndex), backup])
+    if (copy) entries.push([slotCopyKey(this.dbIndex), copy])
+    // If the storage is nearly full, the larger entries only fit in the room of
+    // those that get smaller.
+    for (const [key, value] of entries)
+      if (value.length < (localStorage.getItem(key)?.length ?? 0))
+        writeEntry(key, value, undo)
+    this.writeDiff(next, snapshot, undo)
+    for (const [key, value] of entries) writeEntry(key, value, undo)
+  }
+
   /** Whether `replaceWith` failed only because of the copy. Changes nothing. */
   private fitsWithoutCopy(
     next: ZzzDatabase,
@@ -617,9 +651,9 @@ export class ZzzDatabase extends Database {
     return [false, true].some((removesOldCopy) => {
       const undo: (() => void)[] = []
       try {
-        if (removesOldCopy) writeSlotCopy(this.dbIndex, undefined, undo)
-        this.writeDiff(next, snapshot, undo)
-        writeEntry(backupKey(this.dbIndex), backup, undo)
+        if (removesOldCopy)
+          writeEntry(slotCopyKey(this.dbIndex), undefined, undo)
+        this.writeSlot(next, snapshot, { backup }, undo)
         return true
       } catch {
         return false
