@@ -1,14 +1,15 @@
 import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
 import {
+  getTeamEnemy,
   getTeamFrame0,
   type Team,
   teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
+import { usePickedEnemy } from '@genshin-optimizer/zzz/db-ui'
 import type { FormulaRef, Tag } from '@genshin-optimizer/zzz/formula'
 import * as enemyMeta from '@genshin-optimizer/zzz/formula/meta/common/enemy'
 import { useCharacterNames } from '@genshin-optimizer/zzz/ui/character'
 import { Box, Typography } from '@mui/material'
-import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { TagDisplay } from '../components'
 import { OptTargetSelectedLabel } from '../optTargetDisplay'
@@ -18,7 +19,6 @@ export function UpgradeBasis({
   formulaRef,
   tag,
   current,
-  details,
   team,
 }: {
   formulaRef: FormulaRef
@@ -26,13 +26,12 @@ export function UpgradeBasis({
   tag: Tag
   /** The target's value with the equipped build, once it is known */
   current: number | undefined
-  /** More about the target, such as its metric */
-  details?: ReactNode
   team: Team
 }) {
-  const { t } = useTranslation('upgrades')
+  const { t } = useTranslation(['upgrades', 'page_optimize'])
   const { names } = useCharacterNames()
-  const { conditionals, enemyStats } = getTeamFrame0(team)
+  const { conditionals, critMode, enemyStats } = getTeamFrame0(team)
+  const picked = usePickedEnemy(getTeamEnemy(team))
   const { isStunned } = enemyMeta.conditionals
   const stunned = conditionals.some(
     ({ sheet, condKey, condValue }) =>
@@ -62,10 +61,14 @@ export function UpgradeBasis({
           inline
         />
         <div>
-          {details}
+          <TargetMetric dim={formulaRef.dim} />
+          {' · '}
+          {t('page_optimize:hitMode', {
+            mode: t(`page_optimize:hitModes.${critMode}`),
+          })}
           {current !== undefined && (
             <>
-              {details && ' · '}
+              {' · '}
               <Trans
                 t={t}
                 i18nKey="basis.now"
@@ -85,6 +88,14 @@ export function UpgradeBasis({
       </dd>
       <dt>{t('basis.enemy')}</dt>
       <dd>
+        {picked && (
+          <>
+            {picked.changed
+              ? t('basis.enemyChanged', { name: picked.choice.name })
+              : picked.choice.name}
+            {' · '}
+          </>
+        )}
         {t('basis.def', { value: team.enemyDef })}
         {' · '}
         {stunned
@@ -107,4 +118,10 @@ export function UpgradeBasis({
       </dd>
     </Box>
   )
+}
+
+/** What a target measures, such as its DMG or its Daze. */
+export function TargetMetric({ dim }: { dim: string }) {
+  const { t } = useTranslation('page_optimize')
+  return t([`metric.${dim}`, 'unknownMetric'])
 }

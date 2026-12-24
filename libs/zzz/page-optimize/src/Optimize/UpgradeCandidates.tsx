@@ -1,6 +1,6 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
 import { CardThemed } from '@genshin-optimizer/common/ui'
-import { getTeamFrame0, type ICachedDisc } from '@genshin-optimizer/zzz/db'
+import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
@@ -93,7 +93,7 @@ export function UpgradeCandidates(props: Props) {
 }
 
 function Candidates({ targetRef, openSetup }: Props) {
-  const { t } = useTranslation(['upgrades', 'page_optimize'])
+  const { t } = useTranslation('upgrades')
   const { key, equippedDiscs, equippedWengine } = useCharacterContext()!
   const { ref, tag } = useResolvedOptTarget()
   const team = useTeam(key)
@@ -138,15 +138,6 @@ function Candidates({ targetRef, openSetup }: Props) {
           formulaRef={ref}
           tag={setup.target}
           current={current}
-          details={[
-            t([
-              `page_optimize:metric.${ref.dim}`,
-              'page_optimize:unknownMetric',
-            ]),
-            t('page_optimize:hitMode', {
-              mode: t(`page_optimize:hitModes.${getTeamFrame0(team).critMode}`),
-            }),
-          ].join(' · ')}
           team={team}
         />
       )}

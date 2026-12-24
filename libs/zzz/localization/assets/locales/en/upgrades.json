@@ -12,6 +12,7 @@
     "now": "now <strong>{{value}}</strong>",
     "squad": "Squad",
     "enemy": "Enemy",
+    "enemyChanged": "{{name}} (values changed)",
     "def": "DEF {{value}}",
     "stunned": "Stunned, with a {{value}}% Stun DMG Multiplier",
     "notStunned": "Not stunned"

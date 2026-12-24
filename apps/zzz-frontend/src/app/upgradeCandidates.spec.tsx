@@ -9,9 +9,11 @@ import {
   type OptConfig,
   type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
+import { enemyAttributes, getEnemy } from '@genshin-optimizer/zzz/stats/enemies'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
+import { enemyRow, heavyStriker } from './enemyPickerTestUtils'
 import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
 
 // The first render imports the sheets and the Optimize panel. On a busy machine
@@ -285,6 +287,42 @@ it('works through hundreds of discs step by step, and drops old work when the se
     screen.queryByRole('list', { name: 'Discs by average gain' })
   ).toBeNull()
 }, 60000)
+
+it('names the picked enemy without comparing the discs again', async () => {
+  const { database, add } = setup()
+  add('2')
+  const { values } = getEnemy(heavyStriker, 50)!
+  database.teams.setEnemy('Anby', {
+    enemyDef: values.def,
+    enemyStunMultiplier: values.stunMultiplier,
+    enemyStats: (['res_', 'dazeRes_', 'anomBuildupRes_'] as const).flatMap(
+      (q) =>
+        enemyAttributes.map((attribute) =>
+          enemyRow(q, attribute, values[q][attribute])
+        )
+    ),
+  })
+  await openCandidates(database)
+  await checked(1)
+  const enemy = () =>
+    within(screen.getByLabelText('What the numbers use')).getByText('Enemy')
+      .nextElementSibling!.textContent
+  expect(enemy()).toMatch(/^DEF 639/)
+
+  // A pick with the same values only names the enemy.
+  act(() => {
+    database.teams.set('Anby', { enemyPreset: { ...heavyStriker, level: 50 } })
+  })
+  expect(screen.queryByText('Checking discs…')).toBeNull()
+  await waitFor(() => expect(enemy()).toMatch(/^Heavy Striker · DEF 639/))
+  expect(screen.queryByText('Checking discs…')).toBeNull()
+
+  act(() => {
+    database.teams.set('Anby', { enemyDef: 640 })
+  })
+  expect(screen.getByText('Checking discs…')).toBeTruthy()
+  expect(enemy()).toMatch(/^Heavy Striker \(values changed\) · DEF 640/)
+}, 30000)
 
 it('works while Live Import locks the inventory', async () => {
   vi.stubGlobal('origin', 'http://localhost:4200')
