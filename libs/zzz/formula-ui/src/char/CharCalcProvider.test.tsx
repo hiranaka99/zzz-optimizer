@@ -478,7 +478,7 @@ it('keeps Lucia’s M6 ATK from another Ether Veil or a squad member’s Wellspr
   const other = () =>
     fireEvent.click(
       state.view.getByRole('button', {
-        name: 'Lucia is inside another Ether Veil',
+        name: 'Lucia is inside an Ether Veil without its own setting',
       })
     )
   // Lucia's card has two of these, in her Core Passive and Mindscape 2
@@ -592,7 +592,9 @@ it('shows Sunna’s M2 ATK from another Veil or Aria and ignores locked saved se
   database.chars.set('Anby', { level: 1, promotion: 0, core: 0 })
   database.chars.set('Sunna', { mindscape: 2 })
   const open = () => openSheet(storage, 'Sunna', 'Anby')
-  const other = { name: /Sunna is inside another Ether Veil/ }
+  const other = {
+    name: /Sunna is inside an Ether Veil without its own setting/,
+  }
   const active = open()
   expect(active.score()).toBe(95)
   fireEvent.click(active.view.getByRole('button', other))
