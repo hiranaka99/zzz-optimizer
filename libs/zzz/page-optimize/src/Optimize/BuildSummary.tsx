@@ -7,7 +7,7 @@ import {
   type DiscSetKey,
   statKeyTextMap,
 } from '@genshin-optimizer/zzz/consts'
-import type { GeneratedBuild } from '@genshin-optimizer/zzz/db'
+import type { BuildGear, GeneratedBuild } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
   type useDiscs,
@@ -23,24 +23,23 @@ import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
 import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Typography } from '@mui/material'
-import { Suspense } from 'react'
+import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** The result that the other rows are compared with, instead of equipped gear. */
 export type PinnedBuild = { build: GeneratedBuild; number: number }
 
-export type BuildSummaryProps = {
-  build: GeneratedBuild
-  index: number
-  score: string
-  valueLabel: string
-  tied: boolean
-  /** The equipped build's value, while the results still apply to it. */
-  baseValue?: number
-  best: GeneratedBuild
+export type BuildSummaryProps = BuildEquipment & {
+  build: BuildGear
+  title: string
+  /** The first column, with the title and what the build scores. */
+  score: ReactNode
+  /** Shows the slots of each set, to tell equal scores apart. */
+  tied?: boolean
   pinned?: PinnedBuild
-  /** The metric that the builds were scored on. */
+  /** The metric that the build is scored on. */
   dim?: string
+  idleSet?: DiscSetKey
 }
 
 type BuildEquipment = {
@@ -74,64 +73,16 @@ export function BuildSummary({
   discs,
   wengine,
   build,
-  index,
+  title,
   score,
-  valueLabel,
   tied,
-  baseValue,
-  best,
   pinned,
   dim,
   idleSet,
-}: BuildSummaryProps & BuildEquipment & { idleSet?: DiscSetKey }) {
-  const { t } = useTranslation('page_optimize')
-  const { equippedDiscs, equippedWengine } = useCharacterContext()!
-  const title = t('buildNumber', { number: index + 1 })
-  const isEquipped = (other: GeneratedBuild) =>
-    other.wengineId === equippedWengine &&
-    allDiscSlotKeys.every((slot) => other.discIds[slot] === equippedDiscs[slot])
+}: BuildSummaryProps) {
   return (
     <Box role="group" aria-label={title} sx={columnsSx}>
-      <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>
-        <Typography>
-          {title}: {valueLabel} <strong>{score}</strong>
-        </Typography>
-        {pinned ? (
-          pinned.build !== build && (
-            <Comparison
-              value={build.value}
-              base={pinned.build.value}
-              label={t('vsBuild', { number: pinned.number })}
-            />
-          )
-        ) : (
-          <>
-            {baseValue !== undefined && Number.isFinite(baseValue) && (
-              <Comparison
-                value={build.value}
-                base={baseValue}
-                label={t('vsEquipped', { score: valueString(baseValue) })}
-              />
-            )}
-            {/* Wearing build 1 makes this the same comparison */}
-            {build !== best &&
-              !tied &&
-              !(baseValue !== undefined && isEquipped(best)) && (
-                <Comparison
-                  value={build.value}
-                  base={best.value}
-                  label={t('vsBuild', { number: 1 })}
-                  muted
-                />
-              )}
-          </>
-        )}
-        {tied && (
-          <Typography variant="body2" color="text.secondary">
-            {t('displayedTie')}
-          </Typography>
-        )}
-      </Box>
+      <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>{score}</Box>
       <EquipmentSummary
         discs={discs}
         wengine={wengine}
@@ -214,7 +165,7 @@ export function changeText(value: number, base: number) {
   return `${change > 0 ? '+' : ''}${valueString(change, '%', 1)}`
 }
 
-function Comparison({
+export function Comparison({
   value,
   base,
   label,
@@ -258,8 +209,8 @@ function EquipmentSummary({
   pinned,
   idleSet,
 }: {
-  build: GeneratedBuild
-  tied: boolean
+  build: BuildGear
+  tied?: boolean
   pinned?: PinnedBuild
   idleSet?: DiscSetKey
 } & BuildEquipment) {
@@ -270,7 +221,8 @@ function EquipmentSummary({
     wengineId: character.equippedWengine,
   }
   const changedSlots = allDiscSlotKeys.filter(
-    (slot) => build.discIds[slot] !== base.discIds[slot]
+    // An empty slot is an empty string on the Agent.
+    (slot) => (build.discIds[slot] || '') !== (base.discIds[slot] || '')
   )
   const sets = new Map<DiscSetKey, string[]>()
   for (const disc of Object.values(discs)) {

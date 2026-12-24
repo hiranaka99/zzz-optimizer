@@ -64,7 +64,7 @@ export type ImportResultCounter<T> = {
   beforeMerge: number
 }
 
-/** Agents by what happens to their squad, settings and saved results. */
+/** Agents by what happens to their squad, settings and search results. */
 export type SquadImportResult = {
   import: number // total # in file
   new: CharacterKey[]
@@ -115,8 +115,8 @@ export type ImportResult = {
   characters: ImportResultCounter<ICharacter>
   squads: SquadImportResult
   /**
-   * IDs that rejected gear has in the file. Saved results in the file mean
-   * that gear, never other gear with the same ID.
+   * IDs that rejected gear has in the file. Results and saved builds in the
+   * file mean that gear, never other gear with the same ID.
    */
   rejectedIds: Record<'discs' | 'wengines', Set<unknown>>
   /** The stored ID of each disc in the file, by its ID in the file. */

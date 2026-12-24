@@ -127,7 +127,15 @@ it('updates the roster count and leaves another agent and their equipment unchan
   const agent = database.chars.get('Anby')
   const engine = database.wengines.get(engineId)
   const equippedDisc = database.discs.get(discId)
+  const gear = database.chars.get('Anby')!
+  for (const agent of ['OrphieMagus', 'OrphieMagus', 'Anby'] as const)
+    database.generatedBuildList.saveBuild({
+      agent,
+      name: 'Boss build',
+      gear: { discIds: gear.equippedDiscs, wengineId: gear.equippedWengine },
+    })
   const { dialog } = await openDeletion(database)
+  expect(dialog.textContent).toContain('Their 2 saved builds will be deleted.')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
   const add = await screen.findByRole('button', { name: 'Add Character' })
   expect(document.activeElement).toBe(add)
@@ -138,4 +146,6 @@ it('updates the roster count and leaves another agent and their equipment unchan
   expect(saved.chars.get('Anby')).toEqual(agent)
   expect(saved.wengines.get(engineId)).toEqual(engine)
   expect(saved.discs.get(discId)).toEqual(equippedDisc)
+  expect(saved.generatedBuildList.savedBuilds('OrphieMagus')).toEqual([])
+  expect(saved.generatedBuildList.savedBuilds('Anby')).toHaveLength(1)
 }, 70000)

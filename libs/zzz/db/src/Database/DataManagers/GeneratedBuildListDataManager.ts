@@ -89,7 +89,7 @@ export type SavedBuild = SavedBuildFields & {
   id: string
   gear: BuildGear
   /** Missing for gear that the Agent wore. */
-  search?: BuildSearch
+  search?: BuildSearch | undefined
 }
 
 export class GeneratedBuildListDataManager extends DataManager<

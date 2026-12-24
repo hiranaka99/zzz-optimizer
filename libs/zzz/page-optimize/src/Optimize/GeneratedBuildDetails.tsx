@@ -2,7 +2,7 @@ import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
 import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import type { CompareBuild } from '@genshin-optimizer/game-opt/sheet-ui'
 import { CompareCalcContext } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { GeneratedBuild } from '@genshin-optimizer/zzz/db'
+import type { BuildGear } from '@genshin-optimizer/zzz/db'
 import {
   BuildCalcProvider,
   CharStatsDisplay,
@@ -21,8 +21,10 @@ import { useTranslation } from 'react-i18next'
 import type { PinnedBuild } from './BuildSummary'
 
 type DetailsProps = {
-  build: GeneratedBuild
-  number: number
+  build: BuildGear
+  title: string
+  /** The title as it reads within a sentence. */
+  name: string
   /** Compare with this build instead of the equipped one. */
   pinned?: PinnedBuild
 }
@@ -43,7 +45,8 @@ export function GeneratedBuildDetails(props: DetailsProps) {
 /** Shows a build against the calculator around it. */
 const BuildComparison = memo(function BuildComparison({
   build,
-  number,
+  title,
+  name,
   pinned,
 }: DetailsProps) {
   const { t } = useTranslation('page_optimize')
@@ -58,11 +61,11 @@ const BuildComparison = memo(function BuildComparison({
         ? {
             calc: equipped as Calculator,
             name: baseName,
-            currentName: t('buildNumber', { number }),
+            currentName: title,
             has: (tag) => listsFormula(equipped, tag),
           }
         : null,
-    [equipped, baseName, number, t]
+    [equipped, baseName, title]
   )
   return (
     <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
@@ -70,7 +73,7 @@ const BuildComparison = memo(function BuildComparison({
         <ChangedStats equipped={equipped} pinned={pinned?.number} />
         <Button
           variant="outlined"
-          aria-label={t('buildCalculationSheet', { number })}
+          aria-label={t('buildCalculationSheet', { name })}
           aria-expanded={showSheet}
           endIcon={showSheet ? <ExpandLessIcon /> : <ExpandMoreIcon />}
           onClick={() => startTransition(() => setShowSheet((shown) => !shown))}

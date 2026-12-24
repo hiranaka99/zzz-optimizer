@@ -1,6 +1,7 @@
-import { CardThemed } from '@genshin-optimizer/common/ui'
 import { valueString } from '@genshin-optimizer/common/util'
+import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import {
+  type GeneratedBuild,
   type GeneratedBuildList,
   planBuildEquip,
 } from '@genshin-optimizer/zzz/db'
@@ -11,27 +12,26 @@ import {
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import { useEquippedOptTargetValue } from '@genshin-optimizer/zzz/formula-ui'
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined'
 import PushPinIcon from '@mui/icons-material/PushPin'
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import {
   Box,
   Button,
-  CardContent,
   IconButton,
   Stack,
   Tooltip,
   Typography,
 } from '@mui/material'
-import { memo, Suspense, useCallback, useId, useMemo, useState } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { countConditionals, idleFourPiece } from '../assumptions'
 import { useSearchState } from '../useSearch'
-import { BuildSummary, type BuildSummaryProps } from './BuildSummary'
+import { BuildRow } from './BuildRow'
+import { Comparison, type PinnedBuild } from './BuildSummary'
 import { EquipBuild, type PreviousSearch } from './EquipBuild'
-import { GeneratedBuildDetails } from './GeneratedBuildDetails'
+import { SaveBuild } from './SaveBuild'
 
 /**
  * A UI component that renders a list of generated builds
@@ -165,13 +165,13 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
   previous,
   onPin,
   list,
-  ...props
-}: BuildSummaryProps & {
+  ...score
+}: ResultScoreProps & {
   previous?: PreviousSearch
   list: GeneratedBuildList
   onPin?: (index: number) => void
 }) {
-  const { build, index, pinned } = props
+  const { build, index, tied, pinned } = score
   const isPinned = pinned?.build === build
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
@@ -187,102 +187,130 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
     [character.key, discs, list]
   )
   const { t } = useTranslation('page_optimize')
-  const detailsId = useId()
   const number = index + 1
-  const [expanded, setExpanded] = useState(false)
-  const toggleExpanded = useCallback(() => setExpanded((v) => !v), [])
+  const title = t('buildNumber', { number })
   return (
-    <CardThemed>
-      <CardContent>
-        <Stack spacing={1}>
-          <Box
-            sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'flex-end',
-              gap: 1,
-              alignItems: 'center',
-            }}
-          >
-            <Box
-              sx={{
-                display: 'flex',
-                flex: '1 1 16rem',
-                minWidth: 0,
-                // Next to the title, not halfway down a tall row on phones
-                alignItems: { xs: 'flex-start', md: 'center' },
-                gap: 0.5,
-              }}
+    <BuildRow
+      build={build}
+      title={title}
+      name={t('buildNumberInText', { number })}
+      score={<ResultScore {...score} />}
+      tied={tied}
+      pinned={pinned}
+      discs={discs}
+      wengine={wengine}
+      dim={list.target?.dim}
+      idleSet={idleSet}
+      actions={
+        <>
+          {onPin && (
+            <Tooltip
+              title={t(isPinned ? 'unpinBuild' : 'pinBuild', { number })}
             >
               <IconButton
-                size="small"
-                aria-label={t(expanded ? 'collapseBuild' : 'expandBuild', {
-                  number,
-                })}
-                aria-expanded={expanded}
-                aria-controls={expanded ? detailsId : undefined}
-                sx={{ width: 44, height: 44, flexShrink: 0 }}
-                onClick={toggleExpanded}
+                aria-pressed={isPinned}
+                color={isPinned ? 'success' : 'default'}
+                sx={{ width: 44, height: 44 }}
+                onClick={() => onPin(index)}
               >
-                {expanded ? (
-                  <ExpandLessIcon fontSize="small" />
-                ) : (
-                  <ExpandMoreIcon fontSize="small" />
-                )}
+                {isPinned ? <PushPinIcon /> : <PushPinOutlinedIcon />}
               </IconButton>
-              <BuildSummary
-                {...props}
-                discs={discs}
-                wengine={wengine}
-                dim={list.target?.dim}
-                idleSet={idleSet}
-              />
-            </Box>
-            {onPin && (
-              <Tooltip
-                title={t(isPinned ? 'unpinBuild' : 'pinBuild', { number })}
-              >
-                <IconButton
-                  aria-pressed={isPinned}
-                  color={isPinned ? 'success' : 'default'}
-                  sx={{ width: 44, height: 44 }}
-                  onClick={() => onPin(index)}
-                >
-                  {isPinned ? <PushPinIcon /> : <PushPinOutlinedIcon />}
+            </Tooltip>
+          )}
+          <SaveBuild
+            gear={build}
+            search={list}
+            suggestion={list.targetLabel ?? title}
+            button={(open) => (
+              <Tooltip title={t('saveBuild.result', { number })}>
+                <IconButton sx={{ width: 44, height: 44 }} onClick={open}>
+                  <BookmarkAddOutlinedIcon />
                 </IconButton>
               </Tooltip>
             )}
-            <EquipBuild
-              plan={plan}
-              build={build}
-              index={index}
-              previous={previous}
-              baseValue={props.baseValue}
-            />
-          </Box>
-          {expanded && (
-            <Box
-              component="section"
-              id={detailsId}
-              aria-label={t('buildDetails', { number })}
-            >
-              <Suspense
-                fallback={
-                  <Typography role="status">
-                    {t('loadingBuild', { number })}
-                  </Typography>
-                }
-              >
-                <GeneratedBuildDetails
-                  build={build}
-                  number={number}
-                  pinned={isPinned ? undefined : pinned}
-                />
-              </Suspense>
-            </Box>
-          )}
-        </Stack>
-      </CardContent>
-    </CardThemed>
+          />
+          <EquipBuild
+            plan={plan}
+            build={build}
+            index={index}
+            previous={previous}
+            baseValue={score.baseValue}
+          />
+        </>
+      }
+    />
   )
 })
+
+type ResultScoreProps = {
+  build: GeneratedBuild
+  index: number
+  score: string
+  valueLabel: string
+  tied: boolean
+  /** The equipped build's value, while the results still apply to it. */
+  baseValue?: number
+  best: GeneratedBuild
+  pinned?: PinnedBuild
+}
+
+/** What the build scored in its search, against the pinned or equipped one. */
+function ResultScore({
+  build,
+  index,
+  score,
+  valueLabel,
+  tied,
+  baseValue,
+  best,
+  pinned,
+}: ResultScoreProps) {
+  const { t } = useTranslation('page_optimize')
+  const { equippedDiscs, equippedWengine } = useCharacterContext()!
+  const isEquipped = (other: GeneratedBuild) =>
+    other.wengineId === equippedWengine &&
+    allDiscSlotKeys.every((slot) => other.discIds[slot] === equippedDiscs[slot])
+  return (
+    <>
+      <Typography>
+        {t('buildNumber', { number: index + 1 })}: {valueLabel}{' '}
+        <strong>{score}</strong>
+      </Typography>
+      {pinned ? (
+        pinned.build !== build && (
+          <Comparison
+            value={build.value}
+            base={pinned.build.value}
+            label={t('vsBuild', { number: pinned.number })}
+          />
+        )
+      ) : (
+        <>
+          {baseValue !== undefined && Number.isFinite(baseValue) && (
+            <Comparison
+              value={build.value}
+              base={baseValue}
+              label={t('vsEquipped', { score: valueString(baseValue) })}
+            />
+          )}
+          {/* Wearing build 1 makes this the same comparison */}
+          {build !== best &&
+            !tied &&
+            !(baseValue !== undefined && isEquipped(best)) && (
+              <Comparison
+                value={build.value}
+                base={best.value}
+                label={t('vsBuild', { number: 1 })}
+                muted
+              />
+            )}
+        </>
+      )}
+      {tied && (
+        <Typography variant="body2" color="text.secondary">
+          {t('displayedTie')}
+        </Typography>
+      )}
+    </>
+  )
+}

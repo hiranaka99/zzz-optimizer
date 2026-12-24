@@ -69,6 +69,7 @@ import { useSearch, useSearchState } from '../useSearch'
 import { DiscFilter } from './DiscFilter'
 import { EquipConfirmation } from './EquipBuild'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
+import { SavedBuilds } from './SavedBuilds'
 import { SearchAssumptions } from './SearchAssumptions'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { compactCount, LongSearchWarning } from './SearchSize'
@@ -370,6 +371,7 @@ function OptimizeWrapper({
             </Typography>
           )
         ))}
+      <SavedBuilds />
     </>
   )
 }
