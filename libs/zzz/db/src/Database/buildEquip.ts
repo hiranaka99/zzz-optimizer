@@ -9,7 +9,7 @@ import type {
   ICachedWengine,
 } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
-import type { GeneratedBuild } from './DataManagers'
+import type { BuildGear } from './DataManagers'
 
 type Equipment = ICachedDisc | ICachedWengine
 type Slot = DiscSlotKey | 'wengine'
@@ -28,25 +28,36 @@ function occupant(character: ICachedCharacter | undefined, slot: Slot) {
 // occupant leaves the other agent's slot empty. An empty location is inventory.
 export type BuildEquipPlan = {
   agent: CharacterKey
-  build: GeneratedBuild
+  build: BuildGear
   items: Equipment[]
   slots: { incoming: Equipment; displaced?: Equipment | undefined }[]
+  /** The build has nothing for these, so the agent's gear stays. */
+  kept: Slot[]
 }
 
+/**
+ * A saved build may have empty slots, but not only those. Search results need
+ * every piece. An ID without its piece is never an empty slot.
+ */
 export function planBuildEquip(
   db: ZzzDatabase,
   agent: CharacterKey,
-  build: GeneratedBuild
+  build: BuildGear,
+  allowEmptySlots = false
 ): BuildEquipPlan | undefined {
   const character = db.chars.get(agent)
   if (!character) return
   const slots: BuildEquipPlan['slots'] = []
   const items: Equipment[] = []
+  const kept: Slot[] = []
   for (const slot of [...allDiscSlotKeys, 'wengine'] as const) {
     const manager = slot === 'wengine' ? db.wengines : db.discs
-    const incoming = manager.get(
-      slot === 'wengine' ? build.wengineId : build.discIds[slot]
-    )
+    const id = slot === 'wengine' ? build.wengineId : build.discIds[slot]
+    if (!id && allowEmptySlots) {
+      kept.push(slot)
+      continue
+    }
+    const incoming = manager.get(id)
     if (!incoming || ('slotKey' in incoming && incoming.slotKey !== slot))
       return
     if (
@@ -65,7 +76,8 @@ export function planBuildEquip(
       return
     if (incoming !== displaced) slots.push({ incoming, displaced })
   }
-  return { agent, build, slots, items }
+  if (!items.length) return
+  return { agent, build, slots, items, kept }
 }
 
 export type BuildEquipChange = {
@@ -80,7 +92,7 @@ export function applyBuildEquip(
   plan: BuildEquipPlan
 ): BuildEquipChange | 'conflict' | 'failed' {
   // Frozen records also catch same-ID edits, including to a displaced item.
-  const current = planBuildEquip(db, plan.agent, plan.build)
+  const current = planBuildEquip(db, plan.agent, plan.build, !!plan.kept.length)
   if (
     !current?.slots.length ||
     current.items.some((item, i) => item !== plan.items[i]) ||
