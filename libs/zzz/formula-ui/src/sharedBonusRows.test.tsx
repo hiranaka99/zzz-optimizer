@@ -101,6 +101,19 @@ const wengineCases: SheetCase<WengineKey>[] = [
       'Anomaly Proficiency 60',
     ],
   ],
+  // The title says that the whole squad gets it (#719)
+  [
+    'WeepingCradle',
+    'Rina',
+    { attack: 1, stacks: 6 },
+    ['Squad DMG Bonus 20.2%'],
+  ],
+  [
+    'UnfetteredGameBall',
+    'Nicole',
+    { anomaly_counter: 1 },
+    ['Squad CRIT Rate 12%'],
+  ],
 ]
 
 // Values from desc4 of dm-localization/assets/locales/en/disc_<key>_gen.json (3.4)
@@ -133,6 +146,13 @@ const discCases: SheetCase<DiscSetKey>[] = [
     'Miyabi',
     { triggersAbloom: 1, triggersFreeze: 1 },
     ['Anomaly Proficiency 48', 'Attribute Anomaly and Disorder DMG Bonus 16%'],
+  ],
+  // The title says that the whole squad gets it (#719)
+  [
+    'ProtoPunk',
+    'Ben',
+    { def_assist_or_evasive_assist: 1 },
+    ['Squad DMG Bonus 15%'],
   ],
 ]
 
