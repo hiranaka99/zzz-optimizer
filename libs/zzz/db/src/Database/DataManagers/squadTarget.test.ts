@@ -1,7 +1,13 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { ZzzDatabase } from '../Database'
-import { getTeamTarget, type TargetHit } from './TeamDataManager'
+import {
+  countedHits,
+  getTeamTarget,
+  maxTargetHits,
+  missingTargetHits,
+  type TargetHit,
+} from './TeamDataManager'
 
 const turboVolt = {
   sheet: 'Anby',
@@ -175,5 +181,112 @@ describe('writing the target of a squad', () => {
       },
       entries[1],
     ])
+  })
+})
+
+describe('a target of several hits', () => {
+  const daze = { ...turboVolt, dim: 'dazeBuildup' }
+  const atk = { sheet: 'stat', name: 'atk', dim: 'final' } as const
+  const hits = [
+    { ref: turboVolt, count: 12 },
+    { ref: chain, count: 1.5 },
+    { ref: anomaly, count: 3 },
+  ]
+
+  it('saves hits with their counts, after the settings of the first entry', () => {
+    const { teams, target, saved } = squad(shared)
+    teams.setTargetHits('Anby', hits)
+    expect(target()).toEqual({ hits, settings: shared })
+    expect(saved()[0]).toEqual({ ref: turboVolt, multiplier: 12, ...shared })
+  })
+
+  it('can have ten hits, but not one more', () => {
+    const { teams, target } = squad(shared)
+    const add = () =>
+      teams.setTargetHits('Anby', (old) => [...old, { ref: chain, count: 1 }])
+    for (let i = 0; i < maxTargetHits; i++) expect(add()).toBe(true)
+    expect(target().hits).toHaveLength(10)
+    expect(add()).toBe(false)
+    expect(target().hits).toHaveLength(10)
+  })
+
+  it.each([
+    ['Daze', daze],
+    ['a stat', atk],
+  ])('only combines DMG, so %s stays alone', (_, ref) => {
+    const { teams, target } = squad(shared)
+    expect(teams.setTargetHits('Anby', [{ ref, count: 2 }])).toBe(true)
+    expect(
+      teams.setTargetHits('Anby', (old) => [...old, { ref: chain, count: 1 }])
+    ).toBe(false)
+    expect(
+      teams.setTargetHits('Anby', [
+        { ref: chain, count: 1 },
+        { ref, count: 1 },
+      ])
+    ).toBe(false)
+    expect(target()).toEqual({ hits: [{ ref, count: 2 }], settings: shared })
+  })
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'rejects %s as a count',
+    (count) => {
+      const { teams, target } = squad(shared)
+      teams.setTargetHits('Anby', hits)
+      expect(
+        teams.setTargetHits('Anby', ([first]) => [{ ...first, count }])
+      ).toBe(false)
+      expect(target().hits).toEqual(hits)
+    }
+  )
+
+  it('reads what it can of a list that the app would not write', () => {
+    const list = (...refs: object[]) =>
+      squad(...refs.map((ref) => ({ ref }))).target().hits
+    expect(list(turboVolt, daze, chain)).toEqual([
+      { ref: turboVolt, count: 1 },
+      { ref: chain, count: 1 },
+    ])
+    expect(list(atk, chain)).toEqual([{ ref: chain, count: 1 }])
+    expect(list(atk, daze)).toEqual([{ ref: atk, count: 1 }])
+    expect(list(...Array(12).fill(chain))).toHaveLength(10)
+  })
+
+  it('tells how many saved hits it had to leave out, until the list is saved again', () => {
+    const gone = { ...chain, name: 'NotARealFormula_0' }
+    const missing = ({ teams }: ReturnType<typeof squad>) =>
+      missingTargetHits(teams.get('Anby')!)
+    expect(missing(squad(shared))).toBe(0)
+    expect(missing(squad({ ref: gone }))).toBe(0)
+    expect(missing(squad({ ref: chain }, { ref: turboVolt }))).toBe(0)
+    const { teams, target } = squad(
+      { ref: gone, ...shared },
+      { ref: chain, multiplier: 2 },
+      { ref: gone }
+    )
+    expect(missingTargetHits(teams.get('Anby')!)).toBe(2)
+    teams.setTargetHits('Anby', (old) => [...old])
+    expect(missingTargetHits(teams.get('Anby')!)).toBe(0)
+    expect(target()).toEqual({
+      hits: [{ ref: chain, count: 2 }],
+      settings: shared,
+    })
+  })
+})
+
+describe('the counts that a total uses', () => {
+  const basic = { ref: turboVolt, count: 12 }
+  const chains = { ref: chain, count: 1.5 }
+
+  it('is once for a single hit, whatever its count', () => {
+    expect(countedHits([])).toEqual([])
+    expect(countedHits([basic])).toEqual([{ ref: turboVolt, count: 1 }])
+  })
+
+  it('has every count of several hits, in an order of its own', () => {
+    const counted = countedHits([basic, chains])
+    expect(counted).toHaveLength(2)
+    expect(counted).toEqual(expect.arrayContaining([basic, chains]))
+    expect(countedHits([chains, basic])).toEqual(counted)
   })
 })

@@ -26,6 +26,7 @@ import type {
 } from '@genshin-optimizer/zzz/formula'
 import {
   specificDmgTypeKeys as formulaSpecificDmgTypeKeys,
+  isDamageRef,
   isMember,
   isSharedConditional,
   parseCombinedAbloomTarget,
@@ -210,6 +211,9 @@ export type TargetHit = {
   ref: FormulaRef
   count: number
 }
+
+/** How many hits a target can have. */
+export const maxTargetHits = 10
 
 /** What every hit of a target is calculated with. The first entry holds it. */
 export type TargetSettings = Pick<
@@ -642,7 +646,8 @@ export class TeamDataManager extends DataManager<
 
   /**
    * Replaces the hits of the target. The shared settings stay as they are,
-   * whichever hit comes first. Nothing changes if a new hit is invalid.
+   * whichever hit comes first. Nothing changes if a new hit or count is
+   * invalid, or if the hits can't be added up.
    */
   setTargetHits(
     teamKey: CharacterKey,
@@ -653,11 +658,11 @@ export class TeamDataManager extends DataManager<
     return this.set(teamKey, (team) => {
       const hits =
         typeof update === 'function' ? update(getTeamTarget(team).hits) : update
-      if (hits === false) return false
+      if (hits === false || !canCombine(hits)) return false
       const frames: OptFrame[] = []
       for (const { ref: raw, count } of hits) {
         const ref = this.validTargetRef(raw)
-        if (!ref) return false
+        if (!ref || !(count > 0) || !Number.isFinite(count)) return false
         // The first place in the list holds the settings, whatever its hit is.
         const frame = team.frames[frames.length] ?? emptyFrame()
         frames.push({ ...frame, ref, multiplier: count })
@@ -800,15 +805,59 @@ export type TeamTarget = {
   settings: TargetSettings
 }
 
+/** Several hits are added up, which needs them all to be DMG. */
+const canCombine = (hits: readonly TargetHit[]) =>
+  hits.length <= 1 ||
+  (hits.length <= maxTargetHits && hits.every(({ ref }) => isDamageRef(ref)))
+
 export function getTeamTarget(team: Team): TeamTarget {
   const { critMode, conditionals, bonusStats, enemyStats } = getTeamFrame0(team)
+  let hits = team.frames.flatMap(({ ref, multiplier }) =>
+    ref ? [{ ref, count: multiplier }] : []
+  )
+  // Only an edited file has such a list.
+  if (!canCombine(hits)) {
+    const damage = hits.filter(({ ref }) => isDamageRef(ref))
+    hits = damage.length ? damage.slice(0, maxTargetHits) : [hits[0]]
+  }
   return {
-    hits: team.frames.flatMap(({ ref, multiplier }) =>
-      ref ? [{ ref, count: multiplier }] : []
-    ),
+    hits,
     settings: { critMode, conditionals, bonusStats, enemyStats },
   }
 }
+
+/**
+ * How many of several saved hits the target is without, as this version
+ * doesn't know them. Saving the hits again drops them for good.
+ */
+export const missingTargetHits = (team: Team) =>
+  team.frames.length > 1
+    ? team.frames.length - getTeamTarget(team).hits.length
+    : 0
+
+/**
+ * What to add up for the total of these hits. One hit counts once, whatever its
+ * count. Targets with the same total have the same result here: several hits
+ * get a fixed order, as another one could round the total differently.
+ */
+export function countedHits(hits: readonly TargetHit[]): TargetHit[] {
+  if (hits.length <= 1) return hits.map(({ ref }) => ({ ref, count: 1 }))
+  const rows = hits.map((hit) => ({ hit, key: hitKey(hit) }))
+  rows.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+  return rows.map(({ hit }) => hit)
+}
+
+// Has everything of a hit that its share of the total depends on.
+const hitKey = ({ ref, count }: TargetHit) =>
+  JSON.stringify([
+    ref.sheet,
+    ref.name,
+    ref.dim,
+    ref.damageType1,
+    ref.damageType2,
+    ref.attribute,
+    count,
+  ])
 
 /** Saved rows are never changed in place, so this stays as it is. */
 export function getTeamEnemy(team: Team): TeamEnemy {

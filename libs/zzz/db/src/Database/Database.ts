@@ -13,7 +13,6 @@ import {
   encodeBackupSync,
   gzipTextAsync,
   loadBackupCodec,
-  shallowCompareObj,
 } from '@genshin-optimizer/common/util'
 import { parseFormulaRef } from '@genshin-optimizer/zzz/formula/persistence'
 import type { IZenlessObjectDescription, IZZZDatabase } from '../Interfaces'
@@ -231,7 +230,7 @@ export class ZzzDatabase extends Database {
       (this.teams.values.some((team) =>
         team.frames.some(({ ref, conditionals }) => ref || conditionals.length)
       ) ||
-        this.generatedBuildList.values.some((list) => list.target))
+        this.generatedBuildList.values.some((list) => list.target || list.hits))
     )
   }
   /**
@@ -255,14 +254,14 @@ export class ZzzDatabase extends Database {
         this.teams[publish](key, { ...team, frames: valid.frames })
     }
     for (const [id, list] of this.generatedBuildList.entries) {
-      if (!list.target) continue
-      const target = validation.validateFormulaRef(list.target)
-      if (!target || !shallowCompareObj(list.target, target))
-        this.generatedBuildList[publish](id, {
-          ...list,
-          target,
-          targetLabel: target ? list.targetLabel : undefined,
-        })
+      const { target, targetLabel, hits } = list
+      if (!target && !hits) continue
+      const valid = this.generatedBuildList.checkTarget(list)
+      if (
+        JSON.stringify([target, targetLabel, hits]) !==
+        JSON.stringify([valid.target, valid.targetLabel, valid.hits])
+      )
+        this.generatedBuildList[publish](id, { ...list, ...valid })
     }
     return true
   }

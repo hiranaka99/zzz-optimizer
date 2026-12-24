@@ -109,3 +109,65 @@ it.each<[string, string, number[]]>([
     database.teams.get(sheet as 'Lycaon')!.frames.map((frame) => frame.ref)
   ).toEqual(rows.map(ref))
 })
+
+describe('the hits that search results and saved builds are for', () => {
+  const hit = (name: string, dim = 'standardDmg') => ({
+    sheet: 'Claret',
+    name,
+    dim,
+  })
+  const generic = hit('standardDmgInst')
+  const sharp = hit('sharpDmgInst', 'sharpDmg')
+  const gone = hit('NotARealFormula_0')
+  const list = {
+    builds: [],
+    buildDate: 1,
+    target: generic,
+    targetLabel: 'Two hits',
+    hits: [
+      { ref: generic, count: 4 },
+      { ref: generic, count: 1.5 },
+    ],
+  }
+  function load(row: object) {
+    const storage = createTestSandboxStorage()
+    storage.set('zzz_generatedBuildList_run', row)
+    const database = new ZzzDatabase(1, storage)
+    expect(database.needsFormulaValidation).toBe(true)
+    database.enableFormulaValidation(validation)
+    const read = (db: ZzzDatabase) =>
+      db.generatedBuildList.get('zzz_generatedBuildList_run')!
+    // The corrected refs are saved too.
+    expect(read(new ZzzDatabase(1, storage))).toEqual(read(database))
+    return read(database)
+  }
+
+  it('are corrected like a single target', () => {
+    expect(load(list)).toMatchObject({
+      target: sharp,
+      targetLabel: 'Two hits',
+      hits: [
+        { ref: sharp, count: 4 },
+        { ref: sharp, count: 1.5 },
+      ],
+    })
+  })
+
+  it('keep the place and count of a hit that no longer exists', () => {
+    const [first, second] = list.hits
+    expect(
+      load({ ...list, target: gone, hits: [{ ...first, ref: gone }, second] })
+    ).toMatchObject({
+      target: undefined,
+      targetLabel: 'Two hits',
+      hits: [{ count: 4 }, { ref: sharp, count: 1.5 }],
+    })
+  })
+
+  it('are left out of a list for one hit, as before', () => {
+    const { hits: _, ...single } = list
+    expect(load(single)).not.toHaveProperty('hits')
+    expect(load({ ...list, hits: 'broken' })).not.toHaveProperty('hits')
+    expect(load({ ...list, hits: [list.hits[0]] })).not.toHaveProperty('hits')
+  })
+})

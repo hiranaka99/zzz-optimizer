@@ -10,7 +10,12 @@ import { z } from 'zod'
 import type { DiscIds, ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
 import type { ImportResult } from '../exim'
-import { conditionalSchema, critModeKeys } from './TeamDataManager'
+import {
+  conditionalSchema,
+  critModeKeys,
+  maxTargetHits,
+  type TargetHit,
+} from './TeamDataManager'
 
 // JSON omits unequipped slots when their value is undefined.
 const discIdValueSchema = z.string().optional()
@@ -38,12 +43,30 @@ const dateSchema = z
   .refine((date) => Number.isFinite(new Date(date).getTime()))
   .catch(0)
 
+/** A hit that no longer exists keeps its place, but has no `ref`. */
+export type SearchedHit = Omit<TargetHit, 'ref'> & {
+  ref?: FormulaRef | undefined
+}
+
 const buildSearchSchema = z.object({
   buildDate: dateSchema,
   // The dimension belongs to the original formula, even if the player
   // switches to a different metric on the same hit.
   target: z.unknown().optional(),
+  /** Names all hits, if the search was for several. */
   targetLabel: z.string().trim().min(1).optional().catch(undefined),
+  /** Only if the search was for several. The first one is also `target`. */
+  hits: z
+    .array(
+      z.object({
+        ref: z.unknown().optional(),
+        count: z.number().positive().catch(1),
+      })
+    )
+    .min(2)
+    .max(maxTargetHits)
+    .optional()
+    .catch(undefined),
 })
 
 const searchResultsSchema = buildSearchSchema.extend({
@@ -81,8 +104,11 @@ type SavedBuildFields = Pick<
 /** The results of a search or, with an Agent, one of their saved builds. */
 export type GeneratedBuildList = Omit<
   z.infer<typeof searchResultsSchema>,
-  'target'
-> & { target?: FormulaRef | undefined } & Partial<SavedBuildFields>
+  'target' | 'hits'
+> & {
+  target?: FormulaRef | undefined
+  hits?: SearchedHit[] | undefined
+} & Partial<SavedBuildFields>
 
 export const isSavedBuild = (
   list: GeneratedBuildList | undefined
@@ -91,7 +117,7 @@ export const isSavedBuild = (
 /** The search that found a build, to tell the player where it is from. */
 export type BuildSearch = Pick<
   GeneratedBuildList,
-  'target' | 'targetLabel' | 'buildDate'
+  'target' | 'targetLabel' | 'hits' | 'buildDate'
 >
 
 export type SavedBuild = SavedBuildFields & {
@@ -151,8 +177,13 @@ export class GeneratedBuildListDataManager extends DataManager<
     )
     if (!result.success) return undefined
 
-    const { builds: rawBuilds, target: _, targetLabel, ...rest } = result.data
-    const target = this.database.validateFormulaRef(result.data.target)
+    const {
+      builds: rawBuilds,
+      target: _,
+      targetLabel,
+      hits,
+      ...rest
+    } = result.data
 
     // Validate builds with database lookups
     const builds: GeneratedBuild[] = rawBuilds.map((build) => {
@@ -177,8 +208,29 @@ export class GeneratedBuildListDataManager extends DataManager<
     return {
       ...rest,
       builds,
+      ...this.checkTarget({ target: result.data.target, targetLabel, hits }),
+    }
+  }
+  /** Corrects the hits, and drops those that don't exist. */
+  checkTarget({
+    target: rawTarget,
+    targetLabel,
+    hits: rawHits,
+  }: {
+    target?: unknown
+    targetLabel?: string | undefined
+    hits?: readonly { ref?: unknown; count: number }[] | undefined
+  }): Pick<GeneratedBuildList, 'target' | 'targetLabel' | 'hits'> {
+    const target = this.database.validateFormulaRef(rawTarget)
+    const hits = rawHits?.map(({ ref, count }) => ({
+      ref: this.database.validateFormulaRef(ref),
+      count,
+    }))
+    const known = target || hits?.some(({ ref }) => ref)
+    return {
       target,
-      targetLabel: target ? targetLabel : undefined,
+      targetLabel: known ? targetLabel : undefined,
+      ...(hits && { hits }),
     }
   }
   new(data: GeneratedBuildList) {
@@ -196,12 +248,13 @@ export class GeneratedBuildListDataManager extends DataManager<
     return this.entries
       .flatMap(([id, list]) => {
         if (!isSavedBuild(list) || list.agent !== agent) return []
-        const { name, savedDate, automatic, target, targetLabel, buildDate } =
-          list
+        const { name, savedDate, automatic, ...found } = list
+        const { target, targetLabel, hits, buildDate } = found
         const search = (buildDate || targetLabel) && {
           target,
           targetLabel,
           buildDate,
+          ...(hits && { hits }),
         }
         const [gear] = list.builds
         return {
