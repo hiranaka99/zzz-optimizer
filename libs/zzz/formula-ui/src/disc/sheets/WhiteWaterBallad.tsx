@@ -35,6 +35,13 @@ const sheet: UISheet<'2' | '4'> = {
         conditional: {
           label: ch('set4_cond_inEtherVeil'),
           metadata: cond.inEtherVeil,
+          // An Ether Veil that is on in the squad also turns this buff on
+          fields: [
+            {
+              title: ch('set4_inEtherVeil_crit_'),
+              fieldRef: buff.set4_inEtherVeil_crit_.tag,
+            },
+          ],
         },
       },
       {
@@ -43,7 +50,7 @@ const sheet: UISheet<'2' | '4'> = {
           label: ch('set4_cond_activateExtendVeil'),
           metadata: cond.activateExtendVeil,
           fields: [
-            tagToTagField(buff.set4_crit_.tag),
+            tagToTagField(buff.set4_activateExtendVeil_crit_.tag),
             tagToTagField(buff.set4_atk_.tag),
           ],
         },

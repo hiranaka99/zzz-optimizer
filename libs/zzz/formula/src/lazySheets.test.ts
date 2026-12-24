@@ -11,6 +11,7 @@ import {
   charTagMapNodeEntries,
   conditionalEntries,
   discTagMapNodeEntries,
+  loadedSheetEntries,
   loadFormulaSheets,
   own,
   ownBuff,
@@ -39,6 +40,44 @@ const engine = {
   level: 60,
   modification: 5,
 } as const
+
+// The set reads the settings of every Agent with an Ether Veil. This has to come
+// first, while none of their sheets are loaded.
+it('turns on White Water Ballad with only the sheets of the squad loaded', async () => {
+  const crit = (
+    squad: readonly ('Piper' | 'Zhao')[],
+    sheet: 'WhiteWaterBallad' | 'Zhao',
+    name: string,
+    value: number
+  ) =>
+    zzzCalculatorWithEntries([
+      ...teamData(squad),
+      ...squad.flatMap((key) =>
+        withMember(key, ...charTagMapNodeEntries({ ...agent, key }))
+      ),
+      ...withMember(
+        'Piper',
+        ...discTagMapNodeEntries({}, { WhiteWaterBallad: 4 })
+      ),
+      conditionalEntries(
+        sheet,
+        sheet === 'Zhao' ? 'Zhao' : 'Piper',
+        null
+      )(name, value),
+    ])
+      .withTag({ src: 'Piper', dst: 'Piper' })
+      .compute(own.combat.crit_).val
+
+  await loadFormulaSheets(['Piper'], [])
+  expect(loadedSheetEntries('Zhao')).toBeUndefined()
+  expect(crit(['Piper'], 'WhiteWaterBallad', 'inEtherVeil', 0)).toBe(0)
+  expect(crit(['Piper'], 'WhiteWaterBallad', 'inEtherVeil', 1)).toBeCloseTo(0.1)
+  await loadFormulaSheets(['Zhao'], [])
+  const squad = ['Zhao', 'Piper'] as const
+  expect(loadedSheetEntries('Lucia')).toBeUndefined()
+  expect(crit(squad, 'Zhao', 'etherVeilWellspring', 0)).toBe(0)
+  expect(crit(squad, 'Zhao', 'etherVeilWellspring', 1)).toBeCloseTo(0.1)
+})
 
 it('shares a pending sheet between readers and returns synchronously once warm', async () => {
   const first = loadFormulaSheets(['Nicole'], [])

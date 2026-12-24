@@ -1,6 +1,5 @@
 import type { NumNode } from '@genshin-optimizer/pando/engine'
 import { cmpEq } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { anyEtherVeilOn } from './etherVeil'
 
 /**
@@ -13,16 +12,15 @@ type LaterSource = Exclude<(typeof sources)[number], 'Aria'>
 const toggles = sources.map((source) => [source, 'etherVeil'] as const)
 
 /**
- * 1 while Delusion Reprise is on in `reader`'s squad, whoever activated it,
- * else 0
+ * 1 while Delusion Reprise is on in the squad, whoever activated it, else 0
  */
-export function delusionRepriseOn(reader: CharacterKey) {
-  return anyEtherVeilOn(reader, toggles)
+export function delusionRepriseOn() {
+  return anyEtherVeilOn(toggles)
 }
 
 /** 1 while another agent listed before `key` has Delusion Reprise on */
 export function earlierDelusionReprise(key: LaterSource) {
-  return anyEtherVeilOn(key, toggles.slice(0, sources.indexOf(key)))
+  return anyEtherVeilOn(toggles.slice(0, sources.indexOf(key)))
 }
 
 /**

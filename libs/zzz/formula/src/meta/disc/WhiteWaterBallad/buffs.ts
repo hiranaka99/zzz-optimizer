@@ -12,15 +12,26 @@ export const buffs = {
       name: 'set2',
     },
   },
-  set4_crit_: {
+  set4_inEtherVeil_crit_: {
     sheet: 'WhiteWaterBallad',
-    name: 'set4_crit_',
+    name: 'set4_inEtherVeil_crit_',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'crit_',
       sheet: 'WhiteWaterBallad',
-      name: 'set4_crit_',
+      name: 'set4_inEtherVeil_crit_',
+    },
+  },
+  set4_activateExtendVeil_crit_: {
+    sheet: 'WhiteWaterBallad',
+    name: 'set4_activateExtendVeil_crit_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_',
+      sheet: 'WhiteWaterBallad',
+      name: 'set4_activateExtendVeil_crit_',
     },
   },
   set4_atk_: {

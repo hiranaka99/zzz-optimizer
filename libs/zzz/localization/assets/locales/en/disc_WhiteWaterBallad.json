@@ -1,4 +1,5 @@
 {
-  "set4_cond_inEtherVeil": "Equipper is within any Ether Veil",
+  "set4_cond_inEtherVeil": "Equipper is inside an Ether Veil without its own setting, or left any Ether Veil less than 15s ago",
+  "set4_inEtherVeil_crit_": "CRIT Rate inside any Ether Veil",
   "set4_cond_activateExtendVeil": "Equipper activates or extends Ether Veil"
 }
