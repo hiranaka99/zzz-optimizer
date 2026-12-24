@@ -2,7 +2,7 @@ import { deepFreeze } from '@genshin-optimizer/common/util'
 import type { IDisc, RejectReason } from '@genshin-optimizer/zzz/zood'
 import {
   parseStoredDisc,
-  unknownDiscValues,
+  parseUploadedDisc,
   validateDisc,
 } from '@genshin-optimizer/zzz/zood'
 import type {
@@ -256,15 +256,14 @@ export class DiscDataManager extends EquipmentDataManager<
     for (const row of discs) {
       // Storage reads replace unknown values. An upload must not turn a disc
       // into a different one.
-      const reasons = unknownDiscValues(row)
-      const disc = reasons.length ? undefined : this.validate(row)
+      const parsed = parseUploadedDisc(row, (row) => this.validate(row))
       // Scanner IDs can conflict with native duplicate resolution.
-      if (disc) {
+      if (parsed.disc) {
         // An owner this app doesn't know still says who wears the disc.
         const owner: unknown = row.location
         hasEquipment ||= typeof owner === 'string' && !!owner
         valid.push({
-          disc: deepFreeze(disc, 3),
+          disc: deepFreeze(parsed.disc, 3),
           id: native ? (row as ICachedDisc).id : undefined,
         })
       } else {
@@ -272,11 +271,7 @@ export class DiscDataManager extends EquipmentDataManager<
         if (!native) delete (copy as { id?: string })?.id
         invalid.push(copy)
         rejectedIds.push((row as ICachedDisc | null)?.id)
-        invalidReasons.push(
-          reasons.length
-            ? reasons
-            : [{ field: 'substats', value: row.mainStatKey }]
-        )
+        invalidReasons.push(parsed.reasons)
       }
     }
     return (target: DiscDataManager, result: ImportResult) => {

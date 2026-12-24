@@ -55,12 +55,12 @@ export type ImportResultCounter<T> = {
 /** The known rows of an upload. The others are added to `result`. */
 export function takeKnownRows<T>(
   rows: unknown,
-  unknownValues: (row: unknown) => RejectReason[],
+  rejectReasons: (row: unknown) => RejectReason[],
   result: Pick<ImportResultCounter<T>, 'invalid' | 'invalidReasons'>
 ): T[] {
   if (!Array.isArray(rows)) return []
   return rows.filter((row) => {
-    const reasons = unknownValues(row)
+    const reasons = rejectReasons(row)
     if (!reasons.length) return true
     result.invalid.push(row)
     result.invalidReasons.push(reasons)

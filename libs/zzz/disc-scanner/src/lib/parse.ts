@@ -63,7 +63,7 @@ export function parseSetSlot(texts: string[]) {
   let setKeyStr = '',
     slotKey = ''
   for (const text of texts) {
-    const match = /(.+)\[([123456])\]/.exec(text)
+    const match = /(.*)\[([123456])\]/.exec(text)
 
     if (match) {
       setKeyStr = match[1]
@@ -71,7 +71,8 @@ export function parseSetSlot(texts: string[]) {
       break
     }
   }
-  if (!setKeyStr || !slotKey) return { setKey: undefined, slotKey: undefined }
+  // The slot counts even if the name before it wasn't read.
+  if (!slotKey) return { setKey: undefined, slotKey: undefined }
   return { setKey: findSetKey(setKeyStr), slotKey: slotKey as DiscSlotKey }
 }
 export function parseSet(texts: string[]): DiscSetKey | undefined {

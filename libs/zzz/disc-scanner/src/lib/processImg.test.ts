@@ -12,14 +12,18 @@ const line = (text: string): OcrTextLine => ({
 })
 
 /** Scan a card whose title and set effect are read as the given lines. */
-function scan(title: string[], setEffect: string[]) {
+function scan(
+  title: string[],
+  setEffect: string[],
+  mainStat = 'CRIT Rate 19.2%'
+) {
   const card = [
     ...title,
     'Lv. 12/15',
     'Main Stat',
-    'CRIT Rate 19.2%',
+    mainStat,
     'Sub-Stats',
-    'ATK +2 9%',
+    mainStat.startsWith('ATK') ? 'DEF +2 14.4%' : 'ATK +2 9%',
     'PEN 9',
   ]
   const cardImage = new ArrayBuffer(1)
@@ -90,6 +94,17 @@ it('takes the set from the set effect and the slot from an unreadable title', as
     ...stats,
     setKey: 'BranchBladeSong',
     slotKey: '4',
+  })
+  expect(texts).toEqual([])
+})
+
+it('keeps the slot of a title without a readable name', async () => {
+  // Without the slot, ATK as the main stat would put this disc in slot 4.
+  const { disc, texts } = await scan(['[6]'], ['Swing Jazz'], 'ATK 30%')
+  expect(disc).toMatchObject({
+    setKey: 'SwingJazz',
+    slotKey: '6',
+    mainStatKey: 'atk_',
   })
   expect(texts).toEqual([])
 })

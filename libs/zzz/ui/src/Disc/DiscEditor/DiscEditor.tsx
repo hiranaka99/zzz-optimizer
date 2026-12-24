@@ -271,8 +271,10 @@ export function DiscEditorBody({
   )
 
   // An unrecognized screenshot or set leaves no validation errors, but no disc
-  // to save either.
-  const captureReady = isValid && (!scannedData || !!validatedDisc)
+  // to save either. Stopping the capture clears the scan and keeps its values.
+  const setMissing = !!disc.mainStatKey && !disc.setKey
+  const captureReady =
+    isValid && !setMissing && (!scannedData || !!validatedDisc)
   const commitCaptureScan = useCallback((): CycleTickResult => {
     if (!captureReady) return 'pause'
     if (validatedDisc) {
@@ -469,8 +471,12 @@ export function DiscEditorBody({
                 }}
               >
                 <DiscSetAutocomplete
-                  // A scan can leave a saved disc without a set.
-                  disabled={disableSet || (!!disc.id && !!disc.setKey)}
+                  // A scan can leave a saved disc without a set. The choice
+                  // stays open until the disc is saved.
+                  disabled={
+                    disableSet ||
+                    (!!disc.id && !!disc.setKey && !scannedData?.setMissing)
+                  }
                   size="small"
                   discSetKey={disc.setKey ?? ''}
                   setDiscSetKey={(key) =>

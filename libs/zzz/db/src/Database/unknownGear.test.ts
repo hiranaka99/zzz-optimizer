@@ -156,7 +156,7 @@ describe('uploading unknown discs', () => {
       ],
       [{ field: 'slotKey', value: '9' }],
       [{ field: 'row' }],
-      [{ field: 'substats', value: 'hp_' }],
+      [{ field: 'mainStatSubstat', value: 'hp_' }],
     ])
   })
 
@@ -212,6 +212,22 @@ describe('uploading unknown discs', () => {
     expect(db.chars.get('Qingyi')?.level).toBe(50)
     expect(db.chars.get('AstraYao')?.level).toBe(40)
     expect(db.discs.values[0].location).toBe('AstraYao')
+    expect(db.wengines.get('engine')?.location).toBe('Qingyi')
+  })
+
+  it('imports the rest of a file in an old format that has unreadable entries', () => {
+    const db = newDatabase()
+    const file = upload({
+      dbVersion: 1,
+      characters: [null, { id: 'QingYi', key: 'QingYi', level: 50 }],
+      wengines: [null, { id: 'engine', key: 'SteamOven', location: 'QingYi' }],
+      discs: [null, { ...disc, location: 'QingYi' }],
+    })
+    const { discs, characters, wengines } = db.importZOOD(file, false, false)
+    for (const { invalidReasons } of [discs, characters, wengines])
+      expect(invalidReasons).toEqual([[{ field: 'row' }]])
+    expect(db.chars.get('Qingyi')?.level).toBe(50)
+    expect(db.discs.values[0].location).toBe('Qingyi')
     expect(db.wengines.get('engine')?.location).toBe('Qingyi')
   })
 

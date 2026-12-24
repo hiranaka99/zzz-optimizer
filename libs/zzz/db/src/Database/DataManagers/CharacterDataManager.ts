@@ -3,10 +3,7 @@ import { deepFreeze, objKeyMap } from '@genshin-optimizer/common/util'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { ICharacter } from '@genshin-optimizer/zzz/zood'
-import {
-  parseCharacter,
-  unknownCharacterKey,
-} from '@genshin-optimizer/zzz/zood'
+import { keyRejectReasons, parseCharacter } from '@genshin-optimizer/zzz/zood'
 import type {
   ICachedCharacter,
   IZenlessObjectDescription,
@@ -49,7 +46,7 @@ export class CharacterDataManager extends DataManager<
   ) {
     const characters = takeKnownRows(
       zood['characters'],
-      unknownCharacterKey,
+      (row) => keyRejectReasons('characterKey', row),
       result.characters
     )
     super.importZOOD({ ...zood, characters }, result)

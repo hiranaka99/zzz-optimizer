@@ -238,6 +238,17 @@ it('pauses automatic capture on a scan without a known set until the player choo
   expect(screen.getByText(disc.editor.capturePausedInvalid)).toBeTruthy()
   expect(database.discs.values).toEqual([])
 
+  // Starting the capture again doesn't replace the scan either.
+  fireEvent.click(button('Stop Capture'))
+  await act(async () => {
+    fireEvent.click(button('Capture Screen'))
+  })
+  await nextCapture()
+  await nextCapture()
+  expect(setPicker().value).toBe('')
+  expect(screen.getByText(disc.editor.capturePausedInvalid)).toBeTruthy()
+  expect(database.discs.values).toEqual([])
+
   fireEvent.mouseDown(setPicker())
   fireEvent.click(screen.getByRole('option', { name: 'Astral Voice' }))
   await nextCapture()
@@ -264,6 +275,8 @@ it('lets the player choose the set of a scan made while editing a saved disc', a
   await waitFor(() => expect(setPicker().value).toBe(''))
   expect(button('Save Disc').disabled).toBe(true)
 
+  // A wrong choice can be corrected.
+  await chooseSet('Proto Punk')
   await chooseSet('Astral Voice')
   fireEvent.click(button('Save Disc'))
   expect(database.discs.values).toEqual([

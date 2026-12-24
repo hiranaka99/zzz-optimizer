@@ -400,7 +400,12 @@ function Reasons({
               )}
             </Fragment>
           ))}
-          {count > 1 && ` × ${count}`}
+          {count > 1 && (
+            <>
+              {' × '}
+              <strong>{count}</strong>
+            </>
+          )}
         </Typography>
       ))}
     </Box>

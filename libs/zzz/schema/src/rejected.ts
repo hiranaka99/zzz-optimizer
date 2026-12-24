@@ -9,6 +9,7 @@ import {
   type DiscSlotKey,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
+import type { IDisc } from './disc'
 import { isRecord } from './record'
 
 const knownValues = {
@@ -28,7 +29,7 @@ export type RejectReason =
       value?: string | undefined
     }
   | { field: 'mainStatSlot'; value: string; slotKey: DiscSlotKey }
-  | { field: 'substats'; value: string }
+  | { field: 'mainStatSubstat'; value: string }
   | { field: 'row' }
 
 function unknownValue(
@@ -41,24 +42,23 @@ function unknownValue(
   return [text.trim() ? { field, value: text } : { field }]
 }
 
-export function unknownCharacterKey(row: unknown): RejectReason[] {
-  return isRecord(row)
-    ? unknownValue('characterKey', row['key'])
-    : [{ field: 'row' }]
-}
-
-export function unknownWengineKey(row: unknown): RejectReason[] {
-  return isRecord(row)
-    ? unknownValue('wengineKey', row['key'])
-    : [{ field: 'row' }]
+/** Why an uploaded Agent or W-Engine is left out. Empty if it is known. */
+export function keyRejectReasons(
+  field: 'characterKey' | 'wengineKey',
+  row: unknown
+): RejectReason[] {
+  return isRecord(row) ? unknownValue(field, row['key']) : [{ field: 'row' }]
 }
 
 /**
- * What an uploaded disc has that the app doesn't know. `validateDisc` replaces
- * such values, which only suits discs that are already stored.
+ * Reads an uploaded disc. `validate` alone replaces unknown values, which only
+ * suits discs that are already stored.
  */
-export function unknownDiscValues(row: unknown): RejectReason[] {
-  if (!isRecord(row)) return [{ field: 'row' }]
+export function parseUploadedDisc(
+  row: unknown,
+  validate: (row: unknown) => IDisc | undefined
+): { disc: IDisc } | { disc?: never; reasons: RejectReason[] } {
+  if (!isRecord(row)) return { reasons: [{ field: 'row' }] }
   const reasons = (
     ['setKey', 'slotKey', 'rarity', 'mainStatKey'] as const
   ).flatMap((field) => unknownValue(field, row[field]))
@@ -70,5 +70,8 @@ export function unknownDiscValues(row: unknown): RejectReason[] {
     !discSlotToMainStatKeys[slotKey].includes(value)
   )
     reasons.push({ field: 'mainStatSlot', value, slotKey })
-  return reasons
+  if (reasons.length) return { reasons }
+  const disc = validate(row)
+  // With known values, only a substat equal to the main stat is refused.
+  return disc ? { disc } : { reasons: [{ field: 'mainStatSubstat', value }] }
 }

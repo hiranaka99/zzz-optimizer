@@ -119,7 +119,7 @@
       "rarity": "Unknown rarity:",
       "mainStatKey": "Unknown main stat:",
       "mainStatSlot": "Main stat not possible in slot {{slot}}:",
-      "substats": "Main stat is also a substat:",
+      "mainStatSubstat": "Main stat is also a substat:",
       "characterKey": "Unknown Agent:",
       "wengineKey": "Unknown W-Engine:",
       "row": "Entry could not be read"

@@ -1,6 +1,6 @@
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
-import { parseWengine, unknownWengineKey } from '@genshin-optimizer/zzz/zood'
+import { keyRejectReasons, parseWengine } from '@genshin-optimizer/zzz/zood'
 import type { IZenlessObjectDescription, IZZZDatabase } from '../../Interfaces'
 import type { ICachedWengine } from '../../Interfaces/IDbWengine'
 import type { ZzzDatabase } from '../Database'
@@ -35,7 +35,7 @@ export class WengineDataManager extends EquipmentDataManager<
   ) {
     const wengines = takeKnownRows(
       zood['wengines'],
-      unknownWengineKey,
+      (row) => keyRejectReasons('wengineKey', row),
       result.wengines
     )
     for (const row of result.wengines.invalid)
