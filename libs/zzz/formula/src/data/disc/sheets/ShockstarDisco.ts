@@ -1,6 +1,6 @@
 import { cmpGE } from '@genshin-optimizer/pando/engine'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { own, ownBuff, registerBuff } from '../../util'
+import { namedEntries, own, ownBuff, registerBuff } from '../../util'
 import { entriesForDisc, registerDisc, sharedDmgTypeBonus } from '../util'
 
 const key: DiscSetKey = 'ShockstarDisco'
@@ -8,11 +8,7 @@ const key: DiscSetKey = 'ShockstarDisco'
 const discCount = own.common.count.sheet(key)
 const showCond4Set = cmpGE(discCount, 4, 'infer', '')
 
-const set4_daze_ = sharedDmgTypeBonus(
-  ownBuff.combat.dazeInc_,
-  ['basic', 'dash', 'dodgeCounter'],
-  cmpGE(discCount, 4, 0.2)
-)
+const set4_daze_ = cmpGE(discCount, 4, 0.2)
 
 const sheet = registerDisc(
   key,
@@ -20,8 +16,21 @@ const sheet = registerDisc(
   entriesForDisc(key),
 
   // Passives
-  registerBuff('set4_basic_daze_', set4_daze_.basic, showCond4Set),
-  registerBuff('set4_dash_daze_', set4_daze_.dash, showCond4Set),
-  registerBuff('set4_dodgeCounter_daze_', set4_daze_.dodgeCounter, showCond4Set)
+  // Listed once, and applied per damage type
+  registerBuff(
+    'set4_basic_dash_dodgeCounter_daze_',
+    ownBuff.combat.dazeInc_.add(set4_daze_),
+    showCond4Set,
+    undefined,
+    false
+  ),
+  namedEntries(
+    'set4_basic_dash_dodgeCounter_daze_',
+    sharedDmgTypeBonus(
+      ownBuff.combat.dazeInc_,
+      ['basic', 'dash', 'dodgeCounter'],
+      set4_daze_
+    )
+  )
 )
 export default sheet

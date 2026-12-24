@@ -1,4 +1,5 @@
 {
   "cond_windExSpecialUsed": "Equipper's <strong>EX Special Attack</strong> deals <wind>Wind DMG</wind>",
-  "buildupCoverage": "Share of {{agent}}’s Anomaly buildup with Joyau Dore’s squad AP bonus active"
+  "buildupCoverage": "Share of {{agent}}’s Anomaly buildup with Joyau Dore’s squad AP bonus active",
+  "cond_vortex_windswept_buff_": "Vortex and Windswept DMG Bonus"
 }

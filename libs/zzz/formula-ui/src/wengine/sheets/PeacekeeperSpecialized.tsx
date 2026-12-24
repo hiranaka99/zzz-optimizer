@@ -34,8 +34,10 @@ const sheet: UISheetElement = {
     {
       type: 'fields',
       fields: [
-        tagToTagField(buff.passive_exSpecial_anomBuildup_.tag),
-        tagToTagField(buff.passive_assist_anomBuildup_.tag),
+        {
+          title: ch('passive_exSpecial_assistFollowUp_anomBuildup_'),
+          fieldRef: buff.passive_exSpecial_assistFollowUp_anomBuildup_.tag,
+        },
       ],
     },
   ],

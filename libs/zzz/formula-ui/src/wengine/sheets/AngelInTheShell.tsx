@@ -41,7 +41,10 @@ const sheet: UISheetElement = {
         metadata: cond.enemyAnomaly,
         fields: [
           tagToTagField(buff.cond_common_dmg_.tag),
-          tagToTagField(buff.cond_anomaly_dmg_.tag),
+          {
+            title: ch('cond_anomaly_disorder_dmg_'),
+            fieldRef: buff.cond_anomaly_disorder_dmg_.tag,
+          },
         ],
       },
     },

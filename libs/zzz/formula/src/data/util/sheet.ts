@@ -127,9 +127,11 @@ export function namedEntries(
 /** The name that `namedEntries` gave to an entry that is now on a sheet. */
 export function givenName(tag: Tag, value: AnyNode): string | undefined {
   // The hit that an entry is for can be added to it after it was named.
-  return named
+  const name = named
     .get(value)
     ?.find((entry) => isSameTag(entry.tag, tag, ['sheet', 'name']))?.name
+  // `registerEquipment` wraps the value in a tag.
+  return name ?? (value.op === 'tag' ? givenName(tag, value.x[0]) : undefined)
 }
 
 /** Whether two tags are the same, apart from the `ignored` categories. */

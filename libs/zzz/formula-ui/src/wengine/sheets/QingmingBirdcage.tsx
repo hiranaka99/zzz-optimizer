@@ -35,10 +35,11 @@ const sheet: UISheetElement = {
         label: ch('cond'),
         fields: [
           tagToTagField(buff.qingmingCompanionStacks_ether_dmg_.tag),
-          tagToTagField(buff.qingmingCompanionStacks_ult_ether_sheer_dmg_.tag),
-          tagToTagField(
-            buff.qingmingCompanionStacks_exSpecial_ether_sheer_dmg_.tag
-          ),
+          {
+            title: ch('qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_'),
+            fieldRef:
+              buff.qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_.tag,
+          },
           {
             title: st('cd'),
             fieldValue: dm.duration,

@@ -37,7 +37,8 @@ function BuildupCoverage() {
   // A teammate card normally targets the main Agent.
   if (
     stacks?.condValue !== cond.windExSpecialUsed.max ||
-    !calc?.compute(read({ ...buff.cond_windswept_buff_.tag, dst: src })).val
+    !calc?.compute(read({ ...buff.cond_vortex_windswept_buff_.tag, dst: src }))
+      .val
   )
     return null
   return <ContributorShares />
@@ -125,8 +126,10 @@ const sheet: UISheetElement = {
         label: ch('cond_windExSpecialUsed'),
         metadata: cond.windExSpecialUsed,
         fields: [
-          fieldForBuff(buff.cond_vortex_buff_),
-          fieldForBuff(buff.cond_windswept_buff_),
+          {
+            title: ch('cond_vortex_windswept_buff_'),
+            fieldRef: buff.cond_vortex_windswept_buff_.tag,
+          },
           fieldForBuff(buff.cond_anomProf),
           teamBuffControl(buff.cond_anomProf.tag, <BuildupCoverage />),
         ],

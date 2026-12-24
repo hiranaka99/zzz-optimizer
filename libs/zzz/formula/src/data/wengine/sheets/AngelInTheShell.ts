@@ -3,6 +3,7 @@ import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/AngelInTheShell'
 import {
   allBoolConditionals,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -19,6 +20,17 @@ const key: WengineKey = 'AngelInTheShell'
 const { phase } = own.wengine
 
 const { onFieldOrSpecialUsed, enemyAnomaly } = allBoolConditionals(key)
+
+const anomaly_disorder_dmg_ = cmpSpecialtyAndEquipped(
+  key,
+  onFieldOrSpecialUsed.ifOn(
+    cmpEq(
+      own.char.attribute,
+      'ether',
+      percent(subscript(phase, dm.anomaly_dmg_))
+    )
+  )
+)
 
 const sheet = registerWengine(
   key,
@@ -50,39 +62,19 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
+  // Listed once, and applied per damage type
   registerBuff(
-    'cond_anomaly_dmg_',
-    ownBuff.combat.buff_.addWithDmgType(
-      'anomaly',
-      cmpSpecialtyAndEquipped(
-        key,
-        onFieldOrSpecialUsed.ifOn(
-          cmpEq(
-            own.char.attribute,
-            'ether',
-            percent(subscript(phase, dm.anomaly_dmg_))
-          )
-        )
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+    'cond_anomaly_disorder_dmg_',
+    ownBuff.combat.buff_.add(anomaly_disorder_dmg_),
+    showSpecialtyAndEquipped(key),
+    undefined,
+    false
   ),
-  registerBuff(
-    'cond_disorder_dmg_',
-    ownBuff.combat.buff_.addWithDmgType(
-      'disorder',
-      cmpSpecialtyAndEquipped(
-        key,
-        onFieldOrSpecialUsed.ifOn(
-          cmpEq(
-            own.char.attribute,
-            'ether',
-            percent(subscript(phase, dm.anomaly_dmg_))
-          )
-        )
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+  namedEntries(
+    'cond_anomaly_disorder_dmg_',
+    ...(['anomaly', 'disorder'] as const).map((type) =>
+      ownBuff.combat.buff_.addWithDmgType(type, anomaly_disorder_dmg_)
+    )
   )
 )
 export default sheet
