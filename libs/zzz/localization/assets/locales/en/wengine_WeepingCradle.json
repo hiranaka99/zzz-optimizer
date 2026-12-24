@@ -1,4 +1,5 @@
 {
   "cond_atk": "Attacks from the equipper",
-  "cond_stacks":"Stacks of increased DMG"
+  "cond_stacks":"Stacks of increased DMG",
+  "cond_dmg_": "Squad DMG Bonus"
 }
