@@ -32,7 +32,12 @@ const sheet: UISheetElement = {
       conditional: {
         label: ch('cond'),
         metadata: cond.charge,
-        fields: [tagToTagField(buff.basic_ether_dmg_.tag)],
+        fields: [
+          {
+            title: ch('basic_dash_ether_dmg_'),
+            fieldRef: buff.basic_dash_ether_dmg_.tag,
+          },
+        ],
       },
     },
   ],

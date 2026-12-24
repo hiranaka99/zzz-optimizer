@@ -39,7 +39,7 @@ const wengineCases: SheetCase<WengineKey>[] = [
     { chainOrUlt: 2 },
     [
       'EX Special Attack, Chain Attack and Ultimate Daze Increase 28.0%',
-      'Fire DMG Bonus 20%',
+      'DMG Bonus 20%',
     ],
   ],
   [
@@ -73,6 +73,19 @@ const wengineCases: SheetCase<WengineKey>[] = [
       'Ether DMG Bonus 16%',
       'Ultimate and EX Special Attack Ether Sheer DMG Bonus 20%',
     ],
+  ],
+  [
+    'RiotSuppressorMarkVI',
+    'ZhuYuan',
+    { charge: 1 },
+    ['CRIT Rate 15%', 'Basic Attack and Dash Attack Ether DMG Bonus 35%'],
+  ],
+  // A Fire Aftershock triggers it, but the row covers every direct hit
+  [
+    'BellicoseBlaze',
+    'OrphieMagus',
+    { fire_aftershocks: 2 },
+    ['CRIT Rate 20%', 'Direct DMG DEF Ignore 30%'],
   ],
   // Attributes keep a row each
   [

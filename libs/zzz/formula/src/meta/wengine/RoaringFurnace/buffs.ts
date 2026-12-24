@@ -11,16 +11,15 @@ export const buffs = {
       name: 'exSpecial_chain_ult_dazeInc_',
     },
   },
-  team_chainOrUlt_fire_dmg_: {
+  team_chainOrUlt_common_dmg_: {
     sheet: 'RoaringFurnace',
-    name: 'team_chainOrUlt_fire_dmg_',
+    name: 'team_chainOrUlt_common_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'dmg_',
+      q: 'common_dmg_',
       sheet: 'RoaringFurnace',
-      attribute: 'fire',
-      name: 'team_chainOrUlt_fire_dmg_',
+      name: 'team_chainOrUlt_common_dmg_',
     },
   },
 } as const

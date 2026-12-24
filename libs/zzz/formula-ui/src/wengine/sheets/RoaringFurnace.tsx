@@ -39,7 +39,7 @@ const sheet: UISheetElement = {
         metadata: cond.chainOrUlt,
         label: ch('cond'),
         fields: [
-          tagToTagField(buff.team_chainOrUlt_fire_dmg_.tag),
+          tagToTagField(buff.team_chainOrUlt_common_dmg_.tag),
           {
             title: st('duration'),
             fieldValue: dm.duration,
