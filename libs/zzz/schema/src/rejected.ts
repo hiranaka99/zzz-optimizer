@@ -1,0 +1,77 @@
+import {
+  allCharacterKeys,
+  allDiscMainStatKeys,
+  allDiscRarityKeys,
+  allDiscSetKeys,
+  allDiscSlotKeys,
+  allWengineKeys,
+  type DiscMainStatKey,
+  type DiscSlotKey,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
+import type { IDisc } from './disc'
+import { isRecord } from './record'
+
+const knownValues = {
+  setKey: new Set<unknown>(allDiscSetKeys),
+  slotKey: new Set<unknown>(allDiscSlotKeys),
+  rarity: new Set<unknown>(allDiscRarityKeys),
+  mainStatKey: new Set<unknown>(allDiscMainStatKeys),
+  characterKey: new Set<unknown>(allCharacterKeys),
+  wengineKey: new Set<unknown>(allWengineKeys),
+}
+
+/** Why an uploaded row is not stored. Values are untrusted text from the file. */
+export type RejectReason =
+  | {
+      /** `value` is unset if the file has none. */
+      field: keyof typeof knownValues
+      value?: string | undefined
+    }
+  | { field: 'mainStatSlot'; value: string; slotKey: DiscSlotKey }
+  | { field: 'mainStatSubstat'; value: string }
+  | { field: 'row' }
+
+function unknownValue(
+  field: keyof typeof knownValues,
+  value: unknown
+): RejectReason[] {
+  if (knownValues[field].has(value)) return []
+  if (value === undefined || value === null) return [{ field }]
+  const text = typeof value === 'string' ? value : JSON.stringify(value)
+  return [text.trim() ? { field, value: text } : { field }]
+}
+
+/** Why an uploaded Agent or W-Engine is left out. Empty if it is known. */
+export function keyRejectReasons(
+  field: 'characterKey' | 'wengineKey',
+  row: unknown
+): RejectReason[] {
+  return isRecord(row) ? unknownValue(field, row['key']) : [{ field: 'row' }]
+}
+
+/**
+ * Reads an uploaded disc. `validate` alone replaces unknown values, which only
+ * suits discs that are already stored.
+ */
+export function parseUploadedDisc(
+  row: unknown,
+  validate: (row: unknown) => IDisc | undefined
+): { disc: IDisc } | { disc?: never; reasons: RejectReason[] } {
+  if (!isRecord(row)) return { reasons: [{ field: 'row' }] }
+  const reasons = (
+    ['setKey', 'slotKey', 'rarity', 'mainStatKey'] as const
+  ).flatMap((field) => unknownValue(field, row[field]))
+  const slotKey = row['slotKey'] as DiscSlotKey
+  const value = row['mainStatKey'] as DiscMainStatKey
+  if (
+    knownValues.slotKey.has(slotKey) &&
+    knownValues.mainStatKey.has(value) &&
+    !discSlotToMainStatKeys[slotKey].includes(value)
+  )
+    reasons.push({ field: 'mainStatSlot', value, slotKey })
+  if (reasons.length) return { reasons }
+  const disc = validate(row)
+  // With known values, only a substat equal to the main stat is refused.
+  return disc ? { disc } : { reasons: [{ field: 'mainStatSubstat', value }] }
+}

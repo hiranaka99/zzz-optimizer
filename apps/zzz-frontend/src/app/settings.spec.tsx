@@ -11,7 +11,14 @@ import {
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { DatabaseCard } from '@genshin-optimizer/zzz/ui/settings'
 import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import {
@@ -434,6 +441,87 @@ async function openUpload(slot: number) {
   await waitFor(() => expect(button.disabled).toBe(false), slowWait)
   return button
 }
+
+async function previewUpload(data: object) {
+  fireEvent.click(screen.getAllByText('Upload')[0])
+  fireEvent.change(await screen.findByRole('textbox'), {
+    target: {
+      value: JSON.stringify({ format: 'ZOOD', source: 'Scan', ...data }),
+    },
+  })
+  await screen.findByText('Scan', undefined, slowWait)
+}
+
+const listItems = (label: string) =>
+  within(screen.getByRole('list', { name: label }))
+    .getAllByRole('listitem')
+    .map(({ textContent }) => textContent)
+
+it('counts rejected discs in the upload preview, names what is unknown and warns about removals', async () => {
+  const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+  db.discs.new({ ...disc, setKey: 'SwingJazz' })
+  settings()
+  const markup = '<strong>$t(count.new)</strong> & {{type}}'
+  const long = 'x'.repeat(5000)
+  await previewUpload({
+    discs: [
+      disc,
+      { ...disc, setKey: 'NewSet' },
+      { ...disc, setKey: 'NewSet' },
+      { ...disc, setKey: markup, rarity: undefined },
+      { ...disc, setKey: long },
+      { ...disc, slotKey: '4', mainStatKey: 'pen_' },
+      { ...disc, substats: [{ key: 'hp', upgrades: 1 }] },
+      null,
+    ],
+  })
+  expect(screen.getByText(/^Invalid:/).textContent).toBe('Invalid: 7 / 8')
+  expect(listItems('Reasons')).toEqual([
+    'Unknown set: NewSet × 2',
+    `Unknown set: ${markup} · Unknown rarity: missing`,
+    `Unknown set: ${'x'.repeat(60)}…`,
+    'Main stat not possible in slot 4: pen_',
+    'Main stat is also a substat: hp',
+    'Entry could not be read',
+  ])
+  const rows = screen.getAllByRole<HTMLTextAreaElement>('textbox')[1]
+  expect(rows.disabled).toBe(true)
+  expect(rows.value).toContain(`"setKey": "${'x'.repeat(60)}…"`)
+  expect(screen.getByText('Removed:').textContent).toBe('Removed: 1')
+  const warning =
+    "Invalid discs don't count as present in the import. A disc you still own can be removed if its entry was rejected."
+  expect(screen.getByText(warning)).toBeTruthy()
+  fireEvent.click(screen.getByText('Delete items not in import'))
+  expect(screen.queryByText('Removed:')).toBeNull()
+  expect(screen.queryByText(warning)).toBeNull()
+  expect(screen.getByText(/^Invalid:/)).toBeTruthy()
+  expect(screen.queryByText('Left out')).toBeNull()
+})
+
+it('names unknown Agents and W-Engines that an upload leaves out', async () => {
+  settings()
+  await previewUpload({
+    characters: [
+      { id: 'NewAgent', key: 'NewAgent' },
+      { id: 'Anby', key: 'Anby' },
+    ],
+    wengines: [
+      { id: '1', key: 'NewEngine' },
+      { id: '2', key: 'NewEngine' },
+      { id: '3', key: 'SteamOven' },
+    ],
+  })
+  expect(listItems('Left out')).toEqual([
+    'Unknown Agent: NewAgent',
+    'Unknown W-Engine: NewEngine × 2',
+  ])
+  expect(
+    screen.getByText(
+      'These Agents and W-Engines will not be uploaded. The rest of the file will.'
+    )
+  ).toBeTruthy()
+  expect(screen.queryByText(/^Invalid:/)).toBeNull()
+})
 
 // The storage event can arrive before or after the save notices the change.
 function changeRevision(event = true) {

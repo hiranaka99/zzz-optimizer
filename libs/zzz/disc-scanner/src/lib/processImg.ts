@@ -1,5 +1,5 @@
 import { levenshteinDistance } from '@genshin-optimizer/common/util'
-import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
+import type { DiscSetKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { discSlotToMainStatKeys } from '@genshin-optimizer/zzz/consts'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import type { ReactNode } from 'react'
@@ -30,13 +30,21 @@ export type OcrTextLine = OcrBox & {
   words: OcrWordBox[]
 }
 
+/**
+ * A disc as read from a screenshot. The set is always present but undefined when
+ * it wasn't recognised, so that it also clears a set chosen before the scan.
+ */
+export type ScannedDisc = Omit<IDisc, 'setKey'> & {
+  setKey: DiscSetKey | undefined
+}
+
 export type Processed = {
   fileName: string
   image: Blob
   imageWidth: number
   imageHeight: number
   ocrLines: OcrTextLine[]
-  disc?: IDisc
+  disc?: ScannedDisc
   texts: ReactNode[]
   debugImgs?: Record<string, string> | undefined
 }
@@ -136,10 +144,7 @@ export async function processEntry(
     }
     retProcessed.ocrLines.push(...titles)
     if (!setKey) {
-      setKey = 'AstralVoice'
-      retProcessed.texts.push(
-        'Could not detect set key. Assuming Astral Voice.'
-      )
+      retProcessed.texts.push('Could not detect set key. Choose the disc set.')
     }
   }
   let { level, rarity } = parseLvlRarity(setLvlTexts)
@@ -170,7 +175,7 @@ export async function processEntry(
     retProcessed.texts.push('Could not detect slot key. assuming it to be 1.')
   }
   const substats = parseSubstats(substatTexts)
-  const disc: IDisc = {
+  const disc: ScannedDisc = {
     setKey,
     slotKey: slotKey!,
     level,
