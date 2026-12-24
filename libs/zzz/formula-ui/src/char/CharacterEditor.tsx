@@ -10,6 +10,7 @@ import {
   useCharacterContext,
   useDatabaseContext,
   useInventoryLocked,
+  useKeepGear,
 } from '@genshin-optimizer/zzz/db-ui'
 import { potential as potentials } from '@genshin-optimizer/zzz/stats/shared'
 import {
@@ -22,9 +23,16 @@ import {
 import { statHighlightScope } from '@genshin-optimizer/zzz/ui/highlight'
 import { LevelSelect } from '@genshin-optimizer/zzz/ui/level'
 import { PotentialSelect } from '@genshin-optimizer/zzz/ui/potential'
-import { Box, Button, CardContent, Typography } from '@mui/material'
+import {
+  Box,
+  Button,
+  CardContent,
+  FormControlLabel,
+  Switch,
+  Typography,
+} from '@mui/material'
 import type { TypographyVariant as Variant } from '@mui/material/styles'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CharStatsDisplay } from './CharStatsDisplay'
 import { DeleteCharacterButton } from './DeleteCharacterButton'
@@ -62,6 +70,39 @@ const charCardConfig = {
   charNameWidth: '100%',
   charNameVariant: 'h6' as Variant,
   scrollingBgSize: '220px',
+}
+
+function KeepGearSwitch({ characterKey }: { characterKey: CharacterKey }) {
+  const { t } = useTranslation('page_characters')
+  const { database } = useDatabaseContext()
+  const helpId = useId()
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        columnGap: 1,
+      }}
+    >
+      <FormControlLabel
+        sx={{ minHeight: 44 }}
+        control={
+          <Switch
+            checked={useKeepGear(characterKey)}
+            slotProps={{ input: { 'aria-describedby': helpId } }}
+            onChange={(_, keepGear) =>
+              database.charMeta.set(characterKey, { keepGear })
+            }
+          />
+        }
+        label={t('characterEditor.keepGear')}
+      />
+      <Typography id={helpId} variant="body2" color="text.secondary">
+        {t('characterEditor.keepGearHelp')}
+      </Typography>
+    </Box>
+  )
 }
 
 export function Content({ onClose }: { onClose?: () => void }) {
@@ -122,6 +163,8 @@ export function Content({ onClose }: { onClose?: () => void }) {
           </Button>
         )}
       </Box>
+      {/* Apart from the fields below, which Live Import locks. */}
+      <KeepGearSwitch characterKey={characterKey} />
       <Box
         sx={{
           display: 'grid',

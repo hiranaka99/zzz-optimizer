@@ -124,6 +124,7 @@ export function EquipmentFilterDialog({
   title,
   filters,
   conditionals,
+  Icon = filters ? FilterAltIcon : ToggleOnIcon,
   children,
 }: {
   opener: RefObject<HTMLButtonElement | null>
@@ -132,12 +133,10 @@ export function EquipmentFilterDialog({
   filters?: FilterKind
   /** The conditionals it holds. Its button counts those that are on. */
   conditionals?: FilterKind
+  Icon?: typeof FilterAltIcon
   children: ReactNode
 }) {
   const [show, onOpen, onClose] = useBoolState()
-  const { t } = useTranslation('ui')
-  const close = useRef<HTMLButtonElement>(null)
-  const Icon = filters ? FilterAltIcon : ToggleOnIcon
   return (
     <>
       <Button
@@ -153,66 +152,98 @@ export function EquipmentFilterDialog({
         {title}
         {conditionals && <ActiveConditionals kind={conditionals} />}
       </Button>
-      <ModalWrapper
+      <EquipmentDialog
         open={show}
         onClose={onClose}
-        containerProps={{
-          role: 'dialog',
-          'aria-modal': true,
-          'aria-label': title,
+        title={title}
+        Icon={Icon}
+        filters={filters}
+      >
+        {children}
+      </EquipmentDialog>
+    </>
+  )
+}
+
+export function EquipmentDialog({
+  open,
+  onClose,
+  title,
+  Icon,
+  filters,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  Icon: typeof FilterAltIcon
+  /** The filters it holds, which it can put back to their defaults. */
+  filters?: FilterKind
+  children: ReactNode
+}) {
+  const { t } = useTranslation('ui')
+  const close = useRef<HTMLButtonElement>(null)
+  return (
+    <ModalWrapper
+      open={open}
+      onClose={onClose}
+      containerProps={{
+        role: 'dialog',
+        'aria-modal': true,
+        'aria-label': title,
+      }}
+    >
+      <CardThemed
+        sx={{
+          // Without a scroll box of its own, so that the header can stick
+          overflow: 'clip',
+          '& button:focus-visible, & input[type="number"]:focus-visible':
+            focusRing,
         }}
       >
-        <CardThemed
+        <CardHeader
           sx={{
-            // Without a scroll box of its own, so that the header can stick
-            overflow: 'clip',
-            '& button:focus-visible, & input[type="number"]:focus-visible':
-              focusRing,
+            position: 'sticky',
+            top: 0,
+            zIndex: 2,
+            bgcolor: 'contentNormal.main',
+            borderBottom: 1,
+            borderColor: 'divider',
           }}
-        >
-          <CardHeader
-            sx={{
-              position: 'sticky',
-              top: 0,
-              zIndex: 2,
-              bgcolor: 'contentNormal.main',
-              borderBottom: 1,
-              borderColor: 'divider',
-            }}
-            title={
-              <>
-                <Icon sx={{ verticalAlign: 'middle', mr: 1 }} />
-                {title}
-              </>
-            }
-            slotProps={{ title: { component: 'h2' } }}
-            action={
-              <>
-                {filters && (
-                  <RestoreDefaults
-                    kind={filters}
-                    onRestored={() => close.current?.focus()}
-                  />
-                )}
-                <IconButton
-                  ref={close}
-                  autoFocus
-                  onClick={onClose}
-                  aria-label={t('close')}
-                >
-                  <CloseIcon />
-                </IconButton>
-              </>
-            }
-          />
-          <CardContent>
-            <Suspense fallback={<Skeleton width="100%" height={500} />}>
-              <Stack spacing={1}>{children}</Stack>
-            </Suspense>
-          </CardContent>
-        </CardThemed>
-      </ModalWrapper>
-    </>
+          title={
+            <>
+              <Icon sx={{ verticalAlign: 'middle', mr: 1 }} />
+              {title}
+            </>
+          }
+          slotProps={{ title: { component: 'h2' } }}
+          action={
+            <>
+              {filters && (
+                <RestoreDefaults
+                  kind={filters}
+                  onRestored={() => close.current?.focus()}
+                />
+              )}
+              <IconButton
+                ref={close}
+                autoFocus
+                onClick={onClose}
+                aria-label={t('close')}
+                sx={{ width: 44, height: 44 }}
+              >
+                <CloseIcon />
+              </IconButton>
+            </>
+          }
+        />
+        <CardContent>
+          <Suspense fallback={<Skeleton width="100%" height={500} />}>
+            <Stack spacing={1}>{children}</Stack>
+          </Suspense>
+        </CardContent>
+      </CardThemed>
+    </ModalWrapper>
   )
 }
 

@@ -1,3 +1,4 @@
+import { useBoolState } from '@genshin-optimizer/common/react-util'
 import { getUnitStr } from '@genshin-optimizer/common/util'
 import {
   allSpecialtyKeys,
@@ -9,14 +10,29 @@ import {
 import type { FilterField, OptConfig } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
+  useCharacterContext,
   useDatabaseContext,
+  useProtectedAgents,
 } from '@genshin-optimizer/zzz/db-ui'
 import CloseIcon from '@mui/icons-material/Close'
+import EditIcon from '@mui/icons-material/Edit'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
+import ShieldIcon from '@mui/icons-material/Shield'
 import { Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material'
-import { type RefObject, useContext } from 'react'
+import {
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useEffect,
+  useRef,
+} from 'react'
 import { useTranslation } from 'react-i18next'
-import { type FilterKind, useRestoreDefaults } from './EquipmentFilterControls'
+import {
+  EquipmentDialog,
+  type FilterKind,
+  useRestoreDefaults,
+} from './EquipmentFilterControls'
+import { ProtectedAgentsList } from './ProtectedAgents'
 
 /** Clearing a rule widens it fully, unlike Reset. */
 type Rule = { label: string; clear: Partial<Pick<OptConfig, FilterField>> }
@@ -26,9 +42,69 @@ function levelRange(low: number, high: number) {
   return low === high ? low : `${low}–${high}`
 }
 
+const ruleSx = {
+  maxWidth: '100%',
+  minHeight: { xs: 44, sm: 32 },
+  overflowWrap: 'anywhere',
+  '&:focus-visible': { outline: '2px solid currentColor' },
+} as const
+
+/** Shows whose gear is left out. The other Agents' gear is still allowed. */
+function useProtectedAgentsFilter(
+  useEquipped: boolean,
+  opener: Opener['opener']
+) {
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const [show, onOpen, onClose] = useBoolState()
+  const button = useRef<HTMLButtonElement>(null)
+  // The dialog returns focus to the button that opened it, which is gone once
+  // the last protected Agent was turned off, even if one was turned on again.
+  useEffect(() => {
+    if (!show) return
+    return () => (button.current ?? opener.current)?.focus()
+  }, [show, opener])
+  const { key: characterKey } = useCharacterContext()!
+  const agents = useProtectedAgents().filter((key) => key !== characterKey)
+  return {
+    filter: useEquipped && !!agents.length && (
+      <Button
+        ref={button}
+        size="small"
+        variant="outlined"
+        color="inherit"
+        startIcon={<ShieldIcon />}
+        endIcon={<EditIcon />}
+        aria-haspopup="dialog"
+        sx={ruleSx}
+        onClick={onOpen}
+      >
+        {t('restrictions.protectedAgents', {
+          count: agents.length,
+          names: agents.map((key) => t(`charNames_gen:${key}`)).join(', '),
+        })}
+      </Button>
+    ),
+    // Apart from the filter, which goes away with the last protected Agent.
+    dialog: (
+      <EquipmentDialog
+        open={show}
+        onClose={onClose}
+        title={t('protectedAgents.title')}
+        Icon={ShieldIcon}
+      >
+        <ProtectedAgentsList />
+      </EquipmentDialog>
+    ),
+  }
+}
+
 export function ActiveDiscFilters({ opener }: Opener) {
   const { t } = useTranslation(['page_optimize', 'discNames_gen'])
   const { optConfig } = useContext(OptConfigContext)
+  const { filter, dialog } = useProtectedAgentsFilter(
+    optConfig.useEquipped,
+    opener
+  )
   const rules: Rule[] = []
   for (const pieces of [2, 4] as const) {
     const key = `setFilter${pieces}` as const
@@ -81,12 +157,16 @@ export function ActiveDiscFilters({ opener }: Opener) {
       clear: { useEquipped: true },
     })
   return (
-    <RuleButtons
-      rules={rules}
-      opener={opener}
-      kind="disc"
-      defaults={t('restrictions.discDefaults')}
-    />
+    <>
+      <RuleButtons
+        rules={rules}
+        protectedAgentsFilter={filter}
+        opener={opener}
+        kind="disc"
+        defaults={t('restrictions.discDefaults')}
+      />
+      {dialog}
+    </>
   )
 }
 
@@ -94,6 +174,10 @@ export function ActiveWengineFilters({ opener }: Opener) {
   const { t } = useTranslation(['page_optimize', 'page_wengine'])
   const { optConfig } = useContext(OptConfigContext)
   const { wlevelLow, wlevelHigh, wEngineTypes, useEquippedWengine } = optConfig
+  const { filter, dialog } = useProtectedAgentsFilter(
+    useEquippedWengine,
+    opener
+  )
   const rules: Rule[] = []
   if (wlevelLow !== 0 || wlevelHigh !== wengineMaxLevel)
     rules.push({
@@ -118,22 +202,29 @@ export function ActiveWengineFilters({ opener }: Opener) {
       clear: { useEquippedWengine: true },
     })
   return (
-    <RuleButtons
-      rules={rules}
-      opener={opener}
-      kind="wengine"
-      defaults={t('restrictions.wengineDefaults')}
-    />
+    <>
+      <RuleButtons
+        rules={rules}
+        protectedAgentsFilter={filter}
+        opener={opener}
+        kind="wengine"
+        defaults={t('restrictions.wengineDefaults')}
+      />
+      {dialog}
+    </>
   )
 }
 
 function RuleButtons({
   rules,
+  protectedAgentsFilter,
   opener,
   kind,
   defaults,
 }: Opener & {
   rules: Rule[]
+  /** Follows the other active filters. No default and no reset covers it. */
+  protectedAgentsFilter: ReactNode
   kind: FilterKind
   defaults: string
 }) {
@@ -145,8 +236,8 @@ function RuleButtons({
   const isDefaultRule = ({ clear }: Rule) =>
     (Object.keys(clear) as FilterField[]).every(isDefault)
   const defaultRules = rules.filter(isDefaultRule)
-  function group(items: Rule[], heading?: string) {
-    if (!items.length) return null
+  function group(items: Rule[], heading?: string, more?: ReactNode) {
+    if (!items.length && !more) return null
     return (
       <Box
         role="group"
@@ -171,12 +262,7 @@ function RuleButtons({
             variant={heading ? 'text' : 'outlined'}
             color="inherit"
             endIcon={<CloseIcon />}
-            sx={{
-              maxWidth: '100%',
-              minHeight: { xs: 44, sm: 32 },
-              overflowWrap: 'anywhere',
-              '&:focus-visible': { outline: '2px solid currentColor' },
-            }}
+            sx={ruleSx}
             onClick={() => {
               database.optConfigs.set(optConfigId, clear)
               opener.current?.focus()
@@ -185,13 +271,18 @@ function RuleButtons({
             {label}
           </Button>
         ))}
+        {more}
       </Box>
     )
   }
-  if (!rules.length && !changed) return null
+  if (!rules.length && !protectedAgentsFilter && !changed) return null
   return (
     <>
-      {group(rules.filter((rule) => !isDefaultRule(rule)))}
+      {group(
+        rules.filter((rule) => !isDefaultRule(rule)),
+        undefined,
+        protectedAgentsFilter
+      )}
       {compact && defaultRules.length > 0 ? (
         <Box component="details">
           <Box

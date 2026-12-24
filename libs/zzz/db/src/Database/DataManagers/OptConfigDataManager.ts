@@ -55,12 +55,6 @@ export const statFilterStatKeys = [
 export type StatFilterStatKey = (typeof statFilterStatKeys)[number]
 export const statFilterStatQtKeys = ['final', 'combat', 'initial'] as const
 
-export const allAllowLocationsState = [
-  'unequippedOnly',
-  'customList',
-  'all',
-] as const
-export type AllowLocationsState = (typeof allAllowLocationsState)[number]
 export type StatFilterTag = {
   q: StatFilterStatKey
   qt?: (typeof statFilterStatQtKeys)[number]

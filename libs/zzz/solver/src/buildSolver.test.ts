@@ -226,7 +226,7 @@ test('Ellen’s default search pairs her best discs, though the game doesn’t r
       setFilter2: filters.setFilter2,
       setFilter4: filters.setFilter4,
       allowRainbow: filters.allowRainbow,
-      ...getEligibleEquipment(key, [key], filters, discs, [
+      ...getEligibleEquipment(key, [key], [], filters, discs, [
         { ...engine('engine', 'DeepSeaVisitor'), location: key },
       ]),
       numWorkers: 1,

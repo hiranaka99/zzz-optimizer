@@ -16,12 +16,16 @@
   "characterCard": {
     "edit": "Edit {{name}}",
     "description": "Level {{level}} of {{cap}}. Mindscape {{mindscape}}. Basic Attack {{basic}}, Dodge {{dodge}}, Assist {{assist}}, Special Attack {{special}}, Chain Attack {{chain}}, Core Skill {{core}}.",
+    "protected": "Protected",
+    "protectedDescription": "Other agents’ searches leave their gear out.",
     "coreStat": "Core Stat",
     "notUnlocked": "Not Unlocked"
   },
   "characterEditor": {
     "done": "Done",
     "localSave": "Changes save automatically to this local database.",
+    "keepGear": "Keep this Agent’s gear",
+    "keepGearHelp": "Other agents’ searches leave out their Drive Discs and W-Engine.",
     "skills": "Skills",
     "delete": "Delete Character",
     "deleteTitle": "Delete {{name}}?",
