@@ -20,9 +20,9 @@ const { phase } = own.wengine
 
 const { charge } = allBoolConditionals(key)
 
-const ether_dmg_ = cmpSpecialtyAndEquipped(
+const basic_dash_ether_dmg_ = cmpSpecialtyAndEquipped(
   key,
-  charge.ifOn(subscript(phase, dm.basic_ether_dmg_))
+  charge.ifOn(subscript(phase, dm.basic_dash_ether_dmg_))
 )
 
 const sheet = registerWengine(
@@ -39,10 +39,14 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs. Listed once, and applied per damage type
+  // Conditional buffs
+  // Ether Basic Attacks and Dash Attacks, ZZZ 3.4:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/14124.json#L98
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/WeaponAbility/Weapon_Ability_14124.json#L23-L71
+  // Listed once, and applied per damage type
   registerBuff(
     'basic_dash_ether_dmg_',
-    ownBuff.combat.dmg_.ether.add(ether_dmg_),
+    ownBuff.combat.dmg_.ether.add(basic_dash_ether_dmg_),
     showSpecialtyAndEquipped(key),
     undefined,
     false
@@ -50,7 +54,7 @@ const sheet = registerWengine(
   namedEntries(
     'basic_dash_ether_dmg_',
     ...(['basic', 'dash'] as const).map((type) =>
-      ownBuff.combat.dmg_.ether.addWithDmgType(type, ether_dmg_)
+      ownBuff.combat.dmg_.ether.addWithDmgType(type, basic_dash_ether_dmg_)
     )
   )
 )

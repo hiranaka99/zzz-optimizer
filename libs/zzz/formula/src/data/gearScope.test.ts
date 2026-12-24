@@ -1,17 +1,7 @@
-import type {
-  CharacterKey,
-  DiscSetKey,
-  WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
-import { discTagMapNodeEntries, wengineTagMapNodeEntries } from '..'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { squadCalculator } from './char/testSquad'
+import { type GearKey, gearEntries } from './testGear'
 import { conditionalEntries, type DmgTag, own, type Read } from './util'
-
-type GearKey = DiscSetKey | WengineKey
-
-const isWengine = (gear: GearKey): gear is WengineKey =>
-  (allWengineKeys as readonly string[]).includes(gear)
 
 /**
  * What `gear` adds to a multiplier of `member`'s hit when its `wearers` have its
@@ -27,17 +17,7 @@ function gainWith(
     squadCalculator(
       [...wearers, teammate].map((key) => ({
         key,
-        stats:
-          !equipped || key === teammate
-            ? []
-            : isWengine(gear)
-              ? wengineTagMapNodeEntries({
-                  key: gear,
-                  level: 60,
-                  modification: 5,
-                  phase: 1,
-                })
-              : discTagMapNodeEntries({}, { [gear]: 4 }),
+        stats: equipped && key !== teammate ? gearEntries(gear) : [],
       })),
       wearers.map((key) => conditionalEntries(gear, key, null)(setting, value))
     )

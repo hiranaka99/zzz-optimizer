@@ -32,7 +32,7 @@ const sheet: UISheetElement = {
       conditional: {
         label: ch('cond'),
         metadata: cond.fire_aftershocks,
-        fields: [tagToTagField(buff.cond_defIgn_.tag)],
+        fields: [tagToTagField(buff.cond_fire_aftershock_defIgn_.tag)],
       },
     },
   ],

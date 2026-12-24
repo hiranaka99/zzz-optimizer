@@ -29,6 +29,9 @@ const sheet = registerDisc(
     ),
     showCond4Set
   ),
+  // The wearer only, ZZZ 3.4:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/equipment/33100.json#L5
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Suit_Ability_50433100.json#L40-L68
   registerBuff(
     'set4_sheer_dmg_',
     ownBuff.combat.sheer_dmg_.add(

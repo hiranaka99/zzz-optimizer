@@ -39,7 +39,7 @@ const sheet = registerWengine(
   // `OnHitOther`, which only covers direct hits (#378):
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Weapon_Ability_14130.json#L51-L63
   registerBuff(
-    'cond_defIgn_',
+    'cond_fire_aftershock_defIgn_',
     ownBuff.combat.direct_defIgn_.add(
       cmpSpecialtyAndEquipped(
         key,

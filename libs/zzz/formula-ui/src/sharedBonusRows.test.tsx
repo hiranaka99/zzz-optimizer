@@ -39,7 +39,7 @@ const wengineCases: SheetCase<WengineKey>[] = [
     { chainOrUlt: 2 },
     [
       'EX Special Attack, Chain Attack and Ultimate Daze Increase 28.0%',
-      'DMG Bonus 20%',
+      'Squad DMG Bonus 20%',
     ],
   ],
   [
@@ -101,7 +101,7 @@ const wengineCases: SheetCase<WengineKey>[] = [
     [
       'Anomaly Proficiency 90',
       'Attribute Anomaly and Disorder DMG Bonus 10%',
-      'DMG Bonus 20%',
+      'Squad DMG Bonus 20%',
     ],
   ],
   [

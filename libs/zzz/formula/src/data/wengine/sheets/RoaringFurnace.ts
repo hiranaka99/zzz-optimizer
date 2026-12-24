@@ -57,7 +57,7 @@ const sheet = registerWengine(
       key,
       cmpSpecialtyAndEquipped(
         key,
-        prod(chainOrUlt, percent(subscript(phase, dm.fire_dmg_)))
+        prod(chainOrUlt, percent(subscript(phase, dm.common_dmg_)))
       )
     ),
     showSpecialtyAndEquipped(key)

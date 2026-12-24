@@ -12,7 +12,7 @@ import {
 testDirectIgnores([
   {
     source: 'Bellicose Blaze',
-    listed: ['Billy', 'cond_defIgn_', 2 * 0.15],
+    listed: ['Billy', 'cond_fire_aftershock_defIgn_', 2 * 0.15],
     squad: () =>
       anomalySquad({ key: 'Billy', stats: wengine('BellicoseBlaze') }),
     extra: (on) => [

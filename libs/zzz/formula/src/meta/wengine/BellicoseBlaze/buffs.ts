@@ -11,15 +11,15 @@ export const buffs = {
       name: 'passive_crit_',
     },
   },
-  cond_defIgn_: {
+  cond_fire_aftershock_defIgn_: {
     sheet: 'BellicoseBlaze',
-    name: 'cond_defIgn_',
+    name: 'cond_fire_aftershock_defIgn_',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'direct_defIgn_',
       sheet: 'BellicoseBlaze',
-      name: 'cond_defIgn_',
+      name: 'cond_fire_aftershock_defIgn_',
     },
   },
 } as const

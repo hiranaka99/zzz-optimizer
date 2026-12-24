@@ -1,20 +1,10 @@
 import { compileTagMapValues } from '@genshin-optimizer/pando/engine'
-import type {
-  CharacterKey,
-  DiscSetKey,
-  WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
-import {
-  charTagMapNodeEntries,
-  discTagMapNodeEntries,
-  teamData,
-  wengineTagMapNodeEntries,
-  withMember,
-} from '..'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { charTagMapNodeEntries, teamData, withMember } from '..'
 import { Calculator } from '../calculator'
 import { conditionals } from '../meta'
 import { data, keys, values } from '.'
+import { type GearKey, gearEntries } from './testGear'
 import {
   conditionalEntries,
   enemyDebuff,
@@ -26,16 +16,12 @@ import {
 
 Object.assign(values, compileTagMapValues(keys, data))
 
-type GearKey = DiscSetKey | WengineKey
 type Wearer = {
   key: CharacterKey
   /** Settings of the gear, by name. Left out, each is on at its maximum */
   conds?: Record<string, number>
   crit_?: number
 }
-
-const isWengine = (gear: GearKey): gear is WengineKey =>
-  (allWengineKeys as readonly string[]).includes(gear)
 
 function gearConds(gear: GearKey, conds?: Wearer['conds']) {
   if (conds) return Object.entries(conds)
@@ -67,16 +53,7 @@ function squadWearing(gear: GearKey, wearers: readonly Wearer[]) {
           core: 0,
         }),
         ownBuff.initial.crit_.add(wearer?.crit_ ?? 0),
-        ...(!wearer
-          ? []
-          : isWengine(gear)
-            ? wengineTagMapNodeEntries({
-                key: gear,
-                level: 60,
-                modification: 5,
-                phase: 1,
-              })
-            : discTagMapNodeEntries({}, { [gear]: 4 }))
+        ...(wearer ? gearEntries(gear) : [])
       )
     }),
     ...wearers.flatMap(({ key, conds }) =>
@@ -162,6 +139,7 @@ const squadEffects: [
     ],
   ],
   ['ReverbMarkIII', support, [['ATK', combat.atk_, 0.08]]],
+  ['RoaringFurnace', stun, [['DMG', combat.common_dmg_, 0.2]]],
   ['SpectralGaze', stun, [['DEF reduction', enemyDebuff.common.defRed_, 0.25]]],
   ['SpringEmbrace', defense, [['Energy Regen', combat.enerRegen_, 0.1]]],
   ['TheVault', support, [['DMG', combat.common_dmg_, 0.15]]],
