@@ -104,6 +104,8 @@ export function EnemyPickSession({
           open
           anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
           autoHideDuration={restored ? 6000 : null}
+          // It would cover the list when the player opens the picker again.
+          sx={{ zIndex: ({ zIndex }) => zIndex.modal - 1 }}
           onClose={(_, reason) => {
             if (reason === 'clickaway') return
             setLast(undefined)

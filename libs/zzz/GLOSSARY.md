@@ -146,6 +146,10 @@ _Avoid_: Best set, best-in-slot, BiS, meta set
 A main stat the game itself names for an Agent in slot 4, 5 or 6. A slot can have more than one.
 _Avoid_: Best main stat
 
+**Enemy preset**:
+A variant of an enemy from the game's data, with its DEF, Stun DMG Multiplier and RES, Daze RES and Anomaly Buildup RES per Attribute. Picking one copies its values into the squad, where the player can change them. Their own debuffs, such as RES reduction, aren't part of it.
+_Avoid_: Boss (some enemies in Shiyu Defense aren't bosses)
+
 **Search**:
 One attempt to find the best builds for an Agent's optimization target, from its start until its builds are saved, or it is stopped or fails.
 _Avoid_: Run, optimization, session
