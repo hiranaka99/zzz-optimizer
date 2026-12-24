@@ -3,7 +3,10 @@ import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
 import type { IZZZDatabase } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import type { DataManager } from './DataManager'
-import type { GeneratedBuildList } from './DataManagers/GeneratedBuildListDataManager'
+import type {
+  BuildGear,
+  GeneratedBuildList,
+} from './DataManagers/GeneratedBuildListDataManager'
 import {
   defaultOptConfig,
   type OptConfig,
@@ -12,7 +15,7 @@ import { initialTeam, type Team } from './DataManagers/TeamDataManager'
 import type { ImportResult } from './exim'
 
 type Records<T> = ReadonlyMap<string, T>
-/** Squads refer to their search settings, and those to their saved results. */
+/** Squads refer to their search settings, and those to their search results. */
 type Source = {
   config: (id: string | undefined) => OptConfig | undefined
   list: (id: string | undefined) => GeneratedBuildList | undefined
@@ -43,7 +46,7 @@ const listIds = (configs: Iterable<OptConfig | undefined>) =>
   new Set([...configs].flatMap((config) => config?.generatedBuildListId ?? []))
 
 /**
- * Imports squads with their search settings and saved results, and notes.
+ * Imports squads with their search settings and results, saved builds and notes.
  * Call it once all gear in the file has its final ID.
  *
  * IDs of settings and results are counters, so in the file they can mean
@@ -58,17 +61,21 @@ export function importSquads(
 
   const { teams, optConfigs, generatedBuildList } = db
   const isEmpty = !teams.size && !optConfigs.size && !generatedBuildList.size
+  // Search results, and saved builds, which no settings may point to.
   const lists = readRows(zood[generatedBuildList.dataKey], (row) =>
     generatedBuildList.readUpload(row, result)
   )
+  const resultsIn = (id: unknown) => {
+    const list = typeof id === 'string' ? lists.get(id) : undefined
+    return list?.agent ? undefined : list
+  }
   const configs = readRows(zood[optConfigs.dataKey], (row) => {
     const config = optConfigs.validate(row)
     const id = row['generatedBuildListId']
     return (
       config && {
         ...config,
-        generatedBuildListId:
-          typeof id === 'string' && lists.has(id) ? id : undefined,
+        generatedBuildListId: resultsIn(id) && (id as string),
       }
     )
   })
@@ -78,11 +85,11 @@ export function importSquads(
 
   const stored: Source = {
     config: (id) => optConfigs.get(id),
-    list: (id) => generatedBuildList.get(id),
+    list: (id) => generatedBuildList.results(id),
   }
   const uploaded: Source = {
     config: (id) => configs.get(id ?? ''),
-    list: (id) => lists.get(id ?? ''),
+    list: resultsIn,
   }
   const counts = result.squads
   counts.import = squads.size
@@ -133,8 +140,10 @@ export function importSquads(
   const newLists = listIds([...newConfigs].map((id) => configs.get(id)))
   if (isEmpty) {
     const used = listIds(configs.values())
-    for (const id of lists.keys()) if (!used.has(id)) newLists.add(id)
+    for (const id of lists.keys())
+      if (!used.has(id) && resultsIn(id)) newLists.add(id)
   }
+  for (const id of newSavedBuilds(db, lists)) newLists.add(id)
   const newConfigIds = assignIds(optConfigs, configs, newConfigs, oldConfigs)
   const newListIds = assignIds(generatedBuildList, lists, newLists, oldLists)
 
@@ -158,6 +167,25 @@ export function importSquads(
     })
   removeUnclaimed(optConfigs, oldConfigs, newConfigIds)
   removeUnclaimed(generatedBuildList, oldLists, newListIds)
+}
+
+/**
+ * The saved builds that the slot doesn't have yet. Those of the slot always
+ * stay, so a build counts once for each equal one that is already there.
+ */
+function newSavedBuilds(db: ZzzDatabase, lists: Records<GeneratedBuildList>) {
+  const key = ({ agent, name, savedDate, builds }: GeneratedBuildList) =>
+    JSON.stringify([agent, name, savedDate, buildStats(db, builds[0])])
+  const stored = new Map<string, number>()
+  for (const list of db.generatedBuildList.values)
+    if (list.agent) stored.set(key(list), (stored.get(key(list)) ?? 0) + 1)
+  return [...lists].flatMap(([id, list]) => {
+    if (!list.agent) return []
+    const equal = stored.get(key(list))
+    if (!equal) return id
+    stored.set(key(list), equal - 1)
+    return []
+  })
 }
 
 function importNotes(
@@ -238,6 +266,16 @@ function gearStats(gear: (IDisc | IWengine) | undefined) {
   )
 }
 
+/** The pieces of a build, wherever their IDs lead. */
+function buildStats(db: ZzzDatabase, { wengineId, discIds }: BuildGear) {
+  return {
+    wengine: gearStats(db.wengines.storedValue(wengineId ?? '')),
+    discs: Object.values(discIds).map((id) =>
+      gearStats(db.discs.storedValue(id ?? ''))
+    ),
+  }
+}
+
 /**
  * The squads the app creates by itself, for an Agent whose sheet or Optimize
  * page is opened.
@@ -262,12 +300,9 @@ function comparisonKey(db: ZzzDatabase, team: Team, { config, list }: Source) {
       },
       results: results && {
         ...db.generatedBuildList.deCache(results),
-        builds: results.builds.map(({ value, wengineId, discIds }) => ({
-          value,
-          wengine: gearStats(db.wengines.storedValue(wengineId ?? '')),
-          discs: Object.values(discIds).map((id) =>
-            gearStats(db.discs.storedValue(id ?? ''))
-          ),
+        builds: results.builds.map((build) => ({
+          value: build.value,
+          ...buildStats(db, build),
         })),
       },
     }

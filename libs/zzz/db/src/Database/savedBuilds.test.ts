@@ -3,7 +3,7 @@ import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import type { DiscIds } from '../Interfaces'
 import { ZzzDatabase } from './Database'
 import { initialWengine } from './DataManagers/WengineDataManager'
-import { newDatabase } from './uploadTestUtils'
+import { content, importFile, newDatabase } from './uploadTestUtils'
 
 const disc: IDisc = {
   setKey: 'SwingJazz',
@@ -175,4 +175,169 @@ describe('saved builds', () => {
       expect(reload(db).generatedBuildList.size).toBe(0)
     }
   )
+})
+
+describe('saved builds in an upload', () => {
+  const sets = ['SwingJazz', 'FangedMetal', 'PufferElectro'] as const
+  const engines = ['SteamOven', 'TheVault', 'DemaraBatteryMarkII'] as const
+
+  type Entry = { saved?: string; results?: CharacterKey; gear: number }
+  /** Adds the gear and the entries in this order, which decides their IDs. */
+  function slot(gear: number[], entries: Entry[]) {
+    const db = newDatabase()
+    const pieces = new Map(
+      gear.map((n) => [
+        n,
+        {
+          discIds: { 1: db.discs.new({ ...disc, setKey: sets[n] }) } as DiscIds,
+          wengineId: db.wengines.new(initialWengine(engines[n])),
+        },
+      ])
+    )
+    for (const { saved, results, gear: n } of entries) {
+      const gear = pieces.get(n)!
+      if (saved)
+        db.generatedBuildList.saveBuild({ agent: 'Anby', name: saved, gear })
+      if (!results) continue
+      const optConfigId = db.optConfigs.new({
+        generatedBuildListId: db.generatedBuildList.new({
+          buildDate: 1,
+          builds: [{ value: n, ...gear }],
+        }),
+      })
+      db.teams.set(results, {
+        teammates: [{ characterKey: results, optConfigId }],
+      })
+    }
+    return db
+  }
+  const file = (db: ZzzDatabase, more: object = {}) =>
+    JSON.parse(JSON.stringify({ ...db.exportZOOD(), ...more }))
+
+  const build = (name: string, n: number) => ({
+    name,
+    disc: sets[n],
+    wengine: engines[n],
+  })
+  const byName = (db: ZzzDatabase) =>
+    shown(db).sort((a, b) => (a.name < b.name ? -1 : 1))
+  function searched(db: ZzzDatabase, agent: CharacterKey) {
+    const config = db.optConfigs.get(
+      db.teams.get(agent)?.teammates[0].optConfigId
+    )
+    const list = db.generatedBuildList.results(config?.generatedBuildListId)
+    return list?.builds.map(({ value, discIds }) => ({
+      value,
+      disc: db.discs.get(discIds[1])?.setKey,
+    }))
+  }
+
+  it('all come back from a backup in an empty slot', () => {
+    const source = slot(
+      [0, 1],
+      [
+        { saved: 'A', gear: 0 },
+        { results: 'Billy', gear: 1 },
+        { saved: 'B', gear: 1 },
+        { saved: 'B', gear: 1 },
+      ]
+    )
+    const db = newDatabase()
+    importFile(db, file(source))
+    expect(content(db)).toEqual(content(source))
+    expect(byName(db)).toEqual([build('A', 0), build('B', 1), build('B', 1)])
+  })
+
+  describe.each([
+    { keep: true, ignoreDups: false },
+    { keep: false, ignoreDups: false },
+    { keep: true, ignoreDups: true },
+    { keep: false, ignoreDups: true },
+  ])('(keep: $keep, ignoreDups: $ignoreDups)', (options) => {
+    it.each(['Zenless Optimizer', 'Scanner'])(
+      'join those of the slot if the IDs collide with those of a file from %s, and only once',
+      (source) => {
+        const db = slot(
+          [0, 1],
+          [
+            { saved: 'Mine', gear: 0 },
+            { results: 'Billy', gear: 1 },
+            { saved: 'Also mine', gear: 1 },
+          ]
+        )
+        const other = slot(
+          [2, 1, 0],
+          [
+            { results: 'Ellen', gear: 2 },
+            { saved: 'Theirs', gear: 2 },
+            { results: 'Billy', gear: 0 },
+            { saved: 'Also theirs', gear: 0 },
+          ]
+        )
+        const upload = file(other, { source })
+        importFile(db, upload, options)
+        const all = [
+          build('Also mine', 1),
+          build('Also theirs', 0),
+          build('Mine', 0),
+          build('Theirs', 2),
+        ]
+        expect(byName(db)).toEqual(all)
+        expect(searched(db, 'Ellen')).toEqual([{ value: 2, disc: sets[2] }])
+        expect(searched(db, 'Billy')).toEqual([
+          options.keep
+            ? { value: 1, disc: sets[1] }
+            : { value: 0, disc: sets[0] },
+        ])
+        const { size } = db.generatedBuildList
+        const before = content(db).generatedBuildList
+        importFile(db, upload, options)
+        expect(byName(db)).toEqual(all)
+        expect(db.generatedBuildList.size).toBe(size)
+        // With duplicates allowed, only the results get the new copies.
+        if (!options.ignoreDups)
+          expect(content(db).generatedBuildList).toEqual(before)
+      }
+    )
+  })
+
+  it.each([true, false])(
+    'are left out if the Agent is unknown, and never used by a search (keep: %s)',
+    (keep) => {
+      const other = slot(
+        [0],
+        [
+          { saved: 'Unknown', gear: 0 },
+          { saved: 'Known', gear: 0 },
+          { results: 'Billy', gear: 0 },
+        ]
+      )
+      const upload = file(other)
+      upload.generatedBuildList[0].agent = 'NewAgent'
+      const known = upload.generatedBuildList[1].id
+      upload.optConfigs[0].generatedBuildListId = known
+      const db = slot([1], [{ results: 'Ellen', gear: 1 }])
+      importFile(db, upload, { keep })
+      expect(byName(db)).toEqual([build('Known', 0)])
+      expect(searched(db, 'Billy')).toBeUndefined()
+      expect(db.generatedBuildList.size).toBe(2)
+      const empty = newDatabase()
+      importFile(empty, upload, { keep })
+      // The results that no settings use are part of a complete backup.
+      expect(empty.generatedBuildList.size).toBe(2)
+      expect(byName(empty)).toEqual([build('Known', 0)])
+    }
+  )
+
+  it('stay in the slot with a full inventory that lacks one of their pieces', () => {
+    const db = slot(
+      [0, 1],
+      [
+        { saved: 'Kept', gear: 0 },
+        { saved: 'Lost', gear: 1 },
+      ]
+    )
+    importFile(db, file(slot([0], [])))
+    expect(byName(db)).toEqual([build('Kept', 0), { name: 'Lost' }])
+  })
 })

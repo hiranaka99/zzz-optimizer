@@ -164,7 +164,13 @@ export class GeneratedBuildListDataManager extends DataManager<
     return this.entries
       .flatMap(([id, list]) => {
         if (list.agent !== agent) return []
-        const { name = '', savedDate = 0, target, targetLabel, buildDate } = list
+        const {
+          name = '',
+          savedDate = 0,
+          target,
+          targetLabel,
+          buildDate,
+        } = list
         const search = (buildDate || targetLabel) && {
           target,
           targetLabel,
