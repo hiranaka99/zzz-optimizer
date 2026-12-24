@@ -1229,7 +1229,7 @@ it('offers only enemy fields that change the damage', async () => {
   expect(tile.textContent).toMatch(/DMG\+100(\.0)?% since the last change$/)
   fireEvent.click(enemy.getByRole('button', { name: /Enemy is Stunned/ }))
   expect(tile.textContent).toMatch(/DMG\+50(\.0)?% since the last change$/)
-  edit('Enemy Stun Multiplier', '300')
+  edit('Enemy Stun DMG Multiplier', '300')
   expect(tile.textContent).toMatch(/DMG\+100(\.0)?% since the last change$/)
 }, 20000)
 

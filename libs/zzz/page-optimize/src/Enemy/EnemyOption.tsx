@@ -4,13 +4,14 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type {
   EnemyChoice,
+  EnemyResKey,
   EnemyValues,
 } from '@genshin-optimizer/zzz/stats/enemies'
 import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
 import type { Theme } from '@mui/material'
 import { Fragment, memo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { resKeys } from './enemyPreset'
+import { presetRes, resKeys } from './enemyPreset'
 
 /** Where an enemy appears, to tell the choices of a section apart. */
 type FightLabel = { level: number; names: string[] }
@@ -25,6 +26,17 @@ export type EnemyOption = {
 
 /** An enemy of a newer game version, which the table has no values for. */
 export type UnknownEnemy = { name: string; fight: FightLabel }
+
+/** A group of choices with a heading. Search looks through all of them. */
+export type EnemySection = {
+  id: string
+  title: string
+  options: readonly EnemyOption[]
+  /** Listed by name, without a way to pick them. */
+  unknown?: readonly UnknownEnemy[]
+  /** How many options show until the player searches or asks for the rest. */
+  shown?: number
+}
 
 /** The same for options of an enemy with the same values, DEF included. */
 export const enemyOptionKey = ({
@@ -69,10 +81,10 @@ export const enemyOptionSx = (theme: Theme) => ({
 })
 
 /** Attributes with the same RES together, the highest first, without 0%. */
-function resGroups(res: EnemyValues['res_']) {
+function resGroups(values: EnemyValues, q: EnemyResKey) {
   const groups = new Map<number, AttributeKey[]>()
   for (const attribute of allAttributeKeys) {
-    const value = attribute === 'lumiflux' ? 0 : res[attribute]
+    const value = presetRes(values, q, attribute)
     if (!value) continue
     const group = groups.get(value)
     if (group) group.push(attribute)
@@ -84,7 +96,7 @@ function resGroups(res: EnemyValues['res_']) {
 function EnemyValuesText({ values }: { values: EnemyValues }) {
   const { t } = useTranslation('page_optimize')
   // Most enemies have the same values for several kinds of RES.
-  const lines = new Map<string, (typeof resKeys)[number][]>()
+  const lines = new Map<string, EnemyResKey[]>()
   for (const q of resKeys) {
     const signature = JSON.stringify(values[q])
     lines.set(signature, [...(lines.get(signature) ?? []), q])
@@ -99,7 +111,7 @@ function EnemyValuesText({ values }: { values: EnemyValues }) {
         <strong>{values.stunMultiplier}%</strong>
       </div>
       {[...lines.values()].map((kinds) => {
-        const groups = resGroups(values[kinds[0]])
+        const groups = resGroups(values, kinds[0])
         return (
           <div key={kinds[0]}>
             <span data-label>

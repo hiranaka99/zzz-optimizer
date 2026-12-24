@@ -12,7 +12,7 @@ function byFights(buffs: FightBuff[]) {
     const fights = buff.fights.join(', ')
     groups.set(fights, [...(groups.get(fights) ?? []), buff])
   }
-  return [...groups].filter(([, buffs]) => buffs.length)
+  return [...groups].filter(([, shared]) => shared.length)
 }
 
 /**
@@ -21,7 +21,7 @@ function byFights(buffs: FightBuff[]) {
  * ever rendered as text.
  */
 export function CurrentEnemiesInfo({
-  buffs,
+  modeBuffs,
   loading,
   missing,
 }: Omit<CurrentEnemies, 'sections'>) {
@@ -41,7 +41,7 @@ export function CurrentEnemiesInfo({
             ? t('enemyPicker.currentMissing', { modes: missing.join(', ') })
             : null}
       </Typography>
-      {!!buffs.length && (
+      {!!modeBuffs.length && (
         <Button
           variant="text"
           color="inherit"
@@ -58,7 +58,7 @@ export function CurrentEnemiesInfo({
           {t('enemyPicker.buffs')}
         </Button>
       )}
-      {open && !!buffs.length && (
+      {open && !!modeBuffs.length && (
         <Box
           id={id}
           role="region"
@@ -76,12 +76,12 @@ export function CurrentEnemiesInfo({
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             {t('enemyPicker.buffsNote')}
           </Typography>
-          {buffs.map(({ mode, title, buffs }) => (
+          {modeBuffs.map(({ mode, title, buffs }) => (
             <Box key={mode} sx={{ mt: 1.5 }}>
               <Typography component="h3" sx={{ fontWeight: 700 }}>
                 {title}
               </Typography>
-              {byFights(buffs).map(([fights, buffs]) => (
+              {byFights(buffs).map(([fights, shared]) => (
                 <Box key={fights} sx={{ mt: 1 }}>
                   {fights && (
                     <Typography
@@ -91,7 +91,7 @@ export function CurrentEnemiesInfo({
                       {fights}
                     </Typography>
                   )}
-                  {buffs.map(({ title, text }) => (
+                  {shared.map(({ title, text }) => (
                     <Box key={`${title}\n${text}`} sx={{ mb: 1 }}>
                       {title && (
                         <Typography variant="body2" sx={{ fontWeight: 700 }}>

@@ -17,7 +17,7 @@ const isResKey = (q: string): q is EnemyResKey =>
   resKeys.includes(q as EnemyResKey)
 
 /** What a preset gives for an Attribute. It has no RES for Lumiflux. */
-const presetRes = (
+export const presetRes = (
   values: EnemyValues,
   q: EnemyResKey,
   attribute: (typeof allAttributeKeys)[number]

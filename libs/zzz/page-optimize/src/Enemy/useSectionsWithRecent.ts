@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { type EnemyOption, enemyOptionKey } from './EnemyOption'
-import type { EnemySection } from './EnemyPicker'
+import {
+  type EnemyOption,
+  type EnemySection,
+  enemyOptionKey,
+} from './EnemyOption'
 import { readRecentEnemies } from './recentEnemies'
 import { useEnemies } from './useEnemies'
 

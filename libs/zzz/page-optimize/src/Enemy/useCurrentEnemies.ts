@@ -8,8 +8,7 @@ import {
   isCurrent,
   type Period,
 } from './currentPeriods'
-import type { EnemyOption, UnknownEnemy } from './EnemyOption'
-import type { EnemySection } from './EnemyPicker'
+import type { EnemyOption, EnemySection, UnknownEnemy } from './EnemyOption'
 import { useEnemies } from './useEnemies'
 
 type Enemies = NonNullable<ReturnType<typeof useEnemies>['enemies']>
@@ -89,7 +88,7 @@ function toSection(
 export type CurrentEnemies = {
   /** Without those that are missing. Undefined until the table is there. */
   sections?: EnemySection[]
-  buffs: { mode: EndgameMode; title: string; buffs: FightBuff[] }[]
+  modeBuffs: { mode: EndgameMode; title: string; buffs: FightBuff[] }[]
   loading: boolean
   /** The names of the modes that could not be loaded. */
   missing: string[]
@@ -120,7 +119,7 @@ export function useCurrentEnemies(open: boolean): CurrentEnemies {
             enemies
           )
         ),
-      buffs: current
+      modeBuffs: current
         .filter(({ period }) => period.buffs.length)
         .map(({ mode, period: { buffs } }) => ({
           mode,

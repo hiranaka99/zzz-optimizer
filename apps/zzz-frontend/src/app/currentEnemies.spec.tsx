@@ -1,10 +1,18 @@
-import { getTeamEnemy, type ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import {
+  closePicker,
+  enemyOptions,
+  heavyStriker,
+  openPicker,
+  pickerClosed,
+  savedEnemy,
+  searchField,
+  thrall,
+} from './enemyPickerTestUtils'
 import { renderOptimize, setupAnby } from './optimizeTestUtils'
 
 const host = 'https://static.nanoka.cc/'
-const thrall = 'Ye Shiyuan the Thrall'
 
 // Cut down from the answers of 24 December 2026, with their real IDs, levels,
 // dates and markup.
@@ -164,11 +172,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const saved = (database: ZzzDatabase) =>
-  getTeamEnemy(database.teams.get('Anby')!)
-const searchField = () =>
-  screen.getByRole<HTMLInputElement>('combobox', { name: 'Search enemies' })
-const options = () => screen.queryAllByRole('option')
 const group = (name: RegExp) => screen.getByRole('group', { name })
 const optionsOf = (name: RegExp) =>
   within(group(name))
@@ -178,23 +181,6 @@ const optionIn = (name: RegExp, option: RegExp) =>
   within(group(name)).getByRole('option', { name: option })
 const missing = () => screen.queryByText(/^Could not load the current enemies/)
 
-async function openPicker() {
-  fireEvent.click(
-    screen.getByRole('button', { name: /^(Choose|Change) enemy$/ })
-  )
-  // The first picker imports the table.
-  await act(async () => {
-    await vi.dynamicImportSettled()
-  })
-  await screen.findByRole('group', { name: 'Bosses' })
-  await waitFor(() =>
-    expect(screen.queryByText('Loading the current enemies…')).toBeNull()
-  )
-}
-async function closePicker() {
-  fireEvent.keyDown(searchField(), { key: 'Escape' })
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-}
 async function open(changed?: Record<string, unknown>) {
   const fetch = stubHost(changed)
   const { database } = setupAnby({})
@@ -277,21 +263,19 @@ it('shows the next period once it began, in the same tab', async () => {
 it('picks the example boss with the same values as from the full list', async () => {
   const { database } = await open()
   fireEvent.click(optionIn(/^Deadly Assault/, new RegExp(thrall)))
-  const { enemyPreset, ...current } = saved(database)
+  const { enemyPreset, ...current } = savedEnemy(database)
   expect(enemyPreset).toEqual({ monsterId: 30042, variantId: 31353 })
   expect(current).toMatchObject({ enemyDef: 953, enemyStunMultiplier: 200 })
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await pickerClosed()
   expect(screen.getByText(thrall)).toBeTruthy()
 
   await openPicker()
   fireEvent.click(optionIn(/^Bosses/, new RegExp(thrall)))
-  const { enemyPreset: _, ...full } = saved(database)
+  const { enemyPreset: _, ...full } = savedEnemy(database)
   expect(full).toEqual(current)
 }, 20000)
 
 it('shows the hardest Shiyu Defense fights, and the others on request or by search', async () => {
-  // HakushinData c89ce79 monster/20007.json: "Heavy Striker", variant 11454,
-  // has 639 DEF at level 50 and 858 from level 60.
   const { database } = await open()
   const shiyu = /^Shiyu Defense/
   // Both rooms have Tepes at the same level.
@@ -321,11 +305,11 @@ it('shows the hardest Shiyu Defense fights, and the others on request or by sear
   )
 
   fireEvent.click(optionIn(shiyu, /^Heavy Striker/))
-  expect(saved(database)).toMatchObject({
-    enemyPreset: { monsterId: 20007, variantId: 11454, level: 50 },
+  expect(savedEnemy(database)).toMatchObject({
+    enemyPreset: { ...heavyStriker, level: 50 },
     enemyDef: 639,
   })
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await pickerClosed()
   expect(screen.queryByText(/changed since you picked it/)).toBeNull()
 
   // It comes back as a recent pick, also where the table alone has no level.
@@ -333,12 +317,12 @@ it('shows the hardest Shiyu Defense fights, and the others on request or by sear
   const [recent] = optionsOf(/^Recent picks$/)
   expect(recent).toMatch(/^Heavy Striker · Lv\. 50DEF 639/)
   fireEvent.click(optionIn(/^Bosses$/, new RegExp(thrall)))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(saved(database).enemyDef).toBe(953)
+  await pickerClosed()
+  expect(savedEnemy(database).enemyDef).toBe(953)
   await openPicker()
   fireEvent.click(optionIn(/^Recent picks$/, /^Heavy Striker/))
-  expect(saved(database)).toMatchObject({
-    enemyPreset: { monsterId: 20007, variantId: 11454, level: 50 },
+  expect(savedEnemy(database)).toMatchObject({
+    enemyPreset: { ...heavyStriker, level: 50 },
     enemyDef: 639,
   })
 }, 20000)
@@ -381,7 +365,7 @@ it.each<[string, Record<string, unknown>, RegExp]>([
         !missing()!.textContent!.includes(mode)
       )
     fireEvent.click(optionIn(/^Bosses/, new RegExp(thrall)))
-    expect(saved(database).enemyStunMultiplier).toBe(200)
+    expect(savedEnemy(database).enemyStunMultiplier).toBe(200)
   },
   20000
 )
@@ -406,7 +390,7 @@ it('keeps the full list while the host is slow, and stops waiting when the picke
   expect(missing()).toBeNull()
   expect(signals.map(({ aborted }) => aborted)).toEqual([false])
   fireEvent.click(optionIn(/^Bosses/, new RegExp(thrall)))
-  expect(saved(database).enemyStunMultiplier).toBe(200)
+  expect(savedEnemy(database).enemyStunMultiplier).toBe(200)
   await waitFor(() => expect(signals[0].aborted).toBe(true))
 }, 20000)
 
@@ -424,20 +408,20 @@ it('names an enemy that the table doesn’t know, but can’t pick it', async ()
       },
     })
   )
-  const before = saved(database)
+  const before = savedEnemy(database)
   const shiyu = /^Shiyu Defense/
   const unknown = optionIn(shiyu, /^Boss of 3\.5/)
   expect(unknown.textContent).toContain('Lv. 70Room 1')
   expect(unknown.textContent).toContain('come with an update')
   expect(unknown.getAttribute('aria-disabled')).toBe('true')
   fireEvent.click(unknown)
-  expect(saved(database)).toEqual(before)
+  expect(savedEnemy(database)).toEqual(before)
 
   fireEvent.change(searchField(), { target: { value: 'boss of' } })
-  await waitFor(() => expect(options()).toHaveLength(1))
+  await waitFor(() => expect(enemyOptions()).toHaveLength(1))
   expect(screen.queryByText('No enemy has this name.')).toBeNull()
   fireEvent.keyDown(searchField(), { key: 'Enter' })
-  expect(saved(database)).toEqual(before)
+  expect(savedEnemy(database)).toEqual(before)
   expect(screen.getByRole('dialog')).toBeTruthy()
 }, 20000)
 

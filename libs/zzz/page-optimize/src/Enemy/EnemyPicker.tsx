@@ -23,31 +23,20 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { CurrentEnemiesInfo } from './CurrentEnemiesInfo'
 import {
   type EnemyOption,
   EnemyOptionRow,
+  type EnemySection,
   enemyOptionSx,
-  type UnknownEnemy,
   UnknownEnemyRow,
 } from './EnemyOption'
 import { useCurrentEnemies } from './useCurrentEnemies'
 import { useEnemies } from './useEnemies'
 import { useSectionsWithRecent } from './useSectionsWithRecent'
 
-/** A group of choices with a heading. Search looks through all of them. */
-export type EnemySection = {
-  id: string
-  title: string
-  options: readonly EnemyOption[]
-  /** Listed by name, without a way to pick them. */
-  unknown?: readonly UnknownEnemy[]
-  /** How many options show until the player searches or asks for the rest. */
-  shown?: number
-}
-
-/** The bosses come first, then the enemies that the game has no such tag for. */
+/** The bosses come first, then the enemies that the game doesn't tag as one. */
 function useTableSections(open: boolean) {
   const { t } = useTranslation('page_optimize')
   const { enemies, ...status } = useEnemies(open)
@@ -77,13 +66,13 @@ function useTableSections(open: boolean) {
 export function EnemyPicker({
   open,
   onClose,
-  current: picked,
+  picked,
   onPick,
 }: {
   open: boolean
   onClose: () => void
-  /** The enemy that is picked now. */
-  current: EnemyChoice | undefined
+  /** The enemy that the Agent has now. */
+  picked: EnemyChoice | undefined
   onPick: (option: EnemyOption) => void
 }) {
   const { t } = useTranslation('page_optimize')
@@ -143,7 +132,7 @@ export function EnemyPicker({
         {sections ? (
           <>
             <CurrentEnemiesInfo {...current} />
-            <EnemyList sections={sections} current={picked} onPick={onPick} />
+            <EnemyList sections={sections} picked={picked} onPick={onPick} />
           </>
         ) : failed ? (
           <Stack role="alert" spacing={1} sx={{ alignItems: 'flex-start' }}>
@@ -168,11 +157,11 @@ type MoreRow = { id: string; sectionId: string; first: string; count: number }
 
 function EnemyList({
   sections,
-  current,
+  picked,
   onPick,
 }: {
   sections: readonly EnemySection[]
-  current: EnemyChoice | undefined
+  picked: EnemyChoice | undefined
   onPick: (option: EnemyOption) => void
 }) {
   const { t } = useTranslation('page_optimize')
@@ -216,7 +205,7 @@ function EnemyList({
       .filter(({ options, unknown }) => options.length || unknown?.length)
   }, [listed, search])
   const isSelected = ({ option: { enemy } }: ListedOption) =>
-    enemy.key === current?.key && enemy.values.def === current.values.def
+    enemy.key === picked?.key && enemy.values.def === picked.values.def
   const visible = matches.map(({ shown, options, ...section }) => {
     const hidden = search ? [] : options.slice(shown ?? options.length)
     if (!hidden.length || unfolded.includes(section.id))
@@ -324,11 +313,22 @@ function EnemyList({
       <Typography
         role="status"
         variant="body2"
-        sx={{ color: 'text.secondary', px: 1.5 }}
+        sx={{
+          color: 'text.secondary',
+          px: 1.5,
+          fontVariantNumeric: 'tabular-nums',
+        }}
       >
-        {matches.length
-          ? t('enemyPicker.found', { count })
-          : t('enemyPicker.noMatch')}
+        {matches.length ? (
+          <Trans
+            t={t}
+            i18nKey="enemyPicker.found"
+            count={count}
+            components={{ strong: <strong /> }}
+          />
+        ) : (
+          t('enemyPicker.noMatch')
+        )}
       </Typography>
       <Box
         ref={list}
@@ -366,13 +366,13 @@ function EnemyList({
                 {...enemy}
               />
             ))}
-            {options.map((listed) => (
+            {options.map((row) => (
               <EnemyOptionRow
-                key={listed.id}
-                id={listed.id}
-                option={listed.option}
-                selected={isSelected(listed)}
-                active={listed === active}
+                key={row.id}
+                id={row.id}
+                option={row.option}
+                selected={isSelected(row)}
+                active={row === active}
                 onPick={onPick}
               />
             ))}
@@ -387,7 +387,12 @@ function EnemyList({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => choose(more)}
               >
-                {t('enemyPicker.more', { count: more.count })}
+                <Trans
+                  t={t}
+                  i18nKey="enemyPicker.more"
+                  count={more.count}
+                  components={{ strong: <strong /> }}
+                />
               </div>
             )}
           </Box>

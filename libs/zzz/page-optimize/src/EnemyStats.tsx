@@ -79,10 +79,10 @@ export function EnemyStatsSection() {
           onChange={(v) => database.teams.set(characterKey, { enemyDef: v })}
         />
         <NumberInputLazy
-          label="Enemy Stun Multiplier"
+          label="Enemy Stun DMG Multiplier"
           value={enemyStunMultiplier}
           slotProps={{
-            htmlInput: { min: 0, sx: { width: '8em' } },
+            htmlInput: { min: 0, sx: { width: '10em' } },
             input: {
               endAdornment: <InputAdornment position="end">%</InputAdornment>,
             },

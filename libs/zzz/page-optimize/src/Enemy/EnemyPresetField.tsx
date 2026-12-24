@@ -43,7 +43,7 @@ export function EnemyPresetField() {
       <EnemyPicker
         open={open}
         onClose={() => setOpen(false)}
-        current={picked?.choice}
+        picked={picked?.choice}
         onPick={(option) => {
           pick(option)
           setOpen(false)

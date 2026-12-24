@@ -19,7 +19,7 @@ import type { EnemyOption } from './EnemyOption'
 import { pickEnemy } from './enemyPreset'
 import { addRecentEnemy } from './recentEnemies'
 
-type Pick = {
+type LastPick = {
   database: ZzzDatabase
   characterKey: CharacterKey
   name: string
@@ -29,7 +29,7 @@ type Pick = {
 
 const same = (a: TeamEnemy | undefined, b: TeamEnemy) =>
   JSON.stringify(a) === JSON.stringify(b)
-const savedEnemy = ({ database, characterKey }: Pick) => {
+const savedEnemy = ({ database, characterKey }: LastPick) => {
   const team = database.teams.get(characterKey)
   return team && getTeamEnemy(team)
 }
@@ -54,7 +54,7 @@ export function EnemyPickSession({
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const enemy = useTeamSlice(characterKey, getTeamEnemy)
-  const [last, setLast] = useState<Pick>()
+  const [last, setLast] = useState<LastPick>()
   const [restored, setRestored] = useState(false)
   if (
     last &&
@@ -81,7 +81,7 @@ export function EnemyPickSession({
     },
     [database, characterKey]
   )
-  const undo = (last: Pick) => {
+  const undo = (last: LastPick) => {
     setLast(undefined)
     if (!same(savedEnemy(last), last.after)) return
     if (last.database.teams.setEnemy(last.characterKey, last.before))
