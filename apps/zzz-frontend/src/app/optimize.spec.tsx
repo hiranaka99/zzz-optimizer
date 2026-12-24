@@ -1,4 +1,7 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import {
+  createTestDBStorage,
+  createTestSandboxStorage,
+} from '@genshin-optimizer/common/database'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   allDiscSlotKeys,
@@ -1228,6 +1231,63 @@ it('offers only enemy fields that change the damage', async () => {
   edit('Enemy Stun Multiplier', '300')
   expect(tile.textContent).toMatch(/DMG\+100(\.0)?% since the last change$/)
 }, 20000)
+
+it.each([
+  ['Daze RES', 'dazeRes_', 'dazeBuildup'],
+  ['Anomaly Buildup RES', 'anomBuildupRes_', 'anomBuildup'],
+] as const)(
+  'sets the enemy’s %s per Attribute and keeps it',
+  async (label, q, dim) => {
+    const { database } = setupAnby({})
+    database.teams.setFrame0('Anby', {
+      ref: { sheet: 'Anby', name: 'EXSpecialAttackLightningBolt_0', dim },
+    })
+    const view = await renderOptimize(database, false)
+    const enemy = () =>
+      within(screen.getByRole('region', { name: 'Enemy Editor' }))
+    const choose = (button: string | RegExp, item: string | RegExp) => {
+      fireEvent.click(enemy().getByRole('button', { name: button }))
+      fireEvent.click(screen.getByRole('menuitem', { name: item }))
+    }
+    const change = () =>
+      screen
+        .getByRole('group', { name: 'Target with equipped gear' })
+        .textContent?.match(/[+-][\d.]+%(?= since the last change$)/)?.[0]
+    choose('Add enemy stat', `Enemy ${label}%`)
+    // Lightning Bolt is Electric, so Fire RES leaves it alone.
+    choose('No Attribute', 'Fire')
+    const field = () =>
+      enemy().getByPlaceholderText<HTMLInputElement>('Stat Value')
+    fireEvent.change(field(), { target: { value: '20' } })
+    fireEvent.blur(field())
+    expect(change()).toBeUndefined()
+    choose('Fire', 'Electric')
+    expect(change()).toMatch(/^-20(\.0)?%$/)
+    expect(
+      enemy().getByText(new RegExp(`^Electric Enemy ${label}`))
+    ).toBeTruthy()
+    const rows = [{ tag: { q, attribute: 'electric' }, value: 20 }]
+    view.unmount()
+
+    const reopened = new ZzzDatabase(1, database.storage)
+    expect(getTeamFrame0(reopened.teams.get('Anby')!).enemyStats).toEqual(rows)
+    const uploaded = new ZzzDatabase(1, createTestSandboxStorage())
+    uploaded.importZOOD(
+      JSON.parse(JSON.stringify(reopened.exportZOOD())),
+      true,
+      true
+    )
+    expect(getTeamFrame0(uploaded.teams.get('Anby')!).enemyStats).toEqual(rows)
+    await renderOptimize(reopened, false)
+    expect(enemy().getByRole('button', { name: 'Electric' })).toBeTruthy()
+    expect(field().value).toBe('20')
+    choose('Electric', 'No Attribute')
+    expect(getTeamFrame0(reopened.teams.get('Anby')!).enemyStats).toEqual([
+      { tag: { q }, value: 20 },
+    ])
+  },
+  30000
+)
 
 // Squads had an enemy level that no formula read (#728).
 it('shows the same value for older squads with different enemy levels', async () => {

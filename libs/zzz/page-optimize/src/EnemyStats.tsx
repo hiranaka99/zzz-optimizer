@@ -167,7 +167,10 @@ function EnemyStatDisplay({
         <Typography>
           <TagDisplay tag={tag} />
         </Typography>
-        {isIn(['res_', 'resRed_'] as const, tag.q) && (
+        {isIn(
+          ['res_', 'resRed_', 'dazeRes_', 'anomBuildupRes_'] as const,
+          tag.q
+        ) && (
           <AttributeDropdown
             tag={tag}
             setAttribute={(ele) => {
