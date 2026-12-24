@@ -85,6 +85,9 @@
       ],
       "@genshin-optimizer/zzz/consts": ["./libs/zzz/consts/src/index.ts"],
       "@genshin-optimizer/zzz/db": ["./libs/zzz/db/src/index.ts"],
+      "@genshin-optimizer/zzz/db/outdated": [
+        "./libs/zzz/db/src/Database/outdated.ts"
+      ],
       "@genshin-optimizer/zzz/db/solver-frames": [
         "./libs/zzz/db/src/Database/teamToSolverFrames.ts"
       ],

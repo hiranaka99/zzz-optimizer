@@ -3,6 +3,7 @@ import {
   loadBackupCodec,
 } from '@genshin-optimizer/common/util'
 import type { ZzzDatabase } from '../Database'
+import { isOutdated } from '../outdated'
 import {
   backupKey,
   header,
@@ -67,6 +68,8 @@ export class LiveImport {
     this.db.storage.remove(backupKey(slot))
   }
   backupJSON() {
+    // Even reading a value that this version can't parse would remove it.
+    if (isOutdated()) return undefined
     const raw = this.db.storage.get(backupKey(this.db.dbIndex))
     if (typeof raw === 'string') return decodeBackupSync(raw)
     return undefined
@@ -158,7 +161,7 @@ export class LiveImport {
   }
   unlink() {
     this.cancel()
-    if (!this.link) return
+    if (!this.link || !this.db.isCurrent()) return
     const { storage, dbIndex } = this.db
     withSlotAccount(storage, dbIndex, undefined, () =>
       storage.set(linkKey, 'unlinked')

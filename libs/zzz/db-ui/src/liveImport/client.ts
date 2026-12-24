@@ -1,4 +1,8 @@
-import { type LiveSnapshot, trackInventory } from '@genshin-optimizer/zzz/db'
+import {
+  isOutdated,
+  type LiveSnapshot,
+  trackInventory,
+} from '@genshin-optimizer/zzz/db'
 import { isLiveImportOrigin } from './origin'
 import { type CaptureStatus, decodeFrame, type LiveDelta } from './wire'
 export type LiveImportState = {
@@ -18,6 +22,7 @@ export type LiveImportState = {
     | 'incompatible'
     | 'unsupported'
     | 'unverifiable'
+    | 'outdatedTab'
   activeOrigin?: string | undefined
   snapshot?: LiveSnapshot
   /** Sequence that supplied each row of a folded snapshot. */
@@ -68,6 +73,8 @@ export function connectLiveImport(
   }
 
   function connect() {
+    // ZZZ-Fetcher serves one tab at a time. Leave it to the newer one.
+    if (isOutdated()) return
     publish({ status: 'connecting' })
     let socket: WebSocket
     try {

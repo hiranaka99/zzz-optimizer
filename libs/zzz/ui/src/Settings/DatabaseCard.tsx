@@ -8,12 +8,17 @@ import {
   TextFieldLazy,
 } from '@genshin-optimizer/common/ui'
 import { range, shouldShowDevComponents } from '@genshin-optimizer/common/util'
-import { getSlotSummary, type SlotSummary } from '@genshin-optimizer/zzz/db'
+import {
+  getSlotSummary,
+  isOutdated,
+  type SlotSummary,
+} from '@genshin-optimizer/zzz/db'
 import {
   downloadDatabase,
   downloadJSON,
   useDatabaseContext,
   useInventoryLocked,
+  useOutdated,
 } from '@genshin-optimizer/zzz/db-ui'
 import ContentPasteIcon from '@mui/icons-material/ContentPaste'
 import Delete from '@mui/icons-material/Delete'
@@ -123,17 +128,27 @@ function DataCard({
   const current = mainDB.dbIndex === index + 1
   const locked = useInventoryLocked(summary)
   const { t } = useTranslation('page_settings')
+  const outdated = useOutdated()
+  // A newer version may have saved the other slots in its own format.
+  const canOpen = () => current || !isOutdated()
   const hasData = Boolean(numChar || numDiscs || numWengines)
-  const copyToClipboard = () =>
+  const canCopy = hasData && (current || !outdated)
+  const copyToClipboard = () => {
+    if (!canOpen()) return
     navigator.clipboard
       .writeText(JSON.stringify(databases[index].exportZOOD()))
       .then(() => alert('Copied database to clipboard.'))
       .catch(console.error)
+  }
+  const download = () => {
+    if (canOpen()) downloadDatabase(databases[index])
+  }
 
   const failed = () => {
     reloadDatabases?.()
     setReset((value) => value + 1)
-    alert(t('liveImport.failed'))
+    // The app already shows why an outdated tab doesn't save.
+    if (!isOutdated()) alert(t('liveImport.failed'))
     return false
   }
   const save = async ({ clearPreSync = false } = {}) => {
@@ -194,6 +209,7 @@ function DataCard({
       !window.confirm(t('DatabaseCard.confirmDevData', { count: 1000, name }))
     )
       return
+    if (!canOpen()) return
     const database = databases[index]
     const { addDevData } = await import('@genshin-optimizer/zzz/db/devData')
     if (!mainDB.canEditInventory(database)) return
@@ -219,6 +235,7 @@ function DataCard({
       >
         <TextFieldLazy
           key={reset}
+          disabled={outdated}
           size="small"
           fullWidth
           value={name}
@@ -232,7 +249,12 @@ function DataCard({
           }}
         />
         {!current && (
-          <Button startIcon={<ImportExport />} onClick={onSwap} color="warning">
+          <Button
+            disabled={outdated}
+            startIcon={<ImportExport />}
+            onClick={onSwap}
+            color="warning"
+          >
             {t('DatabaseCard.button.swap')}
           </Button>
         )}
@@ -260,7 +282,12 @@ function DataCard({
             >
               {t('liveImport.linked', { account: accountId })}
             </Typography>
-            <Button size="small" color="secondary" onClick={unlink}>
+            <Button
+              disabled={outdated}
+              size="small"
+              color="secondary"
+              onClick={unlink}
+            >
               {t('liveImport.unlink')}
             </Button>
           </Stack>
@@ -297,7 +324,7 @@ function DataCard({
               <Grid size={1}>
                 <Button
                   fullWidth
-                  disabled={!hasData}
+                  disabled={!canCopy}
                   color="info"
                   onClick={copyToClipboard}
                   startIcon={<ContentPasteIcon />}
@@ -307,13 +334,15 @@ function DataCard({
               </Grid>
               <Grid size={1}>
                 <Button
-                  disabled={locked}
+                  disabled={locked || outdated}
                   fullWidth
                   component="span"
                   nativeButton={false}
                   color="info"
                   startIcon={<Upload />}
-                  onClick={onUpload}
+                  onClick={() => {
+                    if (!isOutdated()) onUpload()
+                  }}
                 >
                   {t('DatabaseCard.button.upload')}
                 </Button>
@@ -321,8 +350,8 @@ function DataCard({
               <Grid size={1}>
                 <Button
                   fullWidth
-                  disabled={!hasData}
-                  onClick={() => downloadDatabase(databases[index])}
+                  disabled={!canCopy}
+                  onClick={download}
                   startIcon={<Download />}
                 >
                   {t('DatabaseCard.button.download')}
@@ -331,7 +360,7 @@ function DataCard({
               <Grid size={1}>
                 <Button
                   fullWidth
-                  disabled={!hasData}
+                  disabled={!hasData || outdated}
                   color="error"
                   onClick={onDelete}
                   startIcon={<Delete />}
@@ -343,6 +372,7 @@ function DataCard({
                 <Grid size={2}>
                   <Button
                     fullWidth
+                    disabled={outdated}
                     onClick={downloadBackup}
                     startIcon={<Download />}
                   >
@@ -353,7 +383,7 @@ function DataCard({
               {shouldShowDevComponents && (
                 <Grid size={2}>
                   <Button
-                    disabled={locked}
+                    disabled={locked || outdated}
                     fullWidth
                     color="warning"
                     onClick={onAddDevData}

@@ -10,6 +10,7 @@ import {
   useCharacterContext,
   useDatabaseContext,
   useInventoryLocked,
+  useOutdated,
 } from '@genshin-optimizer/zzz/db-ui'
 import CheckIcon from '@mui/icons-material/Check'
 import CheckroomIcon from '@mui/icons-material/Checkroom'
@@ -83,6 +84,7 @@ export function EquipBuild({
   const { key } = useCharacterContext()!
   const { record } = useContext(EquipActionsContext)!
   const locked = useInventoryLocked()
+  const outdated = useOutdated()
   const [preview, setPreview] = useState<BuildEquipPlan>()
   if (locked && preview) setPreview(undefined)
   const [lastAction, setLastAction] = useState<{
@@ -148,7 +150,8 @@ export function EquipBuild({
           {t(equipped ? 'equipped' : previous ? 'review' : 'eq')}
         </Button>
       )}
-      {!preview && (!plan || typeof result === 'string') && (
+      {/* The app already shows why an outdated tab doesn't save. */}
+      {!preview && (!plan || (typeof result === 'string' && !outdated)) && (
         <Typography role="alert" sx={{ flexBasis: '100%' }}>
           {t(result === 'failed' ? 'equipFailed' : 'equipConflict')}
         </Typography>
