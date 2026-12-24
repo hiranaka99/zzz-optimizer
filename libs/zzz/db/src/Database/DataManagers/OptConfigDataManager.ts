@@ -5,6 +5,7 @@ import {
 } from '@genshin-optimizer/common/database'
 import {
   removeUndefinedFields,
+  shallowCompareObj,
   validateValue,
 } from '@genshin-optimizer/common/util'
 import type {
@@ -18,6 +19,7 @@ import {
   allSpecialtyKeys,
   type DiscMainStatKey,
   type DiscSetKey,
+  disc2pEffect,
   discMaxLevel,
   discSlotToMainStatKeys,
   wengineMaxLevel,
@@ -255,6 +257,20 @@ export class OptConfigDataManager extends DataManager<
 
 const initialOptConfig = (): OptConfig => optConfigSchema.parse({})
 
+/** A set without 2-piece stats has no equals, as nothing is known to compare. */
+const sameDisc2pEffect = (a: DiscSetKey, b: DiscSetKey) =>
+  !!Object.keys(disc2pEffect[a]).length &&
+  shallowCompareObj(disc2pEffect[a], disc2pEffect[b])
+
+/** The sets, then every other set that is just as good as a 2-piece. */
+const withEqual2p = (sets: DiscSetKey[]) => [
+  ...sets,
+  ...allDiscSetKeys.filter(
+    (key) =>
+      !sets.includes(key) && sets.some((set) => sameDisc2pEffect(set, key))
+  ),
+]
+
 /** What an Agent's filters start as, and what Reset goes back to. */
 export const defaultOptConfig = (characterKey: CharacterKey): OptConfig => {
   const config = initialOptConfig()
@@ -262,7 +278,7 @@ export const defaultOptConfig = (characterKey: CharacterKey): OptConfig => {
   return {
     ...config,
     // No set means any set, but no main stat would rule out every disc.
-    setFilter2: [...sets],
+    setFilter2: withEqual2p(sets),
     setFilter4: [...sets],
     slot4: slot4.length ? [...slot4] : config.slot4,
     slot5: slot5.length ? [...slot5] : config.slot5,

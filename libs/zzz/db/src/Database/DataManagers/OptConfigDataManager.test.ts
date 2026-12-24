@@ -1,8 +1,16 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import {
+  createTestDBStorage,
+  createTestSandboxStorage,
+} from '@genshin-optimizer/common/database'
 import {
   allAttributeKeys,
+  allCharacterKeys,
+  allDiscSetKeys,
+  type DiscSetKey,
+  disc2pEffect,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
+import { getRecommendedDiscs } from '@genshin-optimizer/zzz/stats/recommended-discs'
 import { ZzzDatabase } from '../Database'
 import {
   anyDiscRules,
@@ -88,7 +96,8 @@ describe('OptConfigDataManager', () => {
       slot4: ['crit_', 'atk_', 'crit_dmg_'],
       slot5: ['electric_dmg_', 'atk_'],
       slot6: ['impact_'],
-      setFilter2: sets,
+      // Same Energy Regen as Swing Jazz
+      setFilter2: [...sets, 'BloodwingNocturne', 'MoonlightLullaby'],
       setFilter4: sets,
       allowRainbow: false,
       useEquipped: false,
@@ -103,6 +112,54 @@ describe('OptConfigDataManager', () => {
     expect(
       optConfigs.get(optConfigs.new(defaultOptConfig('Anby')))
     ).toMatchObject(defaults)
+  })
+
+  it('starts Ellen with Notes From the Chained as a 2-piece only, like Polar Metal', () => {
+    const { setFilter2, setFilter4 } = defaultOptConfig('Ellen')
+    const recommended = [
+      'DawnsBloom',
+      'WoodpeckerElectro',
+      'PufferElectro',
+      'PolarMetal',
+      'BranchBladeSong',
+    ]
+    // Dawn's Bloom has no 2-piece stats to compare, so it adds nothing.
+    expect(setFilter2).toEqual([...recommended, 'NotesFromTheChained'])
+    expect(setFilter4).toEqual(recommended)
+  })
+
+  it.each(allCharacterKeys)(
+    'allows %s every set that shares a recommended 2-piece effect, and no other',
+    (key) => {
+      const { sets } = getRecommendedDiscs(key)
+      const { setFilter2, setFilter4 } = defaultOptConfig(key)
+      expect(setFilter4).toEqual(sets)
+      expect(new Set(setFilter2).size).toBe(setFilter2.length)
+      expect(setFilter2).toEqual(expect.arrayContaining(sets))
+
+      const effects = (keys: readonly DiscSetKey[]) =>
+        keys
+          .filter((set) => set !== 'DawnsBloom')
+          .map((set) => disc2pEffect[set])
+      const left = allDiscSetKeys.filter((set) => !setFilter2.includes(set))
+      for (const effect of effects(left))
+        expect(effects(setFilter2)).not.toContainEqual(effect)
+      const added = setFilter2.filter((set) => !sets.includes(set))
+      expect(added).not.toContain('DawnsBloom')
+      for (const effect of effects(added))
+        expect(effects(sets)).toContainEqual(effect)
+    }
+  )
+
+  it('keeps the saved disc sets of an Agent who started with fewer', () => {
+    const { sets } = getRecommendedDiscs('Ellen')
+    const saved = new ZzzDatabase(1, createTestSandboxStorage())
+    const id = saved.optConfigs.new({
+      ...defaultOptConfig('Ellen'),
+      setFilter2: [...sets],
+    })
+    const reopened = new ZzzDatabase(1, saved.storage)
+    expect(reopened.optConfigs.get(id)?.setFilter2).toEqual(sets)
   })
 
   it('keeps saved disc rules and can widen them to any set and main stat', () => {
