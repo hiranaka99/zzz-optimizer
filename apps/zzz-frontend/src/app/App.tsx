@@ -1,4 +1,5 @@
 import { ScrollTop } from '@genshin-optimizer/common/ui'
+import { isOutdated } from '@genshin-optimizer/zzz/db'
 import {
   DatabaseProvider,
   LiveImportProvider,
@@ -17,7 +18,7 @@ import {
   ThemeProvider,
   useMediaQuery,
 } from '@mui/material'
-import { type ReactNode, Suspense } from 'react'
+import { type ReactNode, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import '../styles.scss'
@@ -49,43 +50,56 @@ export default function App() {
         <CssBaseline enableColorScheme />
         {/* The inner one still has the database for the download. */}
         <WindowErrorBoundary>
-          <DatabaseProvider>
-            <WindowErrorBoundary>
-              <LiveImportProvider>
-                <HashRouter basename="/">
-                  <Content />
-                  <PageScrollTop />
-                </HashRouter>
-              </LiveImportProvider>
-            </WindowErrorBoundary>
-            {/* Out here an error in the app can't take it away. */}
-            <OutdatedMessage />
-          </DatabaseProvider>
+          <VersionCheck>
+            <DatabaseProvider>
+              <WindowErrorBoundary>
+                <LiveImportProvider>
+                  <HashRouter basename="/">
+                    <Content />
+                    <PageScrollTop />
+                  </HashRouter>
+                </LiveImportProvider>
+              </WindowErrorBoundary>
+              {/* Out here an error in the app can't take it away. */}
+              <OutdatedMessage />
+            </DatabaseProvider>
+          </VersionCheck>
         </WindowErrorBoundary>
       </ThemeProvider>
     </StyledEngineProvider>
   )
 }
 
+/**
+ * Opens nothing if a newer version of the app has saved the data. If that only
+ * happens later, this tab keeps the inventory it has already opened.
+ */
+function VersionCheck({ children }: { children: ReactNode }) {
+  const [outdated] = useState(isOutdated)
+  return outdated ? <WindowMessage /> : children
+}
+
 /** For errors that the page boundary, inside the app frame, can't catch. */
 function WindowErrorBoundary({ children }: { children: ReactNode }) {
   return (
-    <ErrorBoundary
-      fallback={(error) => (
-        <Box
-          sx={{
-            display: 'grid',
-            placeItems: 'center',
-            minHeight: '100vh',
-            p: 2,
-          }}
-        >
-          <ErrorMessage error={error} />
-        </Box>
-      )}
-    >
+    <ErrorBoundary fallback={(error) => <WindowMessage error={error} />}>
       {children}
     </ErrorBoundary>
+  )
+}
+
+function WindowMessage({ error }: { error?: unknown }) {
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        placeItems: 'center',
+        minHeight: '100vh',
+        p: 2,
+      }}
+    >
+      <ErrorMessage error={error} />
+    </Box>
   )
 }
 

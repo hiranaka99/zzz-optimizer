@@ -7,16 +7,22 @@ import { currentDBVersion } from './migrate'
 let outdated = false
 const listeners = new Set<() => void>()
 
+function storedVersion() {
+  try {
+    return new DBLocalStorage(localStorage).getDBVersion()
+  } catch {
+    // The browser blocks the storage. Opening the database reports that.
+    return 0
+  }
+}
+
 /**
  * Whether a newer version of the app saved the databases in a format that this
  * one doesn't know. Reads storage each time, since the other tab's storage
  * event can arrive late or never. Check it before every write.
  */
 export function isOutdated() {
-  if (
-    !outdated &&
-    new DBLocalStorage(localStorage).getDBVersion() > currentDBVersion
-  ) {
+  if (!outdated && storedVersion() > currentDBVersion) {
     outdated = true
     // A write can be refused while React renders.
     queueMicrotask(() => {

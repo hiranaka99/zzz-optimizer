@@ -1,3 +1,4 @@
+import { isOutdated } from '@genshin-optimizer/zzz/db/outdated'
 import i18n from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import Backend, { type HttpBackendOptions } from 'i18next-http-backend'
@@ -64,6 +65,12 @@ i18n
     load: 'languageOnly',
 
     returnNull: false,
+
+    detection: {
+      // By default the detected language is saved at once. Leave the entry of a
+      // newer version alone: this one may not have its language.
+      caches: isOutdated() ? [] : ['localStorage'],
+    },
 
     backend: {
       loadPath: ([language], [namespace]) => {
