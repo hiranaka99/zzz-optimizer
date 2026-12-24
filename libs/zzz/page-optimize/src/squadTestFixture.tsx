@@ -23,11 +23,17 @@ import {
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { render, screen } from '@testing-library/react'
-import { Suspense } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { TeammatesSection } from './Teammates'
 
+// Content that suspended shows before its effects subscribe to the squad, and a
+// click in between is saved but not shown yet. Effects run together, so the score
+// waits for its own: once it shows, the page follows the squad.
 function Score() {
-  return <output>{useEquippedOptTargetValue()}</output>
+  const score = useEquippedOptTargetValue()
+  const [ready, setReady] = useState(false)
+  useEffect(() => setReady(true), [])
+  return ready && <output>{score}</output>
 }
 
 function Squad({ main }: { main: CharacterKey }) {
