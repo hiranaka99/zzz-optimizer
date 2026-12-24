@@ -110,10 +110,6 @@ jobs:
           yarn run nx run zzz-frontend:build:production
         env:
           NX_DAEMON: false
-      - name: Break the build (throwaway commit)
-        run: |
-          rm "$(grep -lE 'Add disc|addDisc' dist/apps/zzz-frontend/assets/src-*.js | head -1)"
-          sed -i 's/android-chrome-192x192/missing-192x192/' dist/apps/zzz-frontend/site.webmanifest
       - name: Test the built site
         uses: ./.github/actions/test-built-site
   gen-file:
