@@ -31,6 +31,34 @@ function findBestKeyDist<T extends string>(
   return getBestKeyDist(kdist)[0]
 }
 
+// Only letters and digits count. The game and the keys differ in case, as in
+// "King of the Summit" and KingOfTheSummit.
+const normalizeSetName = (name: string) => name.replace(/\W/g, '').toLowerCase()
+const setNames = allDiscSetKeys.map((key): [DiscSetKey, string] => [
+  key,
+  normalizeSetName(key),
+])
+/**
+ * The most reading errors a set name may have. It is under half the difference
+ * between the two most similar names, so a name with this many errors is still
+ * closer to its own set than to any other.
+ */
+export const maxSetNameErrors = Math.floor(
+  (Math.min(
+    ...setNames.flatMap(([, name], i) =>
+      setNames.slice(i + 1).map(([, other]) => levenshteinDistance(name, other))
+    )
+  ) -
+    1) /
+    2
+)
+function findSetKey(text: string): DiscSetKey | undefined {
+  const name = normalizeSetName(text)
+  return setNames.find(
+    ([, known]) => levenshteinDistance(name, known) <= maxSetNameErrors
+  )?.[0]
+}
+
 export function parseSetSlot(texts: string[]) {
   let setKeyStr = '',
     slotKey = ''
@@ -44,23 +72,14 @@ export function parseSetSlot(texts: string[]) {
     }
   }
   if (!setKeyStr || !slotKey) return { setKey: undefined, slotKey: undefined }
-  const setKeyStrTrimmed = setKeyStr.replace(/\W/g, '')
-  const setKey = findBestKeyDist(setKeyStrTrimmed, allDiscSetKeys)
-
-  if (!setKey) return { setKey: undefined, slotKey: undefined }
-  return { setKey, slotKey: slotKey as DiscSlotKey }
+  return { setKey: findSetKey(setKeyStr), slotKey: slotKey as DiscSlotKey }
 }
-export function parseSet(texts: string[]) {
-  const kdist: Array<KeyDist<DiscSetKey>> = []
+export function parseSet(texts: string[]): DiscSetKey | undefined {
   for (const text of texts) {
-    for (const key of allDiscSetKeys) {
-      const setKeyStrTrimmed = text.replace(/\W/g, '')
-      kdist.push([key, levenshteinDistance(setKeyStrTrimmed, key)])
-    }
+    const setKey = findSetKey(text)
+    if (setKey) return setKey
   }
-
-  const setKeys = getBestKeyDist(kdist)
-  return setKeys[0]
+  return undefined
 }
 export function parseLvlRarity(texts: string[]) {
   let level = -1,
