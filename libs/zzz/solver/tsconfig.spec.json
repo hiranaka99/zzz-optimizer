@@ -4,5 +4,10 @@
     "outDir": "../../../dist/out-tsc",
     "types": ["node", "object-overrides", "vite/client", "vitest"]
   },
-  "include": ["vitest.config.mts", "benchmark.ts", "src/**/*.test.ts"]
+  "include": [
+    "vitest.config.mts",
+    "benchmark.ts",
+    "searchBenchmark.ts",
+    "src/**/*.test.ts"
+  ]
 }

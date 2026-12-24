@@ -4,7 +4,11 @@
 sheets, runs the search in a worker and names the gear of each build.
 `checkLimits` finds which stat limits rule out every build. A solver does one
 thing at a time, and `cancel` ends it at any point. `config.ts` is internal,
-for the entry, tests and the benchmark.
+for the entry, tests and the benchmarks.
+
+The `target` of a search is a list of frames, each a formula with a
+multiplier. The score of a build is their weighted sum. A frame reads the
+conditionals of `preset0` unless it names another preset.
 
 The ZZZ solver supplies the legal Drive Disc groups to the shared Game-opt solver.
 Grouped searches fold branches over the union of eligible items, share formula
@@ -132,3 +136,43 @@ times, manual worker selection and completion with real browser workers.
 |   500 |      11.66 → 7.37 |  57.95 → 1.04 |  70.00 → 8.42 |   3.32 → 5.17 |
 | 1,000 |      31.07 → 5.06 | 226.31 → 1.47 | 261.83 → 6.46 | 11.99 → 11.22 |
 | 2,000 |      48.74 → 3.75 | 410.38 → 1.25 | 479.10 → 5.03 | 19.37 → 21.54 |
+
+## Benchmarking whole searches (#756)
+
+`searchBenchmark.ts` runs complete searches with the real coordinator and
+eight workers, in Node threads. Run it from the repository root. The optional
+arguments are the number of runs and the inventory sizes.
+
+```sh
+node_modules/.bin/esbuild libs/zzz/solver/searchBenchmark.ts --bundle --platform=node --format=esm --outfile=tmp/solver-search.mjs
+node tmp/solver-search.mjs 2 500,1000,2000
+```
+
+It searches the best five 4+2 builds for Ellen with one W-Engine, no set
+preferences and no stat limits, in the same seeded inventories as above. The
+targets are one direct hit, three direct hits, and those three with an
+Attribute Anomaly and a Disorder, each with its own count. Each time is that
+of the fastest run, after a warm-up. Other work on the computer slows searches
+down several times over, so measure on an idle one.
+
+Windows 11 Pro, Ryzen 7 9800X3D, Node 26.15.1, in seconds:
+
+| Discs | 1 hit | 3 hits | 5 hits |
+| ----: | ----: | -----: | -----: |
+|   500 |  0.07 |   0.25 |   0.43 |
+| 1,000 |  0.38 |   1.63 |   3.55 |
+| 2,000 |  0.94 |   4.13 |  12.71 |
+
+Several hits take longer because their sum has looser bounds, so more builds
+have to be computed: at 2,000 discs about 0.5, 2.1 and 5.6 million of 18.9
+billion.
+
+Before searches could have several hits (`1d4802fe6`), one hit took as long
+and gave the same best scores. These are the medians of three alternating
+processes, each the median of five runs:
+
+| Discs | Before | After |
+| ----: | -----: | ----: |
+|   500 |   0.09 |  0.07 |
+| 1,000 |   0.31 |  0.30 |
+| 2,000 |   0.89 |  0.87 |
