@@ -99,7 +99,7 @@ const args = (change: Partial<BuildSolverArgs> = {}): BuildSolverArgs => ({
       })
     ),
   ]).withTag({ src: 'Anby', dst: 'Anby' }),
-  target: own.common.count.sheet('AstralVoice').tag,
+  target: [{ tag: own.common.count.sheet('AstralVoice').tag, multiplier: 1 }],
   statFilters: [],
   setFilter2: [],
   setFilter4: [],
@@ -161,7 +161,7 @@ test('builds name their gear and keep the solver order for ties, with progress',
   const reference = new Solver(
     createOptimizeConfig({
       ...query,
-      frames: [{ tag: query.target, multiplier: 1 }],
+      frames: query.target,
       setProgress: () => {},
     })!
   )
@@ -221,7 +221,7 @@ test('Ellen’s default search pairs her best discs, though the game doesn’t r
         enemy.common.def.add(953),
         enemy.common.unstun_.add(1),
       ]).withTag({ src: key, dst: key }),
-      target: Ellen.formulas.standardDmgInst.tag,
+      target: [{ tag: Ellen.formulas.standardDmgInst.tag, multiplier: 1 }],
       statFilters: filters.statFilters,
       setFilter2: filters.setFilter2,
       setFilter4: filters.setFilter4,
@@ -262,7 +262,7 @@ test('loads the sheets of W-Engines the team calculator does not know', async ()
   vi.stubGlobal('Worker', SolverWorker)
   solver = createBuildSolver()
   const query = args({
-    target: own.base.atk.tag,
+    target: [{ tag: own.base.atk.tag, multiplier: 1 }],
     wengines: [
       engine('weak', 'DemaraBatteryMarkII'),
       engine('strong', 'DeepSeaVisitor'),
@@ -444,7 +444,7 @@ test.each([
 test('names the limits no build reaches and how close builds come', async () => {
   vi.stubGlobal('Worker', SolverWorker)
   solver = createBuildSolver()
-  const query = args({ target: { ...own.initial.atk.tag } })
+  const query = args({ target: [{ tag: own.initial.atk.tag, multiplier: 1 }] })
   const [best] = await solver.findBuilds(query, () => {})
   const statFilters = [
     limit(atk, 1),

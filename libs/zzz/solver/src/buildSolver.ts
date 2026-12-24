@@ -1,8 +1,12 @@
 import { toPercent } from '@genshin-optimizer/common/util'
 import type { Progress } from '@genshin-optimizer/game-opt/solver'
 import { type StatFilter, StatFilterTagToTag } from '@genshin-optimizer/zzz/db'
-import { calculatorForWengines, type Tag } from '@genshin-optimizer/zzz/formula'
-import { type CreateSolverConfigArgs, createOptimizeRequest } from './config'
+import { calculatorForWengines } from '@genshin-optimizer/zzz/formula'
+import {
+  type CreateSolverConfigArgs,
+  createOptimizeRequest,
+  type TargetFrame,
+} from './config'
 import { decodeBuild, type SolvedBuild } from './request'
 import { OptimizeRunner } from './runner.mjs'
 import { limitMinimum, limitSign } from './tolerance'
@@ -18,7 +22,8 @@ export type BuildSolverArgs = Pick<
   | 'numWorkers'
   | 'numOfBuilds'
 > & {
-  target: Tag
+  /** The hits whose weighted sum is the score. */
+  target: readonly TargetFrame[]
   /** Every saved limit. Those switched off are ignored. */
   statFilters: StatFilter[]
   allowRainbow: boolean
@@ -102,7 +107,7 @@ export function createBuildSolver(): BuildSolver {
         const { target, statFilters, ...rest } = await loadSheets(args, signal)
         const request = createOptimizeRequest({
           ...rest,
-          frames: [{ tag: target, multiplier: 1 }],
+          frames: target,
           statFilters: statFilters.filter(({ disabled }) => !disabled),
         })
         return (await runner.run(request, onProgress)).map(decodeBuild)

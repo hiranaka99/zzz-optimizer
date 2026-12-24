@@ -36,12 +36,22 @@ import {
 } from './request'
 import { limitMinimum } from './tolerance'
 
-type Frames = Array<{ tag: Tag; multiplier: number }>
+/** One term of what a search maximizes. */
+export type TargetFrame = {
+  tag: Tag
+  multiplier: number
+  /**
+   * Whose settings it reads, `preset0` by default. Frames with the same settings
+   * should share a preset: then they share formulas, which is faster.
+   */
+  preset?: Preset
+}
 
 export type CreateSolverConfigArgs = {
   characterKey: CharacterKey
   calc: Calculator
-  frames: Frames
+  /** Their weighted sum is the score. */
+  frames: readonly TargetFrame[]
   statFilters: Array<Omit<StatFilter, 'disabled'>>
   setFilter2: DiscSetKey[]
   setFilter4: DiscSetKey[]
@@ -110,7 +120,7 @@ export function buildDetachedSolverBase(
   const undetachedNodes = [
     // optimization target
     sum(
-      ...frames.map((frame, i) =>
+      ...frames.map((frame) =>
         prod(
           frame.multiplier,
           new Read(
@@ -119,7 +129,7 @@ export function buildDetachedSolverBase(
               ...frame.tag,
             },
             undefined // undefined as 'infer'
-          ).with('preset', `preset${i}` as Preset)
+          ).with('preset', frame.preset ?? 'preset0')
         )
       )
     ),
