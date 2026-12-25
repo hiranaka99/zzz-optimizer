@@ -7,6 +7,7 @@ import { useEffect } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { focusSelectedTab } from '../optimizeSections'
 import { EquipReview, type PreviousSearch, SwapRows } from './EquipReview'
+import { TargetChanges } from './TargetChanges'
 
 export type SwapListProps = {
   /** From when the player opened the list. */
@@ -104,6 +105,7 @@ export function SwapList({
         </Typography>
       )}
       {!finished && <Typography>{t('swapsHelp')}</Typography>}
+      <TargetChanges plan={plan} />
       <SwapRows
         agent={plan.agent}
         kept={plan.kept}
