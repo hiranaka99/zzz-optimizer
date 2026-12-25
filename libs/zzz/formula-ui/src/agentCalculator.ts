@@ -4,6 +4,7 @@ import { constant } from '@genshin-optimizer/pando/engine'
 import {
   allDiscSlotKeys,
   type CharacterKey,
+  type DiscSubStatKey,
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import type {
@@ -64,6 +65,8 @@ export type SquadMember = {
   character: ICharacter
   wengine?: Pick<IWengine, 'key' | 'level' | 'modification' | 'phase'>
   discs: IDisc[]
+  /** Substat rolls that the discs don't have. Each counts as on an S-Rank disc. */
+  extraRolls?: readonly DiscSubStatKey[]
 }
 
 /** The settings of a squad that its calculator reads */
@@ -114,12 +117,13 @@ export function memberEntries({
   character,
   wengine,
   discs,
+  extraRolls,
 }: SquadMember): TagMapNodeEntries {
   return withMember(
     character.key,
     ...charTagMapNodeEntries(character),
     ...wengineTagMapNodeEntries(wengine),
-    ...discsToTagMapNodeEntries(discs)
+    ...discsToTagMapNodeEntries(discs, extraRolls)
   )
 }
 
