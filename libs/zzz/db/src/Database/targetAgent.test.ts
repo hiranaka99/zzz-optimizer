@@ -2,6 +2,7 @@ import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import type { DiscIds } from '../Interfaces'
 import { ZzzDatabase } from './Database'
 import { getTeamTarget } from './DataManagers/TeamDataManager'
+import { targetAgentIssue } from './targetAgent'
 import { content, importFile, newDatabase } from './uploadTestUtils'
 
 const own = { sheet: 'stat', name: 'atk', dim: 'final' } as const
@@ -60,10 +61,7 @@ describe('a squad that uses another Agent’s target', () => {
     expect(target(current).hits).toEqual([{ ref: own, count: 1 }])
   })
 
-  it.each([
-    false,
-    true,
-  ])('comes back from a backup (keep: %s)', (keep) => {
+  it.each([false, true])('comes back from a backup (keep: %s)', (keep) => {
     const { db } = setup()
     const other = newDatabase()
     importFile(other, content(db), { keep })
@@ -125,4 +123,22 @@ describe('results of a search for another Agent’s target', () => {
       lists.validate({ ...list, targetAgent: 'Nobody' })
     ).not.toHaveProperty('targetAgent')
   })
+})
+
+it('says why the target of another Agent can’t be used for the gear of this one', () => {
+  const { db } = setup()
+  const issue = () => targetAgentIssue(db, 'AstraYao', 'Ellen')
+  db.chars.getOrCreate('AstraYao')
+  expect(issue()).toBe('notInRoster')
+  db.chars.getOrCreate('Ellen')
+  // Without a squad of her own yet, and then with one that lacks Astra Yao
+  expect(issue()).toBe('notInSquad')
+  db.teams.getOrCreate('Ellen')
+  expect(issue()).toBe('notInSquad')
+  db.teams.setTeammate('Ellen', 'AstraYao', 1)
+  expect(issue()).toBeUndefined()
+  // What the player can only fix here comes first.
+  db.teams.setTeammate('AstraYao', null, 0)
+  db.teams.setTeammate('Ellen', null, 1)
+  expect(issue()).toBe('leftSquad')
 })

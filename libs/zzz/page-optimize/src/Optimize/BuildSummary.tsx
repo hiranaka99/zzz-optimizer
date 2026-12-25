@@ -4,6 +4,7 @@ import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import {
   allDiscSlotKeys,
+  type CharacterKey,
   type DiscSetKey,
   statKeyTextMap,
 } from '@genshin-optimizer/zzz/consts'
@@ -41,6 +42,8 @@ export type PinnedBuild = {
   value?: number
   /** What each of several hits added to that. */
   hitValues?: number[]
+  /** Whose target its search was for, if not the own one. */
+  targetAgent?: CharacterKey | undefined
 }
 
 export type BuildSummaryProps = BuildEquipment & {

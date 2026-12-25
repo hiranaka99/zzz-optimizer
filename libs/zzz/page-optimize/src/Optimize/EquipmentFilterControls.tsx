@@ -31,6 +31,7 @@ import {
   IconButton,
   Skeleton,
   Stack,
+  Typography,
 } from '@mui/material'
 import {
   type ReactNode,
@@ -41,6 +42,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isDiscSheet } from '../assumptions'
+import { useTargetAgent } from '../targetChoice'
 
 const focusRing = { outline: '2px solid white', outlineOffset: -3 }
 
@@ -86,6 +88,19 @@ function ActiveConditionals({ kind }: { kind: FilterKind }) {
   const conditionals = useTargetSetting(useSetupOwner()!, 'conditionals')
   const count = conditionals.filter(isActiveFor(key, kind)).length
   return !!count && <> · {t('conditionalsOn', { count })}</>
+}
+
+/** Says whose setup the conditionals of a dialog belong to, if not the own one. */
+export function ChangesSetupOf() {
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const agent = useTargetAgent()
+  return (
+    agent && (
+      <Typography>
+        {t('targetAgent.conditionals', { agent: t(`charNames_gen:${agent}`) })}
+      </Typography>
+    )
+  )
 }
 
 function RestoreDefaults({

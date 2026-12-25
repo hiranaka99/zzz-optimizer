@@ -27,6 +27,7 @@ import {
   SetupOwnerTag,
   TeamEntriesContext,
   targetFrames,
+  targetMetricKey,
   useEquippedOptTargetValue,
   useLuminizeTargetNotices,
   useResolvedOptTarget,
@@ -71,6 +72,8 @@ import { useTargetName } from '../OptTargetRow/useTargetHits'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import type { SearchSnapshot } from '../search'
 import { TabContent } from '../TabContent'
+import { TargetTile } from '../TargetTile'
+import { TargetChoiceContext, useTargetAgent } from '../targetChoice'
 import { useSearch, useSearchState } from '../useSearch'
 import { BuildLists } from './BuildLists'
 import { DiscFilter } from './DiscFilter'
@@ -104,8 +107,10 @@ export function Optimize(props: OptimizeProps) {
   useEffect(() => {
     if (!optConfigId) database.teams.createOptConfig(characterKey)
   }, [optConfigId, characterKey, database.teams])
+  // The page says why, and nothing here would be about the chosen target.
+  const { issue } = useContext(TargetChoiceContext)
 
-  if (!optConfigId) return null
+  if (!optConfigId || issue) return null
   return (
     <OptConfigProvider optConfigId={optConfigId}>
       {/* A running search has to hear about edits, also from the Setup tab. */}
@@ -138,11 +143,12 @@ function OptimizeWrapper({
   targetRef,
   openSetup,
 }: Omit<OptimizeProps, 'active'>) {
-  const { t } = useTranslation('page_optimize')
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
   const owner = useSetupOwner()!
+  const targetAgent = useTargetAgent()
   const resolvedTarget = useResolvedOptTarget()
   const { ref, hits, several, available } = resolvedTarget
   const team = useContext(TeamEntriesContext)!
@@ -223,6 +229,7 @@ function OptimizeWrapper({
   // Before paint, so an edit never shows a search or results it has outdated.
   useLayoutEffect(() => {
     search.setInputs({
+      targetAgent,
       hitMode,
       conditionals,
       target,
@@ -264,6 +271,8 @@ function OptimizeWrapper({
 
   return (
     <>
+      {/* The Setup tab has the one for the Agent's own target. */}
+      {targetAgent && <TargetTile />}
       <CardThemed
         id={searchControlsId}
         tabIndex={-1}
@@ -316,7 +325,13 @@ function OptimizeWrapper({
                       <AriaAbloomStatus />
                     </SetupOwnerTag>
                   ) : !available || !calc ? (
-                    t(ref ? 'inactiveTarget' : 'missingTarget')
+                    targetAgent ? (
+                      t('targetAgent.unavailable', {
+                        agent: t(`charNames_gen:${targetAgent}`),
+                      })
+                    ) : (
+                      t(ref ? 'inactiveTarget' : 'missingTarget')
+                    )
                   ) : null
                 }
                 missingWengine={!filteredWengines.length}
@@ -475,7 +490,7 @@ function ProgressIndicator() {
 function RunningProgress() {
   const search = useSearch()
   const progress = useSearchState((state) => state.progress)
-  const { t } = useTranslation('page_optimize')
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     const start = Date.now()
@@ -488,6 +503,8 @@ function RunningProgress() {
   const processed = progress ? progress.computed + progress.skipped : 0
   const percent = progress?.total ? (processed / progress.total) * 100 : 0
   const best = progress?.best
+  const agent = useTargetAgent()
+  const target = useResolvedOptTarget()
   return (
     <Stack spacing={0.5} sx={{ fontVariantNumeric: 'tabular-nums' }}>
       <Box
@@ -503,8 +520,16 @@ function RunningProgress() {
           <Typography>
             <Trans
               t={t}
-              i18nKey="bestSoFar"
-              values={{ value: valueString(best) }}
+              i18nKey={agent ? 'bestSoFarFor' : 'bestSoFar'}
+              values={{
+                value: valueString(best),
+                ...(agent && {
+                  metric: t('agentMetric', {
+                    agent: t(`charNames_gen:${agent}`),
+                    metric: t([targetMetricKey(target), 'unknownMetric']),
+                  }),
+                }),
+              }}
             />
           </Typography>
         )}

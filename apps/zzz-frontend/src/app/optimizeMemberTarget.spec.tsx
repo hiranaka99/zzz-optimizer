@@ -1,0 +1,691 @@
+import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
+import { objKeyMap, valueString } from '@genshin-optimizer/common/util'
+import {
+  allDiscSlotKeys,
+  type CharacterKey,
+  type DiscSetKey,
+  type DiscSlotKey,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
+import {
+  type FormulaRef,
+  getTeamTarget,
+  initialWengine,
+  type TargetHit,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
+import * as validation from '@genshin-optimizer/zzz/formula/validation'
+import { calculateAgent } from '@genshin-optimizer/zzz/formula-ui'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import {
+  addDisc,
+  openBuildsTab,
+  renderOptimize,
+  upgradeRows,
+  upgradesChecked,
+} from './optimizeTestUtils'
+
+// Soukaku's gear changes. Her core passive adds to the ATK of Ellen, who has
+// Soukaku in her own squad. Astra Yao is in both squads, without one of her own.
+const geared = 'Soukaku'
+const dealer = 'Ellen'
+const third = 'AstraYao'
+const wait = { timeout: 20000 }
+
+// The first render imports the sheets and the Optimize panel. On a busy machine
+// that takes seconds, so keep it out of the first test's time limit.
+beforeAll(async () => {
+  const { unmount } = await renderOptimize(setup().database)
+  unmount()
+}, 60000)
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+const hit = (name: string): FormulaRef => ({
+  sheet: dealer,
+  name: `BasicAttackFlashFreezeTrimming_${name}`,
+  dim: 'standardDmg',
+})
+const severalHits: TargetHit[] = [
+  { ref: hit('2'), count: 3 },
+  { ref: hit('0'), count: 2 },
+]
+const ownTarget: FormulaRef = { sheet: 'stat', name: 'hp', dim: 'final' }
+
+function setup({ chosen = false } = {}) {
+  const storage = createTestSandboxStorage()
+  const database = new ZzzDatabase(1, storage, validation)
+  const { chars, wengines, teams, optConfigs, dbMeta } = database
+  dbMeta.set({ optCharKey: geared })
+  for (const key of [geared, dealer, third] as const) chars.getOrCreate(key)
+
+  teams.getOrCreate(geared)
+  teams.setTeammate(geared, dealer, 0)
+  teams.setTeammate(geared, third, 1)
+  teams.setTargetHit(geared, ownTarget)
+  const configId = optConfigs.new({
+    optWengine: false,
+    useEquipped: true,
+    allowRainbow: true,
+    levelLow: 0,
+    maxBuildsToShow: 5,
+  })
+  teams.setTeammateOptConfigId(geared, geared, configId)
+
+  teams.getOrCreate(dealer)
+  teams.setTeammate(dealer, geared, 0)
+  teams.setTeammate(dealer, third, 1)
+  teams.setTargetHit(dealer, hit('2'))
+  teams.setConditional(dealer, geared, 'flyTheFlag', geared, null, 1)
+  if (chosen) teams.setTargetAgent(geared, dealer)
+
+  const disc = (
+    slotKey: DiscSlotKey,
+    setKey: DiscSetKey,
+    atk: number,
+    location: CharacterKey | '' = ''
+  ) =>
+    addDisc(database, slotKey, {
+      setKey,
+      level: 15,
+      mainStatKey:
+        discSlotToMainStatKeys[slotKey].find((key) => key === 'atk_') ??
+        discSlotToMainStatKeys[slotKey][0],
+      substats: [
+        { key: slotKey === '2' || slotKey > '3' ? 'def' : 'atk', upgrades: 1 },
+        { key: 'crit_', upgrades: atk },
+      ],
+      location,
+    })
+  const worn = objKeyMap(allDiscSlotKeys, (slot) =>
+    addDisc(database, slot, { setKey: 'FreedomBlues', location: geared })
+  )
+  for (const slot of allDiscSlotKeys) disc(slot, 'HormonePunk', 2)
+  for (const slot of ['4', '6'] as const) disc(slot, 'AstralVoice', 1)
+  // A search would love these, but they belong to the squad.
+  const squads = (['4', '5', '6'] as const).map((slot) =>
+    disc(slot, 'HormonePunk', 4, dealer)
+  )
+  wengines.new({
+    ...initialWengine('BashfulDemon'),
+    level: 60,
+    location: geared,
+  })
+  wengines.new({
+    ...initialWengine('DeepSeaVisitor'),
+    level: 60,
+    location: dealer,
+  })
+  return { database, storage, configId, worn, squads }
+}
+
+const reload = (database: ZzzDatabase) =>
+  new ZzzDatabase(1, database.storage, validation)
+const button = (name: string | RegExp) =>
+  screen.getByRole<HTMLButtonElement>('button', { name })
+const click = (name: string | RegExp) => fireEvent.click(button(name))
+const targetButton = () => document.getElementById('opt-target')!
+const openTab = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole('tab', { name }))
+const dealt = async (database: ZzzDatabase) =>
+  (await calculateAgent(database, dealer))!.value!
+const change = (edit: () => void) => act(async () => edit())
+const isPrevious = () => !!screen.queryByText(/^From a previous search/)
+
+async function openPicker() {
+  const opener = button('Use a teammate’s target')
+  opener.focus()
+  fireEvent.click(opener)
+  return within(
+    await screen.findByRole('dialog', { name: 'Whose target to use' })
+  )
+}
+/** The row of an Agent in the picker, once it has nothing left to load */
+async function row(
+  picker: Awaited<ReturnType<typeof openPicker>>,
+  name: string
+) {
+  await waitFor(() => expect(picker.queryByText('Loading…')).toBeNull(), wait)
+  return picker.getByRole('heading', { name }).closest('li')!
+}
+async function search(count: RegExp = /builds? found/) {
+  click('Optimize')
+  await screen.findByText(count, undefined, wait)
+}
+
+it('lists the targets of the squad and uses the one that the player chooses', async () => {
+  const { database } = setup()
+  await renderOptimize(database, false)
+  const picker = await openPicker()
+  expect(picker.getAllByRole('listitem')).toHaveLength(3)
+  const own = await row(picker, 'Soukaku’s own target')
+  expect(own.textContent).toContain('In use')
+  expect(within(own).queryByRole('button')).toBeNull()
+
+  const ellen = await row(picker, 'Ellen’s target')
+  expect(ellen.textContent).toContain('Flash Freeze Trimming')
+  expect(ellen.textContent).toContain(
+    `DMG ${valueString(await dealt(database))}`
+  )
+  const astra = await row(picker, 'Astra Yao’s target')
+  expect(astra.textContent).toContain(
+    'Soukaku isn’t in the squad on Astra Yao’s own page.'
+  )
+  expect(within(astra).queryByRole('button')).toBeNull()
+  expect(
+    within(astra)
+      .getByRole('link', { name: 'Open Astra Yao in Optimize' })
+      .getAttribute('href')
+  ).toBe('/optimize/AstraYao')
+
+  const own_hits = getTeamTarget(database.teams.get(geared)!).hits
+  fireEvent.click(
+    within(ellen).getByRole('button', { name: 'Use Ellen’s target' })
+  )
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(getTeamTarget(database.teams.get(geared)!)).toMatchObject({
+    agent: dealer,
+    hits: own_hits,
+  })
+  // The focus is on what names the target now, and opens the choice again.
+  await waitFor(() => expect(document.activeElement).toBe(targetButton()))
+  expect(targetButton().textContent).toMatch(
+    /^Ellen’s target.*Flash Freeze Trimming/
+  )
+  // Her page is where the hits and the hit mode can be edited.
+  expect(
+    screen.queryByRole('button', { name: /Add hits|Edit hits/ })
+  ).toBeNull()
+  expect(document.getElementById('opt-hit-mode')).toBeNull()
+
+  fireEvent.click(targetButton())
+  const again = within(
+    await screen.findByRole('dialog', { name: 'Whose target to use' })
+  )
+  expect((await row(again, 'Ellen’s target')).textContent).toContain('In use')
+  // Closing without a choice goes back to what opened it.
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(document.activeElement).toBe(targetButton())
+}, 60000)
+
+it('says why a member of the squad can’t be chosen, with a link to where to fix it', async () => {
+  const { database } = setup()
+  const { chars, teams } = database
+  // Only who wears this W-Engine has its hit.
+  teams.setTargetHit(dealer, {
+    sheet: 'CannonRotor',
+    name: 'damage',
+    dim: 'standardDmg',
+  })
+  chars.remove(third)
+  await renderOptimize(database, false)
+  const picker = await openPicker()
+  const reason = async (name: string, text: string, link: string) => {
+    const agent = await row(picker, `${name}’s target`)
+    expect(agent.textContent).toContain(text)
+    expect(within(agent).queryByRole('button')).toBeNull()
+    expect(within(agent).getByRole('link').getAttribute('href')).toBe(link)
+  }
+  await reason(
+    'Ellen',
+    'Ellen’s target is unavailable with their squad',
+    '/optimize/Ellen'
+  )
+  await reason(
+    'Astra Yao',
+    'Astra Yao isn’t in your roster.',
+    '/optimize/AstraYao'
+  )
+  // It follows what changes while it is open.
+  await change(() => teams.setTargetHit(dealer, hit('2')))
+  await waitFor(() => button('Use Ellen’s target'), wait)
+  await change(() => teams.setTeammate(dealer, null, 0))
+  await reason(
+    'Ellen',
+    'Soukaku isn’t in the squad on Ellen’s own page.',
+    '/optimize/Ellen'
+  )
+}, 60000)
+
+it.each([
+  ['one hit', [{ ref: hit('2'), count: 1 }]],
+  ['several hits', severalHits],
+])(
+  'searches Soukaku’s gear for %s of Ellen, names her, and equips the result',
+  async (_, hits) => {
+    vi.stubGlobal('Worker', SolverWorker)
+    const { database, worn, squads } = setup({ chosen: true })
+    database.teams.setTargetHits(dealer, hits)
+    const metric = hits.length > 1 ? 'Total DMG' : 'DMG'
+    await renderOptimize(database)
+    const tile = screen.getByRole('group', {
+      name: 'Ellen’s target with Soukaku’s equipped gear',
+    })
+    const equipped = await dealt(database)
+    expect(tile.textContent).toContain(valueString(equipped))
+    expect(
+      screen.getByText(
+        /^Only Soukaku’s gear changes\. .* are those on Ellen’s own page\.$/
+      )
+    ).toBeTruthy()
+
+    await search()
+    const [list] = database.generatedBuildList.values
+    expect(list.targetAgent).toBe(dealer)
+    const ids = list.builds.flatMap(({ discIds }) => Object.values(discIds))
+    expect(ids.some((id) => squads.includes(id!))).toBe(false)
+    const [best] = list.builds
+    const first = screen.getByRole('group', { name: 'Build 1' })
+    expect(first.textContent).toContain(
+      `Build 1: Ellen’s ${metric} ${valueString(best.value)}`
+    )
+    expect(first.textContent).toContain(
+      `vs equipped (${valueString(equipped)})`
+    )
+    // Soukaku's CRIT Rate says nothing about Ellen's hit.
+    expect(within(first).queryByText('CRIT Rate')).toBeNull()
+
+    const gear = () =>
+      JSON.stringify(
+        [dealer, third].map((key) => {
+          const { equippedDiscs, equippedWengine } = database.chars.get(
+            key as CharacterKey
+          )!
+          return [equippedDiscs, equippedWengine]
+        })
+      )
+    const others = gear()
+    click('Equip build 1')
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('status').map(({ textContent }) => textContent)
+      ).toContainEqual(
+        expect.stringMatching(
+          /^Equipped build 1 on Soukaku, \+[\d.]+% for Ellen’s target\.$/
+        )
+      )
+    )
+    expect(gear()).toBe(others)
+    expect((await dealt(database)) / best.value).toBeCloseTo(1, 9)
+    await waitFor(() =>
+      expect(tile.textContent).toContain(valueString(best.value))
+    )
+    expect(isPrevious()).toBe(false)
+
+    click(/^Undo/)
+    expect(database.chars.get(geared)!.equippedDiscs).toEqual(worn)
+    await waitFor(() =>
+      expect(tile.textContent).toContain(valueString(equipped))
+    )
+  },
+  60000
+)
+
+it('reviews what an equip does to Ellen’s hit, and to who loses gear', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database, worn } = setup({ chosen: true })
+  await renderOptimize(database)
+  await search()
+  const [{ builds }] = database.generatedBuildList.values
+  const before = await dealt(database)
+  const taken = Object.values(builds[0].discIds).find(
+    (id) => !Object.values(worn).includes(id!)
+  )!
+  // Now somebody outside of the squad wears a piece of the build.
+  await change(() => {
+    database.chars.getOrCreate('Billy')
+    database.discs.set(taken, { location: 'Billy' })
+  })
+  click(/^(Review|Equip) build 1/)
+  const review = within(await screen.findByRole('dialog'))
+  const ellen = await review.findByRole('group', { name: 'Ellen’s target' })
+  await waitFor(
+    () => expect(ellen.textContent).toContain(valueString(builds[0].value)),
+    wait
+  )
+  expect(ellen.textContent).toContain(`Before${valueString(before)}`)
+  // Soukaku's own target isn't what the player searches for.
+  expect(review.queryByRole('group', { name: 'Soukaku' })).toBeNull()
+  expect(review.getByRole('group', { name: 'Billy' })).toBeTruthy()
+  fireEvent.click(review.getByRole('button', { name: 'Confirm equip' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect((await dealt(database)) / builds[0].value).toBeCloseTo(1, 9)
+  click(/^Undo/)
+  expect(database.chars.get(geared)!.equippedDiscs).toEqual(worn)
+  expect(database.discs.get(taken)!.location).toBe('Billy')
+}, 60000)
+
+it('marks results as previous, and stops a search, for what changes on Ellen’s side only', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database } = setup({ chosen: true })
+  const { discs, chars, teams } = database
+  await renderOptimize(database)
+  await search()
+  await change(() => {
+    teams.setTargetHit(geared, { ...ownTarget, name: 'atk' })
+    teams.setTargetSettings(geared, { critMode: 'crit' })
+    teams.set(geared, { enemyDef: 1 })
+  })
+  expect(isPrevious()).toBe(false)
+  // Each twice: once for finished results, and once for a running search.
+  const wear = (location: CharacterKey | '') => discs.set(offHand, { location })
+  const offHand = chars.get(dealer)!.equippedDiscs['5']!
+  const anything = 'something in Ellen’s setup'
+  const changes: [string, edits: (() => void)[], stopped: string][] = [
+    ['gear', [() => wear(''), () => wear(dealer)], anything],
+    [
+      'target',
+      ['0', '1'].map((name) => () => teams.setTargetHit(dealer, hit(name))),
+      'Ellen’s target',
+    ],
+    [
+      'hit mode',
+      (['crit', 'nonCrit'] as const).map(
+        (critMode) => () => teams.setTargetSettings(dealer, { critMode })
+      ),
+      'Ellen’s hit mode',
+    ],
+    [
+      'conditionals',
+      [0, 1].map(
+        (value) => () =>
+          teams.setConditional(
+            ...([dealer, geared, 'flyTheFlag', geared, null, value] as const)
+          )
+      ),
+      anything,
+    ],
+    [
+      'enemy',
+      [1, 2].map((enemyDef) => () => teams.set(dealer, { enemyDef })),
+      anything,
+    ],
+  ]
+  for (const [name, [first, second], stopped] of changes) {
+    await change(first)
+    expect(isPrevious(), name).toBe(true)
+    expect(screen.getByText(/^From a previous search/).textContent).toMatch(
+      /^From a previous search: Ellen · /
+    )
+    click('Optimize')
+    await change(second)
+    expect(
+      screen.getByText(`Search stopped because ${stopped} changed.`)
+    ).toBeTruthy()
+    expect(isPrevious(), name).toBe(true)
+    click('Restart')
+    await screen.findByText(/builds? found/, undefined, wait)
+    expect(isPrevious(), `after ${name}`).toBe(false)
+  }
+  // Another choice says so, not what came along with it.
+  click('Optimize')
+  await change(() => teams.setTargetAgent(geared, undefined))
+  expect(
+    screen.getByText('Search stopped because another target was chosen.')
+  ).toBeTruthy()
+}, 120000)
+
+it('says that Ellen’s target is gone once she leaves the squad, and has it back when she returns', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database } = setup({ chosen: true })
+  const { teams } = database
+  await renderOptimize(database)
+  await search()
+  const [saved] = database.generatedBuildList.values
+  click('Optimize')
+  await change(() => teams.setTeammate(geared, null, 0))
+  expect(
+    screen.getByText(
+      'Search stopped because Ellen’s target can’t be used any more.'
+    )
+  ).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Restart' })).toBeNull()
+  expect(
+    screen.getByText('Ellen’s target can’t be used right now.')
+  ).toBeTruthy()
+  expect(screen.getByText(/^Ellen isn’t in Soukaku’s squad\./)).toBeTruthy()
+  // It doesn't turn into a search for the own target.
+  expect(targetButton().textContent).toMatch(/^Ellen’s target.*Unavailable$/)
+  expect(button('Optimize').disabled).toBe(true)
+  expect(screen.queryByRole('button', { name: 'Disc filters' })).toBeNull()
+
+  // Neither does a search from the Setup tab, or a shortcut.
+  openTab('Setup')
+  expect(
+    screen.getByText('Ellen’s target can’t be used right now.')
+  ).toBeTruthy()
+  click('Optimize')
+  await change(() => {})
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(
+    screen
+      .getByRole('tab', { name: /^Optimize & Builds/ })
+      .getAttribute('aria-selected')
+  ).toBe('true')
+
+  // It offers the others.
+  click('Choose another target')
+  const picker = within(
+    await screen.findByRole('dialog', { name: 'Whose target to use' })
+  )
+  await row(picker, 'Soukaku’s own target')
+  expect(picker.queryByRole('heading', { name: /^Ellen/ })).toBeNull()
+  expect(picker.getByRole('button', { name: /^Use Soukaku/ })).toBeTruthy()
+  fireEvent.click(picker.getByRole('button', { name: 'Close targets' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+  await change(() => teams.setTeammate(geared, dealer, 1))
+  expect(
+    screen.queryByText('Ellen’s target can’t be used right now.')
+  ).toBeNull()
+  expect(targetButton().textContent).toContain('Flash Freeze Trimming')
+  await screen.findByRole('button', { name: 'Disc filters' }, wait)
+  // Nothing starts on its own, and the results are still there.
+  expect(button('Optimize').disabled).toBe(false)
+  expect(isPrevious()).toBe(true)
+  expect(database.generatedBuildList.values).toEqual([saved])
+}, 60000)
+
+it('explains a choice that Ellen’s page has to fix, with the way there', async () => {
+  const { database } = setup({ chosen: true })
+  database.teams.setTeammate(dealer, null, 0)
+  await renderOptimize(database, false)
+  const alert = screen
+    .getByText('Ellen’s target can’t be used right now.')
+    .closest<HTMLElement>('[role="alert"]')!
+  expect(alert.textContent).toContain(
+    'Soukaku isn’t in the squad on Ellen’s own page.'
+  )
+  expect(
+    within(alert)
+      .getByRole('link', { name: 'Open Ellen in Optimize' })
+      .getAttribute('href')
+  ).toBe('/optimize/Ellen')
+  fireEvent.click(
+    within(alert).getByRole('button', { name: 'Use Soukaku’s own target' })
+  )
+  await waitFor(() => expect(document.activeElement).toBe(targetButton()))
+  expect(getTeamTarget(database.teams.get(geared)!).agent).toBeUndefined()
+  expect(targetButton().textContent).toContain('HP')
+}, 60000)
+
+it('starts no search while Ellen’s target is unavailable', async () => {
+  const { database } = setup({ chosen: true })
+  await renderOptimize(database)
+  await change(() =>
+    database.teams.setTargetHit(dealer, {
+      sheet: 'CannonRotor',
+      name: 'damage',
+      dim: 'standardDmg',
+    })
+  )
+  expect(targetButton().textContent).toMatch(/^Ellen’s target.*Unavailable/)
+  expect(
+    screen.getByText(/Change it on Ellen’s page or choose another target/)
+  ).toBeTruthy()
+  expect(
+    screen.getByRole('link', { name: 'Open Ellen in Optimize' })
+  ).toBeTruthy()
+  expect(button('Optimize').disabled).toBe(true)
+}, 60000)
+
+it('keeps the choice, results and the own target through a reload and a backup', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database } = setup({ chosen: true })
+  const first = await renderOptimize(database)
+  await search()
+  first.unmount()
+  const restored = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  restored.importZOOD(
+    JSON.parse(JSON.stringify(database.exportZOOD())),
+    false,
+    false
+  )
+  for (const next of [reload(database), restored]) {
+    const { unmount } = await renderOptimize(next)
+    expect(targetButton().textContent).toMatch(/^Ellen’s target/)
+    expect(screen.getByText(/^From a previous search: Ellen · /)).toBeTruthy()
+    expect(screen.getByText(/^Build 1: Ellen’s DMG/)).toBeTruthy()
+
+    // Back to the own target, which is as it was.
+    fireEvent.click(targetButton())
+    const picker = within(
+      await screen.findByRole('dialog', { name: 'Whose target to use' })
+    )
+    fireEvent.click(
+      picker.getByRole('button', { name: 'Use Soukaku’s own target' })
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(targetButton().textContent).toContain('HP')
+    expect(button('Add hits')).toBeTruthy()
+    expect(next.teams.get(geared)).toEqual(setup().database.teams.get(geared))
+    // The results still say whose hit they were for.
+    expect(screen.getByText(/^From a previous search: Ellen · /)).toBeTruthy()
+    expect(screen.getByText(/^Build 1: Ellen’s DMG/)).toBeTruthy()
+    unmount()
+  }
+}, 60000)
+
+it('shows the own setup on the Setup tab, and says that the search doesn’t use it', async () => {
+  const { database } = setup({ chosen: true })
+  await renderOptimize(database, false)
+  const notice = screen.getByRole('note')
+  expect(notice.textContent).toContain(
+    'The search uses Ellen’s target and setup'
+  )
+  expect(
+    within(notice).getByRole('link', { name: 'Open Ellen in Optimize' })
+  ).toBeTruthy()
+  const own = screen.getByRole('group', {
+    name: 'Soukaku’s own target with equipped gear',
+  })
+  expect(own.textContent).toContain('HP')
+  const defense = screen.getByRole<HTMLInputElement>('textbox', {
+    name: /^Enemy DEF/,
+  })
+  defense.focus()
+  fireEvent.change(defense, { target: { value: '700' } })
+  fireEvent.blur(defense)
+  expect(database.teams.get(geared)!.enemyDef).toBe(700)
+  expect(database.teams.get(dealer)!.enemyDef).toBe(953)
+}, 60000)
+
+it('says whose hit a saved or pinned build was found for', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database } = setup({ chosen: true })
+  await renderOptimize(database)
+  await search()
+  click('Save build 1')
+  const name = await screen.findByRole<HTMLInputElement>('textbox', {
+    name: 'Name',
+  })
+  expect(name.value).toMatch(/^Ellen · /)
+  fireEvent.change(name, { target: { value: 'For Ellen' } })
+  click('Save')
+  const from = await screen.findByText(/From a search: Ellen · .*DMG/)
+  expect(from).toBeTruthy()
+  expect(
+    screen.getByText(/^Values are for Ellen’s target, with Ellen’s/)
+  ).toBeTruthy()
+  const saved = screen.getByRole('group', { name: 'For Ellen' })
+  const [{ builds }] = database.generatedBuildList.values
+  expect(saved.textContent).toContain(
+    `Ellen’s DMG ${valueString(builds[0].value)}`
+  )
+  click('Compare the other builds with For Ellen')
+  expect(
+    screen.getByText(
+      'Comparing with For Ellen. The search was for Ellen’s target.'
+    )
+  ).toBeTruthy()
+
+  // The label stays with the own target, for which the values then are.
+  await change(() => database.teams.setTargetAgent(geared, undefined))
+  await screen.findByText(/From a search: Ellen · .*DMG/)
+  expect(
+    screen.getByRole('group', { name: 'For Ellen' }).textContent
+  ).not.toContain('Ellen’s')
+}, 60000)
+
+it('works on a phone', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: /max-width/.test(query),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+  }))
+  const { database } = setup()
+  await renderOptimize(database, false)
+  // The bar has no room for it, so it is with the other options.
+  expect(
+    screen.queryByRole('button', { name: 'Use a teammate’s target' })
+  ).toBeNull()
+  click('Metric and hit mode')
+  const picker = await openPicker()
+  await row(picker, 'Ellen’s target')
+  fireEvent.click(picker.getByRole('button', { name: 'Use Ellen’s target' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(targetButton()))
+  expect(targetButton().textContent).toMatch(/^Ellen’s target/)
+  expect(
+    screen.queryByRole('button', { name: 'Metric and hit mode' })
+  ).toBeNull()
+}, 60000)
+
+it('compares upgrade candidates by Ellen’s hit', async () => {
+  const { database, squads } = setup({ chosen: true })
+  await renderOptimize(database)
+  click('Upgrade candidates')
+  await upgradesChecked(/discs? checked/)
+  const now = await dealt(database)
+  const basis = screen.getByLabelText('What the numbers use').textContent
+  expect(basis).toMatch(/TargetEllen.*Flash Freeze Trimming/)
+  expect(basis).toContain(`now ${valueString(now)}`)
+
+  // What the hit gains once Soukaku wears each of the finished discs
+  const gains: number[] = []
+  for (const { id, slotKey, location } of database.discs.values) {
+    if (location) continue
+    const other = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+    other.storage.copyFrom(database.storage)
+    const copy = reload(other)
+    copy.discs.set(id, { location: geared })
+    expect(copy.chars.get(geared)!.equippedDiscs[slotKey]).toBe(id)
+    gains.push((await dealt(copy)) / now - 1)
+  }
+  gains.sort((a, b) => b - a)
+  expect(gains[0]).toBeGreaterThan(0)
+  const rows = upgradeRows()
+  // Without those that Ellen wears. Soukaku's own aren't at their maximum level.
+  expect(rows).toHaveLength(database.discs.keys.length - squads.length)
+  const shown = rows.map((row) => row.match(/Gain([+-]?[\d.]+)%/)?.[1])
+  expect(shown[0]).toBe(`+${valueString(gains[0], '%', 1).replace('%', '')}`)
+}, 60000)

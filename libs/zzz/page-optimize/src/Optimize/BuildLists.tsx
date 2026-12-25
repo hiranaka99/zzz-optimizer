@@ -1,3 +1,4 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { GeneratedBuildList, SavedBuild } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
@@ -34,7 +35,13 @@ export function BuildLists({
   const comparable = (results?.builds.length ?? 0) + saved.length > 1
   return (
     <>
-      {pinned && <ComparingWith name={pinned.name} onPin={setPin} />}
+      {pinned && (
+        <ComparingWith
+          name={pinned.name}
+          agent={pinned.targetAgent}
+          onPin={setPin}
+        />
+      )}
       {results ? (
         <GeneratedBuildsDisplay
           current={current}
@@ -66,7 +73,12 @@ function usePinnedBuild(
       const build = saved.find(({ id }) => id === pin.id)
       if (!build) return undefined
       const name = savedBuildName(t, build)
-      return { build: build.gear, name, title: name }
+      return {
+        build: build.gear,
+        name,
+        title: name,
+        targetAgent: build.search?.targetAgent,
+      }
     }
     if (!pin || pin.buildDate !== results?.buildDate) return undefined
     const build = results.builds[pin.index]
@@ -78,6 +90,7 @@ function usePinnedBuild(
         hitValues: build.hitValues,
         name: t('buildNumberInText', { number }),
         title: t('buildNumber', { number }),
+        targetAgent: results.targetAgent,
       }
     )
   }, [pin, results, saved, t])
@@ -85,18 +98,26 @@ function usePinnedBuild(
 
 function ComparingWith({
   name,
+  agent,
   onPin,
 }: {
   name: string
+  /** Whose target its search was for, if not the own one. */
+  agent: CharacterKey | undefined
   onPin: (pin: undefined) => void
 }) {
-  const { t } = useTranslation('page_optimize')
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   return (
     <Box
       sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
     >
       <Typography role="status" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-        {t('comparingWith', { name })}
+        {agent
+          ? t('comparingWithFor', {
+              name,
+              agent: t(`charNames_gen:${agent}`),
+            })
+          : t('comparingWith', { name })}
       </Typography>
       <Button
         variant="outlined"

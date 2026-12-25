@@ -47,7 +47,12 @@ export type StopReason =
   | 'targetLost'
 
 /** These belong to the Agent whose target is used, with their setup. */
-const setupReasons: readonly StopReason[] = ['hitMode', 'target', 'setup']
+const setupReasons: readonly StopReason[] = [
+  'hitMode',
+  'target',
+  'setup',
+  'targetLost',
+]
 
 export type SearchInputs = {
   /** Whose target and setup are used, if not the own ones. */

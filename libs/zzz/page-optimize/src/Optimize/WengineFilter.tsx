@@ -41,6 +41,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { ActiveWengineFilters } from './ActiveFilters'
 import {
+  ChangesSetupOf,
   EquipmentFilterDialog,
   EquipmentFilterToggle,
 } from './EquipmentFilterControls'
@@ -223,6 +224,7 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
         </Button>
       </Box>
       <Typography>{t('wenginePreview')}</Typography>
+      <ChangesSetupOf />
       {team && (
         <CharCalcMockCountProvider
           character={character}

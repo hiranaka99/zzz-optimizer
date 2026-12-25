@@ -3,11 +3,18 @@ import CloseIcon from '@mui/icons-material/Close'
 import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import { Alert, Box, Button, IconButton, Tooltip } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+} from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { focusSearchControls, type OptimizeTab } from './optimizeSections'
 import type { SearchSnapshot } from './search'
+import { TargetChoiceContext } from './targetChoice'
 import { useSearch, useSearchState } from './useSearch'
 
 /** Starts or cancels the search from either tab. */
@@ -148,9 +155,11 @@ export function SearchFinished(props: ResultsNews) {
 
 /** Says why a running search ended. The edit can come from either tab. */
 export function SearchStopped({ onStart }: { onStart: () => void }) {
-  const { t } = useTranslation(['page_optimize', 'ui'])
+  const { t } = useTranslation(['page_optimize', 'ui', 'charNames_gen'])
   const search = useSearch()
   const reason = useSearchState((state) => state.stopped)
+  const agent = useSearchState((state) => state.stoppedFor)
+  const { issue } = useContext(TargetChoiceContext)
   if (!reason) return null
   return (
     <Alert
@@ -158,15 +167,18 @@ export function SearchStopped({ onStart }: { onStart: () => void }) {
       sx={{ py: 0, alignItems: 'center' }}
       action={
         <>
-          <Button
-            color="inherit"
-            variant="outlined"
-            size="small"
-            onClick={onStart}
-            sx={{ minHeight: { xs: 44, sm: 32 } }}
-          >
-            {t('restartSearch')}
-          </Button>
+          {/* The page says what a search needs then. */}
+          {!issue && (
+            <Button
+              color="inherit"
+              variant="outlined"
+              size="small"
+              onClick={onStart}
+              sx={{ minHeight: { xs: 44, sm: 32 } }}
+            >
+              {t('restartSearch')}
+            </Button>
+          )}
           <IconButton
             color="inherit"
             aria-label={t('ui:close')}
@@ -177,7 +189,11 @@ export function SearchStopped({ onStart }: { onStart: () => void }) {
         </>
       }
     >
-      {t(`searchStopped.${reason}`)}
+      {agent
+        ? t(`searchStoppedFor.${reason}`, {
+            agent: t(`charNames_gen:${agent}`),
+          })
+        : t(`searchStopped.${reason}`)}
     </Alert>
   )
 }

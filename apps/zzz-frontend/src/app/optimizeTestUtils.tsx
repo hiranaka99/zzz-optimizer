@@ -38,6 +38,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { expect, onTestFinished, vi } from 'vitest'
 import char_Anby_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Anby_gen.json'
 import char_Aria_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Aria_gen.json'
+import char_Ellen_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Ellen_gen.json'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
@@ -311,6 +312,7 @@ export async function testApp(testTheme = theme) {
   // Ability hit parameters are looked up outside React by the formula labels.
   formulaI18n.addResourceBundle('en', 'char_Anby_gen', char_Anby_gen)
   formulaI18n.addResourceBundle('en', 'char_Aria_gen', char_Aria_gen)
+  formulaI18n.addResourceBundle('en', 'char_Ellen_gen', char_Ellen_gen)
   await i18n.init({
     lng: 'en',
     interpolation: { escapeValue: false },
@@ -328,6 +330,7 @@ export async function testApp(testTheme = theme) {
         charNames_gen,
         char_Anby_gen,
         char_Aria_gen,
+        char_Ellen_gen,
         char_Aria,
         char_Remielle,
         char_Sunbringer,

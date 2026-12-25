@@ -24,6 +24,7 @@ import { IconButton, Stack, Tooltip, Typography } from '@mui/material'
 import { type ComponentProps, memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { countConditionals, idleFourPiece, stunnedText } from '../assumptions'
+import { useAgentMetric, useTargetAgent } from '../targetChoice'
 import { useSearchState } from '../useSearch'
 import { BuildRow } from './BuildRow'
 import {
@@ -55,7 +56,8 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   /** Missing if there is no other build to compare. */
   onPin?: (pin: Pin | undefined) => void
 }) {
-  const { t } = useTranslation('page_optimize')
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const agentMetric = useAgentMetric()
   const baseValue = useEquippedOptTargetValue()
   const { key } = useCharacterContext()!
   const running = useSearchState((state) => state.status === 'running')
@@ -69,17 +71,21 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     critMode,
     conditionals,
     partial,
+    targetAgent,
   } = generatedBuildList
   const currentHits = useCurrentHits(generatedBuildList, current)
   const metric = t([
     targetMetricKey({ several: !!hits, ref: target }),
     'unknownMetric',
   ])
-  const valueLabel =
-    !hits && target?.sheet === 'stat' && targetLabel ? targetLabel : metric
+  const valueLabel = agentMetric(
+    !hits && target?.sheet === 'stat' && targetLabel ? targetLabel : metric,
+    targetAgent
+  )
   const previous = useMemo(() => {
     if (current) return undefined
     const parts = [targetName ?? targetLabel ?? t('unknownTarget'), metric]
+    if (targetAgent) parts.unshift(t(`charNames_gen:${targetAgent}`))
     // Older lists don't say what they assumed.
     if (critMode) parts.push(t('hitMode', { mode: t(`hitModes.${critMode}`) }))
     if (conditionals) {
@@ -97,6 +103,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     current,
     targetName,
     targetLabel,
+    targetAgent,
     t,
     metric,
     critMode,
@@ -177,7 +184,10 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
     () => idleFourPiece(character.key, Object.values(discs), list),
     [character.key, discs, list]
   )
-  const { t } = useTranslation('page_optimize')
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const { targetAgent } = list
+  const listAgent = targetAgent ?? character.key
+  const usedAgent = useTargetAgent() ?? character.key
   const number = index + 1
   const title = t('buildNumber', { number })
   const name = t('buildNumberInText', { number })
@@ -192,12 +202,14 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
       pinned={pinned}
       discs={discs}
       wengine={wengine}
-      keyStats={<KeyStats dim={scoredDim(list, build)} />}
+      // Those of this Agent say little about a hit of another one.
+      keyStats={!targetAgent && <KeyStats dim={scoredDim(list, build)} />}
       hits={
         <ResultHits
           build={build}
           hits={hits}
           current={!previous}
+          agent={listAgent === usedAgent ? undefined : listAgent}
           equipped={baseHits}
           pinned={pinned}
         />
@@ -216,7 +228,13 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
           <SaveBuild
             gear={build}
             search={list}
-            suggestion={targetBuildName(t, list) ?? title}
+            suggestion={
+              targetBuildName(
+                t,
+                list,
+                targetAgent && t(`charNames_gen:${targetAgent}`)
+              ) ?? title
+            }
             button={(open) => (
               <Tooltip title={t('saveBuild.result', { number })}>
                 <IconButton sx={{ width: 44, height: 44 }} onClick={open}>
@@ -230,6 +248,7 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
             build={build}
             name={name}
             previous={previous}
+            targetAgent={targetAgent}
             gain={
               score.baseValue === undefined
                 ? undefined

@@ -5,6 +5,7 @@ import {
   useCharacterContext,
   useDiscSets,
   useDiscs,
+  useTeam,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import { own } from '@genshin-optimizer/zzz/formula'
@@ -47,9 +48,12 @@ import type { OptTargetHandle } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
 import { setupBoardLayout, setupSectionId } from './optimizeSections'
 import { SectionHeading } from './SectionHeading'
+import { SetupProvider } from './SetupProvider'
 import { TabContent } from './TabContent'
+import { TargetAgentNotice } from './TargetAgentNotice'
 import { TargetTile } from './TargetTile'
 import { TeammatesSection } from './Teammates'
+import { useTargetAgent } from './targetChoice'
 
 const Optimize = lazy(() =>
   import('./Optimize/index.js').then(({ Optimize }) => ({ default: Optimize }))
@@ -89,9 +93,12 @@ export function CharacterOptDisplay({
   return (
     <OptTargetTagRowSxProvider>
       <h1 style={visuallyHidden}>{t(tab === 'setup' ? 'setup' : 'optTab')}</h1>
+      <TargetAgentNotice tab={tab} targetRef={targetRef} />
       <VisitedPanel active={tab === 'setup'}>
         <TabContent active={tab === 'setup'}>
-          <CharacterSection keys={sectionKeys} />
+          <OwnSetup>
+            <CharacterSection keys={sectionKeys} />
+          </OwnSetup>
         </TabContent>
       </VisitedPanel>
       <Suspense fallback={null}>
@@ -107,6 +114,20 @@ export function CharacterOptDisplay({
         </VisitedPanel>
       </Suspense>
     </OptTargetTagRowSxProvider>
+  )
+}
+
+/** The Setup tab is always for the Agent's own setup, also while the search uses
+ * another one. */
+function OwnSetup({ children }: { children: ReactNode }) {
+  const character = useCharacterContext()!
+  const used = useTargetAgent()
+  const team = useTeam(character.key)
+  if (!used || !team) return children
+  return (
+    <SetupProvider character={character} team={team}>
+      <OptTargetTagRowSxProvider>{children}</OptTargetTagRowSxProvider>
+    </SetupProvider>
   )
 }
 

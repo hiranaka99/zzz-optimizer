@@ -76,7 +76,7 @@ function Team() {
       discIds={character.equippedDiscs}
     >
       <ResolvedOptTargetProvider team={team}>
-        <OptSelector onEditHits={() => {}} />
+        <OptSelector onEditHits={() => {}} onChooseAgent={() => {}} />
         <Options />
         <Score />
       </ResolvedOptTargetProvider>

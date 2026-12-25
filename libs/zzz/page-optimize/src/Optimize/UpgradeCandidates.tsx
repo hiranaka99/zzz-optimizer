@@ -42,6 +42,7 @@ import { Box, Button, CardContent, Stack, Typography } from '@mui/material'
 import { type RefObject, useContext, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'
+import { useTargetAgent } from '../targetChoice'
 import { useFilterValue } from './useFilterValue'
 
 type Props = {
@@ -92,6 +93,7 @@ function Candidates({ targetRef, openSetup }: Props) {
     () => targetFrames(resolved, undefined, key),
     [resolved, key]
   )
+  const agent = useTargetAgent()
   const team = useTeam(useSetupOwner())
   const calc = useZzzCalcContext()
   const current = useEquippedOptTargetValue()
@@ -143,7 +145,12 @@ function Candidates({ targetRef, openSetup }: Props) {
     <>
       {team && (
         <SetupOwnerTag>
-          <UpgradeBasis target={resolved} current={current} team={team} />
+          <UpgradeBasis
+            agent={agent}
+            target={resolved}
+            current={current}
+            team={team}
+          />
         </SetupOwnerTag>
       )}
       <UpgradeMethod />

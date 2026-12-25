@@ -1,3 +1,4 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import {
   HitStunned,
@@ -21,12 +22,14 @@ import {
   Fragment,
   type Ref,
   Suspense,
-  useId,
+  useContext,
   useImperativeHandle,
   useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { targetButtonId } from '../optimizeSections'
+import { TargetChoiceContext } from '../targetChoice'
 import { TargetPicker } from './TargetPicker'
 import { useHitIssues, useTargetName } from './useTargetHits'
 
@@ -40,22 +43,33 @@ export type OptTargetHandle = {
   getLabel(): string | undefined
 }
 
-/** Opens the picker for one hit, but the list for several. */
+/**
+ * Opens the picker for one hit, but the list for several. For the target of
+ * another Agent, it opens the choice between those of the squad.
+ */
 export function OptSelector({
   ref,
+  agent,
   onEditHits,
+  onChooseAgent,
 }: {
   ref?: Ref<OptTargetHandle>
+  /** Whose target the player chose, if not the Agent's own. */
+  agent?: CharacterKey | undefined
   onEditHits: () => void
+  onChooseAgent: () => void
 }) {
-  const { t } = useTranslation('page_optimize')
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const key = useSetupOwner()!
   const target = useResolvedOptTarget()
-  const { ref: currentRef, recommended, hits, several, available } = target
+  const { ref: currentRef, recommended, hits, several } = target
+  // What is resolved is then the own target, which isn't the one chosen.
+  const lost = !!useContext(TargetChoiceContext).issue
+  const available = target.available && !lost
   const issues = useHitIssues()
   const name = useTargetName()
-  const id = useId()
+  const id = targetButtonId
   const button = useRef<HTMLButtonElement>(null)
   const label = useRef<HTMLSpanElement>(null)
   useImperativeHandle(
@@ -87,13 +101,14 @@ export function OptSelector({
           if (anchor) event.preventDefault()
         }}
         onClick={(event) => {
-          if (several) onEditHits()
+          if (agent) onChooseAgent()
+          else if (several) onEditHits()
           else if (anchor) dismiss()
           else setAnchor(event.currentTarget)
         }}
         onKeyDown={(event) => {
-          // The list of hits opens like any other dialog
-          if (several) return
+          // The other two open like any other dialog
+          if (agent || several) return
           if (event.key === 'Enter' || event.key === 'ArrowDown') {
             event.preventDefault()
             setAnchor(event.currentTarget)
@@ -124,7 +139,7 @@ export function OptSelector({
           ...(!available && { borderColor: 'text.secondary' }),
         }}
       >
-        {currentRef ? (
+        {currentRef || lost ? (
           <Box
             sx={{
               display: 'flex',
@@ -140,23 +155,27 @@ export function OptSelector({
           >
             <Box
               component="strong"
-              // Phones leave it out for a chosen target
+              // Phones leave it out for a chosen target of the Agent
               sx={{
                 flexShrink: 0,
                 ...(available &&
+                  !agent &&
                   !recommended && {
                     '@media (max-width: 599.95px)': visuallyHidden,
                   }),
               }}
             >
-              {t(
-                !available
-                  ? 'unavailableTarget'
-                  : recommended
-                    ? 'recommendedTarget'
-                    : 'target'
-              )}
+              {agent
+                ? t('targetAgent.of', { agent: t(`charNames_gen:${agent}`) })
+                : t(
+                    !available
+                      ? 'unavailableTarget'
+                      : recommended
+                        ? 'recommendedTarget'
+                        : 'target'
+                  )}
             </Box>
+            {agent && !available && <span>{t('unavailableTarget')}</span>}
             <Box
               sx={{
                 display: 'flex',
@@ -170,7 +189,7 @@ export function OptSelector({
                 }),
               }}
             >
-              {several ? (
+              {lost ? null : several ? (
                 <>
                   {name ? (
                     <>

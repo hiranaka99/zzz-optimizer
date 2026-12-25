@@ -20,7 +20,11 @@ import {
 import { Box, Button, Typography } from '@mui/material'
 import { memo, type RefObject, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { EquipmentFilterDialog, isActiveFor } from './EquipmentFilterControls'
+import {
+  ChangesSetupOf,
+  EquipmentFilterDialog,
+  isActiveFor,
+} from './EquipmentFilterControls'
 
 /** Which set effects the search counts on, apart from which sets it allows. */
 export function SetConditionals({
@@ -78,6 +82,7 @@ function SetSheets({
       <Typography ref={help} tabIndex={-1}>
         {t('setConditionalsHelp')}
       </Typography>
+      <ChangesSetupOf />
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         <Button
           variant="outlined"

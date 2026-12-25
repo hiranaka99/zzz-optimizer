@@ -837,6 +837,7 @@ it("ends a search, and starts none, while the chosen Agent's target can't be use
   expect(search.get()).toMatchObject({
     status: 'stopped',
     stopped: 'targetLost',
+    stoppedFor: 'Billy',
     current: false,
     ready: false,
   })

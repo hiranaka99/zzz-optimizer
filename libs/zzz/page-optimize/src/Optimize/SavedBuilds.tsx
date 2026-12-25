@@ -37,6 +37,7 @@ import {
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionHeading } from '../SectionHeading'
+import { useTargetAgent } from '../targetChoice'
 import { BuildRow } from './BuildRow'
 import { CurrentKeyStats, type PinnedBuild } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
@@ -44,7 +45,12 @@ import { EquipBuild, EquipConfirmation } from './EquipBuild'
 import { CurrentHits } from './HitShares'
 import { type Pin, PinButton } from './PinButton'
 import { BuildNameDialog, SaveBuild } from './SaveBuild'
-import { savedBuildName, savedTime, slotNames } from './savedBuildName'
+import {
+  agentSeparator,
+  savedBuildName,
+  savedTime,
+  slotNames,
+} from './savedBuildName'
 
 /** Everything in it works while Live Import locks the inventory. */
 export const SavedBuilds = memo(function SavedBuilds({
@@ -57,7 +63,8 @@ export const SavedBuilds = memo(function SavedBuilds({
   /** Missing if there is no other build to compare. */
   onPin?: (pin: Pin | undefined) => void
 }) {
-  const { t } = useTranslation('page_optimize')
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const targetAgent = useTargetAgent()
   const baseValue = useEquippedOptTargetValue()
   const baseHits = useEquippedHitTotals()
   const section = useRef<HTMLElement>(null)
@@ -93,7 +100,13 @@ export const SavedBuilds = memo(function SavedBuilds({
       </Box>
       <EquipConfirmation builds={builds.map(({ gear }) => gear)} />
       <Typography color="text.secondary">
-        {t(builds.length ? 'savedBuildsHelp' : 'noSavedBuilds')}
+        {!builds.length
+          ? t('noSavedBuilds')
+          : targetAgent
+            ? t('savedBuildsHelpFor', {
+                agent: t(`charNames_gen:${targetAgent}`),
+              })
+            : t('savedBuildsHelp')}
         {builds.some(({ automatic }) => automatic) &&
           ` ${t('savedCopiesHelp', { number: maxBeforeCopies })}`}
       </Typography>
@@ -159,6 +172,7 @@ function SavedBuildRow({
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
+  const targetAgent = useTargetAgent()
   const { gear } = saved
   const isPinned = pinned?.build === gear
   const name = savedBuildName(t, saved)
@@ -182,7 +196,7 @@ function SavedBuildRow({
       discs={discs}
       wengine={wengine}
       plan={plan}
-      keyStats={<CurrentKeyStats />}
+      keyStats={!targetAgent && <CurrentKeyStats />}
       pinned={pinned}
       score={
         <>
@@ -230,7 +244,7 @@ function SavedBuildRow({
 
 /** When it was saved, and which search found it. */
 function SavedFrom({ saved: { savedDate, search } }: { saved: SavedBuild }) {
-  const { t } = useTranslation('page_optimize')
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   return (
     <Typography variant="body2" color="text.secondary">
       {t('savedOn', { date: savedTime(t, savedDate) })}
@@ -238,8 +252,12 @@ function SavedFrom({ saved: { savedDate, search } }: { saved: SavedBuild }) {
         <>
           <br />
           {t('savedFrom', {
-            target:
+            target: [
+              search.targetAgent && t(`charNames_gen:${search.targetAgent}`),
               search.targetName ?? search.targetLabel ?? t('unknownTarget'),
+            ]
+              .filter(Boolean)
+              .join(agentSeparator),
             metric: t([
               targetMetricKey({ several: !!search.hits, ref: search.target }),
               'unknownMetric',

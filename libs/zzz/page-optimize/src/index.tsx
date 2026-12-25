@@ -37,8 +37,10 @@ import {
   Suspense,
   startTransition,
   useCallback,
+  useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -65,6 +67,11 @@ import {
 } from './SearchControls'
 import { SetupProvider } from './SetupProvider'
 import { createSearch, type SearchSnapshot } from './search'
+import {
+  TargetChoiceContext,
+  useTargetAgent,
+  useTargetChoice,
+} from './targetChoice'
 import { SearchContext } from './useSearch'
 import { useShownAgent } from './useShownAgent'
 
@@ -136,6 +143,9 @@ const OptimizePageContent = memo(function OptimizePageContent({
   // A search ends when the player switches agent or leaves the page. A layout
   // effect would also end it while a newly equipped piece loads its sheet.
   useEffect(() => search.cancel, [search])
+  // Here, as the panel with the inputs isn't on the page then.
+  const blocked = !!useContext(TargetChoiceContext).issue
+  useLayoutEffect(() => search.setBlocked(blocked), [search, blocked])
   const [seen, setSeen] = useState<SearchSnapshot['results']>()
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
   const changeTab = useCallback(
@@ -164,6 +174,7 @@ const OptimizePageContent = memo(function OptimizePageContent({
   }, [tab])
   const searchButton = <SearchButton tab={tab} onStart={startSearch} />
   const targetRef = useRef<OptTargetHandle>(null)
+  const ownSetup = !useTargetAgent()
   const sectionKeys = useMemo(
     () => setupSectionKeys(characterKey),
     [characterKey]
@@ -208,7 +219,13 @@ const OptimizePageContent = memo(function OptimizePageContent({
                     }
                   />
                 </Tabs>
-                {tab === 'setup' && <SetupJumpRow keys={sectionKeys} />}
+                {tab === 'setup' && (
+                  <SetupJumpRow
+                    // The sections are new ones then, for it to watch.
+                    key={ownSetup ? 'own' : 'other'}
+                    keys={sectionKeys}
+                  />
+                )}
                 {compact && tab === 'optimize' && (
                   <Box sx={{ ml: 'auto' }}>{searchButton}</Box>
                 )}
@@ -469,12 +486,14 @@ function OptimizeSession({ agent, owned }: ReturnType<typeof useShownAgent>) {
 function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
   const { database } = useDatabaseContext()
   const character = useCharacter(characterKey)
-  const team = useTeam(characterKey)
+  const ownTeam = useTeam(characterKey)
+  const { agent, issue, team } = useTargetChoice(characterKey, ownTeam)
+  const choice = useMemo(() => ({ agent, issue }), [agent, issue])
   useEffect(() => {
-    if (team) return
+    if (ownTeam) return
     database.teams.getOrCreate(characterKey)
     setTab('setup')
-  }, [characterKey, team, database.teams, setTab])
+  }, [characterKey, ownTeam, database.teams, setTab])
   const content = (
     <OptimizePageContent
       characterKey={characterKey}
@@ -486,15 +505,17 @@ function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
   return (
     <Box>
       {character && team && (
-        <SetupProvider character={character} team={team}>
-          <ThemeProvider theme={optimizeTheme}>
-            {shouldShowDevComponents ? (
-              <DebugReadProvider>{content}</DebugReadProvider>
-            ) : (
-              content
-            )}
-          </ThemeProvider>
-        </SetupProvider>
+        <TargetChoiceContext.Provider value={choice}>
+          <SetupProvider character={character} team={team}>
+            <ThemeProvider theme={optimizeTheme}>
+              {shouldShowDevComponents ? (
+                <DebugReadProvider>{content}</DebugReadProvider>
+              ) : (
+                content
+              )}
+            </ThemeProvider>
+          </SetupProvider>
+        </TargetChoiceContext.Provider>
       )}
     </Box>
   )
