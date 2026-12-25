@@ -2,7 +2,11 @@ import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { initialWengine, type TeamEnemyStat } from '@genshin-optimizer/zzz/db'
+import {
+  initialWengine,
+  type TeamEnemyStat,
+  deleteData,
+} from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import {
@@ -248,7 +252,7 @@ it('keeps recent picks out of the database, and keeps them when it is deleted', 
   // The squad only has its own enemy, and the file has nothing else.
   expect(JSON.stringify(database.exportZOOD())).not.toContain('31351')
   expect(localStorage.getItem(recentKey)).toContain('31351')
-  expect(await database.deleteData()).toBeTruthy()
+  expect(await deleteData(database)).toBeTruthy()
   expect(localStorage.getItem(recentKey)).toContain('31351')
 }, 30000)
 

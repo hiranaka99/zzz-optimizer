@@ -1,5 +1,5 @@
 import { optimizeAddress } from '@genshin-optimizer/zzz/util'
-import { Box, Button, Stack, Typography } from '@mui/material'
+import { Box, Button, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
@@ -7,9 +7,16 @@ import { Link } from 'react-router-dom'
 export function NotFound({ agent = false }: { agent?: boolean }) {
   const { t } = useTranslation('ui')
   return (
-    <Stack
-      spacing={1.5}
-      sx={{ py: 6, px: 2, textAlign: 'center', alignItems: 'center' }}
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1.5,
+        py: 6,
+        px: 2,
+        textAlign: 'center',
+        alignItems: 'center',
+      }}
     >
       <Typography variant="h5" component="h2">
         {t('notFound.title')}
@@ -32,6 +39,6 @@ export function NotFound({ agent = false }: { agent?: boolean }) {
           {t('notFound.optimize')}
         </Button>
       </Box>
-    </Stack>
+    </Box>
   )
 }

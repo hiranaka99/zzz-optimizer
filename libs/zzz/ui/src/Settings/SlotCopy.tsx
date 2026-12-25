@@ -1,9 +1,13 @@
 import {
   CopyNotSavedError,
   CopyUnreadableError,
+  deleteData,
   deleteSlotCopy,
   isOutdated,
+  isUntouched,
+  openCopy,
   parseSlotCopyHeader,
+  replaceWith,
   type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import {
@@ -120,7 +124,7 @@ export function useSlotChanges(edits: RefObject<PendingEdits>) {
     const { accountId } = database.liveImport
     const question = [
       t(
-        database.isEmpty
+        isUntouched(database)
           ? 'DatabaseCard.copy.confirmRestoreEmpty'
           : 'DatabaseCard.copy.confirmRestore',
         { name }
@@ -129,10 +133,10 @@ export function useSlotChanges(edits: RefObject<PendingEdits>) {
     ]
     if (!window.confirm(question.filter(Boolean).join(' '))) return
     run(index, 'restore', async () => {
-      const next = await database.openCopy(header)
+      const next = await openCopy(database, header)
       if (!next) return false
       const saved = await replaceAfterCopying(
-        (options) => database.replaceWith(next, active, options),
+        (options) => replaceWith(database, next, active, options),
         t('DatabaseCard.copy.confirmWithoutCopy', { name })
       )
       return saved && next
@@ -143,7 +147,7 @@ export function useSlotChanges(edits: RefObject<PendingEdits>) {
     const database = databases[index]
     const { name } = database.dbMeta.get()
     const question = t(
-      database.isEmpty
+      isUntouched(database)
         ? 'DatabaseCard.confirmDeleteEmpty'
         : 'DatabaseCard.confirmDelete',
       { name }
@@ -151,7 +155,7 @@ export function useSlotChanges(edits: RefObject<PendingEdits>) {
     if (!window.confirm(question)) return
     run(index, 'delete', () =>
       replaceAfterCopying(
-        (options) => database.deleteData(active, options),
+        (options) => deleteData(database, active, options),
         t('DatabaseCard.confirmDeleteWithoutCopy', { name })
       )
     )

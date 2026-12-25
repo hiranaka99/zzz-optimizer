@@ -13,6 +13,7 @@ import {
   type StatFilter,
   type TargetHit,
   ZzzDatabase,
+  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import type { Calculator } from '@genshin-optimizer/zzz/formula'
 import {
@@ -645,7 +646,7 @@ it('keeps results current when a backup dates the discs in use', async () => {
 
   const backup = database.exportZOOD()
   const dated = backup.discs!.map((disc) => ({ ...disc, addedDate: 5 }))
-  database.importZOOD({ ...backup, discs: dated }, false, false)
+  importZOOD(database, { ...backup, discs: dated }, false, false)
   expect(discs.get(discIds[1])?.addedDate).toBe(5)
   render()
   expect(search.get().current).toBe(true)

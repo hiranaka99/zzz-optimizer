@@ -1,40 +1,19 @@
-import { deepFreeze } from '@genshin-optimizer/common/util'
-import type { IDisc, RejectReason } from '@genshin-optimizer/zzz/zood'
-import {
-  parseStoredDisc,
-  parseUploadedDisc,
-  validateDisc,
-} from '@genshin-optimizer/zzz/zood'
-import type {
-  ICachedDisc,
-  IZenlessObjectDescription,
-  IZZZDatabase,
-} from '../../Interfaces'
-import { zzzSource } from '../../Interfaces'
+import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import { parseStoredDisc, validateDisc } from '@genshin-optimizer/zzz/zood'
+import type { ICachedDisc } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
-import { type ImportResult, namesOwner, type UploadedGear } from '../exim'
 import {
   type DiscBucket,
   discGroup,
-  discKey,
   indexDiscCandidates,
   matches,
   sameGroup,
   statMask,
 } from './discMatching'
-import {
-  copyRanks,
-  matchIdentical,
-  preferredCopy,
-  resolveOwners,
-} from './matchCopies'
 import { prioritizeLocation } from './prioritizeLocation'
 
 export { discGroup } from './discMatching'
-
-/** A valid disc from a file. */
-type UploadedDisc = UploadedGear<IDisc>
 
 export function discStatsChanged(old: IDisc, disc: IDisc) {
   return (
@@ -47,14 +26,6 @@ export function discStatsChanged(old: IDisc, disc: IDisc) {
         stat.upgrades !== disc.substats[i].upgrades
     )
   )
-}
-
-/** Keeps stored substats that a shorter file row left out. */
-function mergedSubstats(disc: IDisc, match: IDisc) {
-  if (disc.substats.length >= match.substats.length) return disc.substats
-  return match.level < disc.level
-    ? [...disc.substats, ...match.substats.slice(disc.substats.length)]
-    : match.substats
 }
 
 // Each exact signature starts one bucket. A shorter leading copy also
@@ -116,7 +87,7 @@ export class DiscDataManager extends EquipmentDataManager<
   // Previews share the index until an ID or stat changes. Locations and
   // flags are always read from the current manager.
   private candidates: { buckets?: Map<string, DiscBucket> } = {}
-  private get buckets() {
+  get buckets() {
     return (this.candidates.buckets ??= indexDiscCandidates(this.values))
   }
   get duplicateCopyIds() {
@@ -273,189 +244,17 @@ export class DiscDataManager extends EquipmentDataManager<
     this.copyIds = undefined
     return old
   }
-  importZOOD(
-    zood: IZenlessObjectDescription & IZZZDatabase,
-    result: ImportResult
-  ) {
-    this.prepareImport(zood.discs, zood.source === zzzSource)(this, result)
-  }
-  prepareImport(rows: IDisc[] | undefined, native: boolean) {
-    // Only valid rows can signal a full inventory or supply equipment.
-    const discs = Array.isArray(rows) ? rows : []
-    const valid: UploadedDisc[] = []
-    const invalid: IDisc[] = []
-    const invalidReasons: RejectReason[][] = []
-    const rejectedIds: unknown[] = []
-    let hasEquipment = false
-    for (const row of discs) {
-      // Storage reads replace unknown values. An upload must not turn a disc
-      // into a different one.
-      const parsed = parseUploadedDisc(row, (row) => this.validate(row))
-      // Scanner IDs can conflict with native duplicate resolution.
-      if (parsed.disc) {
-        // Only this app's own files say when a disc was added.
-        if (!native) parsed.disc.addedDate = undefined
-        hasEquipment ||= namesOwner(row)
-        valid.push(this.uploadedGear(row as ICachedDisc, parsed.disc, native))
-      } else {
-        const copy = structuredClone(row)
-        if (!native) delete (copy as { id?: string })?.id
-        invalid.push(copy)
-        rejectedIds.push((row as ICachedDisc | null)?.id)
-        invalidReasons.push(parsed.reasons)
-      }
+  batchMerge<T>(merge: () => T): T {
+    this.merging = true
+    try {
+      return merge()
+    } finally {
+      this.merging = false
     }
-    resolveOwners(valid, ({ slotKey }) => slotKey)
-    for (const { gear } of valid) deepFreeze(gear, 3)
-    return (target: DiscDataManager, result: ImportResult) => {
-      result.discs.import = valid.length + invalid.length
-      if (invalid.length) {
-        result.discs.invalid = structuredClone(invalid)
-        result.discs.invalidReasons = structuredClone(invalidReasons)
-        for (const id of rejectedIds) result.rejectedIds.discs.add(id)
-      }
-      target.merging = true
-      try {
-        target.mergeDiscs(valid, hasEquipment, native, result)
-      } finally {
-        target.merging = false
-      }
-    }
-  }
-  private mergeDiscs(
-    valid: UploadedDisc[],
-    hasEquipment: boolean,
-    native: boolean,
-    result: ImportResult
-  ) {
-    result.discs.beforeMerge = this.size
-    if (!valid.length) {
-      result.discs.notInImport = this.size
-      return
-    }
-
-    const takenIds = new Set(this.keys)
-    for (const { id } of valid) if (id) takenIds.add(id)
-    const matchedIds = result.ignoreDups
-      ? new Map<UploadedDisc, string>()
-      : this.matchUpload(valid, hasEquipment, result.keepNotInImport)
-    // The rows by the stored disc that they still have to update.
-    const waiting = new Map([...matchedIds].map(([row, id]) => [id, row]))
-    const unmatched = new Set(this.keys.filter((id) => !waiting.has(id)))
-    // A collision can move a copy before or after its row is imported. Track
-    // saved builds by original ID, independently of remaining candidates.
-    const originals = new Map<string, string>()
-    if (this.database.generatedBuildList.size)
-      for (const id of this.keys) originals.set(id, id)
-    const changedIds = new Map<string, string | undefined>()
-    function moveReference(from: string, to?: string) {
-      const original = originals.get(from)
-      if (!original) return
-      originals.delete(from)
-      if (to) originals.set(to, original)
-      changedIds.set(original, to)
-    }
-
-    const importOrder = new Set<string>()
-    // The ID in the file of each stored disc that is already imported.
-    const fileIds = new Map<string, string>()
-    const now = Date.now()
-    let reused = false
-    for (const row of valid) {
-      const { gear: disc, hasLock, hasTrash, id, fileId } = row
-      let importDisc = disc
-      let importId = id
-      const matchedId = matchedIds.get(row)
-      const match = this.get(matchedId)
-      if (match) {
-        const isUpgrade = match.level < disc.level
-        isUpgrade
-          ? result.discs.upgraded.push(disc)
-          : result.discs.unchanged.push(disc)
-        if (!importId) importId = match.id // always resolve some id
-        importDisc = {
-          ...disc,
-          substats: mergedSubstats(disc, match),
-          location: hasEquipment ? disc.location : match.location,
-          lock: hasLock ? disc.lock : match.lock,
-          trash: hasTrash ? disc.trash : match.trash,
-          addedDate: match.addedDate ?? disc.addedDate,
-        }
-        // Duplicate matching permits shorter substat lists and ignores flags.
-        // Only an exact replacement can keep the frozen object and equipment.
-        if (
-          !isUpgrade &&
-          importId === match.id &&
-          importDisc.location === match.location &&
-          importDisc.addedDate === match.addedDate &&
-          importDisc.lock === match.lock &&
-          importDisc.trash === match.trash &&
-          importDisc.substats.length === match.substats.length &&
-          importDisc.substats.every(
-            (stat, i) => stat.upgrades === match.substats[i].upgrades
-          )
-        ) {
-          reused = true
-          importOrder.add(importId)
-          fileIds.set(importId, fileId)
-          continue
-        }
-        importOrder.delete(match.id)
-        waiting.delete(match.id)
-        this.remove(match.id, false)
-      }
-      if (!importId) {
-        importId = this.generateKey(takenIds)
-        takenIds.add(importId)
-      } else if (this.get(importId)) {
-        // `importid` already in use, get a new id
-        const newId = this.generateKey(takenIds)
-        takenIds.add(newId)
-        if (this.changeId(importId, newId)) {
-          importOrder.delete(importId)
-          importOrder.add(newId)
-          moveReference(importId, newId)
-          const movedFileId = fileIds.get(importId)
-          if (movedFileId !== undefined) {
-            fileIds.delete(importId)
-            fileIds.set(newId, movedFileId)
-          }
-          if (unmatched.delete(importId)) unmatched.add(newId)
-          const matchedRow = waiting.get(importId)
-          if (matchedRow) {
-            waiting.delete(importId)
-            waiting.set(newId, matchedRow)
-            matchedIds.set(matchedRow, newId)
-          }
-        }
-      }
-      if (matchedId && matchedId !== importId)
-        moveReference(matchedId, importId)
-      // This app's own file has the date, unless the disc never had one.
-      if (!matchedId && !native) importDisc = { ...disc, addedDate: now }
-      this.setValidated(importId, importDisc, matchedId ? 'update' : 'new')
-      importOrder.add(importId)
-      fileIds.set(importId, fileId)
-    }
-    for (const [storedId, fileId] of fileIds)
-      if (fileId && !result.discIds.has(fileId))
-        result.discIds.set(fileId, storedId)
-    if (result.keepNotInImport || result.ignoreDups)
-      result.discs.notInImport = unmatched.size
-    else
-      for (const id of unmatched) {
-        importOrder.delete(id)
-        this.remove(id)
-        moveReference(id)
-      }
-    if (reused) this.restoreImportOrder(importOrder)
-    // Incoming build lists are imported later and already use the file's IDs.
-    if (changedIds.size)
-      this.database.generatedBuildList.remapDiscIds(changedIds)
   }
   // Match the order of the old replacement path, including when a scanner
   // consumes duplicate copies in reverse order. Only rebuild a reordered map.
-  private restoreImportOrder(order: Set<string>) {
+  restoreImportOrder(order: Set<string>) {
     let index = this.size - order.size
     for (const id of order) {
       if (this.keys[index++] === id) continue
@@ -495,131 +294,7 @@ export class DiscDataManager extends EquipmentDataManager<
     return groups
   }
 
-  /** The stored copy that each disc updates, by ID. Each copy is used once. */
-  private matchUpload(
-    rows: UploadedDisc[],
-    hasEquipment: boolean,
-    keepNotInImport: boolean
-  ) {
-    const ranks = copyRanks(hasEquipment, keepNotInImport)
-    const matched = new Map<UploadedDisc, string>()
-    const unmatched = new Set(this.keys)
-    const take = (row: UploadedDisc, copy: ICachedDisc | undefined) => {
-      if (!copy) return
-      unmatched.delete(copy.id)
-      matched.set(row, copy.id)
-    }
-    const open = () => rows.filter((row) => !matched.has(row))
-    const bucketOf = ({ gear }: UploadedDisc) =>
-      this.buckets.get(discGroup(gear))
-    /** The disc with this ID, if the row can be the same one. */
-    const candidate = (row: UploadedDisc, id: string | undefined) => {
-      if (!id || !unmatched.has(id)) return undefined
-      const mask = bucketOf(row)?.ids.get(id)?.mask
-      if (mask === undefined) return undefined
-      const copy = this.get(id)!
-      return matches(row.gear, copy, statMask(row.gear), mask)
-        ? copy
-        : undefined
-    }
-    /** What the Agent of the row wears, if the row can still be the same disc. */
-    const worn = (row: UploadedDisc) =>
-      candidate(
-        row,
-        this.database.chars.get(row.gear.location)?.equippedDiscs[
-          row.gear.slotKey
-        ]
-      )
-    const takeIdentical = (discs: UploadedDisc[]) =>
-      matchIdentical(
-        discs,
-        this.values.filter(({ id }) => unmatched.has(id)),
-        ranks,
-        discKey,
-        take
-      )
-
-    // Better matches of the whole file go first, so that the order of the
-    // file can't give a copy to the wrong disc. Identical copies go before
-    // shorter ones and upgrades, so that a second upload changes nothing.
-    for (const row of rows) take(row, candidate(row, row.id))
-    for (const row of open()) {
-      const copy = worn(row)
-      if (copy && !discStatsChanged(copy, row.gear)) take(row, copy)
-    }
-    // What the Agent wears goes before an identical disc elsewhere, unless
-    // another row is identical to it.
-    takeIdentical(open().filter((row) => !worn(row)))
-    for (const row of open()) take(row, worn(row))
-    takeIdentical(open())
-    for (const kind of ['duplicated', 'upgraded'] as const)
-      for (const row of open()) {
-        const bucket = bucketOf(row)
-        if (!bucket) continue
-        const { gear } = row
-        const copies = this.groupMatches(
-          gear,
-          bucket,
-          bucket.copies(gear),
-          unmatched
-        )[kind]
-        // Without owners in the file, the Agents' discs go before the others,
-        // newest first so repeated uploads keep picking the same copy.
-        const ordered = hasEquipment
-          ? copies
-          : [
-              ...copies.filter(({ location }) => location).reverse(),
-              ...copies.filter(({ location }) => !location),
-            ]
-        take(
-          row,
-          preferredCopy(row, ordered, ranks, (a, b) => !discStatsChanged(a, b))
-        )
-      }
-    // Matched rows without IDs (e.g. a full row and a shorter prefix row
-    // matching identical stored copies) keep inventory order when swapping
-    // changes neither copy's final stats or flags, so repeated uploads stay in
-    // the same order.
-    const byGroup = new Map<string, UploadedDisc[]>()
-    for (const row of rows) {
-      if (row.id || !matched.has(row)) continue
-      const key = `${discGroup(row.gear)}:${row.gear.level}`
-      const group = byGroup.get(key)
-      if (group) group.push(row)
-      else byGroup.set(key, [row])
-    }
-    let positions: Map<string, number> | undefined
-    const mergedKey = (row: UploadedDisc, copy: ICachedDisc) => {
-      const { gear: disc, hasLock, hasTrash } = row
-      const substats = mergedSubstats(disc, copy)
-      return `${discKey({ ...disc, substats })}:${hasEquipment ? disc.location : copy.location}:${hasLock ? disc.lock : copy.lock}:${hasTrash ? disc.trash : copy.trash}`
-    }
-    for (const group of byGroup.values()) {
-      if (group.length < 2) continue
-      positions ??= new Map(this.keys.map((id, i) => [id, i]))
-      group.forEach((b, i) => {
-        for (const a of group.slice(0, i)) {
-          const idA = matched.get(a)!
-          const idB = matched.get(b)!
-          if (positions!.get(idA)! < positions!.get(idB)!) continue
-          const copyA = this.get(idA)!
-          const copyB = this.get(idB)!
-          if (
-            matches(a.gear, copyB, statMask(a.gear), statMask(copyB)) &&
-            matches(b.gear, copyA, statMask(b.gear), statMask(copyA)) &&
-            mergedKey(a, copyA) === mergedKey(b, copyA) &&
-            mergedKey(b, copyB) === mergedKey(a, copyB)
-          ) {
-            matched.set(a, idB)
-            matched.set(b, idA)
-          }
-        }
-      })
-    }
-    return matched
-  }
-
-  private groupMatches(
+  groupMatches(
     disc: IDisc,
     bucket: DiscBucket,
     copies: string[] | undefined,

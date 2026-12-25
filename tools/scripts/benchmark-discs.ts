@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { filterFunction } from '@genshin-optimizer/common/util'
 import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  prepareZOODPreview,
+  previewZOOD,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
 import { randomDevDisc } from '@genshin-optimizer/zzz/db/devData'
 import {
   discFilterConfigs,
@@ -42,23 +46,10 @@ function benchmarkImport(db: ZzzDatabase) {
   })
   const parsed = JSON.parse(file)
   // Settings prepares an upload once and reuses it across option changes.
-  const prepared = db.prepareZOODPreview?.(parsed)
+  const prepared = prepareZOODPreview(db, parsed)
   function preview(keepMissing: boolean) {
-    if (keepMissing && prepared) return prepared(true, false)
-    if (typeof db.previewZOOD === 'function')
-      return db.previewZOOD(
-        keepMissing ? parsed : JSON.parse(file),
-        keepMissing,
-        false
-      )
-
-    // Settings before #115 reparses the upload on every option change.
-    const input = JSON.parse(file)
-    const storage = new SandboxStorage()
-    storage.copyFrom(db.storage)
-    const importedDatabase = new ZzzDatabase(db.dbIndex, storage)
-    const importResult = importedDatabase.importZOOD(input, keepMissing, false)
-    return { importedDatabase, importResult }
+    if (keepMissing) return prepared(true, false)
+    return previewZOOD(db, JSON.parse(file), false, false)
   }
   for (const keepMissing of [false, true]) {
     const { importedDatabase, importResult } = preview(keepMissing)
@@ -69,15 +60,12 @@ function benchmarkImport(db: ZzzDatabase) {
   // inventory index. Also time the first upload after a fresh hydration.
   let fresh: ZzzDatabase
   return {
-    coldInitialPreviewMs:
-      typeof db.previewZOOD === 'function'
-        ? measure(
-            () => fresh.previewZOOD(JSON.parse(file), false, false),
-            () => {
-              fresh = new ZzzDatabase(db.dbIndex, db.storage)
-            }
-          )
-        : undefined,
+    coldInitialPreviewMs: measure(
+      () => previewZOOD(fresh, JSON.parse(file), false, false),
+      () => {
+        fresh = new ZzzDatabase(db.dbIndex, db.storage)
+      }
+    ),
     initialPreviewMs: measure(() => preview(false)),
     keepMissingToggleMs: measure(() => preview(true)),
   }

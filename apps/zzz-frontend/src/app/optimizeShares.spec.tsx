@@ -9,6 +9,7 @@ import {
   initialWengine,
   type TargetHit,
   ZzzDatabase,
+  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -481,7 +482,8 @@ it('names the target in its row and in older results, without outdating current 
     setupAnby({}).database.storage,
     validation
   )
-  restored.importZOOD(
+  importZOOD(
+    restored,
     JSON.parse(JSON.stringify(reloaded.exportZOOD())),
     false,
     false

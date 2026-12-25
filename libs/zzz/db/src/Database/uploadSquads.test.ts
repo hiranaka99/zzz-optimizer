@@ -2,9 +2,10 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
 import type { DiscIds } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
-import { defaultOptConfig } from './DataManagers/OptConfigDataManager'
 import type { TargetHit } from './DataManagers/TeamDataManager'
 import { getTeamTarget } from './DataManagers/TeamDataManager'
+import { defaultOptConfig } from './defaultOptConfig'
+import { previewZOOD } from './upload'
 import { content, importFile, newDatabase } from './uploadTestUtils'
 
 const disc: IDisc = {
@@ -591,7 +592,8 @@ describe('the squad counts', () => {
     other.charMeta.set('Koleda', { description: '' })
     other.charMeta.set('Nicole', { description: 'Theirs' })
     const names = (keep: boolean) =>
-      db.previewZOOD(file(other), keep, false).importResult.squads.replacedNotes
+      previewZOOD(db, file(other), keep, false).importResult.squads
+        .replacedNotes
     expect(names(true)).toEqual([])
     expect(names(false)).toEqual(['Anby', 'Koleda'])
     importFile(db, file(other))
@@ -619,7 +621,7 @@ describe('the squad counts', () => {
 
     const upload = file(other)
     const preview = (keep: boolean) => {
-      const { keepGearOn, keepGearOff } = db.previewZOOD(upload, keep, false)
+      const { keepGearOn, keepGearOff } = previewZOOD(db, upload, keep, false)
         .importResult.squads
       return { keepGearOn, keepGearOff }
     }

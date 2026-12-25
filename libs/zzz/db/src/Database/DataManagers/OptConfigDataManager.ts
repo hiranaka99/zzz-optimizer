@@ -8,25 +8,18 @@ import {
   shallowCompareObj,
   validateValue,
 } from '@genshin-optimizer/common/util'
-import type {
-  AttributeKey,
-  CharacterKey,
-  SpecialtyKey,
-} from '@genshin-optimizer/zzz/consts'
+import type { AttributeKey, SpecialtyKey } from '@genshin-optimizer/zzz/consts'
 import {
   allAttributeKeys,
   allDiscSetKeys,
   allSpecialtyKeys,
   type DiscMainStatKey,
   type DiscSetKey,
-  disc2pEffect,
   discMaxLevel,
   discSlotToMainStatKeys,
   wengineMaxLevel,
 } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { getRecommendedDiscs } from '@genshin-optimizer/zzz/stats/recommended-discs'
 import { z } from 'zod'
 import type { ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
@@ -287,37 +280,7 @@ export class OptConfigDataManager extends DataManager<
   }
 }
 
-const initialOptConfig = (): OptConfig => optConfigSchema.parse({})
-
-/** A set without 2-piece stats has no equals, as nothing is known to compare. */
-const sameDisc2pEffect = (a: DiscSetKey, b: DiscSetKey) =>
-  !!Object.keys(disc2pEffect[a]).length &&
-  shallowCompareObj(disc2pEffect[a], disc2pEffect[b])
-
-/** The sets, then every other set with the same 2-piece stats and values. */
-const withEqual2p = (sets: DiscSetKey[]) => [
-  ...sets,
-  ...allDiscSetKeys.filter(
-    (key) =>
-      !sets.includes(key) && sets.some((set) => sameDisc2pEffect(set, key))
-  ),
-]
-
-/** What an Agent's filters start as, and what Reset goes back to. */
-export const defaultOptConfig = (characterKey: CharacterKey): OptConfig => {
-  const config = initialOptConfig()
-  const { sets, slot4, slot5, slot6 } = getRecommendedDiscs(characterKey)
-  return {
-    ...config,
-    // No set means any set, but no main stat would rule out every disc.
-    setFilter2: withEqual2p(sets),
-    setFilter4: [...sets],
-    slot4: slot4.length ? [...slot4] : config.slot4,
-    slot5: slot5.length ? [...slot5] : config.slot5,
-    slot6: slot6.length ? [...slot6] : config.slot6,
-    wEngineTypes: [getCharacterMeta(characterKey).specialty],
-  }
-}
+export const initialOptConfig = (): OptConfig => optConfigSchema.parse({})
 
 /** Disc rules that allow any set and main stat. */
 export const anyDiscRules = () => {

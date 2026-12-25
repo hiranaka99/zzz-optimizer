@@ -5,6 +5,7 @@ import {
   initialWengine,
   type TargetHit,
   ZzzDatabase,
+  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -291,7 +292,8 @@ it('has the same total in the tile, results and saved builds before and after eq
   const reloaded = new ZzzDatabase(1, database.storage, validation)
   const { storage } = setupAnby({}).database
   const restored = new ZzzDatabase(1, storage, validation)
-  restored.importZOOD(
+  importZOOD(
+    restored,
     JSON.parse(JSON.stringify(database.exportZOOD())),
     false,
     false

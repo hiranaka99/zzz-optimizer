@@ -3,7 +3,7 @@ import {
   SandboxStorage,
 } from '@genshin-optimizer/common/database'
 import { LocalStorageUsageCard } from '@genshin-optimizer/common/react-util'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { ZzzDatabase, importZOOD } from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import {
@@ -229,7 +229,7 @@ it('downloads a multi-megabyte JSON Blob and restores every disc', {
   })
   reader.readAsText(blob)
   const restored = new ZzzDatabase(1, new SandboxStorage())
-  restored.importZOOD(JSON.parse(await contents), false, false)
+  importZOOD(restored, JSON.parse(await contents), false, false)
   expect(restored.dbMeta.get().name).toBe('Music 🎵')
   expect(restored.exportZOOD().discs).toEqual(source.exportZOOD().discs)
 })

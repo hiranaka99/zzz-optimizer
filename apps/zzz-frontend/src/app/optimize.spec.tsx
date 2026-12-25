@@ -15,6 +15,7 @@ import {
   initialWengine,
   type OptConfig,
   ZzzDatabase,
+  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import { getRecommendedDiscs } from '@genshin-optimizer/zzz/stats/recommended-discs'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -1277,7 +1278,8 @@ it.each([
       getTeamTarget(reopened.teams.get('Anby')!).settings.enemyStats
     ).toEqual(rows)
     const uploaded = new ZzzDatabase(1, createTestSandboxStorage())
-    uploaded.importZOOD(
+    importZOOD(
+      uploaded,
       JSON.parse(JSON.stringify(reopened.exportZOOD())),
       true,
       true

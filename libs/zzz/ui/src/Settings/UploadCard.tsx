@@ -8,6 +8,8 @@ import {
   type ImportResultCounter,
   type IZZZDatabase,
   isOutdated,
+  prepareZOODPreview,
+  replaceWith,
   type SquadImportResult,
   type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
@@ -89,7 +91,7 @@ export function UploadCard({
   const prepared = useMemo(() => {
     if (typeof parsed === 'string') return parsed
     try {
-      return database.prepareZOODPreview(parsed)
+      return prepareZOODPreview(database, parsed)
     } catch {
       return 'uploadCard.error.unknown'
     }
@@ -701,7 +703,7 @@ function ZOUploadAction({
     try {
       const saved = await replaceAfterCopying(
         (options) =>
-          database.replaceWith(importedDatabase, active, {
+          replaceWith(database, importedDatabase, active, {
             signal,
             ...options,
           }),

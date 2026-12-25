@@ -7,6 +7,7 @@ import {
   initialWengine,
   type OptConfig,
   type ZzzDatabase,
+  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import { enemyAttributes, getEnemy } from '@genshin-optimizer/zzz/stats/enemies'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -310,7 +311,7 @@ it('keeps the list when a piece of gear is locked or dated, but not when the gea
     () => {
       const backup = database.exportZOOD()
       const discs = backup.discs!.map((disc) => ({ ...disc, addedDate: 5 }))
-      database.importZOOD({ ...backup, discs }, true, false)
+      importZOOD(database, { ...backup, discs }, true, false)
     },
     // Not a candidate, as another Agent's gear is left out
     () => add('3', { location: 'Billy' }),

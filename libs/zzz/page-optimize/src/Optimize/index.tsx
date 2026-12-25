@@ -5,7 +5,7 @@ import {
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { valueString } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { Team } from '@genshin-optimizer/zzz/db'
+import { createOptConfig, type Team } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
@@ -115,8 +115,8 @@ export function Optimize(props: OptimizeProps) {
   )
 
   useEffect(() => {
-    if (!optConfigId) database.teams.createOptConfig(characterKey)
-  }, [optConfigId, characterKey, database.teams])
+    if (!optConfigId) createOptConfig(database, characterKey)
+  }, [optConfigId, characterKey, database])
   // The page says why, and nothing here would be about the chosen target.
   const { issue } = useContext(TargetChoiceContext)
 

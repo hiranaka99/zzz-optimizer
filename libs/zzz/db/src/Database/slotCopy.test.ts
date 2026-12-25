@@ -12,7 +12,16 @@ import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
 import { ZzzDatabase } from './Database'
-import { parseSlotCopyHeader, slotCopyHeader } from './slotCopy'
+import { createOptConfig } from './defaultOptConfig'
+import {
+  deleteData,
+  openCopy,
+  parseSlotCopyHeader,
+  replaceWith,
+  slotCopyHeader,
+} from './slotCopy'
+import { isUntouched } from './untouched'
+import { previewZOOD } from './upload'
 import { upload } from './uploadTestUtils'
 
 afterEach(() => {
@@ -177,14 +186,14 @@ const records = () =>
   )
 
 async function uploadTo(db: ZzzDatabase, data: object) {
-  const { importedDatabase } = db.previewZOOD(upload(data), false, false)
-  expect(await db.replaceWith(importedDatabase)).toBe(true)
+  const { importedDatabase } = previewZOOD(db, upload(data), false, false)
+  expect(await replaceWith(db, importedDatabase)).toBe(true)
   return importedDatabase
 }
 
 async function restore(db: ZzzDatabase) {
-  const next = await db.openCopy(slotCopyHeader(db.dbIndex)!)
-  expect(await db.replaceWith(next!)).toBe(true)
+  const next = await openCopy(db, slotCopyHeader(db.dbIndex)!)
+  expect(await replaceWith(db, next!)).toBe(true)
   return next!
 }
 
@@ -263,8 +272,8 @@ it('restores every kind of data after a delete, which leaves none of it in the s
   fill(db)
   const before = content(db)
   const stored = records()
-  const deleted = (await db.deleteData()) as ZzzDatabase
-  expect(deleted.isEmpty).toBe(true)
+  const deleted = (await deleteData(db)) as ZzzDatabase
+  expect(isUntouched(deleted)).toBe(true)
   const empty = content(new ZzzDatabase(1, createTestSandboxStorage()))
   const lastEdit = expect.any(Number)
   for (const slot of [
@@ -324,7 +333,7 @@ it('migrates a copy in an older format', async () => {
 function openAnby(db: ZzzDatabase) {
   db.chars.getOrCreate('Anby')
   db.teams.getOrCreate('Anby')
-  db.teams.createOptConfig('Anby')
+  createOptConfig(db, 'Anby')
 }
 
 it.each<[string, (db: ZzzDatabase) => unknown]>([
@@ -364,7 +373,7 @@ it('keeps the copy of a deleted database if the slot only has what the app creat
   const db = newActive()
   fill(db)
   const before = content(db)
-  await db.deleteData()
+  await deleteData(db)
   const copy = slotCopyHeader(1)
   expect(copy).toBeDefined()
   openAnby(reload())

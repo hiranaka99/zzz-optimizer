@@ -10,7 +10,7 @@ import {
   allDiscSetKeys,
   allDiscSubStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { ZzzDatabase, isUntouched } from '@genshin-optimizer/zzz/db'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { renderOptimize } from './optimizeTestUtils'
@@ -800,7 +800,7 @@ it.each([
     view.unmount()
 
     settings()
-    expect(savedSlot(slot).isEmpty).toBe(true)
+    expect(isUntouched(savedSlot(slot))).toBe(true)
     expect(button(slot, 'Delete').disabled).toBe(true)
     expect(copyText(slot)).toContain(shown.replace(/\s+/g, ' '))
     await restore(slot)
@@ -939,7 +939,7 @@ it.each([
 
     confirm.mockReturnValue(true)
     await deleteSlot(slot)
-    expect(savedSlot(slot).isEmpty).toBe(true)
+    expect(isUntouched(savedSlot(slot))).toBe(true)
     expect(copyText(slot)).toBeUndefined()
     expect(JSON.stringify(storedEntries())).not.toMatch(
       /Anby|Billy|SteamOven|Uploaded|original|extraDatabaseCopy/
@@ -972,7 +972,7 @@ it('offers to delete the active database without a copy if there is no room for 
 
   confirm.mockReturnValue(true)
   fireEvent.click(button(1, 'Delete'))
-  await waitFor(() => expect(savedSlot(1).isEmpty).toBe(true), slowWait)
+  await waitFor(() => expect(isUntouched(savedSlot(1))).toBe(true), slowWait)
   expect(copyText(1)).toBeUndefined()
   expect(alert).not.toHaveBeenCalled()
 })
@@ -1109,7 +1109,7 @@ it('deletes a database while a new name of another one is still being saved', {
   fireEvent.click(button(1, 'Delete'))
   await waitFor(() => expect(button(1, 'Restore').disabled).toBe(false))
   expect(alert).not.toHaveBeenCalled()
-  expect(savedSlot(1).isEmpty).toBe(true)
+  expect(isUntouched(savedSlot(1))).toBe(true)
   expect(savedSlot(2).dbMeta.get().name).toBe('Renamed')
 })
 

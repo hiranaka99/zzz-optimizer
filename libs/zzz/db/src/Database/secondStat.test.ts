@@ -2,10 +2,10 @@ import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import type { DiscIds } from '../Interfaces'
 import { ZzzDatabase } from './Database'
 import {
-  defaultOptConfig,
   getSecondStat,
   type OptConfig,
 } from './DataManagers/OptConfigDataManager'
+import { defaultOptConfig } from './defaultOptConfig'
 import { content, importFile, newDatabase } from './uploadTestUtils'
 
 const reload = (db: ZzzDatabase) => new ZzzDatabase(1, db.storage, validation)

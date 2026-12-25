@@ -3,6 +3,7 @@ import { expect, onTestFinished, vi } from 'vitest'
 import { zzzSource } from '../Interfaces'
 import { ZzzDatabase } from './Database'
 import { currentDBVersion } from './migrate'
+import { importZOOD, previewZOOD } from './upload'
 
 export const newDatabase = () => new ZzzDatabase(1, createTestSandboxStorage())
 
@@ -60,17 +61,18 @@ export type UploadOptions = { keep?: boolean; ignoreDups?: boolean }
 /** Imports the file, and checks that the preview and a reload agree with it. */
 export function importFile(
   db: ZzzDatabase,
-  file: Parameters<ZzzDatabase['importZOOD']>[0],
+  file: Parameters<typeof importZOOD>[1],
   { keep = false, ignoreDups = false }: UploadOptions = {}
 ) {
   // Otherwise each would give new discs a date of its own.
   const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now())
-  const { importedDatabase, importResult } = db.previewZOOD(
+  const { importedDatabase, importResult } = previewZOOD(
+    db,
     file,
     keep,
     ignoreDups
   )
-  const result = db.importZOOD(file, keep, ignoreDups)
+  const result = importZOOD(db, file, keep, ignoreDups)
   clock.mockRestore()
   expect(result).toEqual(importResult)
   expect(content(importedDatabase)).toEqual(content(db))

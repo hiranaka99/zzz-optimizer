@@ -17,6 +17,8 @@ import {
 import { zzzSource } from '../Interfaces'
 import { applyBuildEquip, planBuildEquip } from './buildEquip'
 import { ZzzDatabase } from './Database'
+import { deleteData, replaceWith } from './slotCopy'
+import { importZOOD, prepareZOODPreview, previewZOOD } from './upload'
 import { initialWengine } from './DataManagers/WengineDataManager'
 import { currentDBVersion } from './migrate'
 import { stopClock } from './uploadTestUtils'
@@ -333,7 +335,8 @@ describe('bulk edits', () => {
     const db = new ZzzDatabase(1, createTestSandboxStorage())
     const snapshots: number[] = []
     db.discs.followStore(() => snapshots.push(db.discs.values.length))
-    const result = db.importZOOD(
+    const result = importZOOD(
+      db,
       { ...testDatabaseJson, discs: [disc, upgraded], teams: [] },
       false,
       false
@@ -431,7 +434,7 @@ describe('bulk edits', () => {
     db.discs.new(disc)
     db.discs.new(upgraded)
     const writes = vi.spyOn(storage, 'setString')
-    const empty = (await db.deleteData()) as ZzzDatabase
+    const empty = (await deleteData(db)) as ZzzDatabase
     expect(
       writes.mock.calls.filter(([key]) => key === 'zzz_dbMeta')
     ).toHaveLength(1)
@@ -455,7 +458,8 @@ describe('bulk edits', () => {
     const events: string[] = []
     db.discs.followAny((_, reason) => events.push(reason))
     db.dbMeta.follow(() => events.push('meta'))
-    const result = db.importZOOD(
+    const result = importZOOD(
+      db,
       { ...testDatabaseJson, discs: [disc, upgraded] },
       false,
       false
@@ -485,7 +489,7 @@ describe('Drive Disc import previews', () => {
         throw new Error('write failed')
       write(key, value)
     })
-    await expect(active.replaceWith(preview)).rejects.toThrow(
+    await expect(replaceWith(active, preview)).rejects.toThrow(
       'Database rollback failed'
     )
     expect(storage.getString(first)).toBe(before)
@@ -497,7 +501,8 @@ describe('Drive Disc import previews', () => {
     const first = active.discs.new({ ...disc, location: 'Anby' })
     const second = active.discs.new({ ...disc, setKey: 'SwingJazz' })
     const removed = active.discs.new(upgraded)
-    const { importedDatabase: preview } = active.previewZOOD(
+    const { importedDatabase: preview } = previewZOOD(
+      active,
       {
         ...testDatabaseJson,
         teams: [],
@@ -511,7 +516,7 @@ describe('Drive Disc import previews', () => {
     const expected = preview.exportZOOD()
     const writes = vi.spyOn(storage, 'setString')
     const removals = vi.spyOn(storage, 'remove')
-    expect(await active.replaceWith(preview)).toBe(true)
+    expect(await replaceWith(active, preview)).toBe(true)
     expect(removals.mock.calls).toEqual([[removed]])
     expect(writes.mock.calls.map(([key]) => key)).not.toContain(first)
     expect(writes.mock.calls.map(([key]) => key)).not.toContain(second)
@@ -535,7 +540,8 @@ describe('Drive Disc import previews', () => {
     const storage = createTestSandboxStorage()
     const active = new ZzzDatabase(1, storage)
     const [a, b, c, d] = Array.from({ length: 4 }, () => active.discs.new(disc))
-    const { importedDatabase } = active.previewZOOD(
+    const { importedDatabase } = previewZOOD(
+      active,
       {
         ...testDatabaseJson,
         teams: [],
@@ -544,7 +550,7 @@ describe('Drive Disc import previews', () => {
       false,
       false
     )
-    expect(await active.replaceWith(importedDatabase)).toBe(true)
+    expect(await replaceWith(active, importedDatabase)).toBe(true)
     const scans = vi.spyOn(storage, 'keys', 'get')
     importedDatabase.discs.remove(a)
     importedDatabase.discs.set(a, upgraded)
@@ -569,7 +575,7 @@ describe('Drive Disc import previews', () => {
       ],
     }
     const validate = vi.spyOn(db.discs, 'validate')
-    const preview = db.prepareZOODPreview(input)
+    const preview = prepareZOODPreview(db, input)
     row.substats[0].key = 'hp_'
     for (const keep of [false, true])
       for (const ignore of [false, true]) {
@@ -579,7 +585,7 @@ describe('Drive Disc import previews', () => {
       }
     expect(validate).toHaveBeenCalledTimes(2)
     expect(
-      db.previewZOOD(input, false, false).importResult.discs.invalid
+      previewZOOD(db, input, false, false).importResult.discs.invalid
     ).toHaveLength(2)
     expect(db.discs.size).toBe(0)
   })
@@ -605,7 +611,7 @@ describe('Drive Disc import previews', () => {
         const {
           importedDatabase: preview,
           importResult: { discs },
-        } = db.previewZOOD(input, keep, ignore)
+        } = previewZOOD(db, input, keep, ignore)
         expect(discs.unchanged).toHaveLength(ignore ? 0 : 1)
         expect(discs.upgraded).toHaveLength(ignore ? 0 : 1)
         expect(discs.invalid).toHaveLength(1)
@@ -614,7 +620,7 @@ describe('Drive Disc import previews', () => {
         expect(preview.discs.keys).toHaveLength(ignore ? 6 : keep ? 4 : 3)
         expect(preview.discs.size).toBe(preview.discs.keys.length)
         const expected = preview.exportZOOD()
-        await db.replaceWith(preview)
+        await replaceWith(db, preview)
         const reloaded = new ZzzDatabase(1, storage)
         expect(reloaded.exportZOOD()).toEqual(expected)
         expect(reloaded.chars.get('Anby')?.equippedDiscs['4']).toBe(equipped)
@@ -638,7 +644,8 @@ describe('Drive Disc import previews', () => {
       teams: [],
     }
     for (const keep of [true, false]) {
-      const { importedDatabase, importResult } = db.previewZOOD(
+      const { importedDatabase, importResult } = previewZOOD(
+        db,
         input,
         keep,
         false
@@ -651,7 +658,7 @@ describe('Drive Disc import previews', () => {
         upgraded: [],
         remove: [],
       })
-      expect(db.importZOOD(input, keep, false)).toEqual(importResult)
+      expect(importZOOD(db, input, keep, false)).toEqual(importResult)
       expect(db.discs.get(id)).toBe(before)
       expect(db.discs.keys).toBe(keys)
       expect(db.chars.get('Anby')).toBe(agent)
@@ -664,7 +671,8 @@ describe('Drive Disc import previews', () => {
     const storage = new SandboxStorage()
     const active = new ZzzDatabase(1, storage)
     const engine = { ...initialWengine('TheRestrained'), id: 'zzz_wengine_0' }
-    const { importedDatabase: preview } = active.previewZOOD(
+    const { importedDatabase: preview } = previewZOOD(
+      active,
       { ...testDatabaseJson, discs: [disc], wengines: [engine] },
       false,
       false
@@ -672,7 +680,7 @@ describe('Drive Disc import previews', () => {
     const [id] = preview.discs.keys
     expect(preview.storage.getString(id)).toBeUndefined()
     expect(preview.storage.getString(engine.id)).toBeUndefined()
-    expect(await active.replaceWith(preview)).toBe(true)
+    expect(await replaceWith(active, preview)).toBe(true)
     preview.discs.set(id, { lock: true })
     preview.wengines.set(engine.id, { lock: true })
     const reloaded = new ZzzDatabase(1, storage)
@@ -690,7 +698,8 @@ describe('Drive Disc import previews', () => {
     storage.setString('zzz_extraDatabase_4', 'unrelated compressed backup')
     const reads = vi.spyOn(storage, 'entries', 'get')
     const readKey = vi.spyOn(storage, 'getString')
-    const { importedDatabase: preview } = active.previewZOOD(
+    const { importedDatabase: preview } = previewZOOD(
+      active,
       { ...testDatabaseJson, teams: [], discs: [] },
       true,
       false
@@ -728,7 +737,8 @@ describe('Drive Disc import previews', () => {
     const file = JSON.parse(
       '{"format":"ZOOD","version":1,"source":"Scanner","discs":[null]}'
     )
-    const { importResult, importedDatabase } = active.previewZOOD(
+    const { importResult, importedDatabase } = previewZOOD(
+      active,
       file,
       false,
       false
@@ -740,7 +750,7 @@ describe('Drive Disc import previews', () => {
       notInImport: 2,
       remove: [],
     })
-    expect(active.importZOOD(file, false, false)).toEqual(importResult)
+    expect(importZOOD(active, file, false, false)).toEqual(importResult)
     for (const db of [importedDatabase, active, new ZzzDatabase(1, storage)]) {
       expect(db.discs.keys).toEqual([equipped, spare])
       expect(db.chars.get('Anby')?.equippedDiscs['4']).toBe(equipped)
@@ -771,7 +781,8 @@ describe('Drive Disc import previews', () => {
       version: 1,
       discs: [{ ...disc, location: undefined }, invalid],
     })
-    const { importResult, importedDatabase } = active.previewZOOD(
+    const { importResult, importedDatabase } = previewZOOD(
+      active,
       JSON.parse(file),
       false,
       false
@@ -782,7 +793,7 @@ describe('Drive Disc import previews', () => {
       unchanged: [disc],
       remove: [{ id: spare }],
     })
-    await active.replaceWith(importedDatabase)
+    await replaceWith(active, importedDatabase)
     for (const db of [importedDatabase, new ZzzDatabase(1, storage)]) {
       expect(db.discs.keys).toEqual([equipped])
       expect(db.discs.get(equipped)?.location).toBe('Anby')
@@ -808,7 +819,7 @@ describe('Drive Disc import previews', () => {
         ],
       })
     )
-    const preview = db.prepareZOODPreview(input)
+    const preview = prepareZOODPreview(db, input)
     input.discs[1].substats[0].upgrades = 2
     const invalid = preview(false, false).importResult.discs.invalid
     expect(invalid).toEqual([
@@ -816,7 +827,7 @@ describe('Drive Disc import previews', () => {
     ])
     Object.freeze(input.discs[0])
     Object.freeze(input)
-    db.importZOOD(input, false, false)
+    importZOOD(db, input, false, false)
     expect(db.discs.values).toMatchObject([
       { id: 'zzz_disc_0', location: 'Qingyi' },
     ])
@@ -848,7 +859,8 @@ describe('Drive Disc import previews', () => {
       [false, true],
       [false, false],
     ]) {
-      const { importResult, importedDatabase } = active.previewZOOD(
+      const { importResult, importedDatabase } = previewZOOD(
+        active,
         parsed,
         keep,
         ignore
@@ -856,7 +868,7 @@ describe('Drive Disc import previews', () => {
       const storage = createTestSandboxStorage()
       storage.copyFrom(active.storage)
       const fresh = new ZzzDatabase(2, storage)
-      const expected = fresh.importZOOD(JSON.parse(file), keep, ignore)
+      const expected = importZOOD(fresh, JSON.parse(file), keep, ignore)
       expect(importResult).toEqual(expected)
       expect(importResult.discs.invalid).toHaveLength(1)
       expect(importResult.discs.unchanged).toHaveLength(ignore ? 0 : 1)
@@ -900,7 +912,8 @@ describe('Drive Disc import previews', () => {
       version: 1 as const,
       discs: [{ ...other, id: anby }, upgraded],
     }
-    const { importedDatabase, importResult } = active.previewZOOD(
+    const { importedDatabase, importResult } = previewZOOD(
+      active,
       incoming,
       false,
       false
@@ -931,11 +944,11 @@ describe('Drive Disc import previews', () => {
     }
     checkCopies(importedDatabase)
     const expected = normalizeForComparison(importedDatabase.exportZOOD())
-    await active.replaceWith(importedDatabase)
+    await replaceWith(active, importedDatabase)
     const reloaded = new ZzzDatabase(1, storage)
     checkCopies(reloaded)
     expect(normalizeForComparison(reloaded.exportZOOD())).toEqual(expected)
-    const repeated = reloaded.previewZOOD(incoming, false, false)
+    const repeated = previewZOOD(reloaded, incoming, false, false)
     expect(repeated.importResult.discs.unchanged).toHaveLength(2)
     checkCopies(repeated.importedDatabase)
     expect(
@@ -948,7 +961,7 @@ describe('Drive Disc import previews', () => {
     const partial = { ...upgraded, substats: disc.substats }
     const short = active.discs.new(partial)
     const full = active.discs.new(upgraded)
-    const scan = active.prepareZOODPreview({
+    const scan = prepareZOODPreview(active, {
       ...testDatabaseJson,
       teams: [],
       discs: [partial, upgraded],
@@ -974,7 +987,7 @@ describe('Drive Disc import previews', () => {
     const newer = active.discs.new(upgraded)
     // With an owner in the file, the newest free copy goes first.
     const worn = { ...disc, setKey: 'SwingJazz', location: 'Anby' } as const
-    const scan = active.prepareZOODPreview({
+    const scan = prepareZOODPreview(active, {
       ...testDatabaseJson,
       teams: [],
       discs: [partial, worn],
@@ -1006,7 +1019,8 @@ describe('Drive Disc import previews', () => {
       version: 1,
       discs: [null, { ...disc, lock: true }, disc, disc],
     })
-    const { importResult, importedDatabase } = active.previewZOOD(
+    const { importResult, importedDatabase } = previewZOOD(
+      active,
       JSON.parse(file),
       false,
       false
@@ -1036,7 +1050,8 @@ describe('Drive Disc import previews', () => {
         disc,
       ],
     }
-    const { importedDatabase, importResult } = active.previewZOOD(
+    const { importedDatabase, importResult } = previewZOOD(
+      active,
       incoming,
       false,
       false
@@ -1070,7 +1085,8 @@ describe('Drive Disc import previews', () => {
         ...testDatabaseJson,
         discs: [{ ...upgraded, location: 'Nicole' as const, id }],
       }
-      const { importResult, importedDatabase } = active.previewZOOD(
+      const { importResult, importedDatabase } = previewZOOD(
+        active,
         incoming,
         false,
         false
@@ -1162,7 +1178,8 @@ describe('Database import/export round trip', () => {
         storage.setDBVersion(4)
         storage.set('zzz_team_Remielle', team)
       } else {
-        new ZzzDatabase(1, storage).importZOOD(
+        importZOOD(
+          new ZzzDatabase(1, storage),
           {
             ...structuredClone(testDatabaseJson),
             dbVersion: 4,
@@ -1196,7 +1213,8 @@ describe('Database import/export round trip', () => {
     const astral = { ...member, sheet: 'AstralVoice', condKey: 'astral' }
     const stunned = { ...member, sheet: 'enemy', condKey: 'isStunned' }
     const hit = { sheet: 'Anby', name: 'BasicAttackTurboVolt_0' }
-    database.importZOOD(
+    importZOOD(
+      database,
       {
         ...structuredClone(testDatabaseJson),
         dbVersion: 3,
@@ -1227,7 +1245,7 @@ describe('Database import/export round trip', () => {
     )
 
     const storage = createTestSandboxStorage()
-    new ZzzDatabase(1, storage).importZOOD(database.exportZOOD(), false, false)
+    importZOOD(new ZzzDatabase(1, storage), database.exportZOOD(), false, false)
     const reloaded = new ZzzDatabase(1, storage)
     reloaded.enableFormulaValidation(validation)
     const frames = reloaded.teams.get('Anby')?.frames
@@ -1247,13 +1265,13 @@ describe('Database import/export round trip', () => {
     const database1 = new ZzzDatabase(1, dbStorage1)
 
     const input = structuredClone(testDatabaseJson)
-    database1.importZOOD(input, false, false)
+    importZOOD(database1, input, false, false)
     const firstExport = database1.exportZOOD()
 
     const dbStorage2 = createTestDBStorage('zzz')
     const database2 = new ZzzDatabase(1, dbStorage2)
 
-    database2.importZOOD(firstExport, false, false)
+    importZOOD(database2, firstExport, false, false)
     const secondExport = database2.exportZOOD()
 
     const firstJson = JSON.stringify(normalizeForComparison(firstExport))
@@ -1267,7 +1285,8 @@ describe('Database migrate v4 FormulaRef', () => {
   it('converts v3 frames[].tag bags to frames[].ref', () => {
     const dbStorage = createTestDBStorage('zzz')
     const database = new ZzzDatabase(1, dbStorage)
-    database.importZOOD(
+    importZOOD(
+      database,
       {
         format: 'ZOD',
         dbVersion: 3,
@@ -1324,7 +1343,8 @@ describe('Database migrate v4 FormulaRef', () => {
   it('converts v3 stat bags to sheet:stat refs', () => {
     const dbStorage = createTestDBStorage('zzz')
     const database = new ZzzDatabase(1, dbStorage)
-    database.importZOOD(
+    importZOOD(
+      database,
       {
         format: 'ZOD',
         dbVersion: 3,
