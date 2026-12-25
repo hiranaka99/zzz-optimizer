@@ -1,3 +1,4 @@
+import { isLoadError } from '@genshin-optimizer/common/util'
 import { Preprocessor } from './preprocessor'
 import type { Outstanding, Processed, Recognize } from './processImg'
 import { processEntry } from './processImg'
@@ -29,6 +30,7 @@ export class ScanningQueue {
   private outstanding = [] as Outstanding[]
   private scanning: ScanJob[] = []
   callback = (() => {}) as (data: ScanningData) => void
+  onError = (() => {}) as (error: unknown) => void
 
   addFiles(files: Outstanding[]) {
     this.outstanding.push(...files)
@@ -48,17 +50,41 @@ export class ScanningQueue {
     this.callCB()
   }
   private async scan(entry: Outstanding, job: ScanJob) {
+    let ocrError: unknown
+    let ocrFailed = false
+    const recognize: Recognize = async (png, signal) => {
+      try {
+        return await this.linesFromImage(png, signal)
+      } catch (error) {
+        if (!signal.aborted) {
+          ocrFailed = true
+          ocrError = error
+        }
+        throw error
+      }
+    }
     const result = await processEntry(
       entry,
-      this.linesFromImage,
+      recognize,
       this.batch.signal,
       this.processor,
       this.debug
     ).catch(() => undefined)
     const index = this.scanning.indexOf(job)
     if (index === -1) return // cleared while processing
-    if (result) job.result = result
-    else this.scanning.splice(index, 1)
+    if (result) {
+      job.result = result
+    } else if (ocrFailed) {
+      if (isLoadError(ocrError)) {
+        this.clearQueue()
+        this.onError(ocrError)
+        return
+      }
+      this.scanning.splice(index, 1)
+      this.onError(ocrError)
+    } else {
+      this.scanning.splice(index, 1)
+    }
 
     // OCR may finish out of order. Only publish the ready prefix.
     while (this.scanning[0]?.result) {

@@ -66,11 +66,25 @@ const blocks = (texts: string[]) => [
   },
 ]
 
+let ocrMode:
+  | 'ok'
+  | 'loadError'
+  | 'coreLoadReject'
+  | 'recognizeError'
+  | 'messageError' = 'ok'
+let ocrCreated = 0
+let ocrTerminated = 0
+
 // Stands in for both workers of a scan: the image preprocessing worker and
 // the Tesseract worker, which get images and requests of their own.
 class ScanWorker {
   onmessage?: (event: { data: unknown }) => void
-  terminate() {}
+  onerror?: (event: Event) => void
+  onmessageerror?: (event: Event) => void
+  isOcr = false
+  terminate() {
+    if (this.isOcr) ocrTerminated++
+  }
   postMessage(message: {
     id?: number
     jobId?: number
@@ -80,6 +94,34 @@ class ScanWorker {
     const reply = (data: unknown) =>
       queueMicrotask(() => this.onmessage?.({ data }))
     if (message.action) {
+      if (!this.isOcr) {
+        this.isOcr = true
+        ocrCreated++
+      }
+      if (ocrMode === 'loadError') {
+        queueMicrotask(() => this.onerror?.(new Event('error')))
+        return
+      }
+      if (message.action === 'load' && ocrMode === 'coreLoadReject') {
+        reply({
+          jobId: message.jobId,
+          status: 'reject',
+          data: 'NetworkError: importScripts failed',
+        })
+        return
+      }
+      if (message.action === 'recognize' && ocrMode === 'recognizeError') {
+        queueMicrotask(() =>
+          this.onerror?.(new ErrorEvent('error', { message: 'ocr crashed' }))
+        )
+        return
+      }
+      if (message.action === 'recognize' && ocrMode === 'messageError') {
+        queueMicrotask(() =>
+          this.onmessageerror?.(new MessageEvent('messageerror'))
+        )
+        return
+      }
       const image = message.payload?.image
       const texts = image?.length === 2 ? ['Set Effect', setName] : cardText()
       reply({
@@ -113,6 +155,9 @@ beforeAll(async () => {
   })
 })
 beforeEach(() => {
+  ocrMode = 'ok'
+  ocrCreated = 0
+  ocrTerminated = 0
   cardLines = upgradedCard
   cardSlot = '4'
   vi.stubGlobal('Worker', ScanWorker)
@@ -132,9 +177,11 @@ beforeEach(() => {
 afterEach(() => {
   // Closes the capture and its workers while the stand-ins are still there.
   cleanup()
+  window.dispatchEvent(new Event('pagehide'))
   vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  sessionStorage.clear()
 })
 
 async function openEditor(saved?: IDisc) {
@@ -479,5 +526,85 @@ it.each<{
         })),
       }),
     ])
+  }
+)
+
+function stubReload() {
+  const reload = vi.fn()
+  const address = location
+  vi.stubGlobal(
+    'location',
+    new Proxy({} as Location, {
+      get: (_, key) => {
+        if (key === 'reload') return reload
+        const value = Reflect.get(address, key, address)
+        return typeof value === 'function' ? value.bind(address) : value
+      },
+      set: (_, key, value) => Reflect.set(address, key, value, address),
+    })
+  )
+  return reload
+}
+
+it.each(['loadError', 'coreLoadReject'] as const)(
+  'ends the scan with a reload message without auto-reloading when OCR fails with %s',
+  async (mode) => {
+    const reload = stubReload()
+    ocrMode = mode
+    setName = 'Swing Jazz'
+    await openEditor()
+    // Opening the editor warms OCR silently without showing an error.
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    upload()
+    const alert = await screen.findByRole('alert', {}, wait)
+    expect(alert.textContent).toMatch(/could not be loaded/i)
+    expect(screen.queryByText(/Clear file-queue/)).toBeNull()
+    expect(reload).not.toHaveBeenCalled()
+    fireEvent.click(button('Reload'))
+    expect(reload).toHaveBeenCalledOnce()
+
+    // Once the worker is available again, a new upload clears the error and succeeds.
+    ocrMode = 'ok'
+    upload()
+    await waitFor(() => expect(button('Add Disc').disabled).toBe(false), wait)
+    expect(screen.queryByRole('alert')).toBeNull()
+  }
+)
+
+it('stops automatic screen capture and shows a reload message when the OCR worker cannot load', async () => {
+  const reload = stubReload()
+  ocrMode = 'loadError'
+  setName = 'Swing Jazz'
+  const { startCapture, nextCapture } = await openCapture()
+
+  await startCapture()
+  await nextCapture()
+  const alert = screen.getByRole('alert')
+  expect(alert.textContent).toMatch(/could not be loaded/i)
+  expect(button('Capture Screen')).toBeTruthy()
+  expect(screen.queryByText(/Clear file-queue/)).toBeNull()
+  expect(reload).not.toHaveBeenCalled()
+})
+
+it.each(['recognizeError', 'messageError'] as const)(
+  'recovers cleanly when the OCR worker hits %s during recognition',
+  async (mode) => {
+    setName = 'Swing Jazz'
+    await openEditor()
+    ocrMode = mode
+    upload()
+    const alert = await screen.findByRole('alert', {}, wait)
+    expect(alert.textContent).toMatch(/could not scan/i)
+    expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull()
+    expect(screen.queryByText(/Clear file-queue/)).toBeNull()
+    expect(ocrTerminated).toBeGreaterThanOrEqual(1)
+
+    // The broken worker is not reused; the next scan starts a fresh one.
+    const before = ocrCreated
+    ocrMode = 'ok'
+    upload()
+    await waitFor(() => expect(button('Add Disc').disabled).toBe(false), wait)
+    expect(ocrCreated).toBeGreaterThan(before)
   }
 )

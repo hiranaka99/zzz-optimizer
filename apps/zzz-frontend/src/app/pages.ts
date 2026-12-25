@@ -1,6 +1,8 @@
-import { loadBackupCodec } from '@genshin-optimizer/common/util'
+import { isLoadError, loadBackupCodec } from '@genshin-optimizer/common/util'
 import { type ComponentType, createElement, lazy, useEffect } from 'react'
 import { pageShown } from './reload'
+
+export { isLoadError }
 
 // React.lazy and speculative navigation share the browser's module cache.
 const imports = {
@@ -46,22 +48,6 @@ const failedPages = new Set<() => void>()
 export function renewFailedPages() {
   for (const renew of failedPages) renew()
   failedPages.clear()
-}
-
-// How Chrome, Firefox and Safari report a missing script, and Vite missing CSS.
-const missingFile =
-  /dynamically imported module|Importing a module script failed|not a valid JavaScript MIME type|Unable to preload CSS/i
-
-/**
- * Whether the app's own code is missing: a page, or a part that a page loads
- * later. The browser doesn't mark those errors, so go by their text. Code that
- * loads and then throws is not missing.
- */
-export function isLoadError(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    (missingFile.test(error.message) || isLoadError(error.cause))
-  )
 }
 
 /** The page of an address, such as `/characters` of `/characters/Anby`. */

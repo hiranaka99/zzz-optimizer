@@ -23,6 +23,7 @@ import CloseIcon from '@mui/icons-material/Close'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import LockIcon from '@mui/icons-material/Lock'
 import LockOpenIcon from '@mui/icons-material/LockOpen'
+import RefreshIcon from '@mui/icons-material/Refresh'
 import ReplayIcon from '@mui/icons-material/Replay'
 import SaveIcon from '@mui/icons-material/Save'
 import UpdateIcon from '@mui/icons-material/Update'
@@ -177,7 +178,7 @@ export function DiscEditorBody({
   pending: RefObject<File[]>
   upload: RefObject<((files: File[]) => void) | null>
 }) {
-  const { t } = useTranslation(['disc', 'discNames_gen', 'charNames_gen'])
+  const { t } = useTranslation(['disc', 'discNames_gen', 'charNames_gen', 'ui'])
   const titleId = useId()
   const { database } = useDatabaseContext()
   const { pushSnackbar } = useDiscEditorSnackbar()
@@ -215,6 +216,7 @@ export function DiscEditorBody({
 
   const {
     scannedData,
+    scanError,
     processedNum,
     scanningNum,
     queueTotal,
@@ -328,6 +330,10 @@ export function DiscEditorBody({
       scheduleCycleTimer()
     }
   }, [capturePhase, queueBusy, scheduleCycleTimer, captureReady])
+
+  useEffect(() => {
+    if (scanError && isCapturing) stopCapture()
+  }, [scanError, isCapturing, stopCapture])
 
   const stopScanning = useCallback(() => {
     stopCapture()
@@ -745,6 +751,30 @@ export function DiscEditorBody({
                     scanningNum={scanningNum}
                     onClearQueue={stopScanning}
                   />
+                  {scanError && (
+                    <Alert
+                      severity="error"
+                      sx={{ mt: 1 }}
+                      action={
+                        scanError === 'load' && (
+                          <Button
+                            color="inherit"
+                            size="small"
+                            startIcon={<RefreshIcon />}
+                            onClick={() => location.reload()}
+                          >
+                            {t('ui:error.reload')}
+                          </Button>
+                        )
+                      }
+                    >
+                      {t(
+                        scanError === 'load'
+                          ? 'editor.scanLoadFailed'
+                          : 'editor.scanFailed'
+                      )}
+                    </Alert>
+                  )}
                   {!!texts?.length && (
                     <Alert
                       severity="warning"

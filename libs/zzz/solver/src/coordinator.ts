@@ -2,6 +2,7 @@ import {
   type BuildResult,
   type Progress,
   Solver,
+  WorkerLoadError,
 } from '@genshin-optimizer/game-opt/solver'
 import { configFromRequest, type OptimizeRequest } from './request'
 
@@ -11,7 +12,7 @@ export type StopRequest = { ty: 'stop' }
 export type OptimizeResponse =
   | ({ ty: 'progress' } & Progress)
   | { ty: 'result'; builds: BuildResult<string>[] }
-  | { ty: 'err'; msg: string }
+  | { ty: 'err'; msg: string; load?: true }
 
 declare function postMessage(response: OptimizeResponse): void
 
@@ -32,6 +33,13 @@ onmessage = async ({ data }: MessageEvent<OptimizeRequest | StopRequest>) => {
     postMessage({ ty: 'result', builds })
   } catch (error) {
     solver = undefined
-    postMessage({ ty: 'err', msg: String(error) })
+    const load =
+      error instanceof WorkerLoadError ||
+      (error instanceof Error && error.name === 'WorkerLoadError')
+    postMessage({
+      ty: 'err',
+      msg: error instanceof Error ? error.message : String(error),
+      ...(load && { load: true }),
+    })
   }
 }

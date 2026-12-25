@@ -331,6 +331,29 @@ test.each(['error', 'messageerror'] as const)(
   }
 )
 
+test('marks a worker error before its first reply as a load failure, but not after it has started', async () => {
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+
+  const missing = new Solver(config())
+  Worker.mock.instances[0].onerror?.(new ErrorEvent('error'))
+  await expect(missing.results).rejects.toMatchObject({
+    name: 'WorkerLoadError',
+  })
+  expect(Worker.mock.instances[0].terminate).toHaveBeenCalledOnce()
+
+  // The next search starts a fresh worker rather than reusing the broken one.
+  const started = new Solver(config())
+  expect(Worker).toHaveBeenCalledTimes(2)
+  const worker = Worker.mock.instances[1]
+  worker.report()
+  worker.onerror?.(new ErrorEvent('error', { message: 'runtime crash' }))
+  const runtimeError = await started.results.catch((error) => error)
+  expect(runtimeError).toBeInstanceOf(Error)
+  expect((runtimeError as Error).name).not.toBe('WorkerLoadError')
+  expect((runtimeError as Error).message).toBe('runtime crash')
+})
+
 test('one indivisible search only starts one worker', async () => {
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)

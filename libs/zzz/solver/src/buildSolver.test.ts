@@ -514,3 +514,77 @@ test('cancelling between limits skips the remaining searches', async () => {
   await new Promise((resolve) => setTimeout(resolve))
   expect(requests).toHaveLength(2)
 })
+
+test('rejects with WorkerLoadError and drops the broken worker when the coordinator fails to load', async () => {
+  const workers: FailingWorker[] = []
+  class FailingWorker {
+    terminate = vi.fn()
+    onerror?: (event: Event) => void
+    onmessage?: (event: { data: unknown }) => void
+    constructor() {
+      workers.push(this)
+    }
+    postMessage() {
+      if (workers.length === 1) {
+        queueMicrotask(() => this.onerror?.(new Event('error')))
+        return
+      }
+      queueMicrotask(() =>
+        this.onmessage?.({
+          data: {
+            ty: 'result',
+            builds: [{ ids: ['engine', ...'abcdef'], value: 42 }],
+          },
+        })
+      )
+    }
+  }
+  vi.stubGlobal('Worker', FailingWorker)
+  solver = createBuildSolver()
+
+  await expect(solver.findBuilds(args(), () => {})).rejects.toMatchObject({
+    name: 'WorkerLoadError',
+  })
+  expect(workers).toHaveLength(1)
+  expect(workers[0].terminate).toHaveBeenCalledOnce()
+
+  // A subsequent search spawns a fresh worker instead of reusing the broken one.
+  const builds = await solver.findBuilds(args(), () => {})
+  expect(workers).toHaveLength(2)
+  expect(builds[0].value).toBe(42)
+
+  // A runtime error on an already-loaded worker is not a load error.
+  workers[1].postMessage = () => {
+    queueMicrotask(() =>
+      workers[1].onerror?.(
+        new ErrorEvent('error', { message: 'unexpected crash' })
+      )
+    )
+  }
+  const crash = await solver
+    .findBuilds(args(), () => {})
+    .catch((error) => error)
+  expect(crash).toBeInstanceOf(Error)
+  expect((crash as Error).name).not.toBe('WorkerLoadError')
+  expect((crash as Error).message).toBe('unexpected crash')
+})
+
+test('propagates a child solver worker load error from the coordinator', async () => {
+  class ChildLoadFailWorker {
+    terminate = vi.fn()
+    onmessage?: (event: { data: unknown }) => void
+    postMessage() {
+      queueMicrotask(() =>
+        this.onmessage?.({
+          data: { ty: 'err', msg: 'Worker failed to load', load: true },
+        })
+      )
+    }
+  }
+  vi.stubGlobal('Worker', ChildLoadFailWorker)
+  solver = createBuildSolver()
+
+  await expect(solver.findBuilds(args(), () => {})).rejects.toMatchObject({
+    name: 'WorkerLoadError',
+  })
+})

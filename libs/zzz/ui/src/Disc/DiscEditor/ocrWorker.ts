@@ -1,4 +1,8 @@
 /// <reference types="vite/client" />
+import {
+  WorkerLoadError,
+  workerErrorReason,
+} from '@genshin-optimizer/common/util'
 import type { Block } from 'tesseract.js'
 import workerPath from 'tesseract.js/dist/worker.min.js?url'
 
@@ -8,23 +12,55 @@ import workerPath from 'tesseract.js/dist/worker.min.js?url'
 export function createOcrWorker(signal: AbortSignal) {
   const worker = new Worker(workerPath)
   let jobId = 0
-  let rejectJob: (reason: unknown) => void
-  function terminate() {
+  let loaded = false
+  let dead = false
+  let rejectJob: ((reason: unknown) => void) | undefined
+  function fail(reason: unknown) {
+    if (dead) return
+    dead = true
+    signal.removeEventListener('abort', terminate)
+    worker.onmessage = worker.onerror = worker.onmessageerror = null
     worker.terminate()
-    rejectJob(signal.reason)
+    const reject = rejectJob
+    rejectJob = undefined
+    reject?.(reason)
+  }
+  function terminate() {
+    fail(signal.reason)
   }
   signal.addEventListener('abort', terminate, { once: true })
+  worker.onerror = (event) => fail(workerErrorReason(event, loaded))
+  worker.onmessageerror = () => fail(new Error('Could not decode OCR message'))
   function request<T>(action: string, payload: object) {
     return new Promise<T>((resolve, reject) => {
-      signal.throwIfAborted()
-      rejectJob = reject
-      worker.onerror = (event) => reject(Error(event.message))
-      worker.onmessage = ({ data }) => {
-        if (data.jobId !== jobId) return
-        if (data.status === 'resolve') resolve(data.data)
-        if (data.status === 'reject') reject(Error(data.data))
+      if (signal.aborted) {
+        reject(signal.reason)
+        return
       }
-      worker.postMessage({ jobId: ++jobId, action, payload })
+      if (dead) {
+        reject(new Error('OCR worker stopped'))
+        return
+      }
+      rejectJob = reject
+      worker.onmessage = ({ data }) => {
+        loaded = true
+        if (data.jobId !== jobId) return
+        rejectJob = undefined
+        if (data.status === 'resolve') resolve(data.data)
+        if (data.status === 'reject') {
+          const msg = String(data.data)
+          reject(
+            action === 'load' || action === 'loadLanguage'
+              ? new WorkerLoadError(msg)
+              : new Error(msg)
+          )
+        }
+      }
+      try {
+        worker.postMessage({ jobId: ++jobId, action, payload })
+      } catch (error) {
+        fail(error)
+      }
     })
   }
   async function initialize() {
@@ -52,9 +88,11 @@ export function createOcrWorker(signal: AbortSignal) {
     })
   }
   return {
+    get dead() {
+      return dead
+    },
     ready: initialize().catch((error) => {
-      signal.removeEventListener('abort', terminate)
-      worker.terminate()
+      fail(error)
       throw error
     }),
     recognize(png: ArrayBuffer) {

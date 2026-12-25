@@ -40,6 +40,7 @@
   "longSearch_other": "This search covers up to {{total}} combinations, because rainbow builds are allowed, no 4p set is chosen and {{count}} W-Engines are eligible. It can take minutes.",
   "longSearchFix": "Search 4p + 2p only",
   "searchStartFailed": "Search failed to start. Your settings are unchanged. Retry to start a new search.",
+  "searchLoadFailed": "Search could not be loaded. Zenless Optimizer may have been updated, or you may be offline. Reload to try again.",
   "searchFailed": "Search failed while calculating builds. Your settings are unchanged. Retry to start a new search.",
   "searchSaveFailed": "Could not save search results. Check your browser storage and retry. Your settings are unchanged.",
   "retry": "Retry",

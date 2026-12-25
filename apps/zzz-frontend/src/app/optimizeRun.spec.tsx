@@ -26,6 +26,7 @@ afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  sessionStorage.clear()
 })
 
 async function openSearch(
@@ -113,11 +114,24 @@ class BrowserWorker {
     this.numOfBuilds = request.numOfBuilds
   }
   onmessage?: (event: MessageEvent) => void
+  onerror?: (event: Event) => void
 
   fail() {
     this.onmessage?.(
       new MessageEvent('message', {
         data: { ty: 'err', msg: 'worker calculation error' },
+      })
+    )
+  }
+
+  failLoad() {
+    this.onerror?.(new Event('error'))
+  }
+
+  failChildLoad() {
+    this.onmessage?.(
+      new MessageEvent('message', {
+        data: { ty: 'err', msg: 'Worker failed to load', load: true },
       })
     )
   }
@@ -685,4 +699,85 @@ it('shows the details of a search that ruled out every build', async () => {
   expect(screen.getByText(/^Skipped:/).textContent).toBe('Skipped: 64')
   fireEvent.click(details)
   expect(screen.queryByText(/^Computed:/)).toBeNull()
+}, 30000)
+
+function stubReload() {
+  const reload = vi.fn()
+  const address = location
+  vi.stubGlobal(
+    'location',
+    new Proxy({} as Location, {
+      get: (_, key) => {
+        if (key === 'reload') return reload
+        const value = Reflect.get(address, key, address)
+        return typeof value === 'function' ? value.bind(address) : value
+      },
+      set: (_, key, value) => Reflect.set(address, key, value, address),
+    })
+  )
+  return reload
+}
+
+it('reloads once when the search worker cannot load, then shows a reload message if it still fails', async () => {
+  const { buildIds: ids } = await openSearch(1)
+  const reload = stubReload()
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+
+  // First failure after a release reloads once without flashing an error.
+  click(/^optimize$/i)
+  await afterPaint()
+  expect(Worker).toHaveBeenCalledOnce()
+  await act(async () => Worker.mock.instances[0].failLoad())
+  expect(reload).toHaveBeenCalledOnce()
+  expect(Worker.mock.instances[0].terminate).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('alert')).toBeNull()
+
+  // If the browser never carries out the reload, settle to the error message.
+  await act(() => vi.advanceTimersByTimeAsync(10_000))
+  const alert = screen.getByRole('alert')
+  expect(alert.textContent).toMatch(/could not be loaded/i)
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+  expect(reload).toHaveBeenCalledTimes(2)
+
+  // A retry while the tab already tried reloading does not reload again, and
+  // handles a child worker load error even after progress has started.
+  click(/^retry$/i)
+  await afterPaint()
+  expect(Worker.mock.instances).toHaveLength(2)
+  act(() => Worker.mock.instances[1].report(15))
+  await act(async () => Worker.mock.instances[1].failChildLoad())
+  expect(reload).toHaveBeenCalledTimes(2)
+  expect(screen.getByRole('alert').textContent).toMatch(/could not be loaded/i)
+  expect(screen.queryByRole('progressbar')).toBeNull()
+
+  // Once the worker can load again, Retry succeeds with a fresh worker.
+  click(/^retry$/i)
+  await afterPaint()
+  expect(Worker.mock.instances).toHaveLength(3)
+  await act(async () =>
+    Worker.mock.instances[2].report(15, [{ ids, value: 42 }])
+  )
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByText('1 build found')).toBeTruthy()
+}, 30000)
+
+it('shows the load error without reloading when offline', async () => {
+  await openSearch(1)
+  const reload = stubReload()
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+
+  click(/^optimize$/i)
+  await afterPaint()
+  expect(Worker).toHaveBeenCalledOnce()
+  await act(async () => Worker.mock.instances[0].failLoad())
+  expect(reload).not.toHaveBeenCalled()
+  expect(screen.getByRole('alert').textContent).toMatch(/could not be loaded/i)
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
 }, 30000)

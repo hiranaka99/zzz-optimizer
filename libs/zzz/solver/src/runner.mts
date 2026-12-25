@@ -1,3 +1,7 @@
+import {
+  WorkerLoadError,
+  workerErrorReason,
+} from '@genshin-optimizer/common/util'
 import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
 import type { OptimizeResponse, StopRequest } from './coordinator.js'
 import type { OptimizeRequest } from './request.js'
@@ -7,6 +11,7 @@ import type { OptimizeRequest } from './request.js'
 // preparation when it couldn't handle a cancellation message.
 export class OptimizeRunner {
   private worker?: Worker
+  private loaded = false
   private reject?: (error: unknown) => void
   private timeout?: ReturnType<typeof setTimeout>
 
@@ -20,6 +25,7 @@ export class OptimizeRunner {
       this.worker.terminate()
       this.worker = undefined
     }
+    this.loaded = false
     this.reject?.(error)
     this.reject = undefined
   }
@@ -33,16 +39,24 @@ export class OptimizeRunner {
   run(request: OptimizeRequest, onProgress: (progress: Progress) => void) {
     if (this.reject) this.terminate()
     clearTimeout(this.timeout)
-    const worker = (this.worker ??= new Worker(
-      new URL('./coordinator.ts', import.meta.url),
-      { type: 'module' }
-    ))
     return new Promise<BuildResult<string>[]>((resolve, reject) => {
       this.reject = reject
-      worker.onerror = (event) => this.terminate(event.error ?? event.message)
+      let worker: Worker
+      try {
+        worker = this.worker ??= new Worker(
+          new URL('./coordinator.ts', import.meta.url),
+          { type: 'module' }
+        )
+      } catch (error) {
+        this.terminate(error)
+        return
+      }
+      worker.onerror = (event) =>
+        this.terminate(workerErrorReason(event, this.loaded))
       worker.onmessageerror = () =>
-        this.terminate('Could not decode search response')
+        this.terminate(new Error('Could not decode search response'))
       worker.onmessage = ({ data }: MessageEvent<OptimizeResponse>) => {
+        this.loaded = true
         switch (data.ty) {
           case 'progress': {
             const { ty: _ty, ...progress } = data
@@ -56,7 +70,9 @@ export class OptimizeRunner {
             resolve(data.builds)
             break
           case 'err':
-            this.terminate(data.msg)
+            this.terminate(
+              data.load ? new WorkerLoadError(data.msg) : new Error(data.msg)
+            )
         }
       }
       try {

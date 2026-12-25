@@ -9,7 +9,7 @@ import { buildCount, buildOrder, minKeep } from './common.js'
 import { type DispatchWork, prepareDispatch } from './dispatch.js'
 import { prepareGroups } from './grouped.js'
 import type { Command, Response } from './workerHandle.js'
-import { acquireWorker, releaseWorker } from './workerPool.js'
+import { acquireWorker, releaseWorker, WorkerLoadError } from './workerPool.js'
 
 const reportInterval = 50 // (minimum) progress report interval for solver, in ms
 
@@ -58,6 +58,7 @@ type WorkerInfo = {
   remaining: number
   threshold: number
   graphs: Set<number>
+  loaded: boolean
   started: boolean
   idle: boolean
   stealPending: boolean
@@ -184,24 +185,39 @@ export class Solver<ID extends string | number> {
     }))
     try {
       for (let i = 0; i < workerCount; i++) {
-        const worker = acquireWorker()
-        this.info.set(worker, {
+        const { worker, warm } = acquireWorker()
+        const info: WorkerInfo = {
           builds: [],
           remaining: 0,
           threshold: this.optThreshold,
           graphs: new Set(),
+          loaded: warm,
           started: false,
           idle: false,
           stealPending: false,
-        })
-        worker.onerror = (event) =>
+        }
+        this.info.set(worker, info)
+        worker.onerror = (event) => {
+          event.preventDefault?.()
+          const error = 'error' in event ? event.error : undefined
+          const message = 'message' in event ? event.message : ''
+          const detail = error ?? (message ? new Error(message) : undefined)
           this.terminate(
-            event.error ?? new Error(event.message || 'Worker failed')
+            info.loaded
+              ? (detail ?? new Error('Worker failed'))
+              : new WorkerLoadError(
+                  detail instanceof Error
+                    ? detail.message
+                    : String(detail ?? 'Worker failed to load'),
+                  detail ? { cause: detail } : undefined
+                )
           )
+        }
         worker.onmessageerror = () =>
           this.terminate(new Error('Could not decode worker message'))
         worker.onmessage = ({ data }) => {
           if (!this.info.has(worker)) return
+          info.loaded = true
           try {
             this.onWorkerMsg(data, worker)
           } catch (e) {
