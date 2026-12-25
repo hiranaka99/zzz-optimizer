@@ -405,7 +405,8 @@ it('lets the player choose the set of a scan made while editing a saved disc', a
 
 // ZZZ 3.4, one roll of HP (11103) and ATK (12103): 75 and 13 on A-Rank discs, 37
 // and 6 on B-Rank ones. The HP main stat of a B-Rank disc goes from 183 to 732.
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L453-L572
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L3-L8
 it.each<{
   card: string[]
   shown: string[]
@@ -413,34 +414,46 @@ it.each<{
   rolls: Partial<Record<DiscSubStatKey, number>>
 }>([
   {
-    card: ['Lv. 12/12', 'Main Stat', 'CRIT Rate 16%', 'Sub-Stats'].concat([
+    card: [
+      'Lv. 12/12',
+      'Main Stat',
+      'CRIT Rate 16%',
+      'Sub-Stats',
       'HP +2 225',
       'ATK +1 26',
       'DEF 10',
       'PEN 6',
-    ]),
+    ],
     shown: ['225', '26'],
     stored: { rarity: 'A', slotKey: '4', mainStatKey: 'crit_' },
     rolls: { hp: 3, atk: 2, def: 1, pen: 1 },
   },
   {
-    card: ['Lv. 09/09', 'Main Stat', 'ATK 104', 'Sub-Stats'].concat([
+    card: [
+      'Lv. 09/09',
+      'Main Stat',
+      'ATK 104',
+      'Sub-Stats',
       'HP +1 74',
       'DEF 5',
       'PEN 3',
       'CRIT Rate 0.8%',
-    ]),
+    ],
     shown: ['74'],
     stored: { rarity: 'B', slotKey: '2', mainStatKey: 'atk' },
     rolls: { hp: 2, def: 1, pen: 1, crit_: 1 },
   },
   {
-    card: ['Lv. 09/09', 'Main Stat', 'HP 732', 'Sub-Stats'].concat([
+    card: [
+      'Lv. 09/09',
+      'Main Stat',
+      'HP 732',
+      'Sub-Stats',
       'ATK +1 12',
       'DEF 5',
       'PEN 3',
       'CRIT Rate 0.8%',
-    ]),
+    ],
     shown: ['732', '12'],
     stored: { rarity: 'B', slotKey: '1', mainStatKey: 'hp' },
     rolls: { atk: 2, def: 1, pen: 1, crit_: 1 },

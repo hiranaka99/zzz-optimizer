@@ -127,7 +127,8 @@ it('matches upgrades and identical copies automatically, then tracks the linked 
   })
 })
 
-// Their flat HP and ATK values were corrected in #833. Only rolls are sent.
+// Only rolls are sent, so correcting the value of a roll (#833) must not change a
+// disc.
 it('recognizes A-Rank and B-Rank discs by their rolls and leaves them as they are', () => {
   const discs = [
     {

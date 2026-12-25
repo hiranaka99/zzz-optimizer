@@ -17,6 +17,7 @@ import PageDiscs from '@genshin-optimizer/zzz/page-discs'
 import PageWengine from '@genshin-optimizer/zzz/page-wengines'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
+  CompactDiscCard,
   DiscFilterDisplay,
   DiscInventory,
   useDiscFilterTotals,
@@ -135,6 +136,46 @@ function page(
     </I18nextProvider>
   )
 }
+
+// ZZZ 3.4: one ATK roll is 13 on A-Rank discs and 6 on B-Rank ones, and their HP
+// main stat goes from 367 to 1468 and from 183 to 732.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L3-L572
+it.each([
+  ['A', 12, '1468', '26'],
+  ['B', 9, '732', '12'],
+] as const)(
+  'shows the flat stats of %s-Rank discs in the inventory and on their compact card',
+  async (rarity, level, hp, atk) => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.discs.set('disc', {
+      setKey: 'AstralVoice',
+      rarity,
+      slotKey: '1',
+      mainStatKey: 'hp',
+      level,
+      substats: [{ key: 'atk', upgrades: 2 }],
+      location: '',
+      lock: false,
+      trash: false,
+    })
+    const { container, unmount } = render(page(db))
+    await waitFor(() =>
+      expect(container.querySelector('.disc-row')).toBeTruthy()
+    )
+    const row = container.querySelector('.disc-row')!.textContent
+    expect(row).toContain(hp)
+    expect(row).toContain(`ATK${atk}+1`)
+    unmount()
+
+    const card = render(
+      page(db, <CompactDiscCard slotKey="1" disc={db.discs.get('disc')!} />)
+    )
+    expect(await card.findByText(hp)).toBeTruthy()
+    expect(
+      card.container.querySelector('[data-stat="atk"]')!.textContent
+    ).toContain(atk)
+  }
+)
 
 it('keeps focus in the Disc Editor when dismissing and selecting a substat', async () => {
   const db = inventory()

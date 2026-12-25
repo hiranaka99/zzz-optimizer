@@ -35,7 +35,8 @@ function withDiscs(...discs: IDisc[]) {
 const byId = (db: ReturnType<typeof newDatabase>) =>
   Object.fromEntries(content(db).discs.map((d: { id: string }) => [d.id, d]))
 
-// Their flat HP and ATK values were corrected in #833. Only rolls are stored.
+// Only rolls are stored, so correcting the value of a roll (#833) must not change
+// a disc.
 it('keeps the rolls of stored A-Rank and B-Rank discs through a reload and an upload', () => {
   const discs: IDisc[] = [
     {

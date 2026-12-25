@@ -203,9 +203,10 @@ test.each([
 ] as const)(
   'flat ATK and HP rolls on a finished %s-Rank disc count with their game value',
   (rarity, level, atk, hp) => {
-    const main = { mainStatKey: 'def_', rarity, level } as const
     const candidate = disc('6', 'SoulRock', {
-      ...main,
+      mainStatKey: 'def_',
+      rarity,
+      level,
       substats: [
         { key: 'atk', upgrades: 3 },
         { key: 'hp', upgrades: 2 },

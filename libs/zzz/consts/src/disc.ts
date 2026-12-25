@@ -144,6 +144,10 @@ export function getDiscSubStatBaseVal(
 
 const m123 = { B: 0.1, A: 0.2, S: 0.3 }
 
+// The values at the maximum level in ZZZ 3.4: four times the ones at Lv. 0, from
+// libraries 201-206 (B-Rank), 301-306 (A) and 401-406 (S), one for each slot.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L3-L452
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/EquipmentLevelTemplateTb.json#L75-L314
 // TODO: use dm values across all level
 const mainData = {
   atk_: m123,

@@ -51,13 +51,13 @@ function statsFrom(disc: Partial<IDisc>) {
   }
 }
 
-type Values<K extends string> = Record<K, [B: number, A: number, S: number]>
+type RankValues = [B: number, A: number, S: number]
 const ranks: DiscRarityKey[] = ['B', 'A', 'S']
 
 // One roll in ZZZ 3.4: libraries 2000 (B-Rank), 3000 (A) and 4000 (S), by
 // property ID. Percentages are stored in hundredths of a percent.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L453-L633
-const rolls: Values<DiscSubStatKey> = {
+const rolls: Record<DiscSubStatKey, RankValues> = {
   hp: [37, 75, 112], // 11103
   atk: [6, 13, 19], // 12103
   def: [5, 10, 15], // 13103
@@ -92,8 +92,8 @@ it.each(allDiscSubStatKeys)(
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L3-L452
 // The maximum level adds 30000 hundredths of a percent, for every rank:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/EquipmentLevelTemplateTb.json#L75-L314
-const elementalDmg: Values<string>[string] = [0.1, 0.2, 0.3]
-const maxMainStats: Values<DiscMainStatKey> = {
+const elementalDmg: RankValues = [0.1, 0.2, 0.3]
+const maxMainStats: Record<DiscMainStatKey, RankValues> = {
   hp: [732, 1468, 2200], // 11103: 183, 367, 550
   atk: [104, 212, 316], // 12103: 26, 53, 79
   def: [60, 124, 184], // 13103: 15, 31, 46
