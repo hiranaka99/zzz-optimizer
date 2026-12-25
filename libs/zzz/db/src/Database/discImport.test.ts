@@ -1,4 +1,5 @@
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import { ZzzDatabase } from './Database'
 import {
   content,
   importFile,
@@ -33,6 +34,48 @@ function withDiscs(...discs: IDisc[]) {
 /** What is stored under each ID, whatever the order. */
 const byId = (db: ReturnType<typeof newDatabase>) =>
   Object.fromEntries(content(db).discs.map((d: { id: string }) => [d.id, d]))
+
+// Their flat HP and ATK values were corrected in #833. Only rolls are stored.
+it('keeps the rolls of stored A-Rank and B-Rank discs through a reload and an upload', () => {
+  const discs: IDisc[] = [
+    {
+      ...disc,
+      rarity: 'A',
+      level: 12,
+      substats: [
+        { key: 'hp', upgrades: 4 },
+        { key: 'atk', upgrades: 1 },
+        { key: 'pen', upgrades: 1 },
+        { key: 'def', upgrades: 1 },
+      ],
+    },
+    {
+      ...disc,
+      rarity: 'B',
+      level: 9,
+      slotKey: '1',
+      mainStatKey: 'hp',
+      substats: [
+        { key: 'atk', upgrades: 2 },
+        { key: 'def', upgrades: 1 },
+        { key: 'pen', upgrades: 1 },
+        { key: 'crit_', upgrades: 1 },
+      ],
+    },
+  ]
+  const db = withDiscs(...discs)
+  const stored = byId(db)
+  expect(Object.values(stored)).toEqual(
+    discs.map((disc) => expect.objectContaining(disc))
+  )
+  const saved = JSON.stringify(db.storage.entries)
+  expect(byId(new ZzzDatabase(1, db.storage))).toEqual(stored)
+  expect(JSON.stringify(db.storage.entries)).toBe(saved)
+
+  const { discs: counts } = importFile(db, upload({ discs }, 'Scanner'))
+  expect(counts.unchanged).toHaveLength(2)
+  expect(byId(db)).toEqual(stored)
+})
 
 describe('identical discs in a file from another tool', () => {
   it.each<[string, IDisc[]]>([

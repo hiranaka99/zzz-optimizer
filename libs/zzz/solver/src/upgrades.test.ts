@@ -17,6 +17,7 @@ import {
   discsToTagMapNodeEntries,
   enemy,
   loadFormulaSheets,
+  own,
   ownBuff,
   Read,
   teamData,
@@ -192,6 +193,37 @@ describe('a disc’s best and worst case equal the target with that disc equippe
     expect(result.best).toBeGreaterThan(result.worst)
   })
 })
+
+// One roll of HP and ATK in ZZZ 3.4, by property ID 11103 and 12103: 37 and 6 on
+// B-Rank discs (library 2000), 75 and 13 on A-Rank ones (3000).
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L453-L572
+test.each([
+  ['A', 12, 3 * 13, 2 * 75],
+  ['B', 9, 3 * 6, 2 * 37],
+] as const)(
+  'flat ATK and HP rolls on a finished %s-Rank disc count with their game value',
+  (rarity, level, atk, hp) => {
+    const main = { mainStatKey: 'def_', rarity, level } as const
+    const candidate = disc('6', 'SoulRock', {
+      ...main,
+      substats: [
+        { key: 'atk', upgrades: 3 },
+        { key: 'hp', upgrades: 2 },
+      ],
+    })
+    // HP and ATK add up, so weigh them to see both in one value.
+    const target = [
+      { tag: own.final.atk.tag, multiplier: 1 },
+      { tag: own.final.hp.tag, multiplier: 1000 },
+    ]
+    const score = createDiscScorer({ ...setup({}), target })
+    const bare = score({ ...candidate, substats: [] })
+    const result = score(candidate)
+    if (result.kind !== 'exact' || bare.kind !== 'exact')
+      throw new Error('Expected finished discs')
+    expect(result.value - bare.value).toBeCloseTo(atk + 1000 * hp, 4)
+  }
+)
 
 test('a 4-piece set counts: completing it is worth more than the same disc of another set', () => {
   const equipped = wear(

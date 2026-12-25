@@ -119,10 +119,13 @@ export const allDiscMainSubStatKeys = Array.from(
 )
 export type DiscMainSubStatKey = (typeof allDiscMainSubStatKeys)[number]
 
+// The values of one roll in ZZZ 3.4, from libraries 2000 (B-Rank), 3000 (A) and
+// 4000 (S). Discs store their number of rolls, never a value from here.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L453-L633
 // TODO: use dm values
 const subData = {
-  hp: { B: 39, A: 79, S: 112 },
-  atk: { B: 7, A: 15, S: 19 },
+  hp: { B: 37, A: 75, S: 112 },
+  atk: { B: 6, A: 13, S: 19 },
   def: { B: 5, A: 10, S: 15 },
   hp_: { B: 0.01, A: 0.02, S: 0.03 },
   atk_: { B: 0.01, A: 0.02, S: 0.03 },
@@ -146,7 +149,7 @@ const mainData = {
   atk_: m123,
   hp_: m123,
   def_: { B: 0.16, A: 0.32, S: 0.48 },
-  hp: { B: 734, A: 1468, S: 2200 },
+  hp: { B: 732, A: 1468, S: 2200 },
   atk: { B: 104, A: 212, S: 316 },
   def: { B: 60, A: 124, S: 184 },
   anomProf: { B: 32, A: 60, S: 92 },
