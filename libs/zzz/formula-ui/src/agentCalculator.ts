@@ -9,7 +9,6 @@ import {
 import type {
   BuildEquipPlan,
   Equipment,
-  ICachedDisc,
   ICachedWengine,
   TargetHit,
   TargetSettings,
@@ -20,6 +19,7 @@ import {
   countedHits,
   getTeamTarget,
   initialTeam,
+  isDisc,
   isEnemyStunned,
   teamCharacterKeys,
   withEnemyStunned,
@@ -416,7 +416,6 @@ export function calculateSetup(setup: AgentSetup): AgentCalculation {
   return { calc, target, value: targetValue(calc, key, target) }
 }
 
-const isDisc = (item: Equipment): item is ICachedDisc => 'slotKey' in item
 const isWengine = (item: Equipment): item is ICachedWengine => !isDisc(item)
 
 /**
@@ -429,25 +428,25 @@ export function setupAfterEquip(
 ): AgentSetup {
   function equip(member: SquadMember): SquadMember {
     const { key } = member.character
-    const changes = slots.filter(
+    const swaps = slots.filter(
       ({ incoming }) => key === agent || key === incoming.location
     )
-    if (!changes.length) return member
-    const changed = changes.map(({ incoming }) => incoming)
+    if (!swaps.length) return member
+    const pieces = swaps.map(({ incoming }) => incoming)
     // The Agent's own gear goes to whoever wore the piece that replaces it.
-    const next = changes
+    const next = swaps
       .map(({ incoming, displaced }) => (key === agent ? incoming : displaced))
       .filter(notEmpty)
     const discs = [
       ...member.discs.filter(
         ({ slotKey }) =>
-          !changed.some((item) => isDisc(item) && item.slotKey === slotKey)
+          !pieces.some((item) => isDisc(item) && item.slotKey === slotKey)
       ),
       ...next.filter(isDisc),
     ]
     return {
       ...member,
-      wengine: changed.some(isWengine) ? next.find(isWengine) : member.wengine,
+      wengine: pieces.some(isWengine) ? next.find(isWengine) : member.wengine,
       // The order of the entries decides the order of summation.
       discs: allDiscSlotKeys
         .map((slot) => discs.find(({ slotKey }) => slotKey === slot))

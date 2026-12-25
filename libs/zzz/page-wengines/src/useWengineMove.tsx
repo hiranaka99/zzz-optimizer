@@ -1,6 +1,7 @@
 import type { LocationKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import {
+  noticeSeverity,
   useGearMove,
   useGearMoveText,
 } from '@genshin-optimizer/zzz/ui/gear-move'
@@ -16,23 +17,25 @@ export function useWengineMove(
   const { notice, saveWengine: save, undo: undoMove, dismiss } = useGearMove()
   // The row that the last move was made from.
   const source = useRef<Element | null>(null)
-  const saveWengine = useCallback(
-    (draft: ICachedWengine) => {
+  const saveFromRow = useCallback(
+    (...args: Parameters<typeof save>) => {
       const row = document.activeElement?.closest('li[aria-posinset]') ?? null
-      const { status, id } = draft.id
-        ? save(draft.id, draft)
-        : save(undefined, draft)
+      const { status, id } = save(...args)
       if (status === 'moved') source.current = row
       return id
     },
     [save]
   )
+  const saveWengine = useCallback(
+    (draft: ICachedWengine) =>
+      draft.id ? saveFromRow(draft.id, draft) : saveFromRow(undefined, draft),
+    [saveFromRow]
+  )
   const moveWengine = useCallback(
     (id: string, location: LocationKey) => {
-      const row = document.activeElement?.closest('li[aria-posinset]') ?? null
-      if (save(id, { location }).status === 'moved') source.current = row
+      saveFromRow(id, { location })
     },
-    [save]
+    [saveFromRow]
   )
 
   const result = notice?.result
@@ -83,8 +86,7 @@ export function useWengineMove(
   }
   const summary =
     notice && lines(notice).map((line) => <div key={line}>{line}</div>)
-  const severity: 'success' | 'warning' | 'error' =
-    result === 'failed' ? 'error' : result === 'stale' ? 'warning' : 'success'
+  const severity = notice ? noticeSeverity(notice) : 'success'
   const moveNotice = summary && (
     <Snackbar
       open

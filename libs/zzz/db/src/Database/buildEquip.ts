@@ -17,12 +17,15 @@ type Slot = DiscSlotKey | 'wengine'
 
 export type { Slot as GearSlot }
 
+export const isDisc = (item: Equipment): item is ICachedDisc =>
+  'slotKey' in item
+
 function equipmentManager(db: ZzzDatabase, item: Equipment) {
-  return 'slotKey' in item ? db.discs : db.wengines
+  return isDisc(item) ? db.discs : db.wengines
 }
 
 export const slotOf = (item: Equipment): Slot =>
-  'slotKey' in item ? item.slotKey : 'wengine'
+  isDisc(item) ? item.slotKey : 'wengine'
 
 export function occupant(character: ICachedCharacter | undefined, slot: Slot) {
   return slot === 'wengine'

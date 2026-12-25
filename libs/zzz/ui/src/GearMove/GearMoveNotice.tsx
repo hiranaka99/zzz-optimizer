@@ -9,7 +9,7 @@ import {
 import { type Ref, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GearNotice } from './useGearMove'
-import { useGearMoveText } from './useGearMoveText'
+import { noticeSeverity, useGearMoveText } from './useGearMoveText'
 
 type GearMoveNoticeProps = {
   notice: GearNotice
@@ -52,13 +52,7 @@ function Notice({
       }}
     >
       <Alert
-        severity={
-          result === 'failed'
-            ? 'error'
-            : result === 'stale'
-              ? 'warning'
-              : 'success'
-        }
+        severity={noticeSeverity(notice)}
         onClose={() => onClose()}
         action={
           move && (

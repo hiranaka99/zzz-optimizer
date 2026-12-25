@@ -2,6 +2,7 @@ import type { LocationKey } from '@genshin-optimizer/zzz/consts'
 import {
   type Equipment,
   type GearSlot,
+  isDisc,
   occupant,
   slotOf,
   type ZzzDatabase,
@@ -17,7 +18,7 @@ import { useCallback, useEffect, useState } from 'react'
 export type GearKind = 'discs' | 'wengines'
 
 export const kindOf = (piece: Equipment): GearKind =>
-  'slotKey' in piece ? 'discs' : 'wengines'
+  isDisc(piece) ? 'discs' : 'wengines'
 
 export type GearMove = {
   /** Who had the piece before. Empty for the inventory. */

@@ -1,5 +1,5 @@
 import type { LocationKey } from '@genshin-optimizer/zzz/consts'
-import type { Equipment } from '@genshin-optimizer/zzz/db'
+import { type Equipment, isDisc } from '@genshin-optimizer/zzz/db'
 import { useTranslation } from 'react-i18next'
 import type { GearKind, GearMove, GearNotice } from './useGearMove'
 
@@ -9,13 +9,18 @@ const namespaces = {
   wengines: ['page_wengine', 'wengineNames_gen', ...shared],
 }
 
+export const noticeSeverity = ({
+  result,
+}: GearNotice): 'success' | 'warning' | 'error' =>
+  result === 'failed' ? 'error' : result === 'stale' ? 'warning' : 'success'
+
 /** The words for moved gear, the same for both kinds and on every page. */
 export function useGearMoveText(kind: GearKind) {
   const { t } = useTranslation(namespaces[kind])
   const ownerText = (owner: LocationKey) =>
     owner ? t(`charNames_gen:${owner}`) : t('common:inventory')
   const pieceText = (piece: Equipment) =>
-    'slotKey' in piece
+    isDisc(piece)
       ? t('disc:move.piece', {
           set: t(`discNames_gen:${piece.setKey}`),
           slot: piece.slotKey,
@@ -35,7 +40,7 @@ export function useGearMoveText(kind: GearKind) {
     const agent = ownerText(from)
     if (displaced)
       return t('ui:gearMove.nowHas', { agent, piece: pieceText(displaced) })
-    return 'slotKey' in moved
+    return isDisc(moved)
       ? t('disc:move.emptySlot', { agent, slot: moved.slotKey })
       : t('page_wengine:move.emptySlot', { agent })
   }

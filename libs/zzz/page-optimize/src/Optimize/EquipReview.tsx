@@ -4,6 +4,7 @@ import type {
   SwapProgress,
 } from '@genshin-optimizer/zzz/db'
 import { CompactDiscCard } from '@genshin-optimizer/zzz/ui/disc'
+import { useGearMoves } from '@genshin-optimizer/zzz/ui/gear-move'
 import { CompactWengineCard } from '@genshin-optimizer/zzz/ui/wengine'
 import CheckIcon from '@mui/icons-material/Check'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
@@ -17,7 +18,7 @@ import {
   Typography,
 } from '@mui/material'
 import type { TFunction } from 'i18next'
-import { type ReactNode, useId } from 'react'
+import { type ReactNode, useEffect, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { slotNames } from './savedBuildName'
 
@@ -37,6 +38,9 @@ export function EquipReview({
   children: ReactNode
 }) {
   const titleId = useId()
+  // It would cover the buttons, and its Undo could change what is reviewed.
+  const { dismiss: dismissMove } = useGearMoves()
+  useEffect(() => dismissMove(), [dismissMove])
   return (
     <Dialog
       open

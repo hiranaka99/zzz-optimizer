@@ -30,7 +30,7 @@ import { type JSX, Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { StatDisplay } from '../Character/StatDisplay'
-import { GearMoveOutlet, useMoveWengine } from '../GearMove'
+import { GearMoveOutlet, useGearMoves } from '../GearMove'
 import { type LevelDraft, LevelSelect, levelSelection } from '../LevelSelect'
 import { WengineSelectionModal } from './lazy'
 import { PhaseDropdown } from './PhaseDropdown'
@@ -62,7 +62,7 @@ export function WengineEditor(props: LiveEditorProps | DraftEditorProps) {
 function LiveEditor({ wengineId, ...props }: LiveEditorProps) {
   const { database } = useDatabaseContext()
   const wengine = useWengine(wengineId)
-  const moveWengine = useMoveWengine()
+  const { moveWengine } = useGearMoves()
   return (
     wengine && (
       <WengineEditorBody

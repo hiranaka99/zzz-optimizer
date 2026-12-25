@@ -11,6 +11,7 @@ import {
 // The editor imports its body on demand. Load it before the tests start.
 import '@genshin-optimizer/zzz/ui/disc-editor-body'
 import { DiscSwapModal } from '@genshin-optimizer/zzz/ui/disc-swap'
+import { GearMoveProvider } from '@genshin-optimizer/zzz/ui/gear-move'
 import {
   WengineEditor,
   WengineSelectionModal,
@@ -58,7 +59,7 @@ function page(database: ZzzDatabase, children: ReactNode) {
         <DatabaseContext.Provider
           value={{ database, databases: [database], setDatabase: () => {} }}
         >
-          {children}
+          <GearMoveProvider>{children}</GearMoveProvider>
         </DatabaseContext.Provider>
       </ThemeProvider>
     </I18nextProvider>
@@ -597,6 +598,15 @@ it('names who loses gear swapped in the Agent editor, and gives it back from wit
   )
   fireEvent.click(await screen.findByRole('button', { name: /Astral Voice/ }))
   expect(db.chars.get('Billy')?.equippedDiscs[4]).toBe('own')
+  // The next swap dialog has the focus, so it has to have the message as well.
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Choose a Drive Disc for slot 5' })
+  )
+  const next = await screen.findByRole('dialog', {
+    name: 'Choose a Drive Disc for slot 5',
+  })
+  expect(within(next).getByRole('button', { name: 'Undo' })).toBeTruthy()
+  fireEvent.click(within(next).getAllByRole('button', { name: 'Close' })[0])
   let notice = await within(agentEditor()).findByRole('alert')
   expect(notice.textContent).toMatch(
     /Astral Voice · Slot 4 · Lv. 0 moved from Billy to Anby\.Billy now has Swing Jazz · Slot 4 · Lv. 0\./

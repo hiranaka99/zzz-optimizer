@@ -36,7 +36,7 @@ import { LocationName } from '../Character/LocationName'
 import { StatDisplay } from '../Character/StatDisplay'
 import { ZCard } from '../Components'
 import { WengineTooltip } from '../GameTooltip'
-import { useMoveWengine } from '../GearMove'
+import { useGearMoves } from '../GearMove'
 import { WengineSubstatDisplay } from './WengineSubstatDisplay'
 
 const wenginePhaseIconsMap: Record<PhaseKey, WenginePhaseKey> = {
@@ -55,7 +55,7 @@ export const WengineCard = memo(function WengineCard({
   onEdit?: (id: string) => void
   onClick?: (id: string) => void
 }) {
-  const moveWengine = useMoveWengine()
+  const { moveWengine } = useGearMoves()
   const wengine = useWengine(wengineId)
   const onEditCB = useCallback(() => onEdit?.(wengineId), [wengineId, onEdit])
   const onClickCB = useCallback(

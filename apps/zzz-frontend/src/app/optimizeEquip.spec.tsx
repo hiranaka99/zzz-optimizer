@@ -696,6 +696,20 @@ it('takes the message of a swap by hand away once a build is equipped', async ()
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
 }, 30000)
 
+it('takes the message of a swap by hand away before it covers a review', async () => {
+  await openBuild(true)
+  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  const swap = await openSwap(/slot 2/)
+  fireEvent.click(swap.getByRole('button', { name: /Astral Voice/ }))
+  expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Equip build 1' }))
+  expect(screen.getByRole('button', { name: 'Confirm equip' })).toBeTruthy()
+  expect(
+    screen.queryByRole('button', { name: 'Undo', hidden: true })
+  ).toBeNull()
+}, 30000)
+
 it('undoes all swaps once from Setup and refreshes the build comparison', async () => {
   const { database, discIds, wengineId, oldEngine, oldDisc } =
     await openBuild(true)

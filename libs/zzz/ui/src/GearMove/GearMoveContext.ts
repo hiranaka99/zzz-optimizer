@@ -1,7 +1,6 @@
 import type { CharacterKey, LocationKey } from '@genshin-optimizer/zzz/consts'
 import type { GearSlot } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { createContext, type RefCallback, useCallback, useContext } from 'react'
+import { createContext, type RefCallback, useContext } from 'react'
 import type { useGearMove } from './useGearMove'
 
 export type GearMoves = {
@@ -26,17 +25,4 @@ export function useGearMoves() {
   if (!moves)
     throw new Error('useGearMoves must be used within GearMoveProvider')
   return moves
-}
-
-/** Also works on its own, but then without a message. */
-export function useMoveWengine() {
-  const { database } = useDatabaseContext()
-  const moves = useContext(GearMoveContext)
-  return useCallback(
-    (id: string, location: LocationKey) => {
-      if (moves) moves.moveWengine(id, location)
-      else database.wengines.set(id, { location })
-    },
-    [database, moves]
-  )
 }

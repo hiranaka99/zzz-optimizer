@@ -30,6 +30,7 @@ import {
 import { Suspense, useCallback, useMemo, useReducer } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { GearMoveOutlet } from '../GearMove'
 import { DiscCardObj } from './DiscCard'
 import { DiscFilterPanel } from './DiscFilterDisplay'
 
@@ -282,6 +283,7 @@ function DiscSwapModalBody({
             />
           )}
         </CardContent>
+        <GearMoveOutlet />
       </CardThemed>
     </ModalWrapper>
   )
