@@ -60,6 +60,7 @@ import upgrades from '../../../../libs/zzz/localization/assets/locales/en/upgrad
 import wengine_CannonRotor from '../../../../libs/zzz/localization/assets/locales/en/wengine_CannonRotor.json'
 import wengine_JoyauDore from '../../../../libs/zzz/localization/assets/locales/en/wengine_JoyauDore.json'
 import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
+import whatWouldHelp from '../../../../libs/zzz/localization/assets/locales/en/whatWouldHelp.json'
 
 // Same squad and slot 1 comparison as the ordinary Luminize solver regression.
 export function setupRemielle() {
@@ -275,6 +276,24 @@ export const upgradeRows = () =>
     .getAllByRole('listitem')
     .map((row) => row.textContent!)
 
+/** Opens or closes the **What would help** panel */
+export const clickWhatWouldHelp = () =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'What would help' }))
+  })
+
+/** Waits until **What would help** has every number. */
+export const changesTried = (count: number) =>
+  screen.findByText(new RegExp(`^${count} changes? calculated`), undefined, {
+    timeout: 10000,
+  })
+
+/** The texts of the changes in a group of **What would help**, in order */
+export const changeRows = (group: string) =>
+  within(screen.getByRole('list', { name: group }))
+    .getAllByRole('listitem')
+    .map((row) => row.textContent!.trim())
+
 /** A theme that calls `renderCard` whenever the header of a gear card renders */
 export function trackCards(renderCard: () => void): typeof theme {
   return {
@@ -324,6 +343,7 @@ export async function testApp(testTheme = theme) {
         page_wengine,
         ui,
         upgrades,
+        whatWouldHelp,
         page_optimize,
         disc,
         discNames_gen,

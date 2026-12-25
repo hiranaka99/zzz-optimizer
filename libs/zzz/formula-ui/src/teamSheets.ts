@@ -105,7 +105,7 @@ export function readTeamSheets(
 /** The roster lists the main Agent's hits and the squad's Abloom sources, each
  * titled by its own Agent's sheet and labels. Teammates' descriptions and
  * equipment documents never render here, so leave those out. */
-export function readRosterSheets(
+export function loadRosterSheets(
   characterKeys: readonly CharacterKey[],
   wengineKeys: readonly WengineKey[],
   bangbooKeys?: readonly BangbooKey[]
@@ -113,6 +113,17 @@ export function readRosterSheets(
   const main = loadMembers(characterKeys.slice(0, 1), [])
   const teammates = loadSheets(characterKeys.slice(1), [])
   const engines = loadFormulaSheets([], wengineKeys, bangbooKeys)
-  if (main || teammates || engines)
-    throw Promise.all([main, teammates, engines])
+  return main || teammates || engines
+    ? Promise.all([main, teammates, engines])
+    : undefined
+}
+
+/** Suspend until the roster can title these hits. */
+export function readRosterSheets(
+  characterKeys: readonly CharacterKey[],
+  wengineKeys: readonly WengineKey[],
+  bangbooKeys?: readonly BangbooKey[]
+) {
+  const pending = loadRosterSheets(characterKeys, wengineKeys, bangbooKeys)
+  if (pending) throw pending
 }

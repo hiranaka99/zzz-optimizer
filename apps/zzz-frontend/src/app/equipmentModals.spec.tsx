@@ -12,6 +12,7 @@ import {
 // The editor imports its body on demand. Load it before the tests start.
 import '@genshin-optimizer/zzz/ui/disc-editor-body'
 import { DiscSwapModal } from '@genshin-optimizer/zzz/ui/disc-swap'
+import { GearMoveProvider } from '@genshin-optimizer/zzz/ui/gear-move'
 import {
   WengineEditor,
   WengineSelectionModal,
@@ -59,7 +60,7 @@ function page(database: ZzzDatabase, children: ReactNode) {
         <DatabaseContext.Provider
           value={{ database, databases: [database], setDatabase: () => {} }}
         >
-          {children}
+          <GearMoveProvider>{children}</GearMoveProvider>
         </DatabaseContext.Provider>
       </ThemeProvider>
     </I18nextProvider>
@@ -611,3 +612,173 @@ it('retains the W-Engine swap search across closes and still permits unequipping
   expect(onChangeId).toHaveBeenCalledWith('')
   expect(onClose).toHaveBeenCalled()
 })
+
+/** Opens the editor of Anby, who has gear that Billy's can replace. */
+async function openAgentEditor() {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  for (const [id, setKey, location] of [
+    ['own', 'SwingJazz', 'Anby'],
+    ['theirs', 'AstralVoice', 'Billy'],
+  ] as const)
+    db.discs.set(id, {
+      setKey,
+      rarity: 'S',
+      slotKey: '4',
+      mainStatKey: 'hp_',
+      level: 0,
+      substats: [
+        { key: 'atk_', upgrades: 1 },
+        { key: 'def_', upgrades: 1 },
+        { key: 'crit_', upgrades: 1 },
+      ],
+      location,
+      lock: false,
+      trash: false,
+    })
+  db.wengines.set('engine', {
+    ...initialWengine('SteamOven'),
+    location: 'Billy',
+  })
+  render(
+    page(
+      db,
+      <MemoryRouter initialEntries={['/characters/Anby']}>
+        <PageCharacter />
+      </MemoryRouter>
+    )
+  )
+  await screen.findByRole(
+    'button',
+    { name: 'Delete Character' },
+    { timeout: 60000 }
+  )
+  return db
+}
+const agentEditor = () => screen.getByRole('dialog', { name: 'Edit Anby' })
+
+function undoFromKeyboard(notice: HTMLElement) {
+  const undo = within(notice).getByRole('button', { name: 'Undo' })
+  act(() => undo.focus())
+  expect(document.activeElement).toBe(undo)
+  fireEvent.click(undo)
+}
+
+it('names who loses gear swapped in the Agent editor, and gives it back from within the dialog', async () => {
+  const db = await openAgentEditor()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Swap Drive Disc in slot 4' })
+  )
+  fireEvent.click(await screen.findByRole('button', { name: /Astral Voice/ }))
+  expect(db.chars.get('Billy')?.equippedDiscs[4]).toBe('own')
+  // The next swap dialog has the focus, so it has to have the message as well.
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Choose a Drive Disc for slot 5' })
+  )
+  const next = await screen.findByRole('dialog', {
+    name: 'Choose a Drive Disc for slot 5',
+  })
+  expect(within(next).getByRole('button', { name: 'Undo' })).toBeTruthy()
+  fireEvent.click(within(next).getAllByRole('button', { name: 'Close' })[0])
+  let notice = await within(agentEditor()).findByRole('alert')
+  expect(notice.textContent).toMatch(
+    /Astral Voice · Slot 4 · Lv. 0 moved from Billy to Anby\.Billy now has Swing Jazz · Slot 4 · Lv. 0\./
+  )
+  undoFromKeyboard(notice)
+  expect(db.chars.get('Anby')?.equippedDiscs[4]).toBe('own')
+  expect(db.chars.get('Billy')?.equippedDiscs[4]).toBe('theirs')
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: 'Swap Drive Disc in slot 4' })
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Choose a W-Engine' }))
+  fireEvent.click(await screen.findByText(wengineNames_gen.SteamOven))
+  await act(() => vi.dynamicImportSettled())
+  notice = await within(agentEditor()).findByRole('alert')
+  expect(notice.textContent).toMatch(
+    /Steam Oven moved from Billy to Anby\.Billy now has no W-Engine\./
+  )
+  undoFromKeyboard(notice)
+  expect(db.chars.get('Billy')?.equippedWengine).toBe('engine')
+  expect(db.chars.get('Anby')?.equippedWengine).toBe('')
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: 'Choose a W-Engine' })
+  )
+}, 70000)
+
+it('keeps one message within the topmost dialog for gear moved from the W-Engine dialogs', async () => {
+  const db = await openAgentEditor()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Swap Drive Disc in slot 4' })
+  )
+  fireEvent.click(await screen.findByRole('button', { name: /Astral Voice/ }))
+  expect(await within(agentEditor()).findByRole('alert')).toBeTruthy()
+
+  // The dialog stays open after a change of the owner.
+  fireEvent.click(screen.getByRole('button', { name: 'Choose a W-Engine' }))
+  const swap = await screen.findByRole('dialog', { name: 'Swap W-Engine' })
+  fireEvent.mouseDown(
+    await within(swap).findByRole('combobox', { name: /^Owner of Steam Oven/ })
+  )
+  fireEvent.click(await screen.findByRole('option', { name: 'Nicole' }))
+  expect(db.chars.get('Nicole')?.equippedWengine).toBe('engine')
+  const alerts = () => screen.getAllByRole('alert', { hidden: true })
+  expect(alerts()).toHaveLength(1)
+  expect(within(swap).getByRole('alert').textContent).toMatch(
+    /Steam Oven moved from Billy to Nicole\.Billy now has no W-Engine\./
+  )
+
+  fireEvent.click(
+    within(swap).getByRole('button', { name: /^Edit Steam Oven/ })
+  )
+  const owner = await screen.findByRole('combobox', { name: 'W-Engine owner' })
+  const editor = owner.closest<HTMLElement>('[role="dialog"]')!
+  expect(editor).not.toBe(swap)
+  fireEvent.mouseDown(owner)
+  fireEvent.click(await screen.findByRole('option', { name: 'Billy' }))
+  expect(db.chars.get('Billy')?.equippedWengine).toBe('engine')
+  expect(alerts()).toHaveLength(1)
+  const notice = within(editor).getByRole('alert')
+  expect(notice.textContent).toMatch(/Steam Oven moved from Nicole to Billy\./)
+  undoFromKeyboard(notice)
+  expect(db.chars.get('Nicole')?.equippedWengine).toBe('engine')
+  expect(editor.contains(document.activeElement)).toBe(true)
+}, 70000)
+
+it('shares the message of the Agent editor with its disc editor, and refuses an outdated Undo', async () => {
+  const db = await openAgentEditor()
+  const editButton = within(agentEditor())
+    .getByTestId('EditIcon')
+    .closest('button')!
+  fireEvent.click(editButton)
+  await act(() => vi.dynamicImportSettled())
+  const editor = await screen.findByRole('dialog', { name: 'Disc Editor' })
+  fireEvent.mouseDown(
+    within(editor).getByRole('combobox', { name: 'Disc owner' })
+  )
+  fireEvent.click(await screen.findByRole('option', { name: /^Billy/ }))
+  fireEvent.click(within(editor).getByRole('button', { name: 'Save Disc' }))
+  const notice = await within(agentEditor()).findByRole('alert')
+  expect(notice.textContent).toMatch(
+    /moved from Anby to Billy\.Anby now has Astral Voice/
+  )
+  act(() => {
+    db.discs.set('theirs', { location: '' })
+  })
+  undoFromKeyboard(notice)
+  expect(within(agentEditor()).getByRole('alert').textContent).toBe(
+    disc.move.stale
+  )
+  expect(db.discs.get('own')?.location).toBe('Billy')
+  expect(db.discs.get('theirs')?.location).toBe('')
+  expect(agentEditor().contains(document.activeElement)).toBe(true)
+}, 70000)

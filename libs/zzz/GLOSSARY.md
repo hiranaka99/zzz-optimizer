@@ -193,6 +193,10 @@ _Avoid_: Run, optimization, session
 A Drive Disc that could replace the one an Agent wears in the same slot, judged by what it does for their optimization target at its maximum level. Candidates follow the disc filters and gear rules of the Agent's Search, except for its level range. A disc the Agent already wears is one too until it is at its maximum level.
 _Avoid_: Better disc (it may turn out worse), recommendation
 
+**Trial change**:
+One change to an Agent's build that is only calculated, never made or saved, such as one more roll of a substat. Everything else stays as it is. The **What would help** panel shows what each one does for the target, whether or not the player owns anything that would bring it.
+_Avoid_: Upgrade candidate (a disc the player owns), recommendation
+
 **Protected Agent**:
 An Agent whose gear the player keeps: no other Agent's Search uses their Drive Discs or W-Engine, even when equipped gear is allowed. Their own Search still does. The other squad members' gear is left out of a Search as well, but that alone doesn't make them protected.
 _Avoid_: Locked Agent (a lock is the in-game mark on a piece of gear), excluded Agent
@@ -214,7 +218,7 @@ A Saved build that the app makes of the gear an Agent wears just before a Search
 _Avoid_: Backup, snapshot, history
 
 **Swap**:
-Moving one piece of a build onto its Agent. Whoever wore the piece gets the one that the Agent wore in that slot, or is left with an empty slot. The app makes all swaps of a build at once, except while Live Import is on: then the player makes them in the game, and the app lists them and ticks off those that the game reports.
+Moving one piece of a build onto its Agent. Whoever wore the piece gets the one that the Agent wore in that slot, or is left with an empty slot. The app makes all swaps of a build at once, except while Live Import is on: then the player makes them in the game, and the app lists them and ticks off those that the game reports. A player can also swap a single piece by hand, without a build.
 _Avoid_: Transfer, change
 
 ### Databases

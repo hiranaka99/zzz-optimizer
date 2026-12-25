@@ -1,5 +1,4 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
-import { CardThemed } from '@genshin-optimizer/common/ui'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
@@ -33,13 +32,12 @@ import {
   getUpgradeDiscs,
   type UpgradeSetup,
 } from '@genshin-optimizer/zzz/solver'
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import UpgradeIcon from '@mui/icons-material/Upgrade'
-import { Box, Button, CardContent, Stack, Typography } from '@mui/material'
-import { type RefObject, useContext, useId, useMemo, useState } from 'react'
+import { Stack, Typography } from '@mui/material'
+import { type RefObject, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'
+import { ExpandablePanel, MissingInput } from './ExpandablePanel'
 import { useBangbooEffect } from './useBangbooEffect'
 import { useFilterValue } from './useFilterValue'
 
@@ -51,35 +49,11 @@ type Props = {
 /** Which discs are worth levelling for the open Agent. Works only while open. */
 export function UpgradeCandidates(props: Props) {
   const { t } = useTranslation('upgrades')
-  const [open, setOpen] = useState(false)
-  const titleId = useId()
-  const contentId = useId()
   return (
-    <CardThemed role="region" aria-labelledby={titleId}>
-      <CardContent sx={{ py: 1, '&:last-child': { pb: 1 } }}>
-        <Typography component="h2" variant="h6" sx={{ fontWeight: 700 }}>
-          <Button
-            id={titleId}
-            variant="text"
-            color="inherit"
-            aria-expanded={open}
-            aria-controls={open ? contentId : undefined}
-            startIcon={<UpgradeIcon />}
-            endIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-            onClick={() => setOpen(!open)}
-            sx={{ minHeight: 44, font: 'inherit' }}
-          >
-            {t('title')}
-          </Button>
-        </Typography>
-        {open && (
-          <Stack id={contentId} spacing={1}>
-            <Typography>{t('intro')}</Typography>
-            <Candidates {...props} />
-          </Stack>
-        )}
-      </CardContent>
-    </CardThemed>
+    <ExpandablePanel title={t('title')} icon={<UpgradeIcon />}>
+      <Typography>{t('intro')}</Typography>
+      <Candidates {...props} />
+    </ExpandablePanel>
   )
 }
 
@@ -118,7 +92,7 @@ function Candidates({ targetRef, openSetup }: Props) {
     return (
       <Stack role="status" spacing={1} sx={{ alignItems: 'flex-start' }}>
         {!setup && (
-          <Missing
+          <MissingInput
             message={t(resolved.ref ? 'inactiveTarget' : 'missingTarget')}
             action={t('chooseTarget')}
             onClick={() => {
@@ -128,7 +102,7 @@ function Candidates({ targetRef, openSetup }: Props) {
           />
         )}
         {!hasGear(build) && (
-          <Missing
+          <MissingInput
             message={t('missingGear')}
             action={t('chooseGear')}
             onClick={() => openSetup('eq')}
@@ -149,32 +123,6 @@ function Candidates({ targetRef, openSetup }: Props) {
       <UpgradeMethod />
       <Results setup={setup} discs={build.discs} />
     </>
-  )
-}
-
-function Missing({
-  message,
-  action,
-  onClick,
-}: {
-  message: string
-  action: string
-  onClick: () => void
-}) {
-  return (
-    <Box
-      sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
-    >
-      <Typography>{message}</Typography>
-      <Button
-        variant="outlined"
-        color="inherit"
-        onClick={onClick}
-        sx={{ minHeight: 44 }}
-      >
-        {action}
-      </Button>
-    </Box>
   )
 }
 

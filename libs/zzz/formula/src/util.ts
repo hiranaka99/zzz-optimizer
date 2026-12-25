@@ -182,7 +182,14 @@ export function discTagMapNodeEntries(
   ]
 }
 
-export function discsToTagMapNodeEntries(discs: IDisc[]): TagMapNodeEntries {
+/**
+ * @param extraRolls Substat rolls on top of those of the discs. Each is worth as
+ * much as on an S-Rank disc, whatever rank the discs have.
+ */
+export function discsToTagMapNodeEntries(
+  discs: IDisc[],
+  extraRolls: readonly DiscSubStatKey[] = []
+): TagMapNodeEntries {
   const sets: Partial<Record<DiscSetKey, number>> = {},
     stats: Partial<Record<DiscMainStatKey | DiscSubStatKey, number>> = {}
   discs.forEach(({ setKey, mainStatKey, substats, level, rarity }) => {
@@ -195,6 +202,8 @@ export function discsToTagMapNodeEntries(discs: IDisc[]): TagMapNodeEntries {
         (stats[key] ?? 0) + getDiscSubStatBaseVal(key, rarity) * upgrades
     })
   })
+  for (const key of extraRolls)
+    stats[key] = (stats[key] ?? 0) + getDiscSubStatBaseVal(key, 'S')
   return discTagMapNodeEntries(stats, sets)
 }
 

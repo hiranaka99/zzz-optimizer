@@ -2,8 +2,9 @@ import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import CloseIcon from '@mui/icons-material/Close'
 import { Box, Divider, IconButton, Typography } from '@mui/material'
-import { type ReactNode, Suspense, useId } from 'react'
+import { type ReactNode, Suspense, useContext, useEffect, useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { GearMoveContext, GearMoveProvider } from '../GearMove'
 
 export function CharacterEditorDialog({
   characterKey,
@@ -16,18 +17,23 @@ export function CharacterEditorDialog({
 }) {
   const { t } = useTranslation(['ui', 'charNames_gen'])
   const title = t('editCharacter', { name: t(`charNames_gen:${characterKey}`) })
+  // The page below can still show a message, which nobody can reach now.
+  const dismissBelow = useContext(GearMoveContext)?.dismiss
+  useEffect(() => dismissBelow?.(), [dismissBelow])
   return (
     <CharacterDialog title={title} onClose={onClose}>
-      <Suspense
-        fallback={
-          // Marked so that the app may still reload if the editor is missing.
-          <Typography role="status" data-loading-dialog sx={{ p: 2 }}>
-            {t('loadingCharacterEditor')}
-          </Typography>
-        }
-      >
-        {children}
-      </Suspense>
+      <GearMoveProvider agent={characterKey}>
+        <Suspense
+          fallback={
+            // Marked so that the app may still reload if the editor is missing.
+            <Typography role="status" data-loading-dialog sx={{ p: 2 }}>
+              {t('loadingCharacterEditor')}
+            </Typography>
+          }
+        >
+          {children}
+        </Suspense>
+      </GearMoveProvider>
     </CharacterDialog>
   )
 }

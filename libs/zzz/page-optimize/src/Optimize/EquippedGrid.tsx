@@ -1,7 +1,6 @@
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import {
   useCharacterContext,
-  useDatabaseContext,
   useDiscs,
   useInventoryLocked,
   useWengine,
@@ -11,6 +10,10 @@ import {
   CompactDiscCard,
   DiscSetCardCompact,
 } from '@genshin-optimizer/zzz/ui/disc'
+import {
+  gearSlotAttribute,
+  useGearMoves,
+} from '@genshin-optimizer/zzz/ui/gear-move'
 import { CompactWengineCard } from '@genshin-optimizer/zzz/ui/wengine'
 import { Box } from '@mui/material'
 import { lazy, Suspense, useState } from 'react'
@@ -35,7 +38,7 @@ const WengineSwapModal = lazy(() =>
  * of eight) so the last row is always full.
  */
 export function EquippedGrid({ onClick }: { onClick?: () => void }) {
-  const { database } = useDatabaseContext()
+  const { equip } = useGearMoves()
   const locked = useInventoryLocked()
   const character = useCharacterContext()!
   const discs = useDiscs(character.equippedDiscs)
@@ -60,18 +63,25 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
         },
       }}
     >
-      <CompactWengineCard
-        wengine={wengine}
-        onClick={locked ? wengine && onClick : () => setSlot('wengine')}
-      />
+      <Box {...gearSlotAttribute('wengine')} sx={{ display: 'contents' }}>
+        <CompactWengineCard
+          wengine={wengine}
+          onClick={locked ? wengine && onClick : () => setSlot('wengine')}
+        />
+      </Box>
       <DiscSetCardCompact discs={discs} />
       {Object.entries(discs).map(([slotKey, disc]) => (
-        <CompactDiscCard
-          key={disc?.id || slotKey}
-          disc={disc}
-          slotKey={slotKey}
-          onClick={locked ? disc && onClick : () => setSlot(slotKey)}
-        />
+        <Box
+          key={slotKey}
+          {...gearSlotAttribute(slotKey)}
+          sx={{ display: 'contents' }}
+        >
+          <CompactDiscCard
+            disc={disc}
+            slotKey={slotKey}
+            onClick={locked ? disc && onClick : () => setSlot(slotKey)}
+          />
+        </Box>
       ))}
       <Suspense fallback={null}>
         {slot === 'wengine' ? (
@@ -80,13 +90,7 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
             wengineId={wengine?.id ?? ''}
             wengineTypeKey={getCharacterMeta(character.key).specialty}
             onClose={close}
-            onChangeId={(id) => {
-              const target = id || wengine?.id
-              if (target)
-                database.wengines.set(target, {
-                  location: id ? character.key : '',
-                })
-            }}
+            onChangeId={(id) => equip(character.key, 'wengine', id)}
           />
         ) : (
           slot && (
@@ -95,13 +99,7 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
               slotKey={slot}
               disc={discs[slot]}
               onClose={close}
-              onChangeId={(id) => {
-                const target = id ?? discs[slot]?.id
-                if (target)
-                  database.discs.set(target, {
-                    location: id ? character.key : '',
-                  })
-              }}
+              onChangeId={(id) => equip(character.key, slot, id)}
             />
           )
         )}

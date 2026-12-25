@@ -82,6 +82,7 @@ import { UpgradeCandidates } from './UpgradeCandidates'
 import { useBangbooEffect } from './useBangbooEffect'
 import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
+import { WhatWouldHelp } from './WhatWouldHelp'
 
 type OptimizeProps = {
   active: boolean
@@ -380,6 +381,7 @@ function OptimizeWrapper({
         </CardContent>
       </CardThemed>
       <UpgradeCandidates targetRef={targetRef} openSetup={openSetup} />
+      <WhatWouldHelp targetRef={targetRef} openSetup={openSetup} />
       {buildsHeading}
       <EquipConfirmation builds={generatedBuildList?.builds} />
       {current && results && (

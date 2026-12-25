@@ -8,9 +8,9 @@ import {
   useRef,
   useState,
 } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { useDiscMove } from '../useDiscMove'
+import { GearMoveContext, GearMoveProvider } from '../../GearMove'
+import { DISC_MOVE_DURATION_MS } from '../useDiscMove'
 
 export type DiscEditorSnackbarKind =
   | 'added'
@@ -22,8 +22,6 @@ type SnackbarItem = { id: number; kind: DiscEditorSnackbarKind }
 
 type DiscEditorSnackbarContextValue = {
   pushSnackbar: (kind: DiscEditorSnackbarKind) => void
-  saveDisc: ReturnType<typeof useDiscMove>['saveDisc']
-  setMoveContainer: (node: HTMLDivElement | null) => void
 }
 
 const DiscEditorSnackbarContext =
@@ -89,10 +87,6 @@ export function DiscEditorSnackbarProvider({
 }) {
   const snackbarIdRef = useRef(0)
   const [snackbars, setSnackbars] = useState<SnackbarItem[]>([])
-  const { saveDisc, moveNotice } = useDiscMove()
-  const [moveContainer, setMoveContainer] = useState<HTMLDivElement | null>(
-    null
-  )
 
   const pushSnackbar = useCallback((kind: DiscEditorSnackbarKind) => {
     snackbarIdRef.current += 1
@@ -103,24 +97,24 @@ export function DiscEditorSnackbarProvider({
     setSnackbars((prev) => prev.filter((item) => item.id !== id))
   }, [])
 
-  const value = useMemo(
-    () => ({ pushSnackbar, saveDisc, setMoveContainer }),
-    [pushSnackbar, saveDisc]
-  )
+  const value = useMemo(() => ({ pushSnackbar }), [pushSnackbar])
 
-  return (
+  const editor = (
     <DiscEditorSnackbarContext.Provider value={value}>
       {children}
-      {/* Keep Undo inside the dialog's focus trap while it is open. The
-          character equipment grid closes the dialog on save. */}
-      {moveContainer && moveNotice
-        ? createPortal(moveNotice, moveContainer)
-        : moveNotice}
       <DiscEditorSnackbarStack
         snackbars={snackbars}
         onDismiss={dismissSnackbar}
       />
     </DiscEditorSnackbarContext.Provider>
+  )
+  // The Agent editor already shows a message for all of its gear.
+  return useContext(GearMoveContext) ? (
+    editor
+  ) : (
+    <GearMoveProvider moveDuration={DISC_MOVE_DURATION_MS}>
+      {editor}
+    </GearMoveProvider>
   )
 }
 
