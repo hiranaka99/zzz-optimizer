@@ -2,6 +2,7 @@ import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   defaultTargetSettings,
+  defaultTeam,
   getTeamTarget,
   type TargetSettings,
   type Team,
@@ -30,9 +31,9 @@ export function useTeamSlice<Value>(
     let value: Value | undefined
     let signature: string | undefined
     return () => {
-      const team = teams.get(key)
+      const team = teams.get(key) ?? defaultTeam(key)
       if (previous !== team) {
-        const next = team && select(team)
+        const next = select(team)
         const serialized = JSON.stringify(next)
         if (serialized !== signature) {
           value = next

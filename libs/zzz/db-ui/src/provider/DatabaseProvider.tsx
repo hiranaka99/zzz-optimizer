@@ -12,6 +12,7 @@ import {
 import { DatabaseContext, type DatabaseContextObj } from '../context'
 
 const revisionKey = 'zzz_databaseRevision'
+const metaKey = 'zzz_dbMeta'
 const versionKey: DbVersionKey = 'zzz_db_ver'
 function activeSlot() {
   return Number.parseInt(localStorage.getItem('zzz_dbIndex') || '1')
@@ -63,16 +64,21 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
     // Asking is what notifies the listeners, which show the message and give up
     // Live Import. So ask first, also in a hidden tab.
     if (isOutdated()) return
-    if (
-      (!backgroundSync && document.visibilityState === 'hidden') ||
-      cache.current()
-    )
+    if (cache.current()) {
+      database.dbMeta.syncOptCharKey()
       return
+    }
+    if (!backgroundSync && document.visibilityState === 'hidden') return
     reloadDatabases()
   })
   useLayoutEffect(() => {
     const sync = (event: StorageEvent) => {
-      if (!event.key || event.key === revisionKey || event.key === versionKey)
+      if (
+        !event.key ||
+        event.key === revisionKey ||
+        event.key === versionKey ||
+        event.key === metaKey
+      )
         refresh()
     }
     window.addEventListener('storage', sync)

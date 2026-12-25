@@ -4,7 +4,7 @@ import {
   type DiscSetKey,
   type DiscSlotKey,
 } from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+import { defaultTeam, type ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
   useTargetSetting,
@@ -57,7 +57,7 @@ function SetSheets({
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()!
   const owner = useSetupOwner()!
-  const team = useTeam(owner)!
+  const team = useTeam(owner) ?? defaultTeam(owner)
   const conditionals = useTargetSetting(owner, 'conditionals')
   const setConditionals = useSetConditionals(owner)
   const active = conditionals.filter(isActiveFor(character.key, 'disc'))

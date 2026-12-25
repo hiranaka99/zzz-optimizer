@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
+  defaultTeam,
   getTeamEnemy,
   type TeamEnemy,
   type ZzzDatabase,
@@ -70,7 +71,9 @@ export function EnemyPickSession({
   const pick = useCallback(
     ({ enemy, level }: EnemyOption) => {
       const { teams } = database
-      const before = getTeamEnemy(teams.getOrCreate(characterKey))
+      const before = getTeamEnemy(
+        teams.get(characterKey) ?? defaultTeam(characterKey)
+      )
       const { name } = enemy
       // An outdated tab doesn't save, and the app already shows why.
       if (!teams.setEnemy(characterKey, pickEnemy(before, enemy, level))) return

@@ -4,6 +4,7 @@ import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { DebugReadProvider } from '@genshin-optimizer/game-opt/formula-ui'
 import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { defaultTeam } from '@genshin-optimizer/zzz/db'
 import {
   useCharacter,
   useDatabaseContext,
@@ -484,16 +485,14 @@ function OptimizeSession({ agent, owned }: ReturnType<typeof useShownAgent>) {
 }
 
 function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
-  const { database } = useDatabaseContext()
   const character = useCharacter(characterKey)
-  const ownTeam = useTeam(characterKey)
+  const savedTeam = useTeam(characterKey)
+  const ownTeam = savedTeam ?? defaultTeam(characterKey)
   const { agent, issue, team } = useTargetChoice(characterKey, ownTeam)
   const choice = useMemo(() => ({ agent, issue }), [agent, issue])
   useEffect(() => {
-    if (ownTeam) return
-    database.teams.getOrCreate(characterKey)
-    setTab('setup')
-  }, [characterKey, ownTeam, database.teams, setTab])
+    if (!savedTeam) setTab('setup')
+  }, [characterKey, savedTeam, setTab])
   const content = (
     <OptimizePageContent
       characterKey={characterKey}

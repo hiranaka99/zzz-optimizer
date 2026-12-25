@@ -46,8 +46,8 @@ export function useShownAgent() {
       navigate(optimizeAddress(), { replace: true })
   }, [database, named, shown, navigate])
 
-  // Each save makes other tabs load the database again. Don't answer that with
-  // another save, or two tabs with different Agents would never come to rest.
+  // Another tab opening a different Agent updates `lastUsed`. Don't answer that
+  // with another save, or two tabs with different Agents would never come to rest.
   const remember = useEffectEvent(() => {
     if (shown && shown !== lastUsed) database.dbMeta.set({ optCharKey: shown })
   })

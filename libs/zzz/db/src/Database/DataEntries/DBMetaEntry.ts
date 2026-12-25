@@ -1,3 +1,4 @@
+import { deepFreeze } from '@genshin-optimizer/common/util'
 import {
   allCharacterKeys,
   type CharacterKey,
@@ -80,6 +81,28 @@ export class DBMetaEntry extends DataEntry<
         this.batch = previous
       }
     })
+  }
+  /** Brings in another tab's last-used Agent without reloading the slot. */
+  syncOptCharKey() {
+    if (!this.database.isCurrent()) return
+    const raw = this.database.storage.getString(this.toStorageKey())
+    if (!raw) return
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      return
+    }
+    const valid = this.validate(parsed)
+    if (!valid || valid.optCharKey === this.data.optCharKey) return
+    const next = this.toCache({
+      ...this.deCache(this.data),
+      optCharKey: valid.optCharKey,
+    })
+    if (!next) return
+    deepFreeze(next)
+    this.data = next
+    this.trigger('update', next)
   }
   override importZOOD(
     zoodDb: IZZZDatabase & IZenlessObjectDescription,

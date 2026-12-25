@@ -7,6 +7,7 @@ import {
 import { read } from '@genshin-optimizer/pando/engine'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
+import { defaultTeam } from '@genshin-optimizer/zzz/db'
 import { useTeam } from '@genshin-optimizer/zzz/db-ui'
 import * as JoyauDore from '@genshin-optimizer/zzz/formula/meta/wengine/JoyauDore'
 import { InputAdornment, Stack } from '@mui/material'
@@ -54,7 +55,7 @@ function ContributorShares() {
   // The card scopes its conditionals to the wearer. These belong to each
   // contributor, so read and edit those of the whole squad.
   const main = useSetupOwner()!
-  const team = useTeam(main)!
+  const team = useTeam(main) ?? defaultTeam(main)
   const conditionals = useSquadConditionals(main)
   const set = useSetConditionals(main)
   const { sheet, name: condKey } = cond.buildupMissed

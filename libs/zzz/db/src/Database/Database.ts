@@ -681,15 +681,17 @@ export class ZzzDatabase extends Database {
         [other, theirs],
       ] as const) {
         db.flushBeforeRelease(snapshot)
-        // Display edits live in the active store and don't dirty backups.
-        // Keep them separately when handing the live store to another slot.
+        // Display edits and the last-used Agent live in the active store and
+        // don't dirty backups. Keep them separately when handing the live store
+        // to another slot.
         if (db.storage instanceof DBLocalStorage && db.isActive()) {
           const key = displayKey(db.dbIndex)
-          const display = JSON.stringify(
-            Object.fromEntries(
+          const display = JSON.stringify({
+            ...Object.fromEntries(
               displayEntries.map((key) => [key, db.storage.getString(key)])
-            )
-          )
+            ),
+            optCharKey: db.dbMeta.get().optCharKey ?? null,
+          })
           if (db.storage.getString(key) !== display)
             db.storage.setString(key, display)
         }
@@ -731,6 +733,20 @@ export class ZzzDatabase extends Database {
       : new DBLocalStorage(localStorage).get(displayKey(slot))
     for (const key of displayEntries)
       if (typeof display?.[key] === 'string') snapshot[key] = display[key]
+    if (display && 'optCharKey' in display) {
+      const raw = snapshot['zzz_dbMeta']
+      try {
+        const meta = typeof raw === 'string' ? JSON.parse(raw) : {}
+        if (meta && typeof meta === 'object' && !Array.isArray(meta)) {
+          if (typeof display.optCharKey === 'string')
+            meta.optCharKey = display.optCharKey
+          else delete meta.optCharKey
+          snapshot['zzz_dbMeta'] = JSON.stringify(meta)
+        }
+      } catch {
+        // Leave a damaged metadata entry for validation to handle.
+      }
+    }
     return snapshot
   }
   private get pendingKey() {
@@ -825,11 +841,21 @@ export class ZzzDatabase extends Database {
       }
       this.backupState = 'dirty'
     }
+    let { name: lastName, lastEdit: lastEditTime } = this.dbMeta.get()
+    const metaEdited = (reason: TriggerString, meta: IDBMeta) => {
+      if (reason === 'invalid') return
+      // Remembered navigation (optCharKey) stays out of the shared revision so
+      // opening another Agent in a second tab doesn't reload other tabs.
+      if (meta.name === lastName && meta.lastEdit === lastEditTime) return
+      lastName = meta.name
+      lastEditTime = meta.lastEdit
+      edited(reason)
+    }
     const unfollow = [
       ...this.dataManagers.map((manager) =>
         manager.followStore(() => edited('update'))
       ),
-      this.dbMeta.follow(edited),
+      this.dbMeta.follow(metaEdited),
     ]
     const onVisibilityChange = async () => {
       if (

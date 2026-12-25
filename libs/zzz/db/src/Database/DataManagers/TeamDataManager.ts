@@ -4,7 +4,11 @@ import {
   zodEnum,
   zodEnumWithDefault,
 } from '@genshin-optimizer/common/database'
-import { notEmpty, removeUndefinedFields } from '@genshin-optimizer/common/util'
+import {
+  deepFreeze,
+  notEmpty,
+  removeUndefinedFields,
+} from '@genshin-optimizer/common/util'
 import { correctConditionalValue } from '@genshin-optimizer/game-opt/engine/conditional-value'
 import {
   type AttributeKey,
@@ -636,6 +640,23 @@ export class TeamDataManager extends DataManager<
     return key.split(`${this.goKeySingle}_`)[1] as CharacterKey
   }
 
+  override set(
+    key: CharacterKey,
+    valueOrFunc: Partial<Team> | ((v: Team) => Partial<Team> | void | false),
+    notify = true
+  ): boolean {
+    if (!this.data[key]) {
+      const base = initialTeam(key)
+      const value =
+        typeof valueOrFunc === 'function'
+          ? (valueOrFunc(structuredClone(base)) ?? base)
+          : valueOrFunc
+      if (value === false) return false
+      return super.set(key, { ...base, ...value }, notify)
+    }
+    return super.set(key, valueOrFunc, notify)
+  }
+
   getOrCreate(key: CharacterKey): Team {
     if (!this.get(key)) {
       this.setNeeded(key, initialTeam(key))
@@ -883,8 +904,7 @@ export class TeamDataManager extends DataManager<
 
   /** Start the filters of the Agent that this squad is for. */
   createOptConfig(key: CharacterKey) {
-    const team = this.get(key)
-    if (!team) return
+    const team = this.get(key) ?? initialTeam(key)
     const { optConfigs } = this.database
     const optConfigId = optConfigs.generateKey()
     optConfigs.setNeeded(optConfigId, defaultOptConfig(key))
@@ -1157,6 +1177,21 @@ export function initialTeam(mainKey: CharacterKey): Team {
     enemyDef: 953,
     enemyStunMultiplier: 150,
   }
+}
+
+const defaultTeams = new Map<CharacterKey, Team>()
+
+/**
+ * Stable read-only default squad for an Agent who has no saved squad yet, so
+ * viewing their page doesn't have to write a default record to storage.
+ */
+export function defaultTeam(mainKey: CharacterKey): Team {
+  let team = defaultTeams.get(mainKey)
+  if (!team) {
+    team = deepFreeze(initialTeam(mainKey), 6)
+    defaultTeams.set(mainKey, team)
+  }
+  return team
 }
 
 // for the current implementation, the opt is only for the first/main character
