@@ -84,8 +84,8 @@
   },
   "move": {
     "occupied": "Replaces {{set}} · Lv. {{level}}",
-    "summary": "{{set}} · Slot {{slot}} · Lv. {{level}} moved to {{owner}}.",
-    "undo": "Undo",
+    "piece": "{{set}} · Slot {{slot}} · Lv. {{level}}",
+    "emptySlot": "{{agent}} now has nothing in slot {{slot}}.",
     "undone": "Equipment restored.",
     "failed": "Couldn’t save this disc. Check that it’s still in your inventory.",
     "stale": "Equipment changed again. Check the current discs before moving them."

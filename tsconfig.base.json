@@ -226,6 +226,9 @@
       "@genshin-optimizer/zzz/ui/disc-swap": [
         "./libs/zzz/ui/src/Disc/DiscSwapModal.tsx"
       ],
+      "@genshin-optimizer/zzz/ui/gear-move": [
+        "./libs/zzz/ui/src/GearMove/index.ts"
+      ],
       "@genshin-optimizer/zzz/ui/wengine-modals": [
         "./libs/zzz/ui/src/Wengine/lazy.ts"
       ],

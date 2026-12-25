@@ -3,7 +3,7 @@ import { shallowCompareObj } from '@genshin-optimizer/common/util'
 import { FieldDisplayList } from '@genshin-optimizer/game-opt/sheet-ui'
 import { rarityDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
-import { maxLevel } from '@genshin-optimizer/zzz/consts'
+import { type LocationKey, maxLevel } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
 import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
@@ -30,6 +30,7 @@ import { type JSX, Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { StatDisplay } from '../Character/StatDisplay'
+import { GearMoveOutlet, useMoveWengine } from '../GearMove'
 import { type LevelDraft, LevelSelect, levelSelection } from '../LevelSelect'
 import { WengineSelectionModal } from './lazy'
 import { PhaseDropdown } from './PhaseDropdown'
@@ -61,6 +62,7 @@ export function WengineEditor(props: LiveEditorProps | DraftEditorProps) {
 function LiveEditor({ wengineId, ...props }: LiveEditorProps) {
   const { database } = useDatabaseContext()
   const wengine = useWengine(wengineId)
+  const moveWengine = useMoveWengine()
   return (
     wengine && (
       <WengineEditorBody
@@ -68,6 +70,7 @@ function LiveEditor({ wengineId, ...props }: LiveEditorProps) {
         wengine={wengine}
         saved={wengine}
         wengineDispatch={(changes) => database.wengines.set(wengineId, changes)}
+        onMove={(location) => moveWengine(wengineId, location)}
       />
     )
   )
@@ -112,6 +115,7 @@ function WengineEditorBody({
   wengine,
   saved,
   wengineDispatch,
+  onMove = (location) => wengineDispatch({ location }),
   onSave,
   footer,
   onClose,
@@ -121,6 +125,7 @@ function WengineEditorBody({
   wengine: ICachedWengine
   saved: ICachedWengine
   wengineDispatch: (changes: Partial<ICachedWengine>) => void
+  onMove?: (location: LocationKey) => void
   onSave?: () => void
   levelDraft?: LevelDraft
 }) {
@@ -407,7 +412,7 @@ function WengineEditorBody({
                   wengineId={onSave ? id : undefined}
                   aria-label={t('editor.owner')}
                   locKey={location}
-                  setLocKey={(location) => wengineDispatch({ location })}
+                  setLocKey={onMove}
                 />
               </Grid>
               {id && (
@@ -446,6 +451,7 @@ function WengineEditorBody({
             )}
           </CardContent>
         )}
+        <GearMoveOutlet />
       </CardThemed>
     </ModalWrapper>
   )
