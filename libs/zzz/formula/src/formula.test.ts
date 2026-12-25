@@ -1,9 +1,5 @@
 import { fail } from 'node:assert'
-import {
-  compileTagMapValues,
-  read,
-  setDebugMode,
-} from '@genshin-optimizer/pando/engine'
+import { compileTagMapValues, read } from '@genshin-optimizer/pando/engine'
 import {
   allCharacterKeys,
   allDiscSetKeys,
@@ -21,7 +17,7 @@ import {
   withMember,
 } from '.'
 import { Calculator } from './calculator'
-import { data, keys, values } from './data'
+import { data, enableDebugValues, keys, values } from './data'
 import {
   conditionalEntries,
   convert,
@@ -42,9 +38,7 @@ import {
 } from './data/util'
 import { conditionals, Vivian } from './meta'
 
-setDebugMode(true)
-// This is generally unnecessary, but without it, some tags in `DebugCalculator` will be missing
-Object.assign(values, compileTagMapValues(keys, data))
+enableDebugValues()
 describe('read test', () => {
   it('Throws an error when trying to add to dmg_ without modifier', () => {
     expect(() => ownBuff.final.dmg_.add(1)).toThrowError('dmg_')

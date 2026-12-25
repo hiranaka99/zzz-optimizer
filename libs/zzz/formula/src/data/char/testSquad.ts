@@ -1,12 +1,8 @@
-import {
-  compileTagMapValues,
-  read,
-  setDebugMode,
-} from '@genshin-optimizer/pando/engine'
+import { compileTagMapValues, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { charTagMapNodeEntries, teamData, withMember } from '../..'
 import { Calculator } from '../../calculator'
-import { data, keys, values } from '..'
+import { enableDebugValues, keys, values } from '..'
 import { contaminatedAttributes } from '../common/anomaly'
 import { formulas } from '../testFormulas'
 import {
@@ -18,9 +14,7 @@ import {
   type TagMapNodeEntries,
 } from '../util'
 
-setDebugMode(true)
-// This is generally unnecessary, but without it, some tags in `DebugCalculator` will be missing
-Object.assign(values, compileTagMapValues(keys, data))
+enableDebugValues()
 
 export type CritMode = 'avg' | 'nonCrit' | 'crit' | 'doubleCrit'
 

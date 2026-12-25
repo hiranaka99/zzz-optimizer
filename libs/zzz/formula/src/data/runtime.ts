@@ -50,6 +50,16 @@ export const loadFormulaSheets = teamSheetLoader(
   engines.request
 )
 
+/** Clear loaded runtime sheets between non-isolated test files while keeping the module cache warm. */
+export function resetFormulaSheets() {
+  characters.reset()
+  engines.reset()
+  current = undefined
+  pending.clear()
+  pending.set(allCharacterKeys.length, disc)
+  pending.set(engineStart + allWengineKeys.length, common)
+}
+
 /** The entries of the module a sheet is on, if it is loaded. Disc sets share
  * one, and so do the sheets that belong to no Agent or equipment. */
 export function loadedSheetEntries(
