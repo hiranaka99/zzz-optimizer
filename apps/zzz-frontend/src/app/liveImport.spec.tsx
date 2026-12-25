@@ -1200,8 +1200,10 @@ it('can unlink an inactive slot, move the account and clear its new slot without
   expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
   vi.stubGlobal('confirm', () => true)
   fireEvent.click(screen.getAllByText('Delete')[1])
+  await waitFor(() =>
+    expect(screen.getByRole('status').textContent).toContain('Review required')
+  )
   expect(screen.queryByText('Unlink')).toBeNull()
-  expect(screen.getByRole('status').textContent).toContain('Review required')
   view.unmount()
   render(page())
   act(() => Fetcher.sockets[1].emit(...login))

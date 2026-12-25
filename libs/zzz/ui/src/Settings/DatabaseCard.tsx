@@ -35,8 +35,9 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, type RefObject, Suspense, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { type PendingEdits, SlotCopyInfo, useSlotChanges } from './SlotCopy'
 
 const UploadCard = lazy(() =>
   import('./UploadCard.js').then(({ UploadCard }) => ({ default: UploadCard }))
@@ -47,6 +48,15 @@ export function DatabaseCard() {
   const { database, databases } = useDatabaseContext()
   // Kept above the cards, which remount when another tab swaps the slots.
   const [uploadIndex, setUploadIndex] = useState<number>()
+  const edits = useRef<PendingEdits>(new Map())
+  const { saving, onRestore, onDelete } = useSlotChanges(edits)
+  const slotActions = (index: number) => ({
+    edits,
+    saving,
+    onRestore: (header: string) => onRestore(index, header),
+    onDelete: () => onDelete(index),
+    onUpload: () => setUploadIndex(index),
+  })
 
   return (
     <CardThemed bgt="light">
@@ -69,12 +79,12 @@ export function DatabaseCard() {
           {range(0, 3).map((i) => (
             <Grid key={i} size={1}>
               {database.dbIndex === i + 1 ? (
-                <ActiveDataCard onUpload={() => setUploadIndex(i)} />
+                <ActiveDataCard {...slotActions(i)} />
               ) : (
                 <DataCard
                   index={i}
                   summary={getSlotSummary(databases, i)}
-                  onUpload={() => setUploadIndex(i)}
+                  {...slotActions(i)}
                 />
               )}
             </Grid>
@@ -85,7 +95,17 @@ export function DatabaseCard() {
   )
 }
 
-function ActiveDataCard({ onUpload }: { onUpload: () => void }) {
+type SlotActions = {
+  edits: RefObject<PendingEdits>
+  /** A restore or delete is being saved, to this or another slot. */
+  saving: boolean
+  /** `header` is that of the copy that the card shows. */
+  onRestore: (header: string) => void
+  onDelete: () => void
+  onUpload: () => void
+}
+
+function ActiveDataCard(actions: SlotActions) {
   const { database } = useDatabaseContext()
   const { name, lastEdit } = useDataEntryBase(database.dbMeta)
   const accountId = useDataEntryBase(
@@ -99,7 +119,7 @@ function ActiveDataCard({ onUpload }: { onUpload: () => void }) {
     <DataCard
       index={database.dbIndex - 1}
       summary={{ name, lastEdit, numChar, numDiscs, numWengines, accountId }}
-      onUpload={onUpload}
+      {...actions}
     />
   )
 }
@@ -107,11 +127,14 @@ function ActiveDataCard({ onUpload }: { onUpload: () => void }) {
 function DataCard({
   index,
   summary,
+  edits: { current: edits },
+  saving,
+  onRestore,
+  onDelete,
   onUpload,
-}: {
+}: SlotActions & {
   index: number
   summary: SlotSummary
-  onUpload: () => void
 }) {
   const {
     databases,
@@ -120,15 +143,13 @@ function DataCard({
     reloadDatabases,
   } = useDatabaseContext()
   const [reset, setReset] = useState(0)
-  const pending = useRef<{
-    database: typeof mainDB
-    clearPreSync: boolean
-  } | null>(null)
   const { name, lastEdit, numChar, numDiscs, numWengines, accountId } = summary
   const current = mainDB.dbIndex === index + 1
   const locked = useInventoryLocked(summary)
   const { t } = useTranslation('page_settings')
   const outdated = useOutdated()
+  // An edit during a restore or delete would be lost, or make it fail.
+  const blocked = saving || outdated
   // A newer version may have saved the other slots in its own format.
   const canOpen = () => current || !isOutdated()
   const hasData = Boolean(numChar || numDiscs || numWengines)
@@ -151,7 +172,7 @@ function DataCard({
     if (!isOutdated()) alert(t('liveImport.failed'))
     return false
   }
-  const save = async ({ clearPreSync = false } = {}) => {
+  const save = async () => {
     const database = databases[index]
     const onSaved = () => setDatabase(index, database)
     // Active edits are already durable in the live store.
@@ -160,28 +181,17 @@ function DataCard({
       return true
     }
     // Consecutive edits share a sandbox. Only the latest can commit or
-    // report failure, and it includes any deletion still being compressed.
-    const edit = {
-      database,
-      clearPreSync:
-        clearPreSync ||
-        (pending.current?.database === database &&
-          pending.current.clearPreSync),
-    }
-    pending.current = edit
-    const saved = await database
-      .toExtraLocalDB({ clearPreSync: edit.clearPreSync, onSaved })
+    // report failure.
+    const edit: Promise<boolean> = database
+      .toExtraLocalDB({ onSaved })
       .catch(() => false)
-    if (pending.current !== edit) return false
-    pending.current = null
-    return saved || failed()
-  }
-  const onDelete = () => {
-    if (!window.confirm(t('DatabaseCard.confirmDelete', { name }))) return
-    if (!mainDB.isCurrent()) return void failed()
-    databases[index].clear()
-    // Inactive databases use sandbox storage. Pre-sync copies stay on the origin.
-    save({ clearPreSync: true })
+      .then((saved) => {
+        if (edits.get(index) !== edit) return false
+        edits.delete(index)
+        return saved || failed()
+      })
+    edits.set(index, edit)
+    return edit
   }
   function unlink() {
     if (!mainDB.isCurrent()) return void failed()
@@ -235,7 +245,7 @@ function DataCard({
       >
         <TextFieldLazy
           key={reset}
-          disabled={outdated}
+          disabled={blocked}
           size="small"
           fullWidth
           value={name}
@@ -250,7 +260,7 @@ function DataCard({
         />
         {!current && (
           <Button
-            disabled={outdated}
+            disabled={blocked}
             startIcon={<ImportExport />}
             onClick={onSwap}
             color="warning"
@@ -283,7 +293,7 @@ function DataCard({
               {t('liveImport.linked', { account: accountId })}
             </Typography>
             <Button
-              disabled={outdated}
+              disabled={blocked}
               size="small"
               color="secondary"
               onClick={unlink}
@@ -334,7 +344,7 @@ function DataCard({
               </Grid>
               <Grid size={1}>
                 <Button
-                  disabled={locked || outdated}
+                  disabled={locked || blocked}
                   fullWidth
                   component="span"
                   nativeButton={false}
@@ -360,7 +370,7 @@ function DataCard({
               <Grid size={1}>
                 <Button
                   fullWidth
-                  disabled={!hasData || outdated}
+                  disabled={!hasData || blocked}
                   color="error"
                   onClick={onDelete}
                   startIcon={<Delete />}
@@ -383,7 +393,7 @@ function DataCard({
               {shouldShowDevComponents && (
                 <Grid size={2}>
                   <Button
-                    disabled={locked || outdated}
+                    disabled={locked || blocked}
                     fullWidth
                     color="warning"
                     onClick={onAddDevData}
@@ -400,6 +410,13 @@ function DataCard({
             )}
           </Box>
         </Box>
+        <SlotCopyInfo
+          slot={index + 1}
+          name={name}
+          disabled={blocked}
+          locked={locked}
+          onRestore={onRestore}
+        />
       </CardContent>
     </CardThemed>
   )

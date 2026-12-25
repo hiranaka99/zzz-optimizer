@@ -17,7 +17,7 @@ import {
 import { parseFormulaRef } from '@genshin-optimizer/zzz/formula/persistence'
 import type { IZenlessObjectDescription, IZZZDatabase } from '../Interfaces'
 import { zzzSource } from '../Interfaces'
-import { DBMetaEntry, DisplayDiscEntry } from './DataEntries/'
+import { DBMetaEntry, DisplayDiscEntry, type IDBMeta } from './DataEntries/'
 import { DisplayCharacterEntry } from './DataEntries/DisplayCharacterEntry'
 import { DisplayWengineEntry } from './DataEntries/DisplayWengineEntry'
 import { CharacterDataManager } from './DataManagers/CharacterDataManager'
@@ -38,8 +38,17 @@ import {
 import { LiveImport } from './liveImport/storage'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { isOutdated } from './outdated'
+import {
+  CopyNotSavedError,
+  CopyUnreadableError,
+  encodeSlotCopy,
+  readSlotCopy,
+  slotCopyKey,
+  writeEntry,
+} from './slotCopy'
 import { saveSlotSummary } from './slotSummary'
 import { importSquads } from './squadImport'
+import { isUntouched } from './untouched'
 
 // Storage keeps insertion order when an existing key is updated. Remember
 // reordered inventories separately so unchanged rows need no remove/reinsert.
@@ -286,16 +295,14 @@ export class ZzzDatabase extends Database {
     ] as const
   }
 
-  clear() {
-    if (!this.isCurrent()) return
-    this.liveImport.reset()
-    this.orderedKeys.clear()
-    if (this.storage.getString(orderKey)) this.storage.remove(orderKey)
-    this.dbMeta.batchEdits(() => {
-      for (const dm of [...this.dataManagers].reverse()) dm.clear()
-      this.dataEntries.forEach((de) => de.clear())
-    })
+  /**
+   * Without anything that the player could miss. Agents, squads and search
+   * settings that the app created by itself don't count until they are changed.
+   */
+  get isEmpty() {
+    return isUntouched(this)
   }
+
   exportZOOD() {
     const zood: Partial<IZZZDatabase & IZenlessObjectDescription> = {
       format: 'ZOD',
@@ -402,13 +409,6 @@ export class ZzzDatabase extends Database {
 
     return result
   }
-  clearStorage() {
-    this.liveImport.clearStorage()
-    this.orderedKeys.clear()
-    this.storage.remove(orderKey)
-    this.dataManagers.map((dm) => dm.clearStorage())
-    this.dataEntries.map((de) => de.clearStorage())
-  }
   saveStorage() {
     this.liveImport.saveStorage()
     this.dataManagers.map((dm) => dm.saveStorage())
@@ -436,12 +436,19 @@ export class ZzzDatabase extends Database {
     const { storage } = this
     let removed = false
     // Reinserted keys can move to the end even when every value rolls back.
-    undo.push(() => {
+    // Undone last, since saving their order must not take the room that other
+    // entries need. If it doesn't fit, only the order is lost.
+    undo.unshift(() => {
       if (!removed) return
-      this.orderedKeys = this.recordOrder(storage)
-      const order = encodeOrder(this.orderedKeys)
-      if (order) storage.setString(orderKey, order)
-      else storage.remove(orderKey)
+      const order = this.recordOrder(storage)
+      const encoded = encodeOrder(order)
+      try {
+        if (encoded) storage.setString(orderKey, encoded)
+        else storage.remove(orderKey)
+        this.orderedKeys = order
+      } catch {
+        // A reload lists these records last.
+      }
     })
     function write(key: string, value?: string) {
       const old = storage.getString(key)
@@ -487,41 +494,120 @@ export class ZzzDatabase extends Database {
     return reordered
   }
 
-  /** Transfer this slot to an upload preview without saving the discarded DB. */
+  /**
+   * This slot's saved copy as a database for `replaceWith`, or undefined if
+   * another copy than the one with this header is stored now.
+   */
+  async openCopy(header: string) {
+    const copy = await readSlotCopy(this.dbIndex, header)
+    if (!copy) return undefined
+    // Unlike a preview, it takes nothing from this slot, which a restore
+    // replaces as a whole.
+    const db = new ZzzDatabase(
+      this.dbIndex,
+      new StagingStorage(),
+      this.validation
+    )
+    try {
+      const { discs, wengines, characters } = db.importZOOD(copy, false, false)
+      // An upload leaves these out, but a restore must bring back everything.
+      if ([discs, wengines, characters].some(({ invalid }) => invalid.length))
+        throw new Error('The copy has gear or Agents that are unknown')
+      // Uploads count as an edit, but this only brings back the last one.
+      const meta = copy[db.dbMeta.dataKey] as Partial<IDBMeta> | undefined
+      if (meta?.lastEdit) db.dbMeta.set({ lastEdit: meta.lastEdit })
+    } catch (cause) {
+      throw new CopyUnreadableError(undefined, { cause })
+    }
+    return db
+  }
+
+  /**
+   * Transfer this slot to an upload preview or an opened copy, without saving
+   * the discarded DB. What it held becomes its copy in the same transaction,
+   * unless it was empty. Throws a `CopyNotSavedError` if only the copy can't be
+   * saved. `withoutCopy` then also removes an older copy, which would no longer
+   * be from before the last change.
+   */
   async replaceWith(
     next: ZzzDatabase,
     active: ZzzDatabase = this,
-    signal?: AbortSignal
+    options: { signal?: AbortSignal; withoutCopy?: boolean } = {}
   ) {
-    if (
-      next === this ||
-      next.dbIndex !== this.dbIndex ||
-      !active.canEditInventory(this)
+    if (next === this || next.dbIndex !== this.dbIndex) return false
+    return this.replace(next, active, options)
+  }
+
+  /**
+   * Empty this slot in the same way as `replaceWith`, also while Live Import
+   * manages it. The account link goes too. Returns the empty database, or
+   * false if another change came first.
+   */
+  async deleteData(
+    active: ZzzDatabase = this,
+    options: { withoutCopy?: boolean } = {}
+  ) {
+    const next = new ZzzDatabase(
+      this.dbIndex,
+      new StagingStorage(),
+      this.validation
     )
-      return false
+    next.dbMeta.set({ lastEdit: Date.now() })
+    const saved = await this.replace(next, active, {
+      ...options,
+      deletes: true,
+    })
+    return saved && next
+  }
+
+  private async replace(
+    next: ZzzDatabase,
+    active: ZzzDatabase,
+    {
+      signal,
+      withoutCopy = false,
+      deletes = false,
+    }: { signal?: AbortSignal; withoutCopy?: boolean; deletes?: boolean }
+  ) {
+    const canReplace = () =>
+      deletes ? active.isCurrent() : active.canEditInventory(this)
+    if (!canReplace()) return false
     const revision = localStorage.getItem('zzz_databaseRevision')
     const storage = this.storage
     const snapshot = next.snapshot()
-    const compressed = await gzipTextAsync(serializeSnapshot(snapshot))
+    const keepsOldCopy = this.isEmpty
+    const [compressed, copy] = await Promise.all([
+      gzipTextAsync(serializeSnapshot(snapshot)),
+      keepsOldCopy || withoutCopy ? undefined : encodeSlotCopy(this),
+    ])
     if (
       signal?.aborted ||
       storage !== this.storage ||
-      !active.canEditInventory(this) ||
+      !canReplace() ||
       !this.isCurrent() ||
       revision !== localStorage.getItem('zzz_databaseRevision')
     )
       return false
     const undo: (() => void)[] = []
     try {
-      this.writeDiff(next, snapshot, undo)
+      if (withoutCopy && !keepsOldCopy)
+        writeEntry(slotCopyKey(this.dbIndex), undefined, undo)
+      if (deletes) writeEntry(preSyncKey(this.dbIndex), undefined, undo)
+      // The records of the active slot take much more room than its backup, so
+      // there `saveBackup` can write it last, unless the slot is emptied.
+      const backup =
+        deletes || storage instanceof SandboxStorage ? compressed : undefined
+      this.writeSlot(next, snapshot, { backup, copy }, undo)
       if (!active.isCurrent() || !this.isCurrent()) {
         rollback(undo)
         return false
       }
       next.saveBackup(compressed)
-    } catch (error) {
+    } catch (cause) {
       rollback(undo)
-      throw error
+      if (copy && this.fitsWithoutCopy(next, snapshot, compressed))
+        throw new CopyNotSavedError(undefined, { cause })
+      throw cause
     }
     this.liveImport.cancel()
     this.active = false
@@ -529,6 +615,51 @@ export class ZzzDatabase extends Database {
     this.orderedKeys.clear()
     this.storage = new SandboxStorage()
     return true
+  }
+
+  /** A `backup` or `copy` that is left out stays as it is. */
+  private writeSlot(
+    next: ZzzDatabase,
+    snapshot: Record<string, string>,
+    {
+      backup,
+      copy,
+    }: { backup?: string | undefined; copy?: string | undefined },
+    undo: (() => void)[]
+  ) {
+    const entries: [key: string, value: string][] = []
+    if (backup) entries.push([backupKey(this.dbIndex), backup])
+    if (copy) entries.push([slotCopyKey(this.dbIndex), copy])
+    // If the storage is nearly full, the larger entries only fit in the room of
+    // those that get smaller.
+    for (const [key, value] of entries)
+      if (value.length < (localStorage.getItem(key)?.length ?? 0))
+        writeEntry(key, value, undo)
+    this.writeDiff(next, snapshot, undo)
+    for (const [key, value] of entries) writeEntry(key, value, undo)
+  }
+
+  /** Whether `replaceWith` failed only because of the copy. Changes nothing. */
+  private fitsWithoutCopy(
+    next: ZzzDatabase,
+    snapshot: Record<string, string>,
+    backup: string
+  ) {
+    if (!this.isCurrent()) return false
+    // Only take the old copy away if its room makes the difference.
+    return [false, true].some((removesOldCopy) => {
+      const undo: (() => void)[] = []
+      try {
+        if (removesOldCopy)
+          writeEntry(slotCopyKey(this.dbIndex), undefined, undo)
+        this.writeSlot(next, snapshot, { backup }, undo)
+        return true
+      } catch {
+        return false
+      } finally {
+        rollback(undo)
+      }
+    })
   }
 
   swapStorage(other: ZzzDatabase) {
@@ -726,11 +857,9 @@ export class ZzzDatabase extends Database {
   }
   override async toExtraLocalDB({
     current,
-    clearPreSync = false,
     onSaved,
   }: {
     current?: () => boolean
-    clearPreSync?: boolean
     onSaved?: () => void
   } = {}) {
     if (!this.isCurrent()) return false
@@ -745,7 +874,6 @@ export class ZzzDatabase extends Database {
     const pending = {
       committed: () => {
         saved = true
-        if (clearPreSync) localStorage.removeItem(preSyncKey(this.dbIndex))
         onSaved?.()
       },
       current: () =>

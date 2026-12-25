@@ -4,12 +4,7 @@ import {
 } from '@genshin-optimizer/common/database'
 import { LocalStorageUsageCard } from '@genshin-optimizer/common/react-util'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import {
-  DatabaseProvider,
-  LiveImportProvider,
-} from '@genshin-optimizer/zzz/db-ui'
 import { theme } from '@genshin-optimizer/zzz/theme'
-import { DatabaseCard } from '@genshin-optimizer/zzz/ui/settings'
 import { ThemeProvider } from '@mui/material'
 import {
   act,
@@ -19,28 +14,20 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  onTestFinished,
-  vi,
-} from 'vitest'
-import common from '../../../../libs/common/localization/assets/locales/en/common.json'
-import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
-import page_settings from '../../../../libs/zzz/localization/assets/locales/en/page_settings.json'
-
-const i18n = createInstance()
-beforeAll(async () => {
-  await i18n.init({
-    lng: 'en',
-    resources: { en: { common, charNames_gen, page_settings } },
-  })
-})
+  changeRevision,
+  disc,
+  i18n,
+  linked,
+  openUpload,
+  otherTabEvent,
+  savedSlot,
+  settings,
+  slowWait,
+  stubLiveImport,
+} from './settingsTestUtils'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -85,10 +72,6 @@ it('measures UTF-8 storage after render without allocating blobs or encoded copi
   expect(blob).not.toHaveBeenCalled()
   expect(encode.mock.calls.length).toBe(0)
 })
-
-// On a busy CI worker the upload can outlast the default 1s wait. Keep the test
-// timeout longer, so a failed wait reports its own error.
-const slowWait = { timeout: 10000 }
 
 it('confirms an upload without rewriting unchanged equipment or repeating its backup', {
   timeout: 30000,
@@ -251,20 +234,6 @@ it('downloads a multi-megabyte JSON Blob and restores every disc', {
   expect(restored.exportZOOD().discs).toEqual(source.exportZOOD().discs)
 })
 
-function settings() {
-  return render(
-    <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <DatabaseProvider>
-          <LiveImportProvider>
-            <DatabaseCard />
-          </LiveImportProvider>
-        </DatabaseProvider>
-      </ThemeProvider>
-    </I18nextProvider>
-  )
-}
-
 it('persists an inactive rename even when another tab edits the active slot during compression', async () => {
   const saved = new ZzzDatabase(2, new SandboxStorage())
   saved.dbMeta.set({ name: 'Before' })
@@ -343,12 +312,15 @@ it('keeps the pre-sync copy and restores a failed inactive deletion before a ret
   writes.mockRestore()
   const revision = localStorage.getItem('zzz_databaseRevision')
   fireEvent.click(screen.getAllByText('Delete')[1])
+  // Closing the page before the copy is ready deletes nothing.
   act(() => {
     window.dispatchEvent(new Event('pagehide'))
   })
+  expect(localStorage.getItem(backup)).toBe('original')
+  expect(savedSlot(2).chars.size).toBe(1)
+  await screen.findByDisplayValue('Database 2')
   expect(localStorage.getItem(backup)).toBeNull()
   expect(localStorage.getItem('zzz_databaseRevision')).not.toBe(revision)
-  await screen.findByDisplayValue('Database 2')
   expect(alert).toHaveBeenCalledOnce()
 })
 
@@ -417,34 +389,6 @@ it('leaves the live backup pending on Settings access and opens only the inactiv
   settings()
   expect(screen.getByDisplayValue('Renamed')).toBeTruthy()
 })
-
-const disc = {
-  setKey: 'FangedMetal',
-  rarity: 'S',
-  level: 0,
-  slotKey: '1',
-  mainStatKey: 'hp',
-  substats: [] as [],
-  location: '',
-  lock: false,
-  trash: false,
-} as const
-
-async function openUpload(slot: number) {
-  fireEvent.click(screen.getAllByText('Upload')[slot - 1])
-  await screen.findByRole('textbox')
-  const source = new ZzzDatabase(1, new SandboxStorage())
-  source.dbMeta.set({ name: 'Uploaded' })
-  source.discs.new(disc)
-  fireEvent.change(document.querySelector('input[type=file]')!, {
-    target: {
-      files: [new File([JSON.stringify(source.exportZOOD())], 'import.json')],
-    },
-  })
-  const button = screen.getByText('Update Database').closest('button')!
-  await waitFor(() => expect(button.disabled).toBe(false), slowWait)
-  return button
-}
 
 async function previewUpload(data: object) {
   fireEvent.click(screen.getAllByText('Upload')[0])
@@ -788,21 +732,6 @@ it('names unknown Agents and W-Engines as invalid', async () => {
   expect(previewSection('Agents:')).toContain('Invalid: 1 / 2')
 })
 
-// The storage event can arrive before or after the save notices the change.
-function changeRevision(event = true) {
-  localStorage.setItem('zzz_databaseRevision', 'other')
-  if (event) otherTabEvent('zzz_databaseRevision')
-}
-
-function savedSlot(slot: 1 | 2) {
-  return new ZzzDatabase(
-    slot,
-    slot === 1
-      ? new DBLocalStorage(localStorage)
-      : new SandboxStorage(ZzzDatabase.loadBackup(slot))
-  )
-}
-
 function editAsOtherTab(db: ZzzDatabase) {
   db.dbMeta.set({ name: 'Other tab' })
   db.discs.new({ ...disc, slotKey: '2', mainStatKey: 'atk' })
@@ -817,12 +746,6 @@ async function prepareInactiveEdit() {
   const values = keys.map((key) => localStorage.getItem(key)!)
   localStorage.clear()
   return () => keys.forEach((key, i) => localStorage.setItem(key, values[i]))
-}
-
-function otherTabEvent(key: string) {
-  act(() => {
-    window.dispatchEvent(new StorageEvent('storage', { key }))
-  })
 }
 
 const databaseChanged =
@@ -942,27 +865,6 @@ it('keeps the refused file loaded when another tab swaps the slots', {
 
 const liveImportTookOver =
   'Live Import now manages this inventory, so nothing was uploaded. Turn off Live Import in Settings to upload a file.'
-
-function stubLiveImport({ enabled }: { enabled: boolean }) {
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal(
-    'WebSocket',
-    class {
-      close() {}
-    }
-  )
-  if (enabled) localStorage.setItem('zzzLiveImportEnabled', 'true')
-}
-
-const linked = (slot: number) =>
-  JSON.stringify({
-    slot,
-    accountId: 'europe:1',
-    runId: 'run',
-    captureSession: 1,
-    seq: 1,
-    ids: {},
-  })
 
 async function expectLiveImportRefusal(
   alert: { mock: { calls: unknown[][] } },
@@ -1119,6 +1021,11 @@ describe('in a tab that is older than the saved data', () => {
       db.dbMeta.set({ name: `Inventory ${slot}` })
       db.discs.new(disc)
       await db.toExtraLocalDB()
+      const summary = { date: 1000, numChar: 0, numDiscs: 0, numWengines: 0 }
+      localStorage.setItem(
+        `zzz_extraDatabaseCopy_${slot}`,
+        `${JSON.stringify(summary)}\n`
+      )
     }
     vi.resetModules()
     const { loadBackupCodec } = await import('@genshin-optimizer/common/util')
@@ -1153,12 +1060,17 @@ describe('in a tab that is older than the saved data', () => {
   it.each<[string, () => unknown]>([
     ['renaming the active database', () => rename('Inventory 1')],
     ['renaming the other database', () => rename('Inventory 2')],
-    ...['Clipboard', 'Upload', 'Download', 'Delete'].map(
-      (label): [string, () => unknown] => [
-        `${label} on the other database`,
-        () => fireEvent.click(screen.getAllByText(label)[1]),
-      ]
-    ),
+    ...[
+      'Clipboard',
+      'Upload',
+      'Download',
+      'Delete',
+      'Restore',
+      'Delete copy',
+    ].map((label): [string, () => unknown] => [
+      `${label} on the other database`,
+      () => fireEvent.click(screen.getAllByText(label)[1]),
+    ]),
     ['Swap', () => fireEvent.click(screen.getAllByText('Swap')[0])],
   ])('only reports the update after %s', async (_, use) => {
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
@@ -1212,9 +1124,15 @@ describe('in a tab that is older than the saved data', () => {
     expect(controls()).toEqual(
       expect.arrayContaining([
         ...names,
-        ...['Swap', 'Unlink', 'Upload', 'Delete', 'Add Dev Data'].map((label) =>
-          button(label)
-        ),
+        ...[
+          'Swap',
+          'Unlink',
+          'Upload',
+          'Delete',
+          'Add Dev Data',
+          'Restore',
+          'Delete copy',
+        ].map((label) => button(label)),
         button('Download pre-sync backup'),
       ])
     )

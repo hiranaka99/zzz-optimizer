@@ -47,6 +47,7 @@ import {
   useState,
 } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { replaceAfterCopying } from './SlotCopy'
 
 const InvisInput = styled('input')({ display: 'none' })
 
@@ -686,10 +687,20 @@ function ZOUploadAction({
     let refused = false
     setStatus('saving')
     try {
-      if (await database.replaceWith(importedDatabase, active, signal)) {
+      const saved = await replaceAfterCopying(
+        (options) =>
+          database.replaceWith(importedDatabase, active, {
+            signal,
+            ...options,
+          }),
+        t('DatabaseCard.copy.confirmWithoutCopy', {
+          name: database.dbMeta.get().name,
+        })
+      )
+      if (saved) {
         setDatabase(index, importedDatabase)
         reset()
-      } else refused = true
+      } else refused = saved === false
     } catch {
       refused = signal.aborted || isOutdated()
       if (!refused) alert(t('liveImport.failed'))

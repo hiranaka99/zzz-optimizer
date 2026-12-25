@@ -37,7 +37,7 @@ it('observes complete collection snapshots after a bulk load and clear', () => {
   const loaded = result.current
   expect(loaded.keys).toEqual(['zzz_wengine_1', 'zzz_wengine_2'])
   expect(loaded.values.map((v) => v.lock)).toEqual([false, true])
-  act(() => db.clear())
+  act(() => wengines.clear())
   expect(result.current).toEqual({ keys: [], values: [], entries: [] })
   expect(loaded.entries).toHaveLength(2)
   expect(snapshots).toEqual([2, 0])
