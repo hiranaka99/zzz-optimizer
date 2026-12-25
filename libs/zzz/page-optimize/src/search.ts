@@ -29,6 +29,7 @@ import type {
  * comes last, so it is only named when nothing that affects the answer changed.
  */
 const stopReasons = [
+  'targetAgent',
   'hitMode',
   'target',
   'statLimits',
@@ -40,9 +41,17 @@ const stopReasons = [
   'inventory',
   'workers',
 ] as const
-export type StopReason = (typeof stopReasons)[number]
+export type StopReason =
+  | (typeof stopReasons)[number]
+  /** The target can't be used any more, see `setBlocked`. */
+  | 'targetLost'
+
+/** These belong to the Agent whose target is used, with their setup. */
+const setupReasons: readonly StopReason[] = ['hitMode', 'target', 'setup']
 
 export type SearchInputs = {
+  /** Whose target and setup are used, if not the own ones. */
+  targetAgent?: CharacterKey | undefined
   hitMode: critModeKey | undefined
   /** The hits of the target, chosen or recommended. */
   hits: readonly TargetHit[]
@@ -77,6 +86,7 @@ type InputKey = Exclude<keyof SearchInputs, 'filters'>
 /** Every input needs an entry here. Justify each `undefined`. */
 const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
   {
+    targetAgent: { reason: 'targetAgent', same: Object.is },
     hitMode: { reason: 'hitMode', same: Object.is },
     // The order doesn't matter, nor does the count of a single hit. But another
     // Stunned state of the first hit outdates results on purpose, even without
@@ -130,6 +140,8 @@ export type SearchSnapshot = {
   status: 'idle' | 'running' | 'stopped' | 'failed' | 'finished'
   progress?: Progress
   stopped?: StopReason
+  /** Whose setup the reason is about, if not the Agent's own. */
+  stoppedFor?: CharacterKey
   failure?: 'searchStartFailed' | 'searchFailed' | 'searchSaveFailed'
   results?: {
     count: number
@@ -156,6 +168,11 @@ export type Search = {
    * can be called on every render. Pass `undefined` while they aren't followed.
    */
   setInputs(inputs: SearchInputs | undefined): void
+  /**
+   * Whether the target that the player chose can't be used at all, so that there
+   * are no inputs. It ends a running Search and none can start, not even later.
+   */
+  setBlocked(blocked: boolean): void
   /** Without inputs, the start waits for the next ones. */
   start(): void
   /** Ends a running Search early, but keeps the best builds it found so far. */
@@ -180,6 +197,7 @@ export function createSearch({
   /** Kept while they aren't followed, to notice what changed in between. */
   let inputs: SearchInputs | undefined
   let following = false
+  let blocked = false
   let startWaiting = false
   /** Owns the solver, from the start of a Search or a check until its end. */
   let work: symbol | undefined
@@ -198,6 +216,7 @@ export function createSearch({
     update({
       progress: undefined,
       stopped: undefined,
+      stoppedFor: undefined,
       failure: undefined,
       results: undefined,
       limits: undefined,
@@ -219,7 +238,14 @@ export function createSearch({
   function onChange(reason: StopReason) {
     const running = snapshot.status === 'running'
     if (work) endWork()
-    if (running) enter({ status: 'stopped', stopped: reason })
+    if (running)
+      enter({
+        status: 'stopped',
+        stopped: reason,
+        stoppedFor: setupReasons.includes(reason)
+          ? inputs?.targetAgent
+          : undefined,
+      })
     else if (reason !== 'workers') update({ current: false })
   }
 
@@ -283,6 +309,7 @@ export function createSearch({
           // The player can name the target during the search.
           targetName: (inputs ?? used).targetName,
         }),
+        ...(used.targetAgent && { targetAgent: used.targetAgent }),
         critMode: used.hitMode,
         conditionals: used.conditionals,
         partial,
@@ -318,9 +345,11 @@ export function createSearch({
     setInputs(next) {
       following = !!next
       if (!next) {
-        update({ ready: undefined })
+        if (!blocked) update({ ready: undefined })
         return
       }
+      // The panel can render before the page takes the block away.
+      blocked = false
       const reason = inputs && changedInput(inputs, next)
       inputs = next
       if (reason) onChange(reason)
@@ -334,10 +363,19 @@ export function createSearch({
       startWaiting = false
       begin(next)
     },
+    setBlocked(next) {
+      if (blocked === next) return
+      blocked = next
+      update({ ready: next ? false : undefined })
+      if (!next) return
+      startWaiting = false
+      onChange('targetLost')
+    },
     start() {
       if (snapshot.status === 'running') return
       if (work) endWork()
       enter({ status: 'idle' })
+      if (blocked) return
       if (following && inputs) begin(inputs)
       else startWaiting = true
     },
