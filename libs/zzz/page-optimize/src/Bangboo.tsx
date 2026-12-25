@@ -55,7 +55,7 @@ export function BangbooSlot() {
                 size={4}
                 style={{ marginTop: 0, marginBottom: 0 }}
               />
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {t('bangboo.ownDmg')}
               </Typography>
             </Box>
@@ -67,7 +67,7 @@ export function BangbooSlot() {
           </Stack>
         </CardThemed>
       )}
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {t('bangboo.notImported')}
       </Typography>
     </Stack>
