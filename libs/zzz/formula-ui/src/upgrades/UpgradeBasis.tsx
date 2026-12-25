@@ -1,6 +1,7 @@
 import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
+  type BangbooEffect,
   countStunned,
   getTeamEnemy,
   getTeamTarget,
@@ -8,6 +9,7 @@ import {
   teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
 import { usePickedEnemy } from '@genshin-optimizer/zzz/db-ui'
+import { BangbooName } from '@genshin-optimizer/zzz/ui/bangboo'
 import { useCharacterNames } from '@genshin-optimizer/zzz/ui/character'
 import { Box, Typography } from '@mui/material'
 import { Trans, useTranslation } from 'react-i18next'
@@ -21,6 +23,7 @@ export function UpgradeBasis({
   target,
   current,
   team,
+  bangboo,
 }: {
   /** Whose target it is, if not that of the Agent whose gear is compared */
   agent?: CharacterKey | undefined
@@ -28,6 +31,7 @@ export function UpgradeBasis({
   /** The target's value with the equipped build, once it is known */
   current: number | undefined
   team: Team
+  bangboo: BangbooEffect | undefined
 }) {
   const { t } = useTranslation(['upgrades', 'page_optimize'])
   const { names } = useCharacterNames()
@@ -81,6 +85,15 @@ export function UpgradeBasis({
           .map((key) => names[key])
           .join(', ')}
       </dd>
+      {bangboo && (
+        <>
+          <dt>{t('basis.bangboo')}</dt>
+          <dd>
+            <BangbooName bangbooKey={bangboo.key} />
+            {!bangboo.on && ` · ${t('basis.bangbooOff')}`}
+          </dd>
+        </>
+      )}
       <dt>{t('basis.enemy')}</dt>
       <dd>
         {picked && (

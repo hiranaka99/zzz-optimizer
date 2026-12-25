@@ -1,6 +1,7 @@
 import { entryTypes as baseEt } from '@genshin-optimizer/game-opt/engine'
 import {
   allAttributeKeys,
+  allBangbooKeys,
   allCharacterKeys,
   allDiscSetKeys,
   allFactionKeys,
@@ -40,6 +41,9 @@ export const stats = [
   'dmg_',
   'common_dmg_',
   'buff_',
+  // Multiplies all DMG apart from the other bonuses, see `independentDmgMult`.
+  // Only certain Bangboo give it
+  'indep_dmg_',
   'defIgn_',
   'resIgn_',
   'shield_',
@@ -123,6 +127,7 @@ export const sheets = [
   ...allCharacterKeys,
   ...allWengineKeys,
   ...allDiscSetKeys,
+  ...allBangbooKeys,
   'char',
   'wengine',
   'disc',

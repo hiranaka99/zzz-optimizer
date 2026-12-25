@@ -321,26 +321,29 @@ describe('TeamDataManager', () => {
     expect(result?.frames[0]?.ref).toBeUndefined()
   })
 
-  // Only a stat to look at (#773)
-  it('doesn’t load Energy Generation Rate as a target or a bonus stat', () => {
-    const storage = createTestSandboxStorage()
-    const bonus = (q: string) => ({ tag: { q, qt: 'combat' }, value: 0.2 })
-    const target = (name: string) => ({ sheet: 'stat', name, dim: 'final' })
-    storage.set(`zzz_team_${mainKey}`, {
-      teammates: [{ characterKey: mainKey }],
-      frames: ['enerRegen', 'enerGenRate_'].map((name) => ({
-        ref: target(name),
-        bonusStats: [bonus('enerRegen_'), bonus('enerGenRate_')],
-      })),
-    })
-    const team = new ZzzDatabase(1, storage, validation).teams.get(mainKey)
-    expect(team?.frames.map(({ ref }) => ref)).toEqual([
-      target('enerRegen'),
-      undefined,
-    ])
-    for (const { bonusStats } of team!.frames)
-      expect(bonusStats.map(({ tag }) => tag.q)).toEqual(['enerRegen_'])
-  })
+  // Only stats to look at (#773, #775)
+  it.each(['enerGenRate_', 'indep_dmg_'])(
+    'doesn’t load %s as a target or a bonus stat',
+    (stat) => {
+      const storage = createTestSandboxStorage()
+      const bonus = (q: string) => ({ tag: { q, qt: 'combat' }, value: 0.2 })
+      const target = (name: string) => ({ sheet: 'stat', name, dim: 'final' })
+      storage.set(`zzz_team_${mainKey}`, {
+        teammates: [{ characterKey: mainKey }],
+        frames: ['enerRegen', stat].map((name) => ({
+          ref: target(name),
+          bonusStats: [bonus('enerRegen_'), bonus(stat)],
+        })),
+      })
+      const team = new ZzzDatabase(1, storage, validation).teams.get(mainKey)
+      expect(team?.frames.map(({ ref }) => ref)).toEqual([
+        target('enerRegen'),
+        undefined,
+      ])
+      for (const { bonusStats } of team!.frames)
+        expect(bonusStats.map(({ tag }) => tag.q)).toEqual(['enerRegen_'])
+    }
+  )
 
   it('keeps valid config references and normalizes mixed frame data on reload', () => {
     const storage = createTestSandboxStorage()
@@ -900,5 +903,151 @@ describe('Enemy of a squad', () => {
       ...enemy,
       enemyPreset: undefined,
     })
+  })
+})
+
+describe('Bangboo of a squad', () => {
+  const key = 'Anby'
+  const snap = {
+    key: 'Snap',
+    level: 42,
+    activeSkill: 7,
+    additionalAbility: 2,
+    conditionals: [{ src: 'Anby', condKey: 'superstar', condValue: 1 }],
+  }
+  function setup(bangboo?: unknown) {
+    const storage = createTestSandboxStorage()
+    storage.set(`zzz_team_${key}`, {
+      teammates: [{ characterKey: key }, { characterKey: 'Nicole' }],
+      frames: [{ multiplier: 2 }],
+      enemyDef: 710,
+      ...(bangboo !== undefined && { bangboo }),
+    })
+    const database = new ZzzDatabase(1, storage, validation)
+    return { storage, database, teams: database.teams }
+  }
+
+  it('starts at the highest levels, and survives a reload and an upload', () => {
+    const { database, storage, teams } = setup()
+    expect(teams.get(key)).not.toHaveProperty('bangboo')
+    teams.setBangboo(key, 'Snap')
+    expect(teams.get(key)!.bangboo).toEqual({
+      key: 'Snap',
+      level: 60,
+      activeSkill: 10,
+      additionalAbility: 5,
+      conditionals: [],
+    })
+    teams.setBangbooLevels(key, { level: 42, activeSkill: 7 })
+    teams.setBangbooLevels(key, { additionalAbility: 2 })
+    teams.setBangbooConditional(key, 'Anby', 'superstar', 1)
+    expect(teams.get(key)!.bangboo).toEqual(snap)
+
+    const reopened = new ZzzDatabase(1, storage, validation)
+    expect(reopened.teams.get(key)!.bangboo).toEqual(snap)
+    const uploaded = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+    uploaded.importZOOD(
+      JSON.parse(JSON.stringify(database.exportZOOD())),
+      true,
+      true
+    )
+    expect(uploaded.teams.get(key)!.bangboo).toEqual(snap)
+
+    teams.setBangboo(key, null)
+    expect(teams.get(key)).not.toHaveProperty('bangboo')
+  })
+
+  it('keeps nothing of a Bangboo when another one replaces it', () => {
+    const { storage, teams } = setup(snap)
+    teams.setBangboo(key, 'Knightboo')
+    const knightboo = {
+      key: 'Knightboo',
+      level: 60,
+      activeSkill: 10,
+      additionalAbility: 5,
+      conditionals: [],
+    }
+    expect(teams.get(key)!.bangboo).toEqual(knightboo)
+    // A setting of the first one is unknown to the second.
+    teams.setBangbooConditional(key, 'Anby', 'superstar', 1)
+    teams.setBangbooConditional(key, 'Anby', 'knightsStar', 1)
+    const reopened = new ZzzDatabase(1, storage, validation)
+    expect(reopened.teams.get(key)!.bangboo).toEqual({
+      ...knightboo,
+      conditionals: [{ src: 'Anby', condKey: 'knightsStar', condValue: 1 }],
+    })
+  })
+
+  it('writes nothing for a value that is already set', () => {
+    const { teams } = setup(snap)
+    const changes = vi.fn()
+    teams.follow(key, changes)
+    teams.setBangboo(key, 'Snap')
+    teams.setBangbooConditional(key, 'Anby', 'superstar', 1)
+    teams.setBangbooConditional(key, 'Nicole', 'superstar', 0)
+    expect(changes).not.toHaveBeenCalled()
+    expect(teams.get(key)!.bangboo).toEqual(snap)
+  })
+
+  it('keeps the settings of an Agent who leaves the squad', () => {
+    const { teams } = setup(snap)
+    teams.setBangbooConditional(key, 'Nicole', 'superstar', 1)
+    teams.setTeammate(key, 'Ben', 0)
+    teams.setBangbooConditional(key, 'Anby', 'superstar', 0)
+    expect(teams.get(key)!.bangboo!.conditionals).toEqual([
+      { src: 'Nicole', condKey: 'superstar', condValue: 1 },
+    ])
+  })
+
+  it.each(['Snap', null, {}, { ...snap, key: 'Unknown' }])(
+    'drops the unknown Bangboo %j and keeps the squad',
+    (bangboo) => {
+      const { teams } = setup(bangboo)
+      const team = teams.get(key)!
+      expect(team).not.toHaveProperty('bangboo')
+      expect(team.teammates).toHaveLength(2)
+      expect(team).toMatchObject({ enemyDef: 710, frames: [{ multiplier: 2 }] })
+    }
+  )
+
+  it('corrects broken levels and settings', () => {
+    const [setting] = snap.conditionals
+    const { teams } = setup({
+      key: 'Snap',
+      level: 99,
+      activeSkill: 0,
+      additionalAbility: '3',
+      conditionals: [
+        { ...setting, condValue: 5 },
+        setting,
+        { ...setting, src: 'Nobody' },
+        { ...setting, src: 'Nicole', condValue: 0 },
+        { ...setting, src: 'Nicole', condKey: 'unknown' },
+      ],
+    })
+    expect(teams.get(key)!.bangboo).toEqual({
+      key: 'Snap',
+      level: 60,
+      activeSkill: 1,
+      additionalAbility: 5,
+      conditionals: [setting],
+    })
+    const broken = setup({ ...snap, conditionals: 'none' })
+    expect(broken.teams.get(key)!.bangboo).toEqual({
+      ...snap,
+      conditionals: [],
+    })
+  })
+
+  it('checks its settings when the formula catalog arrives later', () => {
+    const setting = { src: 'Anby', condKey: 'unknown', condValue: 1 }
+    const { storage } = setup({
+      ...snap,
+      conditionals: [setting, ...snap.conditionals],
+    })
+    const database = new ZzzDatabase(1, storage)
+    expect(database.needsFormulaValidation).toBe(true)
+    expect(database.enableFormulaValidation(validation)).toBe(true)
+    expect(database.teams.get(key)!.bangboo).toEqual(snap)
   })
 })

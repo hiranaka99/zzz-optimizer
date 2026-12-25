@@ -12,6 +12,7 @@ import {
 } from '@genshin-optimizer/zzz/dm'
 import { workspaceRoot } from '@nx/devkit'
 import type { GenStatsExecutorSchema } from './schema'
+import { getBangboosData } from './src/bangbooData'
 import { getCharactersData } from './src/characterData'
 import { getDiscsData } from './src/discData'
 import { getEnemyTable, serializeEnemyTable } from './src/enemyData'
@@ -25,22 +26,36 @@ function getAllStats() {
     disc: getDiscsData(),
     char: getCharactersData(),
     wengine: getWenginesData(),
+    bangboo: getBangboosData(),
   } as const
 }
 
-// Keep Data/Wengine in source order for auditing. Runtime maps look up a
-// parameter first, then index it by the one-based W-Engine phase.
+// Keep Data/Wengine and Data/Bangboo in source order for auditing. Runtime maps
+// look up a parameter first, then index it by the one-based phase or level.
+const paramRows = (levels: { params: number[] }[]) =>
+  transposeArray(levels.map(({ params }) => params)).map((row) => [-1, ...row])
+
 function runtimeWengines(data: ReturnType<typeof getWenginesData>) {
   return objMap(data, ({ phase, ...stats }) => ({
     ...stats,
-    phaseParams: transposeArray(phase.map(({ params }) => params)).map(
-      (row) => [-1, ...row]
-    ),
+    phaseParams: paramRows(phase),
   }))
 }
 
-export type AllStats = Omit<ReturnType<typeof getAllStats>, 'wengine'> & {
+function runtimeBangboos(data: ReturnType<typeof getBangboosData>) {
+  return objMap(data, ({ activeSkill, additionalAbility, ...stats }) => ({
+    ...stats,
+    activeSkillParams: paramRows(activeSkill),
+    additionalAbilityParams: paramRows(additionalAbility),
+  }))
+}
+
+export type AllStats = Omit<
+  ReturnType<typeof getAllStats>,
+  'wengine' | 'bangboo'
+> & {
   wengine: ReturnType<typeof runtimeWengines>
+  bangboo: ReturnType<typeof runtimeBangboos>
 }
 
 export default async function runExecutor(_options: GenStatsExecutorSchema) {
@@ -57,6 +72,7 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
     Characters: allStat.char,
     Wengine: allStat.wengine,
     Discs: allStat.disc,
+    Bangboo: allStat.bangboo,
   })) {
     for (const [key, data] of Object.entries(entries))
       files[`${path}/${folder}/${key}.json`] = JSON.stringify(data)
@@ -116,6 +132,10 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
   writeFileIfChanged(
     `${proj_path}/src/wengineStat_gen.json`,
     JSON.stringify({ wengine: runtimeWengines(allStat.wengine) }, undefined, 2)
+  )
+  writeFileIfChanged(
+    `${proj_path}/src/bangbooStat_gen.json`,
+    JSON.stringify({ bangboo: runtimeBangboos(allStat.bangboo) }, undefined, 2)
   )
   const { table, leftOut } = getEnemyTable()
   writeFileIfChanged(

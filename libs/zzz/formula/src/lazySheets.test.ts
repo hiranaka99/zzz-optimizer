@@ -1,5 +1,6 @@
 import { compileTagMapValues } from '@genshin-optimizer/pando/engine'
 import {
+  allBangbooKeys,
   allCharacterKeys,
   allWengineKeys,
   isDiscSetKey,
@@ -138,7 +139,7 @@ it('matches a single catalog after interleaved reverse-order sheet loads', async
     await loadFormulaSheets([], [key])
     zzzCalculatorWithEntries([])
   }
-  await loadFormulaSheets([...allCharacterKeys].reverse(), [])
+  await loadFormulaSheets([...allCharacterKeys].reverse(), [], allBangbooKeys)
   zzzCalculatorWithEntries([])
   await loadFormulaSheets([], allWengineKeys)
   const entries = [

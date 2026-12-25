@@ -110,7 +110,7 @@ export default defineConfig(({ mode }) => ({
           // strings and authored sheet labels are already in hashed JS.
           src: [
             '../../libs/common/localization/assets/locales/!(en)/common.json',
-            '../../libs/zzz/dm-localization/assets/locales/en/{char_*,disc_*,wengine_*,tooltips}_gen.json',
+            '../../libs/zzz/dm-localization/assets/locales/en/{bangboo_*,char_*,disc_*,wengine_*,tooltips}_gen.json',
           ].map((pattern) =>
             normalizePath(resolve(import.meta.dirname, pattern))
           ),

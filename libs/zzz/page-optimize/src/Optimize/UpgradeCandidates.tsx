@@ -43,6 +43,7 @@ import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetAgent } from '../targetChoice'
 import { ExpandablePanel, MissingInput, MissingTarget } from './ExpandablePanel'
+import { useBangbooEffect } from './useBangbooEffect'
 import { useFilterValue } from './useFilterValue'
 
 type Props = {
@@ -72,6 +73,7 @@ function Candidates({ targetRef, openSetup }: Props) {
   const agent = useTargetAgent()
   const team = useTeam(useSetupOwner())
   const calc = useZzzCalcContext()
+  const bangboo = useBangbooEffect()
   const current = useEquippedOptTargetValue()
   const equipped = useDiscs(equippedDiscs)
   const wengine = useWengine(equippedWengine)
@@ -122,6 +124,7 @@ function Candidates({ targetRef, openSetup }: Props) {
             target={resolved}
             current={current}
             team={team}
+            bangboo={bangboo}
           />
         </SetupOwnerTag>
       )}

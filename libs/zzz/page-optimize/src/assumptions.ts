@@ -6,6 +6,7 @@ import {
   isWengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
+  type BangbooEffect,
   countStunned,
   type GeneratedBuildList,
   getTeamTarget,
@@ -64,6 +65,14 @@ export function stunnedText(
     return t('assumptions.stunnedForSome', { stunned, total: hits.length })
   return t(stunned ? 'assumptions.stunned' : 'assumptions.notStunned')
 }
+
+export const bangbooText = (
+  t: TFunction<['page_optimize', 'bangbooNames_gen']>,
+  { key, on }: BangbooEffect
+) =>
+  t(on ? 'assumptions.bangboo' : 'assumptions.bangbooOff', {
+    name: t(`bangbooNames_gen:${key}`),
+  })
 
 /** The build's 4p set, if its conditional effects were all off in the search. */
 export function idleFourPiece(

@@ -1,0 +1,22 @@
+{
+  "rarity": "S",
+  "activeSkill": [
+    { "params": [0.028, 22] },
+    { "params": [0.036, 22] },
+    { "params": [0.044, 22] },
+    { "params": [0.052, 22] },
+    { "params": [0.06, 22] },
+    { "params": [0.068, 22] },
+    { "params": [0.076, 22] },
+    { "params": [0.084, 22] },
+    { "params": [0.092, 22] },
+    { "params": [0.1, 22] }
+  ],
+  "additionalAbility": [
+    { "params": [0.04] },
+    { "params": [0.05] },
+    { "params": [0.06] },
+    { "params": [0.07] },
+    { "params": [0.08] }
+  ]
+}

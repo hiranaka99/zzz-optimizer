@@ -36,12 +36,17 @@ import { type ReactNode, Suspense } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, onTestFinished, vi } from 'vitest'
+import bangboo_Knightboo_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/bangboo_Knightboo_gen.json'
+import bangboo_Snap_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/bangboo_Snap_gen.json'
+import bangbooNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/bangbooNames_gen.json'
 import char_Anby_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Anby_gen.json'
 import char_Aria_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Aria_gen.json'
 import char_Ellen_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Ellen_gen.json'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
+import bangboo_Knightboo from '../../../../libs/zzz/localization/assets/locales/en/bangboo_Knightboo.json'
+import bangboo_Snap from '../../../../libs/zzz/localization/assets/locales/en/bangboo_Snap.json'
 import char_Anby from '../../../../libs/zzz/localization/assets/locales/en/char_Anby.json'
 import char_Aria from '../../../../libs/zzz/localization/assets/locales/en/char_Aria.json'
 import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
@@ -361,6 +366,9 @@ export async function testApp(testTheme = theme) {
         discNames_gen,
         wengineNames_gen,
         charNames_gen,
+        bangbooNames_gen,
+        bangboo_Knightboo_gen,
+        bangboo_Snap_gen,
         char_Anby_gen,
         char_Aria_gen,
         char_Ellen_gen,
@@ -370,6 +378,8 @@ export async function testApp(testTheme = theme) {
         char_Sunbringer,
         char_Sunna,
         equipment: {
+          bangboo_Knightboo,
+          bangboo_Snap,
           disc_WhiteWaterBallad,
           wengine_CannonRotor,
           wengine_JoyauDore,

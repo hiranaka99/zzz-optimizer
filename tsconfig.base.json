@@ -70,6 +70,9 @@
       ],
       "@genshin-optimizer/pando/engine": ["./libs/pando/engine/src/index.ts"],
       "@genshin-optimizer/zzz/assets": ["./libs/zzz/assets/src/index.ts"],
+      "@genshin-optimizer/zzz/assets/bangboos": [
+        "./libs/zzz/assets/src/bangboos.ts"
+      ],
       "@genshin-optimizer/zzz/assets/characters": [
         "./libs/zzz/assets/src/characters.ts"
       ],
@@ -158,6 +161,12 @@
       "@genshin-optimizer/zzz/stats/shared": [
         "./libs/zzz/stats/src/sharedParams_gen.json"
       ],
+      "@genshin-optimizer/zzz/stats/bangboo": [
+        "./libs/zzz/stats/src/bangboo.ts"
+      ],
+      "@genshin-optimizer/zzz/stats/bangboo/*": [
+        "./libs/zzz/stats/src/mappedStats/bangboo/maps/*.ts"
+      ],
       "@genshin-optimizer/zzz/stats/character": [
         "./libs/zzz/stats/src/char.ts"
       ],
@@ -203,6 +212,9 @@
       ],
       "@genshin-optimizer/zzz/ui/components": [
         "./libs/zzz/ui/src/Components/index.ts"
+      ],
+      "@genshin-optimizer/zzz/ui/bangboo": [
+        "./libs/zzz/ui/src/Bangboo/index.ts"
       ],
       "@genshin-optimizer/zzz/ui/card": [
         "./libs/zzz/ui/src/Components/ZCard.tsx"

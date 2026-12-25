@@ -4,6 +4,7 @@ import {
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
+  type BangbooEffect,
   countedHits,
   type critModeKey,
   discStatsChanged,
@@ -69,6 +70,8 @@ export type SearchInputs = {
   team: unknown
   /** Those that are on, to save with the builds. */
   conditionals: TeamConditional[]
+  /** The one of the squad, to save with the builds. */
+  bangboo: BangbooEffect | undefined
   /** The pieces that the filters allow, in inventory order, which breaks ties. */
   wengines: BuildSolverArgs['wengines']
   discsBySlot: BuildSolverArgs['discsBySlot']
@@ -106,6 +109,7 @@ const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
     team: { reason: 'setup', same: Object.is },
     // `team` holds them.
     conditionals: undefined,
+    bangboo: undefined,
     wengines: {
       reason: 'inventory',
       same: (old, next) => samePieces(old, next, wengineStatsChanged),
@@ -317,6 +321,7 @@ export function createSearch({
         ...(used.targetAgent && { targetAgent: used.targetAgent }),
         critMode: used.hitMode,
         conditionals: used.conditionals,
+        bangboo: used.bangboo,
         partial,
       })
     } catch {

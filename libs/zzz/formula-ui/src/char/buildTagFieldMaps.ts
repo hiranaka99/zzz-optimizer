@@ -12,7 +12,12 @@ import {
   isFormulaSheet,
 } from '@genshin-optimizer/zzz/formula'
 import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
-import { charSheets, loadedDiscs, wengineUiSheets } from '../teamSheets'
+import {
+  bangbooUiSheets,
+  charSheets,
+  loadedDiscs,
+  wengineUiSheets,
+} from '../teamSheets'
 import { charBaseUiSheet } from './CharBase'
 import { windsweptBoostedLabel, windsweptLabel } from './windsweptBoostedLabels'
 
@@ -97,6 +102,17 @@ export function buildTagFieldMaps() {
         )
     })
   })
+  Object.values(bangbooUiSheets).forEach((sheet) =>
+    Object.values(sheet).forEach(({ documents }) => {
+      documents.forEach((document) => {
+        document.type === 'conditional' &&
+          addCond(
+            `${document.conditional.metadata.sheet}:${document.conditional.metadata.name}`,
+            document.conditional
+          )
+      })
+    })
+  )
   if (loadedDiscs['disc'])
     Object.values(loadedDiscs['disc']).forEach((sheets) =>
       Object.values(sheets).forEach(({ documents }) => {

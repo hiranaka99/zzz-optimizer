@@ -756,6 +756,39 @@ it('says what changes to Soukaku’s build would do for Ellen’s hit', async ()
   expect(JSON.stringify(database.storage.entries)).toBe(before)
 }, 60000)
 
+it('counts the Bangboo of Ellen’s squad, for what it does for her', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database } = setup({ chosen: true })
+  const { teams, generatedBuildList } = database
+  const without = await dealt(database)
+  // Another one in the squad that isn't used
+  teams.setBangboo(geared, 'Knightboo')
+  teams.setBangbooConditional(geared, dealer, 'knightsStar', 1)
+  // Snap raises the DMG of whoever triggers it.
+  teams.setBangboo(dealer, 'Snap')
+  teams.setBangbooConditional(dealer, geared, 'superstar', 1)
+  await renderOptimize(database)
+  expect(await dealt(database)).toBe(without)
+  expect(screen.getByText('Bangboo: Snap, effect off')).toBeTruthy()
+  await search()
+  const [{ value: before }] = generatedBuildList.values[0].builds
+  expect(isPrevious()).toBe(false)
+
+  await change(() =>
+    teams.setBangbooConditional(dealer, dealer, 'superstar', 1)
+  )
+  expect(isPrevious()).toBe(true)
+  expect(await dealt(database)).toBeGreaterThan(without)
+  expect(screen.getByText('Bangboo: Snap')).toBeTruthy()
+  await search()
+  const [list] = generatedBuildList.values
+  expect(list.bangboo).toEqual({ key: 'Snap', on: true })
+  // The same build is the best one, with all of the hit's DMG raised.
+  expect(list.builds[0].value / before).toBeCloseTo(
+    (await dealt(database)) / without
+  )
+}, 60000)
+
 it('still names the hits of Ellen’s target in results from before the own one is used', async () => {
   vi.stubGlobal('Worker', SolverWorker)
   const { database } = setup({ chosen: true })

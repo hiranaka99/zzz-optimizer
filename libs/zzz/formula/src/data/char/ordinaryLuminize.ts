@@ -2,7 +2,7 @@ import { cmpEq, cmpGE, prod, sum, tag } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/char/team/Remielle'
 import { anomalySources } from '../common/anomaly'
-import { buildupApMult, defMult } from '../common/dmg'
+import { buildupApMult, defMult, independentDmgMult } from '../common/dmg'
 import {
   allNumConditionals,
   allStatics,
@@ -89,6 +89,7 @@ export function ordinaryLuminizeTeamData(
       // Read without an attribute, which keeps out bonuses to one Anomaly,
       // such as Grace's to Shock
       own.dmg.buff_mult_,
+      independentDmgMult,
       sum(
         own.dmg.res_mult_.withTag({ attribute }),
         cmpGE(own.char.mindscape, 1, percent(dm.m1.luminize_resIgn_))

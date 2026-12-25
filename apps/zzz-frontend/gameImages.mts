@@ -18,6 +18,7 @@ function displayHeight(id: string) {
   }
   if (id.includes('/gen/wengines/')) return 256
   if (id.includes('/gen/discs/')) return 150
+  if (id.includes('/gen/bangboos/')) return 100
   if (id.includes('/common/faction/') || id.includes('/common/specialty/'))
     return 80
   if (id.endsWith('/common/drive.png')) return 129 * 1.96
