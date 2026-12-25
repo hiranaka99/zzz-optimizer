@@ -750,7 +750,7 @@ it('saves what each of several hits adds, under the latest name of the target', 
   const hitFrames = [{ tag, multiplier: 12 }, undefined]
   render({ hits: several, hitFrames, targetName: 'Burst' })
   await start()
-  expect(searches[0].args.hits).toEqual(hitFrames)
+  expect(searches[0].args.hitFrames).toEqual(hitFrames)
   render({ targetName: 'Stun window' })
   expect(search.get().status).toBe('running')
   await finish([{ ...build, hitValues: [42, 0] }])

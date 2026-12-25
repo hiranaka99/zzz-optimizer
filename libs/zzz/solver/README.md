@@ -79,8 +79,9 @@ and 6 offered Bloodwing Nocturne.
 
 Run the solver tests above first. Copy `benchmark.ts` and
 `benchmarkInventory.ts` from `libs/zzz/solver` to the same folder in a checkout
-of the corrected baseline (`6e9de215d`), and import from `./src/index` there instead of `./src/config`. Run these
-commands from each repository root with the same dependencies and Node version.
+of the corrected baseline (`6e9de215d`), and import from `./src/index` there
+instead of `./src/config`. Run these commands from each repository root with the
+same dependencies and Node version.
 
 ```sh
 node_modules/.bin/esbuild libs/zzz/solver/benchmark.ts --bundle --platform=node --format=esm --outfile=tmp/solver-setup.mjs

@@ -1038,8 +1038,10 @@ it('keeps the list open when the new W-Engine takes away the target and its resu
   })
   const configId = database.optConfigs.new()
   database.teams.setTeammateOptConfigId(key, key, configId)
-  database.teams.setFrame0(key, {
-    ref: { sheet: 'CannonRotor', name: 'damage', dim: 'standardDmg' },
+  database.teams.setTargetHit(key, {
+    sheet: 'CannonRotor',
+    name: 'damage',
+    dim: 'standardDmg',
   })
   database.optConfigs.newOrSetGeneratedBuildList(configId, {
     buildDate: 1,
