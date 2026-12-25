@@ -46,7 +46,7 @@ export function TargetAgentNotice({
             geared: t(`charNames_gen:${key}`),
           })}
         </Typography>
-        <OptimizeLink characterKey={used} sx={{ minHeight: 44 }} />
+        <OptimizeLink characterKey={used} named sx={{ minHeight: 44 }} />
       </Box>
     </Alert>
   )
@@ -98,7 +98,7 @@ function TargetIssue({
         </Button>
         {/* Only the squad of this page can take them back. */}
         {issue !== 'leftSquad' && (
-          <OptimizeLink characterKey={agent} sx={{ minHeight: 44 }} />
+          <OptimizeLink characterKey={agent} named sx={{ minHeight: 44 }} />
         )}
       </Box>
     </Alert>

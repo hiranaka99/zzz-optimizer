@@ -237,7 +237,7 @@ function AgentTarget({
         )
       )}
       {reason && !own && (
-        <OptimizeLink characterKey={key} sx={{ minHeight: 44 }} />
+        <OptimizeLink characterKey={key} named sx={{ minHeight: 44 }} />
       )}
     </Box>
   )

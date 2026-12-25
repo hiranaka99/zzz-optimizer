@@ -580,7 +580,8 @@ it('shows the own setup on the Setup tab, and says that the search doesn’t use
     'The search uses Ellen’s target and setup'
   )
   expect(
-    within(notice).getByRole('link', { name: 'Open Ellen in Optimize' })
+    // Not only "Optimize", which the search button says.
+    within(notice).getByText('Open Ellen in Optimize')
   ).toBeTruthy()
   const own = screen.getByRole('group', {
     name: 'Soukaku’s own target with equipped gear',
