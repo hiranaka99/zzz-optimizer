@@ -1,5 +1,6 @@
 // @vitest-environment node
 import {
+  type Candidate,
   cmpGE,
   constant,
   min,
@@ -681,7 +682,7 @@ test('a capped bilinear factor and a positive fraction share a bucket budget', a
 test('a deferred product cannot spend the same slots on high stats and incompatible set bonuses', async () => {
   const messages = captureWorkerMessages()
   const keys = ['a', 'b', 'c']
-  const slots = Array.from({ length: 6 }, () => [
+  const slots = Array.from({ length: 6 }, (): Candidate[] => [
     { id: 0, a: 1 },
     { id: 1, b: 1 },
     { id: 2, c: 1, power: 1 },
@@ -751,7 +752,7 @@ test('a set budget is ignored for columns that can coexist on one candidate', as
   const messages = captureWorkerMessages()
   const solver = new Solver({
     nodes: [sum(...keys.map((q) => cmpGE(read({ q }), 4, 1, 0)))],
-    candidates: Array.from({ length: 4 }, () => [
+    candidates: Array.from({ length: 4 }, (): Candidate[] => [
       { id: 1, a: 1, b: 1 },
       { id: 2 },
     ]),

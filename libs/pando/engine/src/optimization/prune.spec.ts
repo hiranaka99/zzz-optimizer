@@ -13,9 +13,16 @@ import {
   sum,
   sumfrac,
 } from '../node'
-import { addCustomOperation, type Monotonicity } from '../util'
+import { addCustomOperation, type Monotonicity, type Range } from '../util'
 import { prepareGroupedGraph } from './grouped'
-import { prune, pruneBranches, pruneRange, reaffine, State } from './prune'
+import {
+  type Candidate,
+  prune,
+  pruneBranches,
+  pruneRange,
+  reaffine,
+  State,
+} from './prune'
 import { RangePlan } from './ranges'
 
 const r0 = read({ q: 'c0' })
@@ -109,7 +116,7 @@ test('a range plan reuses invariant table bounds and refreshes them when the slo
   const score = sum(subscript(r0, table), r1)
   const plan = new RangePlan([score], 'q')
   const index = plan.indices.get(score)!
-  const slots = [
+  const slots: Record<string, Range>[] = [
     { c0: { min: 0, max: 3, integer: true } },
     { c1: { min: 1, max: 5 } },
   ]
@@ -287,7 +294,7 @@ describe('pruning', () => {
     expect(survivors(r0, 2 ** 55)).toEqual([7, 8])
   })
   test('group dominance trades flat for percentage only beyond the rounding margin', () => {
-    const items = [
+    const items: Candidate[] = [
       { id: 0, c0: 9, c1: 0.01 },
       { id: 1, c1: 0.125 },
       { id: 2, c0: 12.5 + 2 ** -49 },
@@ -306,7 +313,7 @@ describe('pruning', () => {
     )
   })
   test('a projected gain lost to intermediate underflow cannot replace the best choice', () => {
-    const items = [
+    const items: Candidate[] = [
       { id: 1, c0: 0.4 },
       { id: 2, c1: 1e-16 },
       { id: 3, c0: 1, c1: -1e-15 },
@@ -363,7 +370,7 @@ describe('pruning', () => {
     expect(result.candidates[1]).toBe(small)
   })
   test('unknown bounds keep constraints active and only reject provably failing choices', () => {
-    const slots = [
+    const slots: Candidate[][] = [
       [{ id: 1, c1: -2 }, { id: 2 }],
       [{ id: 3, c1: -2 }, { id: 4 }],
     ]
@@ -372,7 +379,7 @@ describe('pruning', () => {
     expect(state.candidates).toEqual([[{ id: 2 }], [{ id: 4 }]])
   })
   test('a tied build survives fractional peer sums in slot order', () => {
-    const slots = [
+    const slots: Candidate[][] = [
       [{ id: 1, c0: 0.1 }, { id: 2 }],
       [{ id: 3, c0: 0.2 }],
       [{ id: 4, c0: 0.3 }],
@@ -441,7 +448,7 @@ describe('state', () => {
     custom('sqrt', sum(r0, -3)),
   ]
 
-  const candidates = [
+  const candidates: Candidate[][] = [
     [
       { id: 1, c1: 10, c2: 4 },
       { id: 2, c0: 3, c1: 9, c2: 4 },
@@ -454,7 +461,7 @@ describe('state', () => {
   const state = new State(nodes, [], candidates, 'q')
 
   test('sparse slots include zero only for omitted stats, independent of order', () => {
-    const choices = [
+    const choices: Candidate[] = [
       { id: 1, c0: 2, c1: 5 },
       { id: 2, c0: 3, c2: -4 },
       { id: 3, c0: 1, c1: 7, c2: -2 },

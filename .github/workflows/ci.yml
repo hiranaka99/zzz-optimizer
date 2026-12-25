@@ -43,6 +43,9 @@ jobs:
       - name: Check types
         run: |
           yarn run nx run-many --target=typecheck
+      - name: Check that no TypeScript file is left out
+        if: ${{ !cancelled() }}
+        run: node tools/scripts/check-typecheck-coverage.mjs
 
   build:
     runs-on: ubuntu-latest

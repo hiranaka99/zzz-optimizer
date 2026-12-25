@@ -1,13 +1,14 @@
 {
   "extends": "../../../tsconfig.base.json",
-  "compilerOptions": {
-    "exactOptionalPropertyTypes": false
-  },
+  "compilerOptions": {},
   "files": [],
   "include": [],
   "references": [
     {
       "path": "./tsconfig.lib.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
     }
   ]
 }

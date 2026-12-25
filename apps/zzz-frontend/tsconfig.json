@@ -10,7 +10,6 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "skipLibCheck": true,
-    "exactOptionalPropertyTypes": false,
     "types": ["vite/client", "vitest"]
   },
   "files": [],

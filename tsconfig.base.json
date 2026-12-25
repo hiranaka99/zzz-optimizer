@@ -21,11 +21,11 @@
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,
     "noImplicitOverride": true,
-    "exactOptionalPropertyTypes": true,
     "strictNullChecks": true,
     "typeRoots": ["./node_modules/@types", "./node_modules", "./types"],
     "paths": {
       "@genshin-optimizer/biome": ["./plugin/biome/src/index.ts"],
+      "@genshin-optimizer/typecheck": ["./plugin/typecheck/src/index.ts"],
       "@genshin-optimizer/common/database": [
         "./libs/common/database/src/index.ts"
       ],
