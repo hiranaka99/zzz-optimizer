@@ -946,7 +946,7 @@ describe('stats in the formula panel', () => {
       ...squad('BiggestFan'),
       squad: ['Sunbringer'],
     })
-    expect(atk.follow(/^ATK /, /^Combat ATK/).join()).toContain(
+    expect(atk.follow(/^Final ATK/, /^Combat flat ATK/).join()).toContain(
       'Biggest Fan · Fandom Power Unleashed 100'
     )
   })

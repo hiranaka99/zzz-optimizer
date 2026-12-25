@@ -77,7 +77,13 @@ export function BangbooPicker({
             {allBangbooKeys.map((key) => (
               <Choice
                 key={key}
-                icon={<ImgIcon src={bangbooAsset(key, 'icon')} size={4} />}
+                icon={
+                  <ImgIcon
+                    src={bangbooAsset(key, 'icon')}
+                    size={4}
+                    style={{ marginTop: 0, marginBottom: 0 }}
+                  />
+                }
                 onClick={() => onSelect(key)}
               >
                 <BangbooName bangbooKey={key} />

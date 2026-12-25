@@ -125,7 +125,7 @@ function BangbooMissing({ bangboo, teamKey }: SlotProps) {
             present: missing.present,
           })
   return (
-    <Typography variant="body2" role="note" color="warning.main">
+    <Typography variant="body2" role="note" color="warning">
       {reason}
     </Typography>
   )
