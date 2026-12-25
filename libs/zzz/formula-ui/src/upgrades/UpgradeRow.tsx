@@ -3,7 +3,7 @@ import {
   getUnitStr,
   statKeyToFixed,
   toPercent,
-  valueString,
+  type Unit,
 } from '@genshin-optimizer/common/util'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import {
@@ -11,12 +11,7 @@ import {
   getDiscSubStatBaseVal,
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import {
-  isBetter,
-  isMaxLevel,
-  relativeGain,
-  type Upgrade,
-} from '@genshin-optimizer/zzz/solver'
+import { isMaxLevel, type Upgrade } from '@genshin-optimizer/zzz/solver'
 import {
   StatDisplay,
   useCharacterNames,
@@ -25,6 +20,7 @@ import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
 import { Box, Typography } from '@mui/material'
 import { memo, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { Gain } from './Gain'
 
 /**
  * One upgrade candidate as a list item: which disc it is, and what it does for
@@ -32,11 +28,14 @@ import { Trans, useTranslation } from 'react-i18next'
  */
 export const UpgradeRow = memo(function UpgradeRow({
   upgrade,
+  unit,
   agent,
   target,
   action,
 }: {
   upgrade: Upgrade
+  /** Of the target's value */
+  unit: Unit
   /** Who the numbers are for, in a list of several Agents */
   agent?: ReactNode
   /** What the numbers are for, in a list of several Agents */
@@ -84,7 +83,7 @@ export const UpgradeRow = memo(function UpgradeRow({
       </Box>
       <Box sx={{ minWidth: 0 }}>
         {target}
-        <Numbers upgrade={upgrade} />
+        <Numbers upgrade={upgrade} unit={unit} />
         {action}
       </Box>
     </CardThemed>
@@ -169,11 +168,11 @@ function ComparedWith({ upgrade }: { upgrade: Upgrade }) {
   )
 }
 
-function Numbers({ upgrade }: { upgrade: Upgrade }) {
+function Numbers({ upgrade, unit }: { upgrade: Upgrade; unit: Unit }) {
   const { t } = useTranslation('upgrades')
   const { current } = upgrade
   const gain = (value: number) => (
-    <Gain key="gain" value={value} current={current} />
+    <Gain key="gain" value={value} current={current} unit={unit} />
   )
   const numbers: [label: string, value: ReactNode][] =
     upgrade.kind === 'exact'
@@ -211,28 +210,6 @@ function Numbers({ upgrade }: { upgrade: Upgrade }) {
       ))}
     </Box>
   )
-}
-
-function Gain({ value, current }: { value: number; current: number }) {
-  const color = isBetter(value, current)
-    ? 'success.light'
-    : isBetter(current, value)
-      ? 'error.light'
-      : undefined
-  return (
-    <Box component="span" sx={{ color }}>
-      {gainText(value, current)}
-    </Box>
-  )
-}
-
-/** As a part of the current value, or in full if that is 0. */
-function gainText(value: number, current: number) {
-  const gain = relativeGain(value, current)
-  const text = current ? valueString(gain, '%', 1) : valueString(gain)
-  // Small changes in either direction read as none.
-  if (!Number.parseFloat(text)) return current ? '0%' : '0'
-  return gain > 0 ? `+${text}` : text
 }
 
 /** Never rounds a chance to certain or impossible. */

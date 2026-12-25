@@ -7,14 +7,21 @@ export function PhaseDropdown({
   phase,
   setPhase,
   disabled = false,
+  focusMenu = false,
 }: {
   phase: PhaseKey
   setPhase: (r: PhaseKey) => void
   disabled?: boolean
+  /** Moves the focus into the open menu */
+  focusMenu?: boolean
 }) {
   const { t } = useTranslation('ui')
   return (
-    <DropdownButton title={t('phase', { value: phase })} disabled={disabled}>
+    <DropdownButton
+      title={t('phase', { value: phase })}
+      disabled={disabled}
+      focusMenu={focusMenu}
+    >
       {allPhaseKeys.map((r) => (
         <MenuItem
           key={r}

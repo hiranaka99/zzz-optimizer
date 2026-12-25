@@ -19,10 +19,16 @@ import { type RefObject, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../../OptTargetRow'
 import { useTargetAgent } from '../../targetChoice'
-import { ExpandablePanel, MissingInput } from '../ExpandablePanel'
+import {
+  ExpandablePanel,
+  MissingInput,
+  MissingTarget,
+} from '../ExpandablePanel'
+import { agentGroups } from './agentGroups'
 import { type ChangeGroup, ChangeGroups } from './ChangeGroups'
 import { discGroups } from './discGroups'
-import { useTriedChanges } from './useTriedChanges'
+import { TrialWengine } from './TrialWengine'
+import { useTrialResults } from './useTrialResults'
 
 type Props = {
   targetRef: RefObject<OptTargetHandle | null>
@@ -57,9 +63,16 @@ function Content({ targetRef, openSetup }: Props) {
   const setup = useAgentSetup(owner)
   const geared = setup && squadMember(setup, key)
   if (!geared || !team) return null
-  const missingDiscs = !geared.discs.length && (
+  const { discs, wengine } = geared
+  const missingGear = !(discs.length && wengine) && (
     <MissingInput
-      message={t('discs.missing')}
+      message={t(
+        discs.length
+          ? 'agent.missingWengine'
+          : wengine
+            ? 'discs.missing'
+            : 'missingGear'
+      )}
       action={t('chooseGear')}
       onClick={() => openSetup('eq')}
     />
@@ -67,15 +80,11 @@ function Content({ targetRef, openSetup }: Props) {
   if (!target.available)
     return (
       <Stack role="status" spacing={1} sx={{ alignItems: 'flex-start' }}>
-        <MissingInput
+        <MissingTarget
           message={t(target.ref ? 'inactiveTarget' : 'missingTarget')}
-          action={t('chooseTarget')}
-          onClick={() => {
-            targetRef.current?.focus()
-            targetRef.current?.click()
-          }}
+          targetRef={targetRef}
         />
-        {missingDiscs}
+        {missingGear}
       </Stack>
     )
   return (
@@ -88,8 +97,11 @@ function Content({ targetRef, openSetup }: Props) {
           team={team}
         />
       </SetupOwnerTag>
-      {missingDiscs || <Typography>{t('discs.stay')}</Typography>}
+      {missingGear}
+      <Typography>{t('relative')}</Typography>
+      {!!discs.length && <Typography>{t('discs.stay')}</Typography>}
       <Changes setup={setup} geared={geared} />
+      <TrialWengine setup={setup} geared={geared} />
     </>
   )
 }
@@ -102,8 +114,9 @@ const squadMember = ({ agent, teammates }: AgentSetup, key: CharacterKey) =>
  * Every group whose changes don't need any input from the player. A group that
  * needs a missing piece of gear is left out.
  */
-const allGroups = (geared: SquadMember): ChangeGroup[] => [
+const allGroups = (setup: AgentSetup, geared: SquadMember): ChangeGroup[] => [
   ...discGroups(geared),
+  ...agentGroups(setup, geared),
 ]
 
 /** Lists them with one shared progress. */
@@ -116,12 +129,12 @@ function Changes({
 }) {
   const { t } = useTranslation('whatWouldHelp')
   const unit = targetUnit(useResolvedOptTarget())
-  const groups = useMemo(() => allGroups(geared), [geared])
+  const groups = useMemo(() => allGroups(setup, geared), [setup, geared])
   const changes = useMemo(
     () => groups.flatMap(({ rows }) => rows.map(({ change }) => change)),
     [groups]
   )
-  const { results, state } = useTriedChanges(setup, changes)
+  const { results, state } = useTrialResults(setup, changes)
   const count = changes.length
   if (!count) return null
   return (

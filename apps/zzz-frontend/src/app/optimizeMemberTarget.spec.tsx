@@ -21,7 +21,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   addDisc,
-  changeRows,
+  changeRow,
   clickWhatWouldHelp,
   linkGame,
   renderOptimize,
@@ -695,6 +695,10 @@ it('compares upgrade candidates by Ellen’s hit', async () => {
 
 it('says what changes to Soukaku’s build would do for Ellen’s hit', async () => {
   const { database, worn } = setup({ chosen: true })
+  // Her Mindscape 4 lowers the RES of the enemy that this hits.
+  database.teams.setConditional(
+    ...([dealer, geared, 'flyTheFlagHit', geared, null, 1] as const)
+  )
   await renderOptimize(database)
   await clickWhatWouldHelp()
   await screen.findByText(/^\d+ changes calculated/, undefined, wait)
@@ -703,16 +707,53 @@ it('says what changes to Soukaku’s build would do for Ellen’s hit', async ()
   expect(basis).toMatch(/TargetEllen.*Flash Freeze Trimming/)
   expect(basis).toContain(`now ${valueString(now)}`)
 
-  // What the hit gains if a disc that Soukaku wears had ATK% as its main stat
-  const other = new ZzzDatabase(1, createTestSandboxStorage(), validation)
-  other.storage.copyFrom(database.storage)
-  const copy = reload(other)
-  expect(copy.discs.get(worn['6'])!.mainStatKey).not.toBe('atk_')
-  copy.discs.set(worn['6'], { mainStatKey: 'atk_' })
-  const gain = (await dealt(copy)) / now - 1
-  expect(gain).toBeGreaterThan(0)
-  const row = changeRows('Slot 6 main stat').find((row) => /^ATK%/.test(row))
-  expect(row).toBe(`ATK%+${valueString(gain, '%', 1)}`)
+  /** What the hit gains once Soukaku really has the change */
+  async function gainOf(change: (copy: ZzzDatabase) => void) {
+    const other = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+    other.storage.copyFrom(database.storage)
+    const copy = reload(other)
+    change(copy)
+    const gain = (await dealt(copy)) / now - 1
+    expect(gain).toBeGreaterThan(0)
+    return `+${valueString(gain, '%', 1)}`
+  }
+  expect(database.discs.get(worn['6'])!.mainStatKey).not.toBe('atk_')
+  expect(changeRow('Slot 6 main stat', 'ATK%')).toBe(
+    `ATK%${await gainOf(({ discs }) => discs.set(worn['6'], { mainStatKey: 'atk_' }))}`
+  )
+  expect(changeRow('Further Mindscapes', 'Mindscape 4')).toMatch(/^Mindscape 4/)
+  expect(changeRow('Further Mindscapes', 'Mindscape 4')).toContain(
+    await gainOf(({ chars }) => chars.set(geared, { mindscape: 4 }))
+  )
+
+  // A W-Engine whose effect is for the whole squad
+  const before = JSON.stringify(database.storage.entries)
+  const trial = within(
+    screen.getByRole('region', { name: 'Try another W-Engine' })
+  )
+  await act(async () => {
+    fireEvent.click(await trial.findByRole('button', { name: /^Choose a/ }))
+  })
+  const picker = within(
+    await screen.findByRole('dialog', { name: 'Select a W-Engine' }, wait)
+  )
+  await act(async () => {
+    fireEvent.click(picker.getByRole('button', { name: '[Reverb] Mark III' }))
+  })
+  const effect = await trial.findByRole('button', { pressed: false }, wait)
+  await act(async () => void fireEvent.click(effect))
+  const gain = await gainOf(({ wengines, teams }) => {
+    wengines.new({ ...initialWengine('ReverbMarkIII'), location: geared })
+    teams.setConditional(
+      ...([dealer, 'ReverbMarkIII', 'chainOrUltUsed'] as const),
+      ...([geared, null, 1] as const)
+    )
+  })
+  await waitFor(
+    () => expect(trial.getByRole('status').textContent).toContain(gain),
+    wait
+  )
+  expect(JSON.stringify(database.storage.entries)).toBe(before)
 }, 60000)
 
 it('still names the hits of Ellen’s target in results from before the own one is used', async () => {
