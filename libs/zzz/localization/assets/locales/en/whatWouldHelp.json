@@ -1,0 +1,28 @@
+{
+  "title": "What would help",
+  "intro": "Shows what a single change to this build would do for the target. It’s only a calculation, so your agents and inventory stay as they are.",
+  "versusCandidates": "“Upgrade candidates” compares the discs you own. This section doesn’t depend on what you own.",
+  "missingTarget": "Select an optimization target to see what would raise it.",
+  "inactiveTarget": "This target is unavailable with this squad and its current settings, so changes can’t be compared.",
+  "chooseTarget": "Choose target",
+  "chooseGear": "Equip gear",
+  "calculating": "Calculating…",
+  "progress": "Calculated changes",
+  "calculated_one": "{{count}} change calculated.",
+  "calculated_other": "{{count}} changes calculated.",
+  "failed": "Could not calculate the changes. Close and reopen this section to try again.",
+  "discs": {
+    "stay": "Your discs stay the same except for the one change in each row.",
+    "missing": "This agent wears no Drive Discs, so there are no substats or main stats to compare.",
+    "roll": "One more substat roll",
+    "rollValue": "A roll as large as on an S-Rank disc, on any of the equipped discs.",
+    "mainStat": "Slot {{slot}} main stat",
+    "insteadOf": "Instead of <strong><stat/></strong>, at the same rank and level: {{rarity}}-Rank, Lv. <strong>{{level}}</strong>.",
+    "leftOut": "Left out, because this disc already has it as a substat:",
+    "leftOutSeveral": "Left out, because this disc already has them as substats:"
+  },
+  "row": {
+    "noGain": "No gain",
+    "unavailable": "Target unavailable"
+  }
+}
