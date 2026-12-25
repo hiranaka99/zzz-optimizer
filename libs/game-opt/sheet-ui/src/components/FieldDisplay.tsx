@@ -213,7 +213,7 @@ export function TextFieldDisplay({
   const subtitleEle = subtitle && <span> {subtitle}</span>
   return (
     <Box component={component ?? 'div'} sx={fieldRow}>
-      <Typography color={variant}>
+      <Typography component="div" color={variant}>
         {titleEle}
         {subtitleEle}
       </Typography>
@@ -480,7 +480,7 @@ export function TagFieldDisplay({
         {titleWithTagColor(title, valueCalcRes.meta.tag, getTitleColor)}
         {subtitle}
       </Typography>
-      <Typography sx={fieldValue}>
+      <Typography component="div" sx={fieldValue}>
         {multiDisplay}
         {fieldVal}
       </Typography>

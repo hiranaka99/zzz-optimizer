@@ -26,7 +26,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'conditional',
       conditional: {
-        label: st('dealsDamage', { val1: '$t(attributes.ice)' }),
+        label: st('dealsDamage.1', { val1: '$t(attributes.ice)' }),
         metadata: cond.ice_attacks,
         fields: [
           fieldForBuff(buff.ability_ice_dmg_),
@@ -40,7 +40,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'conditional',
       conditional: {
-        label: st('dealsDamage', { val1: '$t(attributes.ice)' }),
+        label: st('dealsDamage.1', { val1: '$t(attributes.ice)' }),
         metadata: cond.ice_attacks,
         fields: [
           fieldForBuff(buff.ability_crit_dmg_),
