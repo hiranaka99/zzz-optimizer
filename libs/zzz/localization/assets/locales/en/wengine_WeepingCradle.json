@@ -1,6 +1,5 @@
 {
   "cond_offField": "Equipper off-field",
   "cond_atk": "Attacks from the equipper",
-  "cond_stacks":"Stacks of increased DMG",
-  "cond_dmg_": "Squad DMG Bonus"
+  "cond_stacks": "Stacks of increased DMG"
 }

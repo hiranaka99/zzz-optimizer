@@ -1,6 +1,7 @@
 import type { AnyNode } from '@genshin-optimizer/pando/engine'
 import { loadedSheetEntries } from './data/runtime'
 import {
+  type EntryType,
   givenName,
   isSameTag,
   type Sheet,
@@ -21,6 +22,47 @@ function listedBuffs(sheet: Sheet) {
     listed.set(sheet, buffs)
   }
   return buffs
+}
+
+const applied = new Map<Sheet, TagMapNodeEntry[]>()
+function appliedBuffs(sheet: Sheet) {
+  let buffs = applied.get(sheet)
+  if (!buffs) {
+    const entries = loadedSheetEntries(sheet)
+    if (!entries) return []
+    buffs = entries.filter(
+      ({ tag, value }) =>
+        tag.sheet === sheet &&
+        tag.et !== 'display' &&
+        tag.qt !== 'listing' &&
+        tag.qt !== 'stackIn' &&
+        value.op !== 'reread'
+    )
+    applied.set(sheet, buffs)
+  }
+  return buffs
+}
+
+/**
+ * The entry type (`own`, `teamBuff`, `notOwnBuff`, `enemyDeBuff`, …) under
+ * which a listed buff applies on its sheet, if the sheet is loaded.
+ */
+export function registeredBuffEntryType(tag: Tag): EntryType | undefined {
+  const { sheet, name } = tag
+  if (!sheet || !name || tag.et !== 'display') return undefined
+  const display = listedBuffs(sheet).find(
+    (buff) =>
+      buff.tag.name === name &&
+      isSameTag(buff.tag, tag, ['et', 'sheet', 'name', 'src', 'dst', 'preset'])
+  )
+  if (!display) return undefined
+  const entry = appliedBuffs(sheet).find(
+    (buff) =>
+      (isSameTag(display.tag, buff.tag, ['et', 'sheet', 'name']) &&
+        sameValue(display.value as AnyNode, buff.value as AnyNode)) ||
+      givenName(buff.tag, buff.value as AnyNode) === name
+  )
+  return entry?.tag.et
 }
 
 /**

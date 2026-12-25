@@ -2,7 +2,7 @@ import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as ProtoPunk from '@genshin-optimizer/zzz/formula/meta/disc/ProtoPunk'
-import { trans } from '../../util'
+import { tagToTagField, trans } from '../../util'
 import { Set2Display, Set4Display } from '../components/SetDisplay'
 
 const key: DiscSetKey = 'ProtoPunk'
@@ -36,10 +36,7 @@ const sheet: UISheet<'2' | '4'> = {
           label: ch('set4_cond'),
           metadata: cond.def_assist_or_evasive_assist,
           fields: [
-            {
-              title: ch('set4_cond_def_assist_or_evasive_assist_dmg_'),
-              fieldRef: buff.set4_cond_def_assist_or_evasive_assist_dmg_.tag,
-            },
+            tagToTagField(buff.set4_cond_def_assist_or_evasive_assist_dmg_.tag),
           ],
         },
       },

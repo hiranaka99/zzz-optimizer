@@ -152,9 +152,9 @@ it.each(['Billy', 'Ben'] as const)(
     open(squad('SpringEmbrace', 'Ben', main).database, main)
     await screen.findByRole('status', {}, { timeout: 10000 })
     fireEvent.click(screen.getByRole('button', { name: /When attacked/ }))
-    const row = (await screen.findByText('Energy Generation Rate')).closest(
-      'li'
-    )
+    const row = (
+      await screen.findByText('Squad Energy Generation Rate')
+    ).closest('li')
     expect(row?.textContent).toMatch(/Not part of Energy Regen.*10%/)
     expect(screen.queryByText('Energy Regen')).toBeNull()
   },

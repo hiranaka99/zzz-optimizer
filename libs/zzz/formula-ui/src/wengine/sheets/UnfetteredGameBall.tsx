@@ -3,7 +3,7 @@ import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as UnfetteredGameBall from '@genshin-optimizer/zzz/formula/meta/wengine/UnfetteredGameBall'
 import dm from '@genshin-optimizer/zzz/stats/wengine/UnfetteredGameBall'
-import { trans } from '../../util'
+import { tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'UnfetteredGameBall'
@@ -30,7 +30,7 @@ const sheet: UISheetElement = {
         label: ch('cond'),
         metadata: cond.anomaly_counter,
         fields: [
-          { title: ch('cond_crit_'), fieldRef: buff.cond_crit_.tag },
+          tagToTagField(buff.cond_crit_.tag),
           {
             title: 'Duration', // TODO: L10n,
             fieldValue: dm.duration,

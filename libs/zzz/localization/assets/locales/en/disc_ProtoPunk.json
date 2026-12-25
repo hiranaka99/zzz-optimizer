@@ -1,4 +1,3 @@
 {
-  "set4_cond": "When any squad member triggers a Defensive Assist or Evasive Assist",
-  "set4_cond_def_assist_or_evasive_assist_dmg_": "Squad DMG Bonus"
+  "set4_cond": "When any squad member triggers a Defensive Assist or Evasive Assist"
 }

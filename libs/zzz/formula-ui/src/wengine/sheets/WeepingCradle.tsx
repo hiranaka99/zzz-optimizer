@@ -45,7 +45,7 @@ const sheet: UISheetElement = {
         label: ch('cond_stacks'),
         metadata: cond.stacks,
         fields: [
-          { title: ch('cond_dmg_'), fieldRef: buff.cond_dmg_.tag },
+          tagToTagField(buff.cond_dmg_.tag),
           {
             title: 'Duration', // TODO: L10n,
             fieldValue: dm.duration,
