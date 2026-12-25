@@ -16,8 +16,8 @@ import {
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
   allEffectsOff,
-  type SetupChange,
   TrialSheetProvider,
+  type WengineChange,
   wengineChange,
 } from '@genshin-optimizer/zzz/formula-ui/upgrades'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
@@ -29,14 +29,22 @@ import {
 } from '@genshin-optimizer/zzz/ui/wengine'
 import { WengineSelectionModal } from '@genshin-optimizer/zzz/ui/wengine-modals'
 import { Box, Button, Stack, Typography } from '@mui/material'
-import { Suspense, useCallback, useId, useMemo, useState } from 'react'
+import {
+  type Dispatch,
+  type SetStateAction,
+  Suspense,
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+} from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { Gain } from './ChangeGroups'
+import { ResultGain } from './ChangeGroups'
 import { LoadBoundary } from './LoadBoundary'
-import { useTriedChanges } from './useTriedChanges'
+import { useTrialResults } from './useTrialResults'
 
 /** What the player tries out. It only exists here, so it goes with the panel. */
-type Trial = {
+type PickedTrial = {
   wengine: ICachedWengine
   /** Changes to the squad's saved conditionals, in order */
   updates: readonly TeamConditional[]
@@ -71,9 +79,9 @@ export function TrialWengine({ setup }: { setup: AgentSetup }) {
 
 function TrialContent({ setup }: { setup: AgentSetup }) {
   const { t } = useTranslation('whatWouldHelp')
-  const { key: member, specialty } = getAgent(setup)
+  const { key } = setup.agent.character
   const [picking, setPicking] = useState<boolean>()
-  const [trial, setTrial] = useState<Trial>()
+  const [trial, setTrial] = useState<PickedTrial>()
   // The effects, level and phase of the last pick don't fit another W-Engine.
   const pick = (key: WengineKey) =>
     setTrial((last) =>
@@ -101,47 +109,35 @@ function TrialContent({ setup }: { setup: AgentSetup }) {
               show={picking}
               onHide={() => setPicking(false)}
               onSelect={pick}
-              wengineTypeFilter={specialty}
+              wengineTypeFilter={getCharacterMeta(key).specialty}
             />
           </Suspense>
         </LoadBoundary>
       )}
       {trial && (
-        <PickedWengine
-          setup={setup}
-          member={member}
-          trial={trial}
-          setTrial={setTrial}
-        />
+        <PickedWengine setup={setup} trial={trial} setTrial={setTrial} />
       )}
     </Stack>
   )
 }
 
-function getAgent({ agent }: AgentSetup) {
-  const { key } = agent.character
-  return { key, specialty: getCharacterMeta(key).specialty }
-}
-
 function PickedWengine({
   setup,
-  member,
   trial: { wengine, updates },
   setTrial,
 }: {
   setup: AgentSetup
-  member: AgentSetup['agent']['character']['key']
-  trial: Trial
-  setTrial: (update: (trial: Trial | undefined) => Trial | undefined) => void
+  trial: PickedTrial
+  setTrial: Dispatch<SetStateAction<PickedTrial | undefined>>
 }) {
   const { t } = useTranslation('whatWouldHelp')
   const names = useWengineNames()
   const unit = targetUnit(useResolvedOptTarget())
   const change = useMemo(
-    () => wengineChange(setup, member, wengine, updates),
-    [setup, member, wengine, updates]
+    () => wengineChange(setup, setup.agent.character.key, wengine, updates),
+    [setup, wengine, updates]
   )
-  const { results, state } = useTriedChanges(
+  const { results, state } = useTrialResults(
     setup,
     useMemo(() => [change], [change])
   )
@@ -191,7 +187,7 @@ function PickedWengine({
             <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1 }}>
               <span>{names[wengine.key]}</span>{' '}
               {result ? (
-                <Gain result={result} unit={unit} />
+                <ResultGain result={result} unit={unit} />
               ) : (
                 <span>{t('calculating')}</span>
               )}
@@ -215,7 +211,7 @@ function PickedWengine({
               change={change}
               onConditionals={changeConditionals}
             >
-              <EffectsNote setup={setup} change={change} wKey={wengine.key} />
+              <EffectsNote change={change} />
               <Box sx={{ maxWidth: 400 }}>
                 <WengineSheetDisplay wengine={wengine} />
               </Box>
@@ -229,20 +225,17 @@ function PickedWengine({
 
 /** Says why a W-Engine may look too weak. */
 function EffectsNote({
-  setup,
-  change: { member, conditionals = [] },
-  wKey,
+  change: { member, build, conditionals },
 }: {
-  setup: AgentSetup
-  change: SetupChange
-  wKey: WengineKey
+  change: WengineChange
 }) {
   const { t } = useTranslation(['whatWouldHelp', 'page_wengine'])
-  const { type } = getWengineStat(wKey)
+  const { key } = build.wengine
+  const { type } = getWengineStat(key)
   // "This W-Engine and character do not have the same specialty, rendering the
   // W-Engine effect invalid." ZZZ 3.4:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/TextMap/TextMap_ENTemplateTb.json#L437374
-  if (type !== getAgent(setup).specialty)
+  if (type !== getCharacterMeta(member).specialty)
     return (
       <Typography>
         {t('wengine.otherSpecialty', {
@@ -251,7 +244,7 @@ function EffectsNote({
       </Typography>
     )
   return (
-    allEffectsOff(wKey, member, conditionals) && (
+    allEffectsOff(key, member, conditionals) && (
       <Typography>{t('wengine.allOff')}</Typography>
     )
   )

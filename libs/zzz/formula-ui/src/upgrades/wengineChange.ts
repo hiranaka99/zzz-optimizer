@@ -4,7 +4,7 @@ import {
   type TeamConditional,
 } from '@genshin-optimizer/zzz/db'
 import type { AgentSetup, SquadMember } from '../agentCalculator'
-import type { SetupChange } from './setupChanges'
+import type { TrialChange } from './trialChanges'
 
 /**
  * Gives a squad member another W-Engine. It starts with the conditionals that
@@ -16,7 +16,7 @@ export function wengineChange(
   member: CharacterKey,
   wengine: NonNullable<SquadMember['wengine']>,
   updates: readonly TeamConditional[] = []
-): SetupChange {
+) {
   return {
     member,
     build: { wengine },
@@ -25,5 +25,7 @@ export function wengineChange(
       squad.settings.conditionals,
       updates
     ),
-  }
+  } satisfies TrialChange
 }
+
+export type WengineChange = ReturnType<typeof wengineChange>

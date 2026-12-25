@@ -2,9 +2,9 @@ import type {
   Conditional,
   Document,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { TeamConditional } from '@genshin-optimizer/zzz/db'
-import { isMindscapeGatedBuff } from '@genshin-optimizer/zzz/formula'
+import { effectiveConditionals } from '@genshin-optimizer/zzz/formula'
+import type { ICharacter } from '@genshin-optimizer/zzz/zood'
 import { kitDocumentsForMindscape } from '../teammate/teamBuffDocuments'
 import { charSheets } from '../teamSheets'
 
@@ -23,28 +23,26 @@ function documentEffects(document: Document): Effect[] {
 
 /**
  * The names of the conditional effects that an Agent gets with a higher
- * Mindscape and that are off, in the order of their sheet. Effects that the
- * Agent already has are left out, also if the Mindscape makes them stronger.
- * So are the shared states of the enemy, as they don't need the Mindscape.
- * @param key Whose sheet is loaded, see `loadTeamSheets`
+ * Mindscape and that are off, in the order of their sheet. Effects that already
+ * do something for the Agent are left out, also if the Mindscape makes them
+ * stronger. So are the shared states of the enemy, as they don't need the
+ * Mindscape.
+ * @param character Whose sheet is loaded, see `loadTeamSheets`
  */
 export function unsetMindscapeEffects(
-  key: CharacterKey,
-  from: number,
+  {
+    key,
+    mindscape,
+    potential,
+  }: Pick<ICharacter, 'key' | 'mindscape' | 'potential'>,
   to: number,
   conditionals: readonly Pick<
     TeamConditional,
     'sheet' | 'condKey' | 'condValue'
   >[]
 ): Conditional['label'][] {
-  const effects = (mindscape: number) =>
-    kitDocumentsForMindscape(charSheets[key], mindscape)
-      .flatMap(documentEffects)
-      .filter(
-        ({ metadata: { sheet, name } }) =>
-          sheet === key && !isMindscapeGatedBuff(name, mindscape)
-      )
-  const known = new Set(effects(from).map(({ metadata }) => metadata.name))
+  const before = effectiveConditionals(key, { mindscape, potential })
+  const after = effectiveConditionals(key, { mindscape: to, potential })
   const on = new Set(
     conditionals.flatMap(({ sheet, condKey, condValue }) =>
       sheet === key && condValue ? [condKey] : []
@@ -52,10 +50,15 @@ export function unsetMindscapeEffects(
   )
   /** Several counters can have one name. It is on if any of them is. */
   const names = new Map<Effect['label'], boolean>()
-  for (const { metadata, label } of effects(to)) {
-    if (known.has(metadata.name)) continue
-    known.add(metadata.name)
-    names.set(label, names.get(label) || on.has(metadata.name))
+  const seen = new Set<string>()
+  const documents = kitDocumentsForMindscape(charSheets[key], to)
+  for (const { metadata, label } of documents.flatMap(documentEffects)) {
+    const { sheet, name } = metadata
+    const isNew = sheet === key && after.has(name) && !before.has(name)
+    // A sheet can repeat an effect in several places.
+    if (!isNew || seen.has(name)) continue
+    seen.add(name)
+    names.set(label, names.get(label) || on.has(name))
   }
   return [...names].flatMap(([label, isOn]) => (isOn ? [] : [label]))
 }

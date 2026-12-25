@@ -14,6 +14,7 @@ import {
   renderOptimize,
   setupAnby,
   switchAgent,
+  targetNow,
   targetTurboVolt,
 } from './optimizeTestUtils'
 
@@ -93,12 +94,6 @@ async function gain() {
   const [, percent] = resultText().match(/([+-][\d.]+)%$/) ?? []
   return Number(percent ?? 0)
 }
-const targetNow = () =>
-  Number(
-    screen
-      .getByLabelText('What the numbers use')
-      .textContent!.match(/now ([\d.]+)/)![1]
-  )
 const effectSwitch = () =>
   trial().findByRole('button', { pressed: false }, slow)
 

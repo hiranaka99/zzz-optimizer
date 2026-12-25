@@ -5,7 +5,8 @@ import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { expect, it } from 'vitest'
 import { calculateAgent, readAgentSetup } from '../agentCalculator'
 import { agentChanges } from './agentChanges'
-import { targetsAfter } from './setupChanges'
+import { targetsAfter } from './trialChanges'
+import { expectSame, valueNow } from './upgradeTestUtils'
 
 /** A database with one Agent, whose target adds up these hits of theirs */
 function squadOf(key: CharacterKey, ...hits: string[]) {
@@ -22,9 +23,6 @@ function squadOf(key: CharacterKey, ...hits: string[]) {
   return database
 }
 
-const valueNow = async (database: ZzzDatabase, key: CharacterKey) =>
-  (await calculateAgent(database, key))!.value!
-
 /** One hit of each skill */
 const anbyHits = [
   'BasicAttackTurboVolt_0',
@@ -33,12 +31,6 @@ const anbyHits = [
   'ChainAttackElectroEngine_0',
   'AssistFollowUpLightningWhirl_0',
 ]
-
-/** Equal apart from the rounding that another order of summation brings */
-function expectSame(value: number | undefined, real: number) {
-  expect(real).toBeGreaterThan(0)
-  expect(value! / real).toBeCloseTo(1, 12)
-}
 
 it('raises each skill and the Core Skill by one level', async () => {
   const database = squadOf('Anby', ...anbyHits)
@@ -154,7 +146,9 @@ it('includes the skill levels and the active effects of a Mindscape', async () =
   expectSame(m1, now)
   expectSame(m2, now)
   expectSame(m4, m3)
-  // Mindscapes 3 and 5 each add 2 levels to every skill.
+  // Mindscapes 3 and 5 each add 2 levels to every skill but the Core Skill, ZZZ 3.4:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1011.json#L1457
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1011.json#L1469
   database.chars.set('Anby', { basic: 3 })
   expectSame(m3, await valueNow(database, 'Anby'))
   database.chars.set('Anby', { basic: 5 })
@@ -165,9 +159,8 @@ it('includes the skill levels and the active effects of a Mindscape', async () =
 it('raises the phase of the equipped W-Engine by one', async () => {
   const database = squadOf('Anby', 'BasicAttackThunderbolt_0')
   const { wengines } = database
-  const phases = () =>
-    agentChanges(readAgentSetup(database, 'Anby')!.agent).phases
-  expect(phases()).toEqual([])
+  const next = () => agentChanges(readAgentSetup(database, 'Anby')!.agent).phase
+  expect(next()).toBeUndefined()
   const id = wengines.new({
     ...initialWengine('SteamOven'),
     level: 60,
@@ -181,12 +174,11 @@ it('raises the phase of the equipped W-Engine by one', async () => {
   })
   database.teams.setConditional('Anby', 'SteamOven', 'stacks', 'Anby', null, 8)
   const now = await valueNow(database, 'Anby')
-  const [{ phase, change }, ...others] = phases()
+  const { phase, change } = next()!
   expect(phase).toBe(5)
-  expect(others).toEqual([])
   const [value] = targetsAfter(readAgentSetup(database, 'Anby')!, [change])
   expect(value).toBeGreaterThan(now)
   wengines.set(id, { phase: 5 })
   expectSame(value, await valueNow(database, 'Anby'))
-  expect(phases()).toEqual([])
+  expect(next()).toBeUndefined()
 })

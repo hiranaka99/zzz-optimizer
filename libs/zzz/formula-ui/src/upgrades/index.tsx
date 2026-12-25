@@ -19,16 +19,17 @@ export {
   type MainStatChanges,
   type StatChange,
 } from './discChanges'
+export { Gain } from './Gain'
 export { unsetMindscapeEffects } from './mindscapeEffects'
+export { allEffectsOff, TrialSheetProvider } from './TrialSheetProvider'
 export {
-  type ChangeWork,
-  type SetupChange,
   setupAfterChange,
-  type TriedChange,
+  type TrialChange,
+  type TrialResult,
+  type TrialWork,
   targetsAfter,
   tryChanges,
-} from './setupChanges'
-export { allEffectsOff, TrialSheetProvider } from './TrialSheetProvider'
+} from './trialChanges'
 export { TargetMetric, UpgradeBasis } from './UpgradeBasis'
 export { UpgradeMethod } from './UpgradeMethod'
 export { UpgradeResults } from './UpgradeResults'
@@ -37,4 +38,4 @@ export { useAgentChecks } from './useAgentChecks'
 export { useAgentSetup } from './useAgentSetup'
 export { useUnchanged } from './useUnchanged'
 export { useUpgradeWork } from './useUpgradeWork'
-export { wengineChange } from './wengineChange'
+export { type WengineChange, wengineChange } from './wengineChange'

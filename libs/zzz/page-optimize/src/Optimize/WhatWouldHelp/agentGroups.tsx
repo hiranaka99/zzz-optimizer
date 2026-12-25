@@ -7,8 +7,8 @@ import {
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
   agentChanges,
-  type SetupChange,
   setupAfterChange,
+  type TrialChange,
   unsetMindscapeEffects,
 } from '@genshin-optimizer/zzz/formula-ui/upgrades'
 import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
@@ -22,8 +22,7 @@ import type { ChangeGroup } from './ChangeGroups'
  */
 export function agentGroups(setup: AgentSetup): ChangeGroup[] {
   const { agent, squad } = setup
-  const { key, mindscape: current } = agent.character
-  const { skills, mindscapes, phases } = agentChanges(agent)
+  const { skills, mindscapes, phase } = agentChanges(agent)
   const groups: ChangeGroup[] = [
     {
       id: 'skills',
@@ -41,8 +40,7 @@ export function agentGroups(setup: AgentSetup): ChangeGroup[] {
       notes: <AgentText id="mindscapesNote" />,
       rows: mindscapes.map(({ mindscape, change }) => {
         const effects = unsetMindscapeEffects(
-          key,
-          current,
+          agent.character,
           mindscape,
           squad.settings.conditionals
         )
@@ -60,11 +58,15 @@ export function agentGroups(setup: AgentSetup): ChangeGroup[] {
       id: 'phase',
       title: <AgentText id="phase" />,
       notes: agent.wengine && <WengineName wKey={agent.wengine.key} />,
-      rows: phases.map(({ phase, change }) => ({
-        id: `${phase}`,
-        label: <Phase phase={phase} />,
-        change,
-      })),
+      rows: phase
+        ? [
+            {
+              id: `${phase.phase}`,
+              label: <Phase phase={phase.phase} />,
+              change: phase.change,
+            },
+          ]
+        : [],
     },
   ]
   return groups.filter(({ rows }) => rows.length)
@@ -99,12 +101,12 @@ function Phase({ phase }: { phase: number }) {
   return t('phase', { value: phase })
 }
 
-type Trial = { setup: AgentSetup; change: SetupChange }
+type ChangedSetup = { setup: AgentSetup; change: TrialChange }
 
 function UnsetEffects({
   effects,
-  ...trial
-}: Trial & { effects: Conditional['label'][] }) {
+  ...changed
+}: ChangedSetup & { effects: Conditional['label'][] }) {
   const { t } = useTranslation('whatWouldHelp')
   const titleId = useId()
   return (
@@ -117,7 +119,7 @@ function UnsetEffects({
         {effects.map((label, i) => (
           <li key={i}>
             {typeof label === 'function' ? (
-              <DynamicLabel label={label} {...trial} />
+              <DynamicLabel label={label} {...changed} />
             ) : (
               label
             )}
@@ -133,7 +135,7 @@ function DynamicLabel({
   label,
   setup,
   change,
-}: Trial & { label: Extract<Conditional['label'], CallableFunction> }) {
+}: ChangedSetup & { label: Extract<Conditional['label'], CallableFunction> }) {
   const trial = useMemo(() => setupAfterChange(setup, change), [setup, change])
   const pending = loadCalculatorSheets(trial)
   if (pending) throw pending

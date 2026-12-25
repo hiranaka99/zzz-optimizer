@@ -3,6 +3,7 @@ import { act, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import {
   addDisc,
+  changeRow,
   changeRows,
   changesTried,
   clickWhatWouldHelp,
@@ -49,9 +50,6 @@ async function open(database: ZzzDatabase) {
   return within(screen.getByRole('region', { name: 'What would help' }))
 }
 
-const rowOf = (group: string, label: string) =>
-  changeRows(group).find((row) => row.startsWith(label))!
-
 it('ranks skill levels, Mindscapes and the W-Engine phase, and changes nothing', async () => {
   const database = setup()
   wearEngine(database)
@@ -59,8 +57,8 @@ it('ranks skill levels, Mindscapes and the W-Engine phase, and changes nothing',
   const before = JSON.stringify(database.storage.entries)
   await open(database)
   // Five skills, as the Core Skill is at its maximum, six Mindscapes, a phase
-  // and ten substats
-  await changesTried(22)
+  // and nine substats, as flat ATK is the main stat of the only disc
+  await changesTried(21)
   const [first, ...others] = changeRows(skills)
   expect(first).toMatch(/^Basic Lv\. 2\+[\d.]+%$/)
   expect(others).toHaveLength(4)
@@ -92,8 +90,8 @@ it('lists the new effects of a Mindscape until they are set', async () => {
     screen
       .queryAllByRole('list', { name: unset })
       .map((list) => list.textContent)
-  expect(rowOf(mindscapes, 'Mindscape 5')).not.toContain(unset)
-  expect(rowOf(mindscapes, 'Mindscape 6')).toContain(unset)
+  expect(changeRow(mindscapes, 'Mindscape 5')).not.toContain(unset)
+  expect(changeRow(mindscapes, 'Mindscape 6')).toContain(unset)
   // She already has the effect of Mindscape 1, although it is off.
   expect(effects()).toEqual(['Stack of Charge consumed'])
   await act(async () => {
@@ -137,10 +135,10 @@ it('has no rows for what is at its maximum', async () => {
   // a phase
   await changesTried(7)
   expect(changeRows(skills)).toHaveLength(5)
-  expect(rowOf(skills, 'Core')).toBeUndefined()
+  expect(changeRow(skills, 'Core')).toBeUndefined()
   await act(async () => void chars.set('Anby', { core: 0 }))
   await changesTried(8)
-  expect(rowOf(skills, 'Core Lv. 1')).toBeTruthy()
+  expect(changeRow(skills, 'Core Lv. 1')).toBeTruthy()
   const max = { basic: 3, dodge: 3, assist: 3, special: 3, chain: 3 }
   await act(async () => {
     chars.set('Anby', { ...max, core: 1, mindscape: 6 })
@@ -166,11 +164,11 @@ it('says which gear is missing and still compares the rest', async () => {
   await act(async () => {
     addDisc(database, '2', { level: 15, location: 'Anby' })
   })
-  await changesTried(21)
+  await changesTried(20)
   expect(panel.getByText(/no W-Engine, so there is no phase/)).toBeTruthy()
   expect(panel.queryByText(/no Drive Discs/)).toBeNull()
   await act(async () => void wearEngine(database))
-  await changesTried(22)
+  await changesTried(21)
   expect(panel.queryByRole('button', { name: 'Equip gear' })).toBeNull()
 }, 30000)
 
@@ -183,7 +181,7 @@ it('has the same rows while Live Import locks the inventory', async () => {
   expect(database.canEditInventory()).toBe(false)
   const before = JSON.stringify(database.storage.entries)
   await changesTried(12)
-  expect(rowOf(skills, 'Basic Lv. 2')).toMatch(/\+[\d.]+%$/)
+  expect(changeRow(skills, 'Basic Lv. 2')).toMatch(/\+[\d.]+%$/)
   expect(changeRows(mindscapes)).toHaveLength(6)
   expect(changeRows(phase)).toHaveLength(1)
   expect(JSON.stringify(database.storage.entries)).toBe(before)

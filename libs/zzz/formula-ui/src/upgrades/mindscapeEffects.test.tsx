@@ -1,4 +1,8 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  allCharacterKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
+import { effectiveConditionals } from '@genshin-optimizer/zzz/formula'
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { expect, it } from 'vitest'
@@ -7,16 +11,17 @@ import { unsetMindscapeEffects } from './mindscapeEffects'
 
 /** The names that the player reads for the effects that aren't set */
 async function unset(
-  key: CharacterKey,
+  agent: CharacterKey | { key: CharacterKey; potential: number },
   from: number,
   to: number,
   /** Conditionals of the Agent that are on */
   ...on: string[]
 ) {
+  const { key, potential } =
+    typeof agent === 'string' ? { key: agent, potential: 0 } : agent
   await loadTeamSheets([key], [])
   return unsetMindscapeEffects(
-    key,
-    from,
+    { key, mindscape: from, potential },
     to,
     on.map((condKey) => ({ sheet: key, condKey, condValue: 1 }))
   ).map((label) => {
@@ -59,6 +64,20 @@ it('leaves out effects that the Agent already has', async () => {
   ])
 })
 
+it('lists an effect whose control was there before it did anything', async () => {
+  // A sheet shows this control next to an attack, and again in the Mindscape.
+  const thrusts = 'Thrusts used'
+  expect(await unset('Yanagi', 1, 2)).toEqual([thrusts])
+  expect(await unset('Yanagi', 1, 2, 'thrusts')).toEqual([])
+  // Mindscape 6 only raises how many count.
+  expect(await unset('Yanagi', 2, 5)).not.toContain(thrusts)
+  expect(await unset('Yanagi', 2, 6)).not.toContain(thrusts)
+  const quickUse = 'Special or EX Special used quickly'
+  expect(await unset('Koleda', 0, 1)).toEqual([quickUse])
+  // Her Potential already gives this setting an effect.
+  expect(await unset({ key: 'Koleda', potential: 1 }, 0, 1)).toEqual([])
+})
+
 it('names a choice as its control does while nothing is chosen', async () => {
   expect(await unset('Billy', 3, 4)).toEqual([
     'Farther than 20m from the enemy',
@@ -87,4 +106,39 @@ it('finds effects that the sheet has outside of the Mindscape', async () => {
   expect(await unset('Velina', 3, 5, 'windBuildupAtk', 'exSpecialAtk')).toEqual(
     []
   )
+})
+
+// Fails if a sheet has no control for a setting that a Mindscape makes count.
+it('names every setting that starts to count with a Mindscape, for every Agent', async () => {
+  const unnamed: string[] = []
+  for (const key of allCharacterKeys) {
+    await loadTeamSheets([key], [])
+    for (const potential of [0, 6])
+      for (const to of [1, 2, 3, 4, 5, 6]) {
+        const from = { key, potential, mindscape: to - 1 }
+        const before = effectiveConditionals(key, from)
+        const added = [
+          ...effectiveConditionals(key, { potential, mindscape: to }),
+        ].filter((name) => !before.has(name))
+        const named = (on: readonly string[]) =>
+          unsetMindscapeEffects(
+            from,
+            to,
+            on.map((condKey) => ({ sheet: key, condKey, condValue: 1 }))
+          ).length
+        expect(named(added), `${key} ${to}`).toBe(0)
+        // Counters of several skills share a name, and are on if one is.
+        for (const name of added)
+          if (
+            !name.endsWith('_uses') &&
+            !named(added.filter((n) => n !== name))
+          )
+            unnamed.push(`${key} ${name}`)
+      }
+  }
+  // Their controls need no name here, as both already count at their default.
+  expect([...new Set(unnamed)]).toEqual([
+    'Remielle m6SpecialVoidflares',
+    'Remielle storedSpecialVoidflares',
+  ])
 })

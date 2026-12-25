@@ -9,15 +9,15 @@ import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { expect, it } from 'vitest'
 import {
   type AgentSetup,
-  calculateAgent,
   loadCalculatorSheets,
   readAgentSetup,
 } from '../agentCalculator'
 import {
-  type SetupChange,
   setupAfterChange,
+  type TrialChange,
   targetsAfter,
-} from './setupChanges'
+} from './trialChanges'
+import { expectSame, valueNow } from './upgradeTestUtils'
 import { wengineChange } from './wengineChange'
 
 /** An Agent who wears a W-Engine, with a teammate and a hit as the target */
@@ -43,18 +43,9 @@ function squad(
   return database
 }
 
-const valueNow = async (database: ZzzDatabase, key: CharacterKey) =>
-  (await calculateAgent(database, key))!.value!
-
-async function valueAfter(setup: AgentSetup, change: SetupChange) {
+async function valueAfter(setup: AgentSetup, change: TrialChange) {
   await loadCalculatorSheets(setupAfterChange(setup, change))
   return [...targetsAfter(setup, [change])][0]
-}
-
-/** Equal apart from the rounding that another order of summation brings */
-function expectSame(value: number | undefined, real: number) {
-  expect(real).toBeGreaterThan(0)
-  expect(value! / real).toBeCloseTo(1, 12)
 }
 
 const effect = (

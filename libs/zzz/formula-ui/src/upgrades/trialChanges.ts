@@ -8,7 +8,7 @@ import {
 } from '../agentCalculator'
 
 /** Something to try out in a calculation. It is never saved. */
-export type SetupChange = {
+export type TrialChange = {
   /** Whose record or gear it replaces, which need not be who the target is of */
   member: CharacterKey
   /** What they have instead. The rest of their build stays as it is. */
@@ -20,7 +20,7 @@ export type SetupChange = {
 /** The same setup with a change made */
 export function setupAfterChange(
   setup: AgentSetup,
-  { member: key, build, conditionals }: SetupChange
+  { member: key, build, conditionals }: TrialChange
 ): AgentSetup {
   const change = (member: SquadMember) =>
     member.character.key === key ? { ...member, ...build } : member
@@ -43,16 +43,16 @@ export function setupAfterChange(
  */
 export function* targetsAfter(
   setup: AgentSetup,
-  changes: Iterable<SetupChange>
+  changes: Iterable<TrialChange>
 ): Generator<number | undefined> {
   for (const change of changes)
     yield calculateSetup(setupAfterChange(setup, change)).value
 }
 
-export type ChangeWork = { setup: AgentSetup; changes: readonly SetupChange[] }
+export type TrialWork = { setup: AgentSetup; changes: readonly TrialChange[] }
 
-export type TriedChange = {
-  change: SetupChange
+export type TrialResult = {
+  change: TrialChange
   /** undefined if the change leaves none of the target's hits available */
   value: number | undefined
   /** The target's value without the change */
@@ -68,9 +68,9 @@ const stepMs = 8
  * is aborted. For `useUpgradeWork`.
  */
 export async function* tryChanges(
-  { setup, changes }: ChangeWork,
+  { setup, changes }: TrialWork,
   signal: AbortSignal
-): AsyncGenerator<TriedChange[]> {
+): AsyncGenerator<TrialResult[]> {
   const nextStep = async () => {
     if (!signal.aborted) await new Promise((resolve) => setTimeout(resolve))
     return !signal.aborted
@@ -87,14 +87,14 @@ export async function* tryChanges(
   let next = 0
   while (next < changes.length && (await nextStep())) {
     const end = performance.now() + stepMs
-    const tried: TriedChange[] = []
+    const results: TrialResult[] = []
     do
-      tried.push({
+      results.push({
         change: changes[next++],
         value: values.next().value,
         current,
       })
     while (next < changes.length && performance.now() < end)
-    yield tried
+    yield results
   }
 }

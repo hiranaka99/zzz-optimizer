@@ -14,12 +14,16 @@ import { Box, LinearProgress, Stack, Typography } from '@mui/material'
 import { type RefObject, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../../OptTargetRow'
-import { ExpandablePanel, MissingInput } from '../ExpandablePanel'
+import {
+  ExpandablePanel,
+  MissingInput,
+  MissingTarget,
+} from '../ExpandablePanel'
 import { agentGroups } from './agentGroups'
 import { type ChangeGroup, ChangeGroups } from './ChangeGroups'
 import { discGroups } from './discGroups'
 import { TrialWengine } from './TrialWengine'
-import { useTriedChanges } from './useTriedChanges'
+import { useTrialResults } from './useTrialResults'
 
 type Props = {
   targetRef: RefObject<OptTargetHandle | null>
@@ -68,13 +72,9 @@ function Content({ targetRef, openSetup }: Props) {
   if (!target.available)
     return (
       <Stack role="status" spacing={1} sx={{ alignItems: 'flex-start' }}>
-        <MissingInput
+        <MissingTarget
           message={t(target.ref ? 'inactiveTarget' : 'missingTarget')}
-          action={t('chooseTarget')}
-          onClick={() => {
-            targetRef.current?.focus()
-            targetRef.current?.click()
-          }}
+          targetRef={targetRef}
         />
         {missingGear}
       </Stack>
@@ -83,6 +83,7 @@ function Content({ targetRef, openSetup }: Props) {
     <>
       <UpgradeBasis target={target} current={current} team={team} />
       {missingGear}
+      <Typography>{t('relative')}</Typography>
       {!!discs.length && <Typography>{t('discs.stay')}</Typography>}
       <Changes setup={setup} />
       <TrialWengine setup={setup} />
@@ -108,7 +109,7 @@ function Changes({ setup }: { setup: AgentSetup }) {
     () => groups.flatMap(({ rows }) => rows.map(({ change }) => change)),
     [groups]
   )
-  const { results, state } = useTriedChanges(setup, changes)
+  const { results, state } = useTrialResults(setup, changes)
   const count = changes.length
   if (!count) return null
   return (

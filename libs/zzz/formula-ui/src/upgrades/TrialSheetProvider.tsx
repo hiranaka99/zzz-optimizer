@@ -18,7 +18,7 @@ import {
 import { ZzzSheetUiProviders } from '../char/CharCalcProvider'
 import { TrialConditionalsContext, useSetConditionals } from '../hooks'
 import { readTeamSheets, wengineUiSheets } from '../teamSheets'
-import { type SetupChange, setupAfterChange } from './setupChanges'
+import { setupAfterChange, type TrialChange } from './trialChanges'
 
 /**
  * Shows the sheets inside as they are with a trial change made, for the squad
@@ -33,7 +33,7 @@ export function TrialSheetProvider({
   children,
 }: {
   setup: AgentSetup
-  change: SetupChange
+  change: TrialChange
   onConditionals: (updates: readonly TeamConditional[]) => void
   children: ReactNode
 }) {

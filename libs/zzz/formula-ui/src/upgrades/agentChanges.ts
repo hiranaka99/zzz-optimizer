@@ -8,22 +8,24 @@ import {
   skillByLevel,
 } from '@genshin-optimizer/zzz/consts'
 import type { SquadMember } from '../agentCalculator'
-import type { SetupChange } from './setupChanges'
+import type { TrialChange } from './trialChanges'
 
 const maxMindscape = 6
 
 /** The changes to try out on a squad member's levels, Mindscape and W-Engine */
 export function agentChanges({ character, wengine }: SquadMember): {
   /** One more level of each skill and the Core Skill that isn't at its maximum */
-  skills: { skill: SkillKey | 'core'; level: number; change: SetupChange }[]
+  skills: { skill: SkillKey | 'core'; level: number; change: TrialChange }[]
   /** Going from the current Mindscape to each further one, all in between included */
-  mindscapes: { mindscape: number; change: SetupChange }[]
+  mindscapes: { mindscape: number; change: TrialChange }[]
   /** The next phase of the equipped W-Engine, if there is one */
-  phases: { phase: PhaseKey; change: SetupChange }[]
+  phase?: { phase: PhaseKey; change: TrialChange }
 } {
   const { key: member } = character
   const skillMax = skillByLevel(character.level)
   const coreMax = coreByLevel(character.level)
+  const phase =
+    wengine && allPhaseKeys.find((phase) => phase === wengine.phase + 1)
   return {
     skills: ([...allSkillKeys, 'core'] as const).flatMap((skill) => {
       const level = character[skill] + 1
@@ -38,13 +40,9 @@ export function agentChanges({ character, wengine }: SquadMember): {
         change: { member, build: { character: { ...character, mindscape } } },
       })
     ),
-    phases: wengine
-      ? allPhaseKeys
-          .filter((phase) => phase === wengine.phase + 1)
-          .map((phase) => ({
-            phase,
-            change: { member, build: { wengine: { ...wengine, phase } } },
-          }))
-      : [],
+    phase: phase && {
+      phase,
+      change: { member, build: { wengine: { ...wengine, phase } } },
+    },
   }
 }
