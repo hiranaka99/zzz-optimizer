@@ -41,6 +41,7 @@ import char_Aria_gen from '../../../../libs/zzz/dm-localization/assets/locales/e
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
+import char_Anby from '../../../../libs/zzz/localization/assets/locales/en/char_Anby.json'
 import char_Aria from '../../../../libs/zzz/localization/assets/locales/en/char_Aria.json'
 import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
 import char_Sunbringer from '../../../../libs/zzz/localization/assets/locales/en/char_Sunbringer.json'
@@ -263,6 +264,14 @@ export async function linkGame(database: ZzzDatabase) {
   }
 }
 
+/** The target's current value, as an open upgrade panel shows it */
+export const targetNow = () =>
+  Number(
+    screen
+      .getByLabelText('What the numbers use')
+      .textContent!.match(/now ([\d.]+)/)![1]
+  )
+
 /** The upgrade candidates are done. A busy machine can need more than the default second. */
 export const upgradesChecked = (text: RegExp) =>
   screen.findByText(text, undefined, { timeout: 30000 })
@@ -285,11 +294,15 @@ export const changesTried = (count: number) =>
     timeout: 10000,
   })
 
-/** The texts of the changes in a group of **What would help**, in order */
+/** The texts of the changes in a group of **What would help**, in order. A row can have a list of its own. */
 export const changeRows = (group: string) =>
-  within(screen.getByRole('list', { name: group }))
-    .getAllByRole('listitem')
-    .map((row) => row.textContent!.trim())
+  [...screen.getByRole('list', { name: group }).children].map((row) =>
+    row.textContent!.trim()
+  )
+
+/** The one that starts with a label, if there is one */
+export const changeRow = (group: string, label: string) =>
+  changeRows(group).find((row) => row.startsWith(label))!
 
 /** A theme that calls `renderCard` whenever the header of a gear card renders */
 export function trackCards(renderCard: () => void): typeof theme {
@@ -348,6 +361,7 @@ export async function testApp(testTheme = theme) {
         charNames_gen,
         char_Anby_gen,
         char_Aria_gen,
+        char_Anby,
         char_Aria,
         char_Remielle,
         char_Sunbringer,

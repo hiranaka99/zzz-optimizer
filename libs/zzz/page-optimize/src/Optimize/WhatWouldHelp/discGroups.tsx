@@ -1,4 +1,7 @@
-import type { DiscMainStatKey } from '@genshin-optimizer/zzz/consts'
+import type {
+  DiscMainStatKey,
+  DiscSubStatKey,
+} from '@genshin-optimizer/zzz/consts'
 import type { SquadMember } from '@genshin-optimizer/zzz/formula-ui'
 import {
   discChanges,
@@ -10,13 +13,13 @@ import type { ChangeGroup } from './ChangeGroups'
 
 /** One more roll of each substat, and each other main stat. None without discs. */
 export function discGroups(member: SquadMember): ChangeGroup[] {
-  const { rolls, mainStats } = discChanges(member)
+  const { rolls, leftOutRoll, mainStats } = discChanges(member)
   if (!rolls.length) return []
   return [
     {
       id: 'roll',
       title: <DiscText id="roll" />,
-      notes: <DiscText id="rollValue" />,
+      notes: <RollNotes leftOut={leftOutRoll} />,
       rows: rolls.map(({ stat, change }) => ({
         id: stat,
         label: <StatDisplay statKey={stat} showPercent />,
@@ -36,13 +39,22 @@ export function discGroups(member: SquadMember): ChangeGroup[] {
   ]
 }
 
-function DiscText({
-  id,
-  slot,
-}: {
-  id: 'roll' | 'rollValue' | 'mainStat'
-  slot?: string
-}) {
+function RollNotes({ leftOut }: { leftOut?: DiscSubStatKey }) {
+  const { t } = useTranslation('whatWouldHelp')
+  return (
+    <>
+      <div>{t('discs.rollValue')}</div>
+      {leftOut && (
+        <div>
+          {t('discs.rollLeftOut')}{' '}
+          <StatDisplay statKey={leftOut} showPercent disableIcon />
+        </div>
+      )}
+    </>
+  )
+}
+
+function DiscText({ id, slot }: { id: 'roll' | 'mainStat'; slot?: string }) {
   const { t } = useTranslation('whatWouldHelp')
   return t(`discs.${id}`, { slot })
 }

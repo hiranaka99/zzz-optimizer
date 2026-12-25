@@ -2,7 +2,7 @@ import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import { initialTeam } from '@genshin-optimizer/zzz/db'
 import { useTeam } from '@genshin-optimizer/zzz/db-ui'
 import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
-import { OptTargetLabel } from '@genshin-optimizer/zzz/formula-ui'
+import { OptTargetLabel, targetUnit } from '@genshin-optimizer/zzz/formula-ui'
 import {
   type AgentCheck,
   AgentTargetProvider,
@@ -240,6 +240,7 @@ const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
   return (
     <UpgradeRow
       upgrade={upgrade}
+      unit={targetUnit(agent.target)}
       agent={names[key]}
       target={
         <Box sx={{ typography: 'body2' }}>
