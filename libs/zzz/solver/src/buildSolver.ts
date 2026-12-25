@@ -10,6 +10,7 @@ import {
 import { createHitScorer } from './hitValues'
 import { decodeBuild, type SolvedBuild } from './request'
 import { OptimizeRunner } from './runner.mjs'
+import { findWithSecondStat } from './secondStat'
 import { limitMinimum, limitSign } from './tolerance'
 
 export type BuildSolverArgs = Pick<
@@ -17,6 +18,7 @@ export type BuildSolverArgs = Pick<
   | 'characterKey'
   | 'calc'
   | 'hitFrames'
+  | 'secondStat'
   | 'setFilter2'
   | 'setFilter4'
   | 'wengines'
@@ -45,7 +47,10 @@ export type LimitCheck = {
  * unfinished one. The promise of a cancelled call rejects straight away.
  */
 export type BuildSolver = {
-  /** The best builds, best first. Of equal builds, the earliest gear wins. */
+  /**
+   * The best builds, best first. Of equal builds, the ones with the most of the
+   * `secondStat` win, if there is one, and then the earliest gear.
+   */
   findBuilds(
     args: BuildSolverArgs,
     onProgress: (progress: Progress) => void
@@ -55,7 +60,10 @@ export type BuildSolver = {
    * limited stat alone. Gives nothing if the set rules already allow no build.
    */
   checkLimits(
-    args: Omit<BuildSolverArgs, 'target' | 'hitFrames' | 'numOfBuilds'>
+    args: Omit<
+      BuildSolverArgs,
+      'target' | 'hitFrames' | 'secondStat' | 'numOfBuilds'
+    >
   ): Promise<LimitCheck[] | undefined>
   /** Ends `findBuilds` early. It still resolves, with the best builds so far. */
   stop(): void
@@ -66,6 +74,7 @@ export type BuildSolver = {
 export function createBuildSolver(): BuildSolver {
   const runner = new OptimizeRunner()
   let current: AbortController | undefined
+  let stopped = false
 
   function cancel() {
     current?.abort()
@@ -78,6 +87,7 @@ export function createBuildSolver(): BuildSolver {
     if (current) cancel()
     const own = new AbortController()
     current = own
+    stopped = false
     const { signal } = own
     try {
       // Loading sheets can't be interrupted, so don't wait for it to end.
@@ -103,7 +113,10 @@ export function createBuildSolver(): BuildSolver {
 
   return {
     cancel,
-    stop: () => runner.stop(),
+    stop() {
+      stopped = true
+      runner.stop()
+    },
     findBuilds: (args, onProgress) =>
       start(async (signal) => {
         const { target, statFilters, ...rest } = await loadSheets(args, signal)
@@ -113,20 +126,24 @@ export function createBuildSolver(): BuildSolver {
           statFilters: statFilters.filter(({ disabled }) => !disabled),
         }
         const scoreHits = createHitScorer(request)
-        const found = await runner.run(
-          createOptimizeRequest(request),
-          onProgress
-        )
-        const builds = found.map(decodeBuild)
+        const run: typeof runner.run = async (request, onProgress) => {
+          signal.throwIfAborted()
+          return runner.run(request, onProgress)
+        }
+        const builds = request.secondStat
+          ? await findWithSecondStat(request, run, onProgress, () => stopped)
+          : (await run(createOptimizeRequest(request), onProgress)).map(
+              decodeBuild
+            )
         return scoreHits
           ? builds.map((build) => ({ ...build, hitValues: scoreHits(build) }))
           : builds
       }),
     checkLimits: (args) =>
       start(async (signal) => {
-        // A search passes its hits along, but a limited stat has none.
+        // A search passes these along, but a limited stat has none of them.
         const loaded = await loadSheets(
-          { ...args, hitFrames: undefined },
+          { ...args, hitFrames: undefined, secondStat: undefined },
           signal
         )
         const checks: LimitCheck[] = []

@@ -1,4 +1,4 @@
-import { compile } from '@genshin-optimizer/pando/engine'
+import { compile, type NumTagFree } from '@genshin-optimizer/pando/engine'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import { buildDetachedSolverBase, type createOptimizeRequest } from './config'
 import {
@@ -18,12 +18,34 @@ export function createHitScorer(
   args: Parameters<typeof createOptimizeRequest>[0]
 ): ((build: SolvedBuild) => number[]) | undefined {
   const { hitNodes } = buildDetachedSolverBase(args, !args.allowRainbow)
-  if (!hitNodes) return undefined
-  const { wengines, discsBySlot } = args
+  return hitNodes && createScorer(args, hitNodes)
+}
+
+/** Prepares the score and the `secondStat` of a search, in this order. */
+export function createSecondScorer(
+  args: Parameters<typeof createOptimizeRequest>[0]
+) {
+  const { nodes, secondNode } = buildDetachedSolverBase(
+    args,
+    !args.allowRainbow
+  )
+  return createScorer(args, [nodes[0], secondNode!])
+}
+
+function createScorer(
+  {
+    wengines,
+    discsBySlot,
+  }: Pick<
+    Parameters<typeof createOptimizeRequest>[0],
+    'wengines' | 'discsBySlot'
+  >,
+  nodes: NumTagFree[]
+): (build: SolvedBuild) => number[] {
   let evaluate: ReturnType<typeof compile> | undefined
-  const reads = readStats(hitNodes)
+  const reads = readStats(nodes)
   return ({ wengineId, discIds }) => {
-    evaluate ??= compile(hitNodes, 'q', 1 + allDiscSlotKeys.length)
+    evaluate ??= compile(nodes, 'q', 1 + allDiscSlotKeys.length)
     const wengine = wengines.find(({ id }) => id === wengineId)
     return evaluate([
       wengine ? wengineCandidate(wengine, reads) : {},

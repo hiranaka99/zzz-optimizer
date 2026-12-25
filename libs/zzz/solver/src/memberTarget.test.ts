@@ -1,26 +1,6 @@
 import { allDiscSlotKeys, type DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import {
-  type ICachedDisc,
-  initialCharacterData,
-} from '@genshin-optimizer/zzz/db'
-import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  discsToTagMapNodeEntries,
-  enemy,
-  type FormulaRef,
-  loadFormulaSheets,
-  own,
-  ownBuff,
-  Read,
-  teamData,
-  toTag,
-  wengineTagMapNodeEntries,
-  withMember,
-  withPreset,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
+import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+import { own } from '@genshin-optimizer/zzz/formula'
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
@@ -28,21 +8,17 @@ import {
   type BuildSolverArgs,
   createBuildSolver,
 } from './index'
-import { smallInventory } from './smallInventoryTestUtils'
+import {
+  allBuilds,
+  atkCap,
+  loadSquadSheets,
+  searchArgs,
+  severalHits,
+  squad,
+  targetTotal,
+} from './supportForDealerTestUtils'
 
-// Soukaku's gear, scored by the hit of a teammate. Her initial ATK adds to the
-// ATK of the squad up to a cap, and so does a set to its DMG.
-const support = 'Soukaku'
-const dealer = 'Ellen'
-const engine = { ...maxedDevWengine('BashfulDemon'), id: 'engine' }
-const dealerEngine = { ...maxedDevWengine('DeepSeaVisitor'), id: 'dealer' }
-// The initial ATK from which on her buff no longer grows, see
-// libs/zzz/docs/recommended-targets.md
-const atkCap = 2500
-
-beforeAll(() =>
-  loadFormulaSheets([support, dealer], [engine.key, dealerEngine.key])
-)
+beforeAll(loadSquadSheets)
 
 let solver: BuildSolver
 beforeEach(() => {
@@ -53,57 +29,6 @@ afterEach(() => {
   solver.cancel()
   vi.unstubAllGlobals()
 })
-
-const { discsBySlot, allBuilds } = smallInventory({
-  dmg: 'ice_dmg_',
-  set: 'AstralVoice',
-})
-
-const maxed = (key: typeof support | typeof dealer) =>
-  charTagMapNodeEntries({
-    ...initialCharacterData(key),
-    level: 60,
-    promotion: 5,
-    core: 6,
-  })
-
-/** The squad with these discs on Soukaku. */
-const squad = (discs: ICachedDisc[]) =>
-  zzzCalculatorWithEntries([
-    ...teamData([dealer, support]),
-    ...withMember(
-      dealer,
-      ...maxed(dealer),
-      ...wengineTagMapNodeEntries(dealerEngine),
-      ...discsToTagMapNodeEntries(allBuilds[0])
-    ),
-    ...withMember(
-      support,
-      ...maxed(support),
-      ...wengineTagMapNodeEntries(engine),
-      ...discsToTagMapNodeEntries(discs)
-    ),
-    ownBuff.common.critMode.add('avg'),
-    ...withPreset(
-      'preset0',
-      conditionalEntries('Soukaku', support, null)('flyTheFlag', 1),
-      conditionalEntries('AstralVoice', support, null)('astral', 3),
-      conditionalEntries('BashfulDemon', support, null)('launch_ex_attack', 4)
-    ),
-    enemy.common.def.add(953),
-    enemy.common.unstun_.add(1),
-  ]).withTag({ src: support, dst: support, preset: 'preset0' })
-
-const hit = (name: string) => ({
-  ...toTag({ sheet: dealer, name, dim: 'standardDmg' } as FormulaRef)!,
-  // Otherwise the solver takes the Agent whose gear changes.
-  src: dealer,
-  dst: dealer,
-})
-const target = [
-  { tag: hit('BasicAttackFlashFreezeTrimming_2'), multiplier: 3 },
-  { tag: hit('BasicAttackFlashFreezeTrimming_0'), multiplier: 2 },
-]
 
 // Enough to get past the ones that deal the same.
 const numOfBuilds = 100
@@ -128,30 +53,14 @@ beforeAll(() => {
       const calc = squad(build)
       return {
         ids: idsOf(build),
-        value: target.reduce(
-          (sum, { tag, multiplier }) =>
-            sum + multiplier * calc.compute(new Read(tag, undefined)).val,
-          0
-        ),
+        value: targetTotal(calc, severalHits),
         initialAtk: calc.compute(own.initial.atk).val,
         anomProf: calc.compute(own.final.anomProf).val,
         astral: piecesOf('AstralVoice', build),
       }
     })
     .sort((a, b) => b.value - a.value)
-  query = {
-    characterKey: support,
-    calc: squad([]),
-    target,
-    statFilters: [],
-    setFilter2: [],
-    setFilter4: [],
-    allowRainbow: true,
-    wengines: [engine],
-    discsBySlot,
-    numWorkers: 2,
-    numOfBuilds,
-  }
+  query = { ...searchArgs(), numOfBuilds }
 }, 60000)
 
 /** Which builds have the most of what the calculator says they deal. */

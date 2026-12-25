@@ -121,6 +121,8 @@ export type SolvedBuild = {
   value: number
   /** What each of the requested `hitFrames` adds to `value` */
   hitValues?: number[]
+  /** What it has of the requested `secondStat` */
+  secondValue?: number
 }
 
 /** Reads the IDs back in the order `slotCandidates` lists the slots. */
