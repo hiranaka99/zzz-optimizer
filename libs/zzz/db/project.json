@@ -4,17 +4,5 @@
   "sourceRoot": "libs/zzz/db/src",
   "projectType": "library",
   "tags": [],
-  "// targets": "to see all targets run: nx show project zzz-db --web",
-  "targets": {
-    "typecheck": {
-      "inputs": [
-        "default",
-        "^production",
-        { "externalDependencies": ["typescript", "@typescript/native"] }
-      ],
-      "options": {
-        "command": "tsc -p tsconfig.lib.json --noEmit {args} && tsc -p tsconfig.spec.json --noEmit {args}"
-      }
-    }
-  }
+  "// targets": "to see all targets run: nx show project zzz-db --web"
 }

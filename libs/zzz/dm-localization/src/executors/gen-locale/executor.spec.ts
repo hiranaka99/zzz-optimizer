@@ -8,6 +8,9 @@ const context: ExecutorContext = {
   root: '',
   cwd: process.cwd(),
   isVerbose: false,
+  projectsConfigurations: { version: 2, projects: {} },
+  nxJsonConfiguration: {},
+  projectGraph: { nodes: {}, dependencies: {} },
 }
 
 describe('GenLocale Executor', () => {

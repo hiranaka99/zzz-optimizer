@@ -1,11 +1,8 @@
 {
-  "extends": "../tsconfig.base.json",
+  "extends": "./tsconfig.json",
   "compilerOptions": {
-    "outDir": "../dist/out-tsc/tools",
-    "rootDir": ".",
-    "target": "es5",
-    "types": ["node"],
-    "importHelpers": false
+    "outDir": "../dist/out-tsc",
+    "types": ["node", "object-overrides"]
   },
-  "include": ["**/*.ts"]
+  "include": ["**/*.ts", "../types/**/*.d.ts", "../vitest.config.ts"]
 }

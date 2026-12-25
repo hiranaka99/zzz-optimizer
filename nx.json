@@ -102,32 +102,6 @@
   },
   "plugins": [
     {
-      "plugin": "@nx/js/typescript",
-      "options": {
-        "typecheck": {
-          "targetName": "typecheck"
-        }
-      },
-      "include": [
-        "apps/zzz-frontend/tsconfig*.json",
-        "libs/common/database/tsconfig*.json",
-        "libs/common/img-util/tsconfig*.json",
-        "libs/common/pipeline/tsconfig*.json",
-        "libs/common/plugin/tsconfig*.json",
-        "libs/common/react-util/tsconfig*.json",
-        "libs/common/svgicons/tsconfig*.json",
-        "libs/common/util/tsconfig*.json",
-        "libs/game-opt/engine/tsconfig*.json",
-        "libs/game-opt/solver/tsconfig*.json",
-        "libs/pando/engine/tsconfig*.json",
-        "libs/zzz/assets/tsconfig*.json",
-        "libs/zzz/db/tsconfig*.json",
-        "libs/zzz/formula/tsconfig*.json",
-        "libs/zzz/formula-ui/tsconfig*.json",
-        "libs/zzz/page-optimize/tsconfig*.json"
-      ]
-    },
-    {
       "plugin": "@nx/vite/plugin",
       "options": {
         "buildTargetName": "build",
@@ -145,6 +119,9 @@
     },
     {
       "plugin": "@genshin-optimizer/biome"
+    },
+    {
+      "plugin": "@genshin-optimizer/typecheck"
     }
   ],
   "nxCloudAccessToken_disabled": "MTMwNzFkNGItNDI5OC00MTAwLTliMzItMDYzYzhjNzRiMTVifHJlYWQtd3JpdGU=",

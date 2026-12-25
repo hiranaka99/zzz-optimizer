@@ -24,7 +24,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - name: Lint and check formatting
         run: |
-          mapfile -t projects < <(find apps libs plugin -name project.json -exec dirname {} \; | sort)
+          mapfile -t projects < <(find apps libs plugin tools -name project.json -exec dirname {} \; | sort)
           yarn biome lint --diagnostic-level=warn "${projects[@]}"
           yarn biome format "${projects[@]}"
 
@@ -43,6 +43,9 @@ jobs:
       - name: Check types
         run: |
           yarn run nx run-many --target=typecheck
+      - name: Check that no TypeScript file is left out
+        if: ${{ !cancelled() }}
+        run: node tools/scripts/check-typecheck-coverage.mjs
 
   build:
     runs-on: ubuntu-latest

@@ -56,12 +56,16 @@ See the [multi-tab browser test](docs/live-import.md) for a repeatable local che
 
 Run `yarn run nx run-many -t typecheck`, or `yarn run nx run <project>:typecheck` for one project.
 
+`plugin/typecheck` gives every project a `typecheck` target that checks each `tsconfig.*.json` next to its `project.json`: source in `tsconfig.lib.json`, tests in `tsconfig.spec.json`. CI also runs `node tools/scripts/check-typecheck-coverage.mjs`, which fails for TypeScript files that no target covers. Neither checks `.d.ts` files, because `skipLibCheck` skips those too.
+
+Libraries check the source of the libraries they import with their own settings. Don't turn on `exactOptionalPropertyTypes` in one library: it fails on the others' code. Turn it on for all of them in `tsconfig.base.json`.
+
 Two versions of TypeScript are installed side by side:
 
 - `@typescript/native` is TypeScript 7. It provides the `tsc` command, which only the `typecheck` targets use.
 - `typescript` is TypeScript 6 (`tsc6`). Nx, its plugins and the builds use its JavaScript API. TypeScript 7 has a different one that Nx does not support yet.
 
-`nx.json` passes these options to every `typecheck` target. An explicit command with more than one `tsc` needs `{args}` after each of them.
+`nx.json` passes these options to every `typecheck` target.
 
 - `--incremental` saves what was checked in `dist/out-tsc`, one file per tsconfig. Delete that folder to check from scratch. Don't declare it as an Nx output, because worktrees share the Nx cache.
 - `--checkers 4` is TypeScript 7's default. TypeScript 6 rejects it, so the check fails if `tsc` ever points to the wrong version.
