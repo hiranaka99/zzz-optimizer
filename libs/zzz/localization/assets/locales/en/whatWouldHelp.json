@@ -11,6 +11,17 @@
   "calculated_one": "{{count}} change calculated.",
   "calculated_other": "{{count}} changes calculated.",
   "failed": "Could not calculate the changes. Close and reopen this section to try again.",
+  "missingGear": "This agent has no W-Engine and no Drive Discs, so there is no phase, substat or main stat to compare.",
+  "agent": {
+    "skills": "One more skill level",
+    "skillsNote": "Levels without the bonus from Mindscapes 3 and 5.",
+    "mindscapes": "Further Mindscapes",
+    "mindscapesNote": "Each row includes the Mindscapes before it.",
+    "mindscape": "Mindscape {{number}}",
+    "unsetEffects": "New conditional effects that aren’t set yet:",
+    "phase": "One more W-Engine phase",
+    "missingWengine": "This agent has no W-Engine, so there is no phase to compare."
+  },
   "discs": {
     "stay": "Your discs stay the same except for the one change in each row.",
     "missing": "This agent wears no Drive Discs, so there are no substats or main stats to compare.",

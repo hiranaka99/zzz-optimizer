@@ -15,6 +15,7 @@ import { type RefObject, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../../OptTargetRow'
 import { ExpandablePanel, MissingInput } from '../ExpandablePanel'
+import { agentGroups } from './agentGroups'
 import { type ChangeGroup, ChangeGroups } from './ChangeGroups'
 import { discGroups } from './discGroups'
 import { TrialWengine } from './TrialWengine'
@@ -50,9 +51,16 @@ function Content({ targetRef, openSetup }: Props) {
   const team = useTeam(key)
   const setup = useAgentSetup(key)
   if (!setup || !team) return null
-  const missingDiscs = !setup.agent.discs.length && (
+  const { discs, wengine } = setup.agent
+  const missingGear = !(discs.length && wengine) && (
     <MissingInput
-      message={t('discs.missing')}
+      message={t(
+        discs.length
+          ? 'agent.missingWengine'
+          : wengine
+            ? 'discs.missing'
+            : 'missingGear'
+      )}
       action={t('chooseGear')}
       onClick={() => openSetup('eq')}
     />
@@ -68,13 +76,14 @@ function Content({ targetRef, openSetup }: Props) {
             targetRef.current?.click()
           }}
         />
-        {missingDiscs}
+        {missingGear}
       </Stack>
     )
   return (
     <>
       <UpgradeBasis target={target} current={current} team={team} />
-      {missingDiscs || <Typography>{t('discs.stay')}</Typography>}
+      {missingGear}
+      {!!discs.length && <Typography>{t('discs.stay')}</Typography>}
       <Changes setup={setup} />
       <TrialWengine setup={setup} />
     </>
@@ -87,6 +96,7 @@ function Content({ targetRef, openSetup }: Props) {
  */
 const allGroups = (setup: AgentSetup): ChangeGroup[] => [
   ...discGroups(setup.agent),
+  ...agentGroups(setup),
 ]
 
 /** Lists them with one shared progress. */

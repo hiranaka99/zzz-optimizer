@@ -7,6 +7,7 @@ import whatWouldHelp from '../../../localization/assets/locales/en/whatWouldHelp
 registerEnglish({ upgrades, whatWouldHelp, page_optimize })
 
 export { AgentTargetProvider, loadTargetNames } from './AgentTargetProvider'
+export { agentChanges } from './agentChanges'
 export {
   type AgentCheck,
   type AgentUpgrades,
@@ -18,6 +19,7 @@ export {
   type MainStatChanges,
   type StatChange,
 } from './discChanges'
+export { unsetMindscapeEffects } from './mindscapeEffects'
 export {
   type ChangeWork,
   type SetupChange,
