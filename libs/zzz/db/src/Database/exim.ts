@@ -43,6 +43,7 @@ export function newImportResult(
       replacedNotes: [],
       keepGearOn: [],
       keepGearOff: [],
+      omittedTeammates: [],
     },
     rejectedIds: { discs: new Set(), wengines: new Set() },
     discIds: new Map(),
@@ -66,6 +67,13 @@ export type ImportResultCounter<T> = {
   beforeMerge: number
 }
 
+/** Unknown teammates left out of a squad during import. */
+export type OmittedSquadTeammates = {
+  agent: CharacterKey
+  /** Untrusted Agent keys from the file, in file order without duplicates. */
+  teammates: string[]
+}
+
 /** Agents by what happens to their squad, settings and search results. */
 export type SquadImportResult = {
   import: number // total # in file
@@ -82,6 +90,8 @@ export type SquadImportResult = {
   keepGearOn: CharacterKey[]
   /** Agents whose gear the import stops keeping. */
   keepGearOff: CharacterKey[]
+  /** Squads imported without teammates this version doesn't know. */
+  omittedTeammates: OmittedSquadTeammates[]
 }
 
 /** A valid disc or W-Engine from a file. */

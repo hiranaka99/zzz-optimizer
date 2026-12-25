@@ -555,6 +555,128 @@ describe('TeamDataManager', () => {
     expect(result).toBeUndefined()
   })
 
+  it('drops unknown teammates on reload while keeping the squad, target, settings and known teammates', () => {
+    const storage = createTestSandboxStorage()
+    const config = new ZzzDatabase(1, storage, validation).optConfigs.new({
+      levelLow: 42,
+    })
+    const ownTarget = {
+      sheet: 'Anby',
+      name: 'BasicAttackTurboVolt_0',
+      dim: 'standardDmg',
+    } as const
+    const keptCond = {
+      sheet: 'Nicole',
+      src: 'Nicole',
+      dst: 'Anby',
+      condKey: 'bulletsOrFieldHit',
+      condValue: 1,
+    } as const
+    storage.set('zzz_team_Anby', {
+      teammates: [
+        { characterKey: 'Anby', optConfigId: config },
+        { characterKey: 'FutureAgent', optConfigId: 'missing' },
+        { characterKey: 'Nicole' },
+      ],
+      targetAgent: 'FutureAgent',
+      enemyDef: 710,
+      enemyStunMultiplier: 200,
+      bangboo: {
+        key: 'Snap',
+        level: 50,
+        activeSkill: 8,
+        additionalAbility: 3,
+        conditionals: [
+          { src: 'FutureAgent', condKey: 'superstar', condValue: 1 },
+          { src: 'Anby', condKey: 'superstar', condValue: 1 },
+        ],
+      },
+      frames: [
+        {
+          ref: ownTarget,
+          multiplier: 2,
+          critMode: 'crit',
+          conditionals: [
+            {
+              sheet: 'FutureAgent',
+              src: 'FutureAgent',
+              dst: null,
+              condKey: 'buff',
+              condValue: 1,
+            },
+            {
+              sheet: 'Nicole',
+              src: 'Nicole',
+              dst: 'FutureAgent',
+              condKey: 'bulletsOrFieldHit',
+              condValue: 1,
+            },
+            keptCond,
+          ],
+          bonusStats: [
+            { tag: { q: 'atk_', qt: 'combat' }, value: 0.2, disabled: false },
+          ],
+          enemyStats: [{ tag: { q: 'resRed_' }, value: 15 }],
+        },
+      ],
+    })
+    const loaded = new ZzzDatabase(1, storage, validation).teams.get('Anby')
+    expect(loaded).toMatchObject({
+      teammates: [
+        { characterKey: 'Anby', optConfigId: config },
+        { characterKey: 'Nicole', optConfigId: undefined },
+      ],
+      enemyDef: 710,
+      enemyStunMultiplier: 200,
+      bangboo: {
+        key: 'Snap',
+        level: 50,
+        activeSkill: 8,
+        additionalAbility: 3,
+        conditionals: [{ src: 'Anby', condKey: 'superstar', condValue: 1 }],
+      },
+      frames: [
+        {
+          ref: ownTarget,
+          multiplier: 2,
+          critMode: 'crit',
+          conditionals: [keptCond],
+          bonusStats: [
+            { tag: { q: 'atk_', qt: 'combat' }, value: 0.2, disabled: false },
+          ],
+          enemyStats: [{ tag: { q: 'resRed_' }, value: 15 }],
+        },
+      ],
+    })
+    expect(loaded).not.toHaveProperty('targetAgent')
+
+    // Still rejects an unknown owner or more than 3 teammate entries.
+    expect(
+      teams['validate'](
+        {
+          teammates: [
+            { characterKey: 'FutureAgent' },
+            { characterKey: 'Anby' },
+          ],
+        },
+        'FutureAgent' as never
+      )
+    ).toBeUndefined()
+    expect(
+      teams['validate'](
+        {
+          teammates: [
+            { characterKey: 'Anby' },
+            { characterKey: 'FutureAgent' },
+            { characterKey: 'Nicole' },
+            { characterKey: 'Billy' },
+          ],
+        },
+        'Anby'
+      )
+    ).toBeUndefined()
+  })
+
   it('should remove invalid optConfigId on teammate', () => {
     const invalid = {
       teammates: [{ characterKey: mainKey, optConfigId: 'INVALID_ID' }],

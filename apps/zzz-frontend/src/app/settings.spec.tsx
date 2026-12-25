@@ -3,7 +3,7 @@ import {
   SandboxStorage,
 } from '@genshin-optimizer/common/database'
 import { LocalStorageUsageCard } from '@genshin-optimizer/common/react-util'
-import { ZzzDatabase, importZOOD } from '@genshin-optimizer/zzz/db'
+import { importZOOD, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import {
@@ -774,6 +774,116 @@ it('names unknown Agents and W-Engines as invalid', async () => {
   expect(previewSection('W-Engines:')).toContain('Invalid: 2 / 3')
   expect(previewSection('Agents:')).toContain('Invalid: 1 / 2')
 })
+
+it.each([true, false])(
+  'previews squads imported without unknown teammates and stores them cleanly (Delete items not in import: %s)',
+  {
+    timeout: 30000,
+  },
+  async (replace) => {
+    const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+    addSquad(db, 'JuFufu', 1)
+    db.teams.setTeammate('JuFufu', 'Billy', 0)
+    db.teams.set('JuFufu', { enemyDef: 100 })
+    db.teams.set('Billy', {
+      teammates: [{ characterKey: 'Billy' }, { characterKey: 'Nicole' }],
+      enemyDef: 300,
+    })
+
+    const source = new ZzzDatabase(2, new SandboxStorage())
+    addSquad(source, 'Anby', 2)
+    source.teams.set('Anby', { enemyDef: 200 })
+    addSquad(source, 'JuFufu', 3)
+    source.teams.set('JuFufu', { enemyDef: 400 })
+    source.teams.setBangboo('JuFufu', 'Snap')
+    source.teams.set('Billy', {
+      teammates: [{ characterKey: 'Billy' }, { characterKey: 'Nicole' }],
+      enemyDef: 300,
+    })
+
+    const markup = '<strong>$t(count.new)</strong> & {{type}}'
+    const long = 'x'.repeat(5000)
+    const exported = JSON.parse(JSON.stringify(source.exportZOOD()))
+    const anbyTeam = exported.teams.find((t: { id: string }) => t.id === 'Anby')
+    anbyTeam.teammates.push({ characterKey: markup }, { characterKey: long })
+    const jufufuTeam = exported.teams.find(
+      (t: { id: string }) => t.id === 'JuFufu'
+    )
+    jufufuTeam.teammates.push(
+      { characterKey: 'FutureDealer' },
+      { characterKey: 'Nicole' }
+    )
+    jufufuTeam.targetAgent = 'FutureDealer'
+    const billyTeam = exported.teams.find(
+      (t: { id: string }) => t.id === 'Billy'
+    )
+    billyTeam.teammates.splice(1, 0, { characterKey: 'FutureAgent' })
+    exported.teams.push({
+      id: 'NewAgent',
+      teammates: [{ characterKey: 'NewAgent' }, { characterKey: 'Anby' }],
+    })
+
+    settings()
+    await previewUpload({ ...exported, source: 'Scan' })
+    if (!replace)
+      fireEvent.click(screen.getByText('Delete items not in import'))
+
+    expect(previewSection('Squads:')).toEqual([
+      'Squads: 3',
+      'New: 1 / 3',
+      'Unchanged: 1 / 3',
+      ...(replace
+        ? [
+            'Replaced: 1 / 3',
+            'Merged Total: 2 -> 3',
+            'The import replaces the squad, search settings and search results of: Ju Fufu',
+          ]
+        : [
+            'Replaced: 0 / 3',
+            'Different in Import (kept): 1 / 3',
+            'Merged Total: 2 -> 3',
+          ]),
+      'The import leaves out unknown teammates from:',
+    ])
+    expect(listItems('The import leaves out unknown teammates from:')).toEqual([
+      `Anby: ${markup}, ${'x'.repeat(60)}…`,
+      ...(replace ? ['Ju Fufu: FutureDealer'] : []),
+      'Billy: FutureAgent',
+    ])
+
+    fireEvent.click(screen.getByText('Update Database'))
+    await waitFor(() => expect(savedSlot(1).teams.size).toBe(3), slowWait)
+    const saved = savedSlot(1)
+    expect(saved.teams.get('NewAgent' as never)).toBeUndefined()
+    expect(
+      saved.teams.get('Anby')?.teammates.map((t) => t.characterKey)
+    ).toEqual(['Anby'])
+    expect(saved.teams.get('Anby')?.enemyDef).toBe(200)
+    expect(
+      saved.optConfigs.get(saved.teams.get('Anby')?.teammates[0].optConfigId)
+        ?.levelLow
+    ).toBe(2)
+
+    if (replace) {
+      expect(
+        saved.teams.get('JuFufu')?.teammates.map((t) => t.characterKey)
+      ).toEqual(['JuFufu', 'Nicole'])
+      expect(saved.teams.get('JuFufu')?.enemyDef).toBe(400)
+      expect(saved.teams.get('JuFufu')?.bangboo?.key).toBe('Snap')
+      expect(saved.teams.get('JuFufu')).not.toHaveProperty('targetAgent')
+      expect(
+        saved.optConfigs.get(
+          saved.teams.get('JuFufu')?.teammates[0].optConfigId
+        )?.levelLow
+      ).toBe(3)
+    } else {
+      expect(
+        saved.teams.get('JuFufu')?.teammates.map((t) => t.characterKey)
+      ).toEqual(['JuFufu', 'Billy'])
+      expect(saved.teams.get('JuFufu')?.enemyDef).toBe(100)
+    }
+  }
+)
 
 function editAsOtherTab(db: ZzzDatabase) {
   db.dbMeta.set({ name: 'Other tab' })

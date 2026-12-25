@@ -313,6 +313,7 @@ describe.each([true, false])(
           replacedNotes: [],
           keepGearOn: [],
           keepGearOff: [],
+          omittedTeammates: [],
         })
         expect(squad(db, 'Anby')).toEqual(expected(3))
         expect(db.teams.size).toBe(3)
@@ -541,6 +542,7 @@ describe('the squad counts', () => {
         replacedNotes: [],
         keepGearOn: [],
         keepGearOff: [],
+        omittedTeammates: [],
       })
       expect(squad(db, 'Nicole').levelLow).toBe(keep ? 1 : 8)
       const again = importFile(db, upload, { keep }).squads
@@ -732,5 +734,207 @@ describe('saved results after an upload', () => {
     importFile(db, file(other))
     expect(squad(db, 'Anby')).toEqual(expected(1))
     expect(squad(db, 'Nicole')).toEqual(expected(2, discSets[1], wengines[1]))
+  })
+})
+
+describe('squads with unknown teammates', () => {
+  it.each([true, false])(
+    'imports squads without 1 or 2 unknown teammates, preserving target, settings, enemy, Bangboo and known teammates (keep: %s)',
+    (keep) => {
+      const other = newDatabase()
+      addSquad(other, 'Anby', 1)
+      other.teams.setTargetHit('Anby', {
+        sheet: 'stat',
+        name: 'atk',
+        dim: 'final',
+      })
+      other.teams.setBangboo('Anby', 'Snap')
+      other.teams.setBangbooConditional('Anby', 'Anby', 'superstar', 1)
+      addSquad(other, 'AstraYao', 2)
+      other.teams.setTargetHit('AstraYao', {
+        sheet: 'stat',
+        name: 'hp',
+        dim: 'final',
+      })
+      other.teams.setTargetAgent('AstraYao', 'Nicole')
+      addSquad(other, 'Billy', 3)
+      other.teams.setTargetHit('Billy', {
+        sheet: 'stat',
+        name: 'def',
+        dim: 'final',
+      })
+      const unknownConfigId = other.optConfigs.new({ levelLow: 99 })
+
+      const upload = file(other)
+      const find = (id: string) =>
+        upload.teams.find((t: { id: string }) => t.id === id)
+
+      // 1 unknown teammate in middle + unknown conditionals + unknown targetAgent
+      const anby = find('Anby')
+      anby.teammates.push(
+        { characterKey: 'FutureAgent', optConfigId: unknownConfigId },
+        { characterKey: 'Nicole' }
+      )
+      anby.targetAgent = 'FutureAgent'
+      anby.bangboo.conditionals.push({
+        src: 'FutureAgent',
+        condKey: 'superstar',
+        condValue: 1,
+      })
+      anby.frames[0].conditionals.push(
+        {
+          sheet: 'FutureAgent',
+          src: 'FutureAgent',
+          dst: null,
+          condKey: 'buff',
+          condValue: 1,
+        },
+        {
+          sheet: 'Nicole',
+          src: 'Nicole',
+          dst: 'FutureAgent',
+          condKey: 'bulletsOrFieldHit',
+          condValue: 1,
+        },
+        {
+          sheet: 'Nicole',
+          src: 'Nicole',
+          dst: 'Anby',
+          condKey: 'bulletsOrFieldHit',
+          condValue: 1,
+        }
+      )
+
+      // 1 unknown teammate while targetAgent points to a known teammate
+      const astra = find('AstraYao')
+      astra.teammates.push(
+        { characterKey: 'FutureSupport' },
+        { characterKey: 'Nicole' }
+      )
+
+      // 2 unknown teammates (and a duplicate unknown name)
+      const billy = find('Billy')
+      billy.teammates.push(
+        { characterKey: 'FutureA' },
+        { characterKey: 'FutureB' }
+      )
+
+      // Unknown squad owner is still skipped cleanly.
+      upload.teams.push({
+        id: 'NewAgent',
+        teammates: [{ characterKey: 'NewAgent' }, { characterKey: 'Anby' }],
+      })
+
+      const db = newDatabase()
+      const { squads } = importFile(db, upload, { keep })
+      expect(squads).toMatchObject({
+        import: 3,
+        new: ['Anby', 'AstraYao', 'Billy'],
+        unchanged: [],
+        replaced: [],
+        kept: [],
+        omittedTeammates: [
+          { agent: 'Anby', teammates: ['FutureAgent'] },
+          { agent: 'AstraYao', teammates: ['FutureSupport'] },
+          { agent: 'Billy', teammates: ['FutureA', 'FutureB'] },
+        ],
+      })
+
+      expect(db.teams.get('NewAgent' as never)).toBeUndefined()
+      // Unknown teammate's optConfigId is not imported as an orphan config.
+      expect(db.optConfigs.size).toBe(3)
+
+      const importedAnby = db.teams.get('Anby')!
+      expect(importedAnby.teammates.map((t) => t.characterKey)).toEqual([
+        'Anby',
+        'Nicole',
+      ])
+      expect(importedAnby).not.toHaveProperty('targetAgent')
+      expect(getTeamTarget(importedAnby).hits).toEqual([
+        { ref: { sheet: 'stat', name: 'atk', dim: 'final' }, count: 1 },
+      ])
+      expect(importedAnby.frames[0].conditionals).toEqual([
+        {
+          sheet: 'Nicole',
+          src: 'Nicole',
+          dst: 'Anby',
+          condKey: 'bulletsOrFieldHit',
+          condValue: 1,
+        },
+      ])
+      expect(importedAnby.bangboo).toMatchObject({
+        key: 'Snap',
+        conditionals: [{ src: 'Anby', condKey: 'superstar', condValue: 1 }],
+      })
+      expect(squad(db, 'Anby')).toEqual(expected(1))
+
+      const importedAstra = db.teams.get('AstraYao')!
+      expect(importedAstra.teammates.map((t) => t.characterKey)).toEqual([
+        'AstraYao',
+        'Nicole',
+      ])
+      expect(importedAstra.targetAgent).toBe('Nicole')
+      expect(squad(db, 'AstraYao')).toEqual(expected(2))
+
+      const importedBilly = db.teams.get('Billy')!
+      expect(importedBilly.teammates.map((t) => t.characterKey)).toEqual([
+        'Billy',
+      ])
+      expect(squad(db, 'Billy')).toEqual(expected(3))
+    }
+  )
+
+  it.each([true, false])(
+    'reports omitted teammates for replaced and unchanged squads, but not kept ones (keep: %s)',
+    (keep) => {
+      const db = newDatabase()
+      addSquad(db, 'Anby', 1)
+      db.teams.setTeammate('Anby', 'Billy', 0)
+      addSquad(db, 'Nicole', 2)
+      db.teams.setTeammate('Nicole', 'Billy', 0)
+
+      const other = newDatabase()
+      addSquad(other, 'Anby', 10)
+      other.teams.setTeammate('Anby', 'Nicole', 0)
+      addSquad(other, 'Nicole', 2)
+      other.teams.setTeammate('Nicole', 'Billy', 0)
+      addSquad(other, 'Ellen', 3)
+
+      const upload = file(other)
+      for (const team of upload.teams)
+        team.teammates.push({ characterKey: 'FutureAgent' })
+
+      const { squads } = importFile(db, upload, { keep })
+      expect(squads).toMatchObject({
+        import: 3,
+        new: ['Ellen'],
+        unchanged: ['Nicole'],
+        replaced: keep ? [] : ['Anby'],
+        kept: keep ? ['Anby'] : [],
+        omittedTeammates: [
+          ...(keep ? [] : [{ agent: 'Anby', teammates: ['FutureAgent'] }]),
+          { agent: 'Nicole', teammates: ['FutureAgent'] },
+          { agent: 'Ellen', teammates: ['FutureAgent'] },
+        ],
+      })
+      expect(
+        db.teams.get('Anby')!.teammates.map((t) => t.characterKey)
+      ).toEqual(keep ? ['Anby', 'Billy'] : ['Anby', 'Nicole'])
+    }
+  )
+
+  it('deduplicates repeated unknown teammates in the same squad', () => {
+    const other = newDatabase()
+    addSquad(other, 'Anby', 1)
+    const upload = file(other)
+    upload.teams[0].teammates.push(
+      { characterKey: 'FutureAgent' },
+      { characterKey: 'FutureAgent' }
+    )
+    const db = newDatabase()
+    const { squads } = importFile(db, upload)
+    expect(squads.omittedTeammates).toEqual([
+      { agent: 'Anby', teammates: ['FutureAgent'] },
+    ])
   })
 })

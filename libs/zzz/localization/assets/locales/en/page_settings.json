@@ -157,6 +157,7 @@
     "replacedNotes": "The import replaces the note of:",
     "keepGearOn": "The import turns on \"Keep this Agent's gear\" for:",
     "keepGearOff": "The import turns off \"Keep this Agent's gear\" for:",
+    "omittedTeammates": "The import leaves out unknown teammates from:",
     "dbSource": "Data source:",
     "replaceDatabase": "Update Database"
   }
