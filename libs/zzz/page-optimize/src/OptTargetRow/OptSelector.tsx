@@ -32,6 +32,9 @@ import { useTranslation } from 'react-i18next'
 import { TargetPicker } from './TargetPicker'
 import { useHitIssues, useTargetName } from './useTargetHits'
 
+/** Between the hits in the label of a target */
+export const hitSeparator = ' + '
+
 export type OptTargetHandle = {
   focus(): void
   click(): void
@@ -200,7 +203,7 @@ export function OptSelector({
                   <span ref={label} hidden>
                     {hits.map((hit, i) => (
                       <Fragment key={i}>
-                        {!!i && ' + '}
+                        {!!i && hitSeparator}
                         <TargetHitLabel hit={hit} inline />{' '}
                         {t('hitCount', { value: hit.count })}
                         {hit.stunned !== undefined && ' '}

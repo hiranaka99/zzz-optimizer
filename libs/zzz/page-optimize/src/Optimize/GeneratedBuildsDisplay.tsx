@@ -37,7 +37,7 @@ import { EquipBuild, type PreviousSearch } from './EquipBuild'
 import { ResultHits, useCurrentHits } from './HitShares'
 import { type Pin, PinButton } from './PinButton'
 import { SaveBuild } from './SaveBuild'
-import { savedTime } from './savedBuildName'
+import { savedTime, targetBuildName } from './savedBuildName'
 
 /**
  * A UI component that renders a list of generated builds
@@ -214,7 +214,7 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
           <SaveBuild
             gear={build}
             search={list}
-            suggestion={list.targetName ?? list.targetLabel ?? title}
+            suggestion={targetBuildName(t, list) ?? title}
             button={(open) => (
               <Tooltip title={t('saveBuild.result', { number })}>
                 <IconButton sx={{ width: 44, height: 44 }} onClick={open}>

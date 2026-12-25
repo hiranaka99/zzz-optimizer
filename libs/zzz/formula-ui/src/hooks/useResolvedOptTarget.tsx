@@ -4,6 +4,7 @@ import {
   getMainCharacterKey,
   getTeamTarget,
   isEnemyStunned,
+  missingTargetHits,
   type Team,
   teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
@@ -60,13 +61,14 @@ function useTeamOptTarget(team: Team) {
     () => (calc ? moveTargetHits(saved, calc, members) : saved),
     [saved, calc, members]
   )
-  // Decide once, so that later settings don't move the target again. But don't
-  // drop one of several hits for good without a word.
+  const missing = missingTargetHits(team)
+  // Decide once, so that later settings don't move the target again. But saving
+  // the list drops the hits that it is without, which needs the player's consent.
   useLayoutEffect(() => {
-    if (chosen === saved) return
+    if (chosen === saved || missing) return
     if (saved.length > 1 && chosen.length < saved.length) return
     database.teams.setTargetHits(key, chosen)
-  }, [chosen, saved, database, key])
+  }, [chosen, saved, missing, database, key])
   const { rows, statRows } = useCharCatalogRows(key, calc)
   const stunned = enemyIsStunned(team)
   const hitRows = useHitRows(key, rows)

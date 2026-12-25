@@ -158,7 +158,7 @@ function OptimizeWrapper({
     assumedConditionals
   )
   const luminizeNotices = useLuminizeTargetNotices()
-  const perfectPitch = hits.some(
+  const perfectPitch = hits.filter(
     ({ ref }) => ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
   )
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
@@ -294,15 +294,20 @@ function OptimizeWrapper({
               />
             </Box>
 
-            {available && perfectPitch && <AriaAbloomStatus />}
+            {/* `HitWarnings` has the source of an unavailable one of several
+                hits, and the requirements below that of a whole target. */}
+            {!!perfectPitch.length &&
+              perfectPitch.every(({ available }) => available) && (
+                <AriaAbloomStatus />
+              )}
             {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
             {missingInput && (
               <SearchRequirements
                 targetRef={targetRef}
                 targetMessage={
-                  luminizeNotices.showSourceStatus ? (
+                  !available && luminizeNotices.showSourceStatus ? (
                     <OrdinaryLuminizeStatus />
-                  ) : !available && perfectPitch ? (
+                  ) : !available && perfectPitch.length ? (
                     <AriaAbloomStatus />
                   ) : !available || !calc ? (
                     t(ref ? 'inactiveTarget' : 'missingTarget')

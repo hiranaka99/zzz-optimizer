@@ -304,7 +304,7 @@ export class TeamDataManager extends DataManager<
     if (!teammates) return undefined
 
     const valid = rawFrames.map((frame) => this.validateOptFrame(frame, key))
-    // If the first hit no longer exists, the next one brings its own state.
+    // The first entry isn't always the first hit, which brings its own state.
     const frames = withStunnedStates(valid, stunnedStates(valid, key), key)
 
     return {
@@ -853,7 +853,8 @@ function patchFrame0(team: Team, patch: Partial<OptFrame>): OptFrame[] {
   return withStunnedStates(frames, states, key)
 }
 
-const isStunnedRow = ({
+/** Whether a conditional is **Enemy is Stunned** */
+export const isStunnedConditional = ({
   sheet,
   condKey,
 }: Pick<TeamConditional, 'sheet' | 'condKey'>) =>
@@ -865,7 +866,7 @@ export const isEnemyStunned = (
   key: CharacterKey
 ) =>
   conditionals.some(
-    (row) => isStunnedRow(row) && row.src === key && !!row.condValue
+    (row) => isStunnedConditional(row) && row.src === key && !!row.condValue
   )
 
 /** The same conditionals with **Enemy is Stunned** switched on or off */
@@ -877,7 +878,7 @@ export const withEnemyStunned = (
   isEnemyStunned(conditionals, key) === stunned
     ? conditionals
     : [
-        ...conditionals.filter((row) => !isStunnedRow(row)),
+        ...conditionals.filter((row) => !isStunnedConditional(row)),
         ...(stunned
           ? [
               {
@@ -891,12 +892,23 @@ export const withEnemyStunned = (
           : []),
       ]
 
-/** The place of the first hit. Only a hit that no longer exists can precede it. */
-const firstHit = (frames: readonly OptFrame[]) =>
-  Math.max(
-    0,
-    frames.findIndex(({ ref }) => ref)
-  )
+/**
+ * The places of the entries that are the target's hits. The others are hits that
+ * no longer exist, or that can't be added up. Only an edited file has the latter.
+ */
+function hitPlaces(frames: readonly OptFrame[]): number[] {
+  const hits = frames.flatMap(({ ref }, place) => (ref ? [{ ref, place }] : []))
+  const damage = hits.filter(({ ref }) => isDamageRef(ref))
+  const counted = canCombine(hits)
+    ? hits
+    : damage.length
+      ? damage.slice(0, maxTargetHits)
+      : hits.slice(0, 1)
+  return counted.map(({ place }) => place)
+}
+
+/** The place of the first hit, whose Stunned state is the shared one */
+const firstHit = (frames: readonly OptFrame[]) => hitPlaces(frames)[0] ?? 0
 
 /** Whether the enemy is Stunned for each entry of a saved list */
 function stunnedStates(frames: readonly OptFrame[], key: CharacterKey) {
@@ -935,7 +947,7 @@ export type TeamTarget = {
 }
 
 /** Several hits are added up, which needs them all to be DMG. */
-const canCombine = (hits: readonly TargetHit[]) =>
+const canCombine = (hits: readonly Pick<TargetHit, 'ref'>[]) =>
   hits.length <= 1 ||
   (hits.length <= maxTargetHits && hits.every(({ ref }) => isDamageRef(ref)))
 
@@ -949,14 +961,10 @@ export function getTeamTarget(team: Team): TeamTarget {
   } = getTeamFrame0(team)
   const key = getMainCharacterKey(team)
   const states = stunnedStates(team.frames, key)
-  let hits = team.frames.flatMap(({ ref, multiplier }, i) =>
-    ref ? [{ ref, count: multiplier, stunned: states[i] }] : []
-  )
-  // Only an edited file has such a list.
-  if (!canCombine(hits)) {
-    const damage = hits.filter(({ ref }) => isDamageRef(ref))
-    hits = damage.length ? damage.slice(0, maxTargetHits) : [hits[0]]
-  }
+  const hits = hitPlaces(team.frames).map((place) => {
+    const { ref, multiplier } = team.frames[place]
+    return { ref: ref!, count: multiplier, stunned: states[place] }
+  })
   const shared = isEnemyStunned(conditionals, key)
   const differ =
     hits.length > 1 && hits.some(({ stunned }) => stunned !== shared)

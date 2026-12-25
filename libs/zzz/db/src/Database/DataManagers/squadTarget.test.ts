@@ -572,6 +572,22 @@ describe('whether the enemy is Stunned for each hit', () => {
     expect(test.saved()).toHaveLength(2)
   })
 
+  it('is that of the first hit that counts, after an entry that can’t be added up', () => {
+    const daze = { ref: { ...turboVolt, dim: 'dazeBuildup' }, ...other }
+    const test = squad(daze, { ...three[1], stunned: true }, three[2])
+    // As if the player had moved the hits, the first one brings its state.
+    expect(states(test)).toBe('chain* anomaly')
+    expect(enemyIsStunned(test)).toBe(true)
+    switchEnemy(test, false)
+    expect(states(test)).toBe('chain anomaly')
+    expect(enemyIsStunned(test)).toBe(false)
+    switchEnemy(test, true)
+    expect(states(test)).toBe('chain* anomaly')
+    expect(enemyIsStunned(test)).toBe(true)
+    test.teams.setTargetHits('Anby', (hits) => [...hits])
+    expect(states(test)).toBe('chain* anomaly')
+  })
+
   it('is part of what a total adds up', () => {
     const twice = [
       { ref: chain, count: 1, stunned: true },

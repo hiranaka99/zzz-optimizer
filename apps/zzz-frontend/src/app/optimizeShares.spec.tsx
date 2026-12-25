@@ -493,6 +493,44 @@ it('names the target in its row and in older results, without outdating current 
   again.unmount()
 }, 60000)
 
+it('suggests a short name for a build of a target without one', async () => {
+  const { database, configId, crit, setResults } = setup(turboVolt, chain)
+  const hits = Array<TargetHit>(5).fill(turboVolt)
+  const label = 'Basic Attack: Turbo Volt · Basic Attack 1st-Hit × 12'
+  setResults(hits, [crit, [500, 500, 500, 500, 500]])
+  const listId = database.optConfigs.get(configId)!.generatedBuildListId!
+  const targetLabel = hits.map(() => label).join(' + ')
+  expect(targetLabel.length).toBeGreaterThan(250)
+  await renderOptimize(database)
+  const relabel = (targetLabel: string) =>
+    act(async () => {
+      database.generatedBuildList.set(listId, { targetLabel })
+    })
+  const suggestion = async (save = false) => {
+    click('Save build 1')
+    const dialog = within(await screen.findByRole('dialog'))
+    const { value, maxLength } = dialog.getByRole<HTMLInputElement>('textbox', {
+      name: 'Name',
+    })
+    expect(value.length).toBeLessThanOrEqual(maxLength)
+    fireEvent.click(
+      dialog.getByRole('button', { name: save ? 'Save' : 'Cancel' })
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    return value
+  }
+  await relabel(targetLabel)
+  expect(await suggestion(true)).toBe(`${label} +4 more hits`)
+  expect(await suggestion()).toBe(`${label} +4 more hits (2)`)
+  // Even the first hit can have a long name.
+  const long = Array(5).fill('x'.repeat(80)).join(' + ')
+  await relabel(long)
+  expect(await suggestion(true)).toMatch(/^x{50,}… \+4 more hits$/)
+  expect(await suggestion()).toMatch(/^x{50,}… \+4 more hits \(2\)$/)
+  await relabel('y'.repeat(300))
+  expect(await suggestion()).toBe('5 hits')
+}, 30000)
+
 it('shows neither shares nor a name for a single hit', async () => {
   const { database, crit, setResults, save } = setup(turboVolt, chain)
   database.teams.setTargetName('Anby', 'Stun window')

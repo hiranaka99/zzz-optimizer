@@ -15,6 +15,7 @@ import {
   openBuildsTab,
   renderOptimize,
   setupAnby,
+  setupRemielle,
 } from './optimizeTestUtils'
 
 // The first render imports Anby's sheets and the Optimize panel. On a busy
@@ -364,6 +365,84 @@ it('counts an old combined Abloom hit without an equivalent as missing', async (
     ['anomalyDmgInst', 4],
   ])
   expect(screen.queryByText(/no longer exists/)).toBeNull()
+}, 20000)
+
+it('corrects an old combined Abloom hit without losing one that no longer exists', async () => {
+  const { database } = setup(turboVolt, chain, anomaly)
+  database.chars.getOrCreate('Phoenix')
+  database.teams.setTeammate('Anby', 'Phoenix', 0)
+  database.teams.setConditional(
+    'Anby',
+    'Phoenix',
+    'basicAbloom',
+    'Phoenix',
+    null,
+    1
+  )
+  const team = database.storage.get('zzz_team_Anby')
+  team.frames[1].ref.name = 'Gone_0'
+  team.frames[2].ref = { ...anomaly.ref, name: 'abloomDmgInst' }
+  database.storage.set('zzz_team_Anby', team)
+  const reloaded = new ZzzDatabase(1, database.storage, validation)
+  await renderOptimize(reloaded)
+  // Nothing is saved, so the player still finds out about the other hit.
+  expect(reloaded.teams.get('Anby')!.frames).toHaveLength(3)
+  expect(screen.getByText(/1 saved hit no longer exists/)).toBeTruthy()
+  click('Remove it')
+  expect(screen.queryByText(/no longer exists/)).toBeNull()
+  expect(saved(reloaded)).toEqual([
+    ['BasicAttackTurboVolt_0', 12],
+    ['basicAbloomDmg', 3],
+  ])
+}, 20000)
+
+it('shows the source of an unavailable Perfect Pitch Abloom once', async () => {
+  const { database } = setup()
+  for (const key of ['Aria', 'Anby'] as const) database.chars.getOrCreate(key)
+  database.dbMeta.set({ optCharKey: 'Aria' })
+  database.teams.getOrCreate('Aria')
+  // Either of the two can be the source, so the player has to choose one.
+  database.teams.setTeammate('Aria', 'Anby', 0)
+  const ariaHit = (name: string, dim: string) =>
+    ({ ref: { sheet: 'Aria', name, dim }, count: 1 }) as TargetHit
+  database.teams.setTargetHits('Aria', [
+    ariaHit('anomalyDmgInst', 'anomalyDmg'),
+    ariaHit('perfectPitchAbloomDmg', 'derivedDmg'),
+  ])
+  await renderOptimize(database)
+  const sources = () =>
+    screen.getAllByRole('combobox', { name: 'Perfect Pitch Abloom source' })
+  expect(screen.getByText(/^This hit is unavailable/)).toBeTruthy()
+  expect(sources()).toHaveLength(1)
+  // It stays once the hit is available.
+  const [source] = sources()
+  const aria = within(source).getByRole<HTMLOptionElement>('option', {
+    name: 'Aria',
+  })
+  fireEvent.change(source, { target: { value: aria.value } })
+  expect(screen.queryByText(/^This hit is unavailable/)).toBeNull()
+  expect(sources()).toHaveLength(1)
+}, 20000)
+
+it('shows the source of an unavailable ordinary Luminize once, also while a search needs more', async () => {
+  const { database } = setupRemielle()
+  const remielleHit = (name: string, dim: string) =>
+    ({ ref: { sheet: 'Remielle', name, dim }, count: 1 }) as TargetHit
+  // Jane or Yanagi can be the source, so the player has to choose one.
+  database.teams.setTargetHits('Remielle', [
+    remielleHit('standardDmgInst', 'standardDmg'),
+    remielleHit('assist_luminize_dmg', 'derivedDmg'),
+  ])
+  await renderOptimize(database)
+  const sources = () =>
+    screen.getAllByRole('combobox', { name: 'Ordinary Voidflare source' })
+  expect(screen.getByText(/^This hit is unavailable/)).toBeTruthy()
+  expect(sources()).toHaveLength(1)
+  await act(async () => {
+    for (const { id } of database.wengines.values) database.wengines.remove(id)
+  })
+  expect(button('Optimize').disabled).toBe(true)
+  expect(sources()).toHaveLength(1)
 }, 20000)
 
 it('shows one hit as before, whatever count it has', async () => {
