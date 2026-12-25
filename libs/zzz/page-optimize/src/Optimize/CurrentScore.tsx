@@ -15,6 +15,7 @@ import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAgentMetric, useTargetAgent } from '../targetChoice'
 import { Comparison, type PinnedBuild } from './BuildSummary'
+import { EquippedSecondStat } from './SecondStat'
 
 type ScoreProps = {
   build: BuildGear
@@ -122,6 +123,7 @@ function ScoreText({
           <strong>{valueString(value, unit)}</strong>
         </Typography>
       )}
+      {show !== 'change' && agent && <EquippedSecondStat />}
       {base !== undefined && Number.isFinite(base) && (
         <Comparison
           value={value}

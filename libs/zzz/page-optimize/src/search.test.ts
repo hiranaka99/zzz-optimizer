@@ -251,6 +251,12 @@ const counted: [string, StopReason, (test: Setup) => void][] = [
     ({ render }) =>
       render({ targetAgent: 'Billy', hitMode: 'crit', team: "Billy's team" }),
   ],
+  [
+    // Its settings choose one, but only a search for a teammate's target has it.
+    'second stat',
+    'secondStat',
+    ({ render }) => render({ secondStat: { q: 'anomProf', qt: 'final' } }),
+  ],
   ['team', 'setup', ({ render }) => render({ team: 'other team' })],
   [
     'config',
@@ -314,6 +320,11 @@ const counted: [string, StopReason, (test: Setup) => void][] = [
 ]
 
 const ignored: [string, (test: Setup) => void][] = [
+  [
+    'second stat that an own target has no use for',
+    ({ setFilters }) =>
+      setFilters({ secondStat: { q: 'anomProf', qt: 'final' } }),
+  ],
   [
     'disc lock',
     ({ database, discIds }) => database.discs.set(discIds[1], { lock: true }),
@@ -806,6 +817,44 @@ it('saves whose target a search was for, unless it is the own target', async () 
   await finish()
   expect(saved()).toHaveLength(1)
   expect(saved()[0]).not.toHaveProperty('targetAgent')
+})
+
+it('searches with the second stat, and saves it with what each build has of it', async () => {
+  const { search, searches, start, render, build, finish, saved } = setup()
+  const secondStat = { q: 'enerRegen', qt: 'final' } as const
+  render({ targetAgent: 'Billy', secondStat })
+  await start()
+  expect(searches[0].args.secondStat).toEqual(secondStat)
+  await finish([{ ...build, secondValue: 2.8 }])
+  expect(saved()).toMatchObject([
+    { secondStat, builds: [{ value: 42, secondValue: 2.8 }] },
+  ])
+  // Equal, although it is another object
+  render({ secondStat: { ...secondStat } })
+  expect(search.get().current).toBe(true)
+  // Taken away, it outdates the results, which still say what it was.
+  render({ secondStat: undefined })
+  expect(search.get().current).toBe(false)
+  expect(saved()).toMatchObject([{ secondStat }])
+  await start()
+  expect(searches[1].args.secondStat).toBeUndefined()
+  search.cancel()
+  expect(saved()).toMatchObject([{ builds: [{ secondValue: 2.8 }] }])
+  await start()
+  await finish()
+  expect(saved()[0].secondStat).toBeUndefined()
+  expect(saved()[0].builds[0]).not.toHaveProperty('secondValue')
+})
+
+it("names the target when an own one, which has no second stat, takes a teammate's place", async () => {
+  const { search, start, render } = setup()
+  render({
+    targetAgent: 'Billy',
+    secondStat: { q: 'enerRegen', qt: 'final' },
+  })
+  await start()
+  render({ targetAgent: undefined, secondStat: undefined })
+  expect(search.get().stopped).toBe('targetAgent')
 })
 
 it("says whose setup changed when it isn't the own one", async () => {

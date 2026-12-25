@@ -82,6 +82,7 @@ import { HitWarnings } from './HitWarnings'
 import { SearchAssumptions } from './SearchAssumptions'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { compactCount, LongSearchWarning } from './SearchSize'
+import { SecondStatCard, useSecondStat } from './SecondStat'
 import { StatFilterCard } from './StatFilterCard'
 import { UpgradeCandidates } from './UpgradeCandidates'
 import { useFilterValue } from './useFilterValue'
@@ -150,6 +151,7 @@ function OptimizeWrapper({
   const { key: characterKey } = useCharacterContext()!
   const owner = useSetupOwner()!
   const targetAgent = useTargetAgent()
+  const secondStat = useSecondStat()
   const resolvedTarget = useResolvedOptTarget()
   const { ref, hits, several, available } = resolvedTarget
   const team = useContext(TeamEntriesContext)!
@@ -231,6 +233,7 @@ function OptimizeWrapper({
   useLayoutEffect(() => {
     search.setInputs({
       targetAgent,
+      secondStat,
       hitMode,
       conditionals,
       target,
@@ -292,6 +295,7 @@ function OptimizeWrapper({
               }}
             >
               <StatFilterCard />
+              {targetAgent && <SecondStatCard agent={targetAgent} />}
               <WengineFilter
                 wengines={filteredWengines}
                 squad={team.members}

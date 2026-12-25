@@ -10,6 +10,7 @@ import {
   type FilterGroup,
   filterFields,
   type OptConfig,
+  type StatFilterTag,
   type TargetHit,
   type TeamConditional,
   wengineStatsChanged,
@@ -32,6 +33,7 @@ const stopReasons = [
   'targetAgent',
   'hitMode',
   'target',
+  'secondStat',
   'statLimits',
   'wengineFilters',
   'discFilters',
@@ -57,6 +59,11 @@ const setupReasons: readonly StopReason[] = [
 export type SearchInputs = {
   /** Whose target and setup are used, if not the own ones. */
   targetAgent?: CharacterKey | undefined
+  /**
+   * Decides between equally good builds. Only for the target of another Agent,
+   * so that a change of it leaves other searches alone.
+   */
+  secondStat?: StatFilterTag | undefined
   hitMode: critModeKey | undefined
   /** The hits of the target, chosen or recommended. */
   hits: readonly TargetHit[]
@@ -92,6 +99,7 @@ type InputKey = Exclude<keyof SearchInputs, 'filters'>
 const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
   {
     targetAgent: { reason: 'targetAgent', same: Object.is },
+    secondStat: { reason: 'secondStat', same: sameJson },
     hitMode: { reason: 'hitMode', same: Object.is },
     // The order doesn't matter, nor does the count of a single hit. But another
     // Stunned state of the first hit outdates results on purpose, even without
@@ -269,6 +277,7 @@ export function createSearch({
       calc,
       target,
       hitFrames: used.hitFrames,
+      secondStat: used.secondStat,
       statFilters: filters.statFilters,
       setFilter2: filters.setFilter2,
       setFilter4: filters.setFilter4,
@@ -315,6 +324,7 @@ export function createSearch({
           targetName: (inputs ?? used).targetName,
         }),
         ...(used.targetAgent && { targetAgent: used.targetAgent }),
+        secondStat: used.secondStat,
         critMode: used.hitMode,
         conditionals: used.conditionals,
         partial,

@@ -9,6 +9,7 @@
     "targetLost": "Search stopped because the chosen target can’t be used.",
     "hitMode": "Search stopped because the hit mode changed.",
     "target": "Search stopped because the target changed.",
+    "secondStat": "Search stopped because the second stat changed.",
     "statLimits": "Search stopped because a stat limit changed.",
     "discFilters": "Search stopped because the disc filters changed.",
     "wengineFilters": "Search stopped because the W-Engine filters changed.",
@@ -306,6 +307,12 @@
     "minimum": "Minimum {{stat}}",
     "maximum": "Maximum {{stat}}",
     "delete": "Delete {{stat}} limit"
+  },
+  "secondStat": {
+    "title": "Second stat",
+    "choose": "Second stat: {{stat}}",
+    "none": "None",
+    "help": "Of builds that are equally good for {{agent}}’s target, the one that gives {{geared}} more of this stat comes first. It never makes {{agent}}’s target worse."
   },
   "previousSearch": "From a previous search: {{search}}.",
   "updatePrevious": "Optimize again to update these builds.",

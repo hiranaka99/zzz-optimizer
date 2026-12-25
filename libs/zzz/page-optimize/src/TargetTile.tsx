@@ -16,6 +16,7 @@ import { Box, CardContent, Typography } from '@mui/material'
 import { useContext, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changeText } from './Optimize/BuildSummary'
+import { EquippedSecondStat } from './Optimize/SecondStat'
 import { useTargetName } from './OptTargetRow/useTargetHits'
 import { TargetChoiceContext, useTargetAgent } from './targetChoice'
 
@@ -104,6 +105,7 @@ export function TargetTile() {
             </Typography>
           )}
         </Box>
+        {agent && <EquippedSecondStat />}
       </CardContent>
     </CardThemed>
   )

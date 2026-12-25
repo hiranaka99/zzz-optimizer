@@ -794,3 +794,174 @@ it('has Ellen’s hit in the list of swaps to make in the game', async () => {
   )
   expect(swaps.queryByRole('group', { name: 'Soukaku' })).toBeNull()
 }, 60000)
+
+/** Picks an entry of the menu that a button opens. */
+async function pick(opener: string | RegExp, name: string) {
+  click(opener)
+  const menu = within(await screen.findByRole('menu'))
+  fireEvent.click(menu.getByRole('menuitemradio', { name }))
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+}
+const group = (name: string) => screen.getByRole('group', { name }).textContent
+const equippedNow = () => group('Ellen’s target with Soukaku’s equipped gear')
+/** Some builds deal the same and only differ in their Anomaly Proficiency. */
+function setupTie() {
+  const test = setup({ chosen: true })
+  const { discs } = test.database
+  test.database.optConfigs.set(test.configId, { maxBuildsToShow: 10 })
+  const best = discs.values.find(
+    ({ slotKey, setKey, location }) =>
+      slotKey === '1' && setKey === 'HormonePunk' && !location
+  )!
+  const twin = discs.new({
+    ...best,
+    substats: [...best.substats, { key: 'anomProf', upgrades: 4 }],
+  })
+  return { ...test, twin }
+}
+
+it('decides between builds that are equal for Ellen by Energy Regen, or by the stat that the player chooses', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database, configId, twin, worn } = setupTie()
+  const results = () => database.generatedBuildList.values[0]
+  /** What the discs add: 9 for each roll on S Rank, and 30 for Freedom Blues. */
+  const fromDiscs = (ids: Partial<Record<DiscSlotKey, string>>) => {
+    const discs = Object.values(ids).map((id) => database.discs.get(id)!)
+    const rolls = discs.flatMap(({ substats }) =>
+      substats.map(({ key, upgrades }) => (key === 'anomProf' ? upgrades : 0))
+    )
+    const pieces = discs.filter(({ setKey }) => setKey === 'FreedomBlues')
+    return (
+      9 * rolls.reduce((sum, count) => sum + count, 0) +
+      (pieces.length > 1 ? 30 : 0)
+    )
+  }
+  const first = await renderOptimize(database)
+  const energy = equippedNow()!.match(/Energy Regen ([\d.]+)$/)![1]
+  expect(Number(energy)).toBeGreaterThan(0)
+
+  await search()
+  const [best] = results().builds
+  expect(group('Build 1')).toContain(
+    `Energy Regen ${valueString(best.secondValue!)}`
+  )
+  // Others have the same Energy Regen too.
+  expect(group('Build 1')).toContain('Tied')
+  expect(Object.values(best.discIds)).not.toContain(twin)
+
+  await pick('Second stat: Energy Regen', 'Anomaly Proficiency')
+  expect(isPrevious()).toBe(true)
+  // Those are still the results of the search for Energy Regen.
+  expect(group('Build 1')).toContain('Energy Regen')
+  const equipped = Number(
+    equippedNow()!.match(/Anomaly Proficiency ([\d.]+)$/)![1]
+  )
+  await search()
+  expect(isPrevious()).toBe(false)
+  const { builds, secondStat } = results()
+  expect(secondStat).toEqual({ q: 'anomProf', qt: 'final' })
+  expect(builds[0].value).toBe(best.value)
+  const base = equipped - fromDiscs(worn)
+  const shown = builds.map((_, i) =>
+    Number(group(`Build ${i + 1}`)!.match(/Anomaly Proficiency ([\d.]+)/)![1])
+  )
+  expect(shown).toEqual(
+    builds.map(({ discIds }) => base + fromDiscs(discIds as typeof worn))
+  )
+  expect(Object.values(builds[0].discIds)).toContain(twin)
+  expect(shown[0]).toBeGreaterThan(
+    base + fromDiscs(best.discIds as typeof worn)
+  )
+  // Only those that agree in both are tied.
+  for (const [i, { value }] of builds.entries())
+    expect(group(`Build ${i + 1}`)!.includes('Tied'), `build ${i + 1}`).toBe(
+      builds.some(
+        (other, j) =>
+          j !== i &&
+          valueString(other.value) === valueString(value) &&
+          shown[j] === shown[i]
+      )
+    )
+  // Several were equal for Ellen, but had less of it.
+  const equal = builds.filter(({ value }) => value === best.value)
+  expect(new Set(shown.slice(0, equal.length)).size).toBeGreaterThan(1)
+  click('Equip build 1')
+  await waitFor(() =>
+    expect(equippedNow()).toContain(`Anomaly Proficiency ${shown[0]}`)
+  )
+  first.unmount()
+
+  // The stat, its values and the choice are still there after a reload.
+  const next = reload(database)
+  await renderOptimize(next)
+  expect(isPrevious()).toBe(true)
+  expect(group('Build 1')).toContain(`Anomaly Proficiency ${shown[0]}`)
+  expect(equippedNow()).toContain(`Anomaly Proficiency ${shown[0]}`)
+  await pick('Second stat: Anomaly Proficiency', 'None')
+  expect(next.optConfigs.get(configId)!.secondStat).toBeNull()
+  expect(equippedNow()).not.toContain('Anomaly Proficiency')
+  expect(group('Build 1')).toContain(`Anomaly Proficiency ${shown[0]}`)
+  await search()
+  expect(group('Build 1')).not.toContain('Anomaly Proficiency')
+  expect(group('Build 1')).toContain('Tied')
+  expect(button('Second stat: None')).toBeTruthy()
+}, 120000)
+
+it('takes a value type and an attribute for the second stat', async () => {
+  const { database, configId } = setup({ chosen: true })
+  await renderOptimize(database)
+  await pick('Second stat: Energy Regen', 'DMG Bonus%')
+  await pick('DMG Bonus attribute: No attribute', 'Ice')
+  await pick('Ice DMG Bonus value type: Final', 'Initial')
+  expect(database.optConfigs.get(configId)!.secondStat).toEqual({
+    q: 'dmg_',
+    qt: 'initial',
+    attribute: 'ice',
+  })
+  expect(equippedNow()).toMatch(/Initial Ice DMG Bonus [\d.]+%$/)
+}, 60000)
+
+it('stops a search for another second stat, and leaves the own target without one', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database, configId } = setup({ chosen: true })
+  const { optConfigs, teams } = database
+  await renderOptimize(database)
+  await search()
+  click('Optimize')
+  await change(() => optConfigs.set(configId, { secondStat: null }))
+  expect(
+    screen.getByText('Search stopped because the second stat changed.')
+  ).toBeTruthy()
+
+  await change(() => teams.setTargetAgent(geared, undefined))
+  expect(screen.queryByRole('button', { name: /^Second stat/ })).toBeNull()
+  await search()
+  expect(database.generatedBuildList.values[0].secondStat).toBeUndefined()
+  await change(() => optConfigs.set(configId, { secondStat: undefined }))
+  expect(isPrevious()).toBe(false)
+  expect(group('Build 1')).not.toContain('Energy Regen')
+}, 60000)
+
+it('shows the second stat of saved and pinned builds as it is now', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database, configId } = setupTie()
+  database.optConfigs.set(configId, {
+    secondStat: { q: 'anomProf', qt: 'final' },
+  })
+  await renderOptimize(database)
+  await search()
+  const [{ builds }] = database.generatedBuildList.values
+  const text = `Anomaly Proficiency ${builds[0].secondValue}`
+  await change(() =>
+    database.generatedBuildList.saveBuild({
+      agent: geared,
+      name: 'Kept',
+      gear: builds[0],
+    })
+  )
+  await waitFor(() => expect(group('Kept')).toContain(text), wait)
+  click('Compare the other builds with Kept')
+  expect(group('Kept')).toContain(text)
+  await pick('Second stat: Anomaly Proficiency', 'None')
+  expect(group('Kept')).not.toContain('Anomaly Proficiency')
+}, 60000)

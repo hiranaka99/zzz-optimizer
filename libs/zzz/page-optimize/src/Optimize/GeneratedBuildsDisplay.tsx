@@ -5,6 +5,7 @@ import {
   type GeneratedBuildList,
   isSameGear,
   planBuildEquip,
+  type StatFilterTag,
   wornGear,
 } from '@genshin-optimizer/zzz/db'
 import {
@@ -39,6 +40,7 @@ import type { PreviousSearch } from './EquipReview'
 import { ResultHits, useCurrentHits } from './HitShares'
 import { type Pin, PinButton } from './PinButton'
 import { SaveBuild } from './SaveBuild'
+import { SecondStatValue, secondStatText } from './SecondStat'
 import { savedTime, targetBuildName } from './savedBuildName'
 
 /**
@@ -72,6 +74,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     conditionals,
     partial,
     targetAgent,
+    secondStat,
   } = generatedBuildList
   const currentHits = useCurrentHits(generatedBuildList, current)
   const metric = t([
@@ -115,6 +118,11 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   const scores = builds.map(({ value }) => valueString(value))
   // An integer and a rounded decimal can display the same value with different trailing zeros.
   const rounded = scores.map(Number)
+  const seconds = builds.map(({ secondValue }) =>
+    secondStat && secondValue !== undefined
+      ? secondStatText(secondStat, secondValue)
+      : undefined
+  )
   return (
     <Stack spacing={1} sx={{ container: 'builds / inline-size' }}>
       {previous && (
@@ -143,7 +151,15 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
           hits={currentHits?.hits ?? hits}
           baseHits={currentHits?.equipped}
           valueLabel={valueLabel}
-          tied={rounded.indexOf(rounded[i]) !== rounded.lastIndexOf(rounded[i])}
+          sameScore={rounded.some(
+            (value, other) => other !== i && value === rounded[i]
+          )}
+          tied={rounded.some(
+            (value, other) =>
+              other !== i &&
+              value === rounded[i] &&
+              seconds[other] === seconds[i]
+          )}
           best={builds[0]}
           pinned={pinned}
           onPin={onPin}
@@ -196,7 +212,13 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
       build={build}
       title={title}
       name={name}
-      score={<ResultScore {...score} current={!previous} />}
+      score={
+        <ResultScore
+          {...score}
+          current={!previous}
+          secondStat={list.secondStat}
+        />
+      }
       plan={plan}
       tied={tied}
       pinned={pinned}
@@ -277,6 +299,9 @@ type ResultScoreProps = {
   index: number
   score: string
   valueLabel: string
+  /** Another build shows the same score. */
+  sameScore: boolean
+  /** Another build shows the same score and second stat, if there is one. */
   tied: boolean
   /** The equipped build's value, while the results still apply to it. */
   baseValue?: number
@@ -290,12 +315,18 @@ function ResultScore({
   index,
   score,
   valueLabel,
+  sameScore,
   tied,
   baseValue,
   best,
   pinned,
   current,
-}: ResultScoreProps & { current: boolean }) {
+  secondStat,
+}: ResultScoreProps & {
+  current: boolean
+  /** That of the search, whatever the player has chosen since. */
+  secondStat: StatFilterTag | undefined
+}) {
   const { t } = useTranslation('page_optimize')
   const worn = wornGear(useCharacterContext()!)
   return (
@@ -304,6 +335,9 @@ function ResultScore({
         {t('buildNumber', { number: index + 1 })}: {valueLabel}{' '}
         <strong>{score}</strong>
       </Typography>
+      {secondStat && build.secondValue !== undefined && (
+        <SecondStatValue stat={secondStat} value={build.secondValue} />
+      )}
       {pinned ? (
         pinned.build !== build &&
         (pinned.value !== undefined ? (
@@ -331,7 +365,7 @@ function ResultScore({
           )}
           {/* Wearing build 1 makes this the same comparison */}
           {build !== best &&
-            !tied &&
+            !sameScore &&
             !(baseValue !== undefined && isSameGear(best, worn)) && (
               <Comparison
                 value={build.value}
