@@ -14,17 +14,18 @@ import {
 import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { expect, it } from 'vitest'
-import {
-  calculateAgent,
-  loadCalculatorSheets,
-  readAgentSetup,
-} from '../agentCalculator'
+import { loadCalculatorSheets, readAgentSetup } from '../agentCalculator'
+import { resetTeamSheets } from '../teamSheets'
+import { agentChanges } from './agentChanges'
 import { discChanges } from './discChanges'
 import {
-  type SetupChange,
   setupAfterChange,
+  type TrialChange,
   targetsAfter,
-} from './setupChanges'
+  tryChanges,
+} from './trialChanges'
+import { expectSame, valueNow } from './upgradeTestUtils'
+import { wengineChange } from './wengineChange'
 
 const newDatabase = () => new ZzzDatabase(1, new SandboxStorage(), validation)
 
@@ -83,15 +84,6 @@ function ben(target: FormulaRef = benHit) {
   return { database, discs }
 }
 
-const valueNow = async (database: ZzzDatabase, key: CharacterKey) =>
-  (await calculateAgent(database, key))!.value!
-
-/** Equal apart from the rounding that another order of summation brings */
-function expectSame(value: number | undefined, real: number) {
-  expect(real).toBeGreaterThan(0)
-  expect(value! / real).toBeCloseTo(1, 12)
-}
-
 it('gives each substat the value of one more roll on an equipped S-Rank disc', async () => {
   const { database } = ben()
   const now = await valueNow(database, 'Ben')
@@ -132,8 +124,13 @@ it('gives each substat the value of one more roll on an equipped S-Rank disc', a
   ])
 })
 
-// Three B-Rank rolls of these stats are worth one S-Rank roll. A second piece of
-// the set would add 10% ATK.
+// Three B-Rank rolls of these stats are worth one S-Rank roll. ZZZ 3.4, B-Rank
+// (library 2000) and S-Rank (4000), by the property IDs 23203, 20103, 21103 and
+// 12102:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L453-L512
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L573-L632
+// A second piece of the set would add 10% ATK:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/equipment/31400.json#L4
 it('gives a roll its S-Rank value on a B-Rank disc, whose own stats and set stay', async () => {
   const { database, discs } = ben()
   for (const id of Object.values(discs)) database.discs.remove(id)
@@ -219,6 +216,23 @@ it('replaces each main stat in slots 4, 5 and 6 at the same level and rank', asy
   expect(better).not.toContain('5 ice_dmg_')
 })
 
+it('leaves out a roll that no worn disc can have', () => {
+  const { database, discs } = ben()
+  const { rolls, leftOutRoll } = discChanges(
+    readAgentSetup(database, 'Ben')!.agent
+  )
+  expect(rolls).toHaveLength(allDiscSubStatKeys.length)
+  expect(leftOutRoll).toBeUndefined()
+  // Discs whose main stats differ can have either as a substat.
+  for (const slot of ['2', '4', '5', '6'] as const)
+    database.discs.remove(discs[slot])
+  const hpOnly = discChanges(readAgentSetup(database, 'Ben')!.agent)
+  expect(hpOnly.leftOutRoll).toBe('hp')
+  expect(hpOnly.rolls.map(({ stat }) => stat)).toEqual(
+    allDiscSubStatKeys.filter((stat) => stat !== 'hp')
+  )
+})
+
 it('has no disc changes without a disc', () => {
   const { database, discs } = ben()
   for (const id of Object.values(discs)) database.discs.remove(id)
@@ -246,7 +260,7 @@ it('replaces a record, a W-Engine and conditionals, also for a teammate', async 
     condKey: 'anomaly_counter',
     condValue: 1,
   } as const
-  const changes: SetupChange[] = [
+  const changes: TrialChange[] = [
     {
       member: 'Ben',
       build: { character: { ...setup.agent.character, basic: 9, core: 3 } },
@@ -292,7 +306,8 @@ it('works for a stat and for a total of several hits', async () => {
   }
   const now = await valueNow(database, 'Ben')
   const gains = rollValues().map((value) => value - now)
-  // One flat DEF roll of an S-Rank disc is worth 15.
+  // One flat DEF roll (property 13103) of an S-Rank disc is worth 15, ZZZ 3.4:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L597-L602
   expect(gains[allDiscSubStatKeys.indexOf('def')]).toBeCloseTo(15, 9)
   expect(gains[allDiscSubStatKeys.indexOf('def_')]).toBeGreaterThan(1)
   expect(gains.filter((gain) => Math.abs(gain) > 1e-9)).toHaveLength(2)
@@ -308,4 +323,76 @@ it('works for a stat and for a total of several hits', async () => {
   ])
   for (const [i, value] of rollValues().entries())
     expectSame(value, 3 * each[0][i] + 0.5 * each[1][i])
+})
+
+it("counts the squad's Bangboo in the current value and in every trial", async () => {
+  const { database, discs } = ben()
+  const { chars, teams, wengines } = database
+  chars.set('Ben', { core: 3 })
+  const engineId = chars.get('Ben')!.equippedWengine!
+  const trial = { ...initialWengine('TusksOfFury'), level: 60 } as const
+  const effect = {
+    sheet: 'TusksOfFury',
+    src: 'Ben',
+    dst: null,
+    condKey: 'interrupt_perfdodge',
+    condValue: 1,
+  } as const
+  const tryAll = async () => {
+    // Trying them out has to load the Bangboo itself.
+    resetTeamSheets()
+    const setup = readAgentSetup(database, 'Ben')!
+    const { skills, mindscapes, phase } = agentChanges(setup.agent)
+    const { rolls } = discChanges(setup.agent)
+    const changes = [
+      skills.find(({ skill }) => skill === 'core')!.change,
+      mindscapes.at(-1)!.change,
+      phase!.change,
+      wengineChange(setup, 'Ben', trial),
+      wengineChange(setup, 'Ben', trial, [effect]),
+      rolls.find(({ stat }) => stat === 'atk')!.change,
+    ]
+    const results = []
+    const work = tryChanges({ setup, changes }, new AbortController().signal)
+    for await (const found of work) results.push(...found)
+    expect(results).toHaveLength(changes.length)
+    return results
+  }
+  const without = await tryAll()
+  // Nicole is the Support Agent that Knightboo needs.
+  teams.setBangboo('Ben', 'Knightboo')
+  teams.setBangbooConditional('Ben', 'Ben', 'knightsStar', 1)
+  const results = await tryAll()
+  for (const [i, { value, current }] of results.entries()) {
+    expect(current).toBeGreaterThan(without[i].current!)
+    expect(value).toBeGreaterThan(without[i].value!)
+  }
+
+  expectSame(results[0].current, await valueNow(database, 'Ben'))
+  const [core, mindscape, phase, engine, engineOn, roll] = results.map(
+    ({ value }) => value
+  )
+  const character = chars.get('Ben')!
+  chars.set('Ben', { core: character.core + 1 })
+  expectSame(core, await valueNow(database, 'Ben'))
+  chars.set('Ben', { core: character.core, mindscape: 6 })
+  expectSame(mindscape, await valueNow(database, 'Ben'))
+  chars.set('Ben', { mindscape: character.mindscape })
+  wengines.set(engineId, { phase: 2 })
+  expectSame(phase, await valueNow(database, 'Ben'))
+  wengines.set(engineId, { phase: 1 })
+  const { substats } = database.discs.get(discs['1'])!
+  database.discs.set(discs['1'], {
+    substats: substats.map(({ key, upgrades }) => ({
+      key,
+      upgrades: key === 'atk' ? upgrades + 1 : upgrades,
+    })),
+  })
+  expectSame(roll, await valueNow(database, 'Ben'))
+  database.discs.set(discs['1'], { substats })
+  wengines.new({ ...trial, location: 'Ben' })
+  expectSame(engine, await valueNow(database, 'Ben'))
+  teams.setConditionals('Ben', [effect])
+  expectSame(engineOn, await valueNow(database, 'Ben'))
+  expect(engineOn).toBeGreaterThan(engine!)
 })

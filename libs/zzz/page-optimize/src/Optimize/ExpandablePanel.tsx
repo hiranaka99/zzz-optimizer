@@ -2,7 +2,9 @@ import { CardThemed } from '@genshin-optimizer/common/ui'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, Button, CardContent, Stack, Typography } from '@mui/material'
-import { type ReactNode, useId, useState } from 'react'
+import { type ReactNode, type RefObject, useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { OptTargetHandle } from '../OptTargetRow'
 
 /** A section that starts closed. Its content only exists while it is open. */
 export function ExpandablePanel({
@@ -69,5 +71,26 @@ export function MissingInput({
         {action}
       </Button>
     </Box>
+  )
+}
+
+/** Says that a panel has no target to work with, and opens the choice of one. */
+export function MissingTarget({
+  message,
+  targetRef,
+}: {
+  message: string
+  targetRef: RefObject<OptTargetHandle | null>
+}) {
+  const { t } = useTranslation('upgrades')
+  return (
+    <MissingInput
+      message={message}
+      action={t('chooseTarget')}
+      onClick={() => {
+        targetRef.current?.focus()
+        targetRef.current?.click()
+      }}
+    />
   )
 }

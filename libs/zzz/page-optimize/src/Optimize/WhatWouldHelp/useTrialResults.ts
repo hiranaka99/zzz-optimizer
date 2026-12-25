@@ -1,33 +1,32 @@
 import type { AgentSetup } from '@genshin-optimizer/zzz/formula-ui'
 import {
-  type ChangeWork,
-  type SetupChange,
-  type TriedChange,
+  type TrialChange,
+  type TrialResult,
+  type TrialWork,
   tryChanges,
   useUpgradeWork,
 } from '@genshin-optimizer/zzz/formula-ui/upgrades'
 import { useMemo } from 'react'
 
-const nothing: readonly TriedChange[] = []
+const nothing: readonly TrialResult[] = []
 
 /**
  * Tries out changes in the background. New arguments start over, without the
  * old results.
  * @param changes Memoized
  */
-export function useTriedChanges(
+export function useTrialResults(
   setup: AgentSetup,
-  changes: readonly SetupChange[]
+  changes: readonly TrialChange[]
 ) {
   const work = useMemo(() => ({ setup, changes }), [setup, changes])
   const inputs = useMemo(() => [work], [work])
-  const result = useUpgradeWork<ChangeWork, TriedChange>(
-    inputs,
-    tryChanges
-  ).get(work)
+  const result = useUpgradeWork<TrialWork, TrialResult>(inputs, tryChanges).get(
+    work
+  )
   const found = result?.found ?? nothing
   const results = useMemo(
-    () => new Map(found.map((tried) => [tried.change, tried])),
+    () => new Map(found.map((result) => [result.change, result])),
     [found]
   )
   return { results, state: result?.state ?? 'working' }

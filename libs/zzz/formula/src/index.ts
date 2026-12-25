@@ -66,6 +66,7 @@ export {
   resetFormulaSheets,
 } from './data/runtime'
 export * from './data/util'
+export { effectiveConditionals } from './effectiveConditionals'
 export * from './formulaCatalogBuild'
 export * from './formulaMeta'
 export * from './formulaRef'

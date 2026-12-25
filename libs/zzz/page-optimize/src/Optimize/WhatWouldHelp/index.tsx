@@ -14,11 +14,17 @@ import { Box, LinearProgress, Stack, Typography } from '@mui/material'
 import { type RefObject, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../../OptTargetRow'
-import { ExpandablePanel, MissingInput } from '../ExpandablePanel'
+import {
+  ExpandablePanel,
+  MissingInput,
+  MissingTarget,
+} from '../ExpandablePanel'
 import { useBangbooEffect } from '../useBangbooEffect'
+import { agentGroups } from './agentGroups'
 import { type ChangeGroup, ChangeGroups } from './ChangeGroups'
 import { discGroups } from './discGroups'
-import { useTriedChanges } from './useTriedChanges'
+import { TrialWengine } from './TrialWengine'
+import { useTrialResults } from './useTrialResults'
 
 type Props = {
   targetRef: RefObject<OptTargetHandle | null>
@@ -51,9 +57,16 @@ function Content({ targetRef, openSetup }: Props) {
   const setup = useAgentSetup(key)
   const bangboo = useBangbooEffect()
   if (!setup || !team) return null
-  const missingDiscs = !setup.agent.discs.length && (
+  const { discs, wengine } = setup.agent
+  const missingGear = !(discs.length && wengine) && (
     <MissingInput
-      message={t('discs.missing')}
+      message={t(
+        discs.length
+          ? 'agent.missingWengine'
+          : wengine
+            ? 'discs.missing'
+            : 'missingGear'
+      )}
       action={t('chooseGear')}
       onClick={() => openSetup('eq')}
     />
@@ -61,15 +74,11 @@ function Content({ targetRef, openSetup }: Props) {
   if (!target.available)
     return (
       <Stack role="status" spacing={1} sx={{ alignItems: 'flex-start' }}>
-        <MissingInput
+        <MissingTarget
           message={t(target.ref ? 'inactiveTarget' : 'missingTarget')}
-          action={t('chooseTarget')}
-          onClick={() => {
-            targetRef.current?.focus()
-            targetRef.current?.click()
-          }}
+          targetRef={targetRef}
         />
-        {missingDiscs}
+        {missingGear}
       </Stack>
     )
   return (
@@ -80,8 +89,11 @@ function Content({ targetRef, openSetup }: Props) {
         team={team}
         bangboo={bangboo}
       />
-      {missingDiscs || <Typography>{t('discs.stay')}</Typography>}
+      {missingGear}
+      <Typography>{t('relative')}</Typography>
+      {!!discs.length && <Typography>{t('discs.stay')}</Typography>}
       <Changes setup={setup} />
+      <TrialWengine setup={setup} />
     </>
   )
 }
@@ -92,6 +104,7 @@ function Content({ targetRef, openSetup }: Props) {
  */
 const allGroups = (setup: AgentSetup): ChangeGroup[] => [
   ...discGroups(setup.agent),
+  ...agentGroups(setup),
 ]
 
 /** Lists them with one shared progress. */
@@ -103,7 +116,7 @@ function Changes({ setup }: { setup: AgentSetup }) {
     () => groups.flatMap(({ rows }) => rows.map(({ change }) => change)),
     [groups]
   )
-  const { results, state } = useTriedChanges(setup, changes)
+  const { results, state } = useTrialResults(setup, changes)
   const count = changes.length
   if (!count) return null
   return (
