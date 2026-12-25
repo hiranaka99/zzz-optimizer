@@ -16,6 +16,18 @@ One of the skills that a hit row adds up. A bonus can cover a single part, such 
 **Summon**:
 An ally that an Agent calls into battle and that fights with stats of its own, such as Lucy's guard boars. It has only the Agent's stats that its skill says it inherits, plus the buffs it gets itself. Its hits are listed with the Agent's.
 
+### Bangboo
+
+**Bangboo**:
+The companion that a squad takes along besides its Agents. It belongs to the squad, not to an Agent, and counts for every hit of the target. The player chooses it by hand, as Live Import doesn't report it. Only Bangboo that raise an Agent's DMG can be chosen. Their own DMG isn't included.
+_Avoid_: Teammate, squad member (these are Agents)
+
+**Active Skill level**:
+The level of a Bangboo's Active Skill, from 1 to 10. It is separate from the Bangboo's own level, from 1 to 60.
+
+**Additional Ability level**:
+The level of a Bangboo's Additional Ability, from 1 to 5. An Agent's Additional Ability has no level of its own.
+
 ### Assists
 
 **Quick Assist**:
