@@ -1,6 +1,5 @@
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { valueString } from '@genshin-optimizer/common/util'
-import { countedHits } from '@genshin-optimizer/zzz/db'
 import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
 import {
   OptTargetLabel,
@@ -18,7 +17,11 @@ import { useTranslation } from 'react-i18next'
 import { changeText } from './Optimize/BuildSummary'
 import { EquippedSecondStat } from './Optimize/SecondStat'
 import { useTargetName } from './OptTargetRow/useTargetHits'
-import { TargetChoiceContext, useTargetAgent } from './targetChoice'
+import {
+  TargetChoiceContext,
+  useTargetAgent,
+  useTargetId,
+} from './targetChoice'
 
 /** The target's value with equipped gear, to see what each edit does to it. */
 export function TargetTile() {
@@ -31,10 +34,7 @@ export function TargetTile() {
   const agent = useTargetAgent()
   const chosen = useContext(TargetChoiceContext).agent
   const titleId = useId()
-  // Whether the enemy is Stunned is a setting, whose effect the player can see.
-  const target = JSON.stringify(
-    countedHits(resolved.list.map(({ ref, count }) => ({ ref, count })))
-  )
+  const target = useTargetId()
   const [seen, setSeen] = useState<{
     target?: string
     value?: number

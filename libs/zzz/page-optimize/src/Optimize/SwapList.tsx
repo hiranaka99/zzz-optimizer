@@ -17,7 +17,7 @@ export type SwapListProps = {
   name: string
   previous?: PreviousSearch | undefined
   /** Whose target the page used then, if not the Agent's own. */
-  owner?: CharacterKey | undefined
+  targetAgent?: CharacterKey | undefined
 }
 
 /**
@@ -28,7 +28,7 @@ export function SwapList({
   plan,
   name,
   previous,
-  owner,
+  targetAgent,
   gameIds,
   onClose,
 }: SwapListProps & {
@@ -109,7 +109,7 @@ export function SwapList({
         </Typography>
       )}
       {!finished && <Typography>{t('swapsHelp')}</Typography>}
-      <TargetChanges plan={plan} owner={owner} />
+      <TargetChanges plan={plan} targetAgent={targetAgent} />
       <SwapRows
         agent={plan.agent}
         kept={plan.kept}

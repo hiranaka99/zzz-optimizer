@@ -18,6 +18,8 @@ type SearchedGear = Pick<BuildSolverArgs, 'target' | 'wengines' | 'discsBySlot'>
 /**
  * Says so if no gear of the search can change the target of another Agent. The
  * search would still find builds, but no best one for that target.
+ *
+ * Needs a `key` of the target, as it keeps its answer until it has the next one.
  */
 export function GearEffectWarning({
   agent,

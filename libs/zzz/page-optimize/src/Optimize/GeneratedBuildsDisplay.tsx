@@ -282,7 +282,7 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
             build={build}
             name={name}
             previous={previous}
-            targetAgent={targetAgent}
+            gainAgent={targetAgent}
             gain={
               score.baseValue === undefined
                 ? undefined

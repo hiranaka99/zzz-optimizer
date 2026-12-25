@@ -73,7 +73,12 @@ import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import type { SearchSnapshot } from '../search'
 import { TabContent } from '../TabContent'
 import { TargetTile } from '../TargetTile'
-import { TargetChoiceContext, useTargetAgent } from '../targetChoice'
+import {
+  TargetChoiceContext,
+  useAgentMetric,
+  useTargetAgent,
+  useTargetId,
+} from '../targetChoice'
 import { useSearch, useSearchState } from '../useSearch'
 import { BuildLists } from './BuildLists'
 import { DiscFilter } from './DiscFilter'
@@ -226,11 +231,14 @@ function OptimizeWrapper({
   const missingSlots = allDiscSlotKeys.filter(
     (slot) => !discsBySlot[slot].length
   )
+  const targetId = useTargetId()
   // Usually a hit without this multiplier, which scores 0 with any gear. Only
   // warn: other gear can raise the rest, such as RES Ignore on an immune enemy.
   const equippedValue = useEquippedOptTargetValue()
   const zeroTarget =
     !several && !!ref && hitDims.has(ref.dim) && equippedValue === 0
+  // `HitWarnings` explains it for several hits. Nothing does for a stat.
+  const zeroExplained = zeroTarget || (several && equippedValue === 0)
 
   // Before paint, so an edit never shows a search or results it has outdated.
   useLayoutEffect(() => {
@@ -358,9 +366,9 @@ function OptimizeWrapper({
               </Alert>
             )}
             <HitWarnings sourceStatus={luminizeNotices.showSourceStatus} />
-            {/* A target of 0 has a warning that explains more. */}
-            {targetAgent && target && !missingInput && equippedValue !== 0 && (
+            {targetAgent && target && !missingInput && !zeroExplained && (
               <GearEffectWarning
+                key={targetId}
                 agent={targetAgent}
                 target={target}
                 filters={optConfig}
@@ -529,6 +537,7 @@ function RunningProgress() {
   const processed = progress ? progress.computed + progress.skipped : 0
   const percent = progress?.total ? (processed / progress.total) * 100 : 0
   const best = progress?.best
+  const agentMetric = useAgentMetric()
   const agent = useTargetAgent()
   const target = useResolvedOptTarget()
   return (
@@ -550,10 +559,10 @@ function RunningProgress() {
               values={{
                 value: valueString(best),
                 ...(agent && {
-                  metric: t('agentMetric', {
-                    agent: t(`charNames_gen:${agent}`),
-                    metric: t([targetMetricKey(target), 'unknownMetric']),
-                  }),
+                  metric: agentMetric(
+                    t([targetMetricKey(target), 'unknownMetric']),
+                    agent
+                  ),
                 }),
               }}
             />

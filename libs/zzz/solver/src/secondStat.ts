@@ -1,12 +1,15 @@
 import type { Progress } from '@genshin-optimizer/game-opt/solver'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { createOptimizeRequest, createSecondRequest } from './config'
+import {
+  createOptimizeRequest,
+  createSecondRequest,
+  type OptimizeRequestArgs,
+} from './config'
 import { createSecondScorer } from './hitValues'
 import { decodeBuild, type SolvedBuild } from './request'
 import type { OptimizeRunner } from './runner.mjs'
 import { scoreTolerance } from './tolerance'
 
-type Args = Parameters<typeof createOptimizeRequest>[0]
 type ScoredBuild = SolvedBuild & { secondValue: number }
 
 /**
@@ -17,7 +20,7 @@ type ScoredBuild = SolvedBuild & { secondValue: number }
  * either step found
  */
 export async function findWithSecondStat(
-  args: Args,
+  args: OptimizeRequestArgs,
   run: OptimizeRunner['run'],
   onProgress: (progress: Progress) => void,
   isStopped: () => boolean
@@ -85,7 +88,7 @@ export async function findWithSecondStat(
  * Sorts by score, then by the second stat, then by the order of the gear, as any
  * search does with equal builds.
  */
-function createOrder({ wengines, discsBySlot }: Args) {
+function createOrder({ wengines, discsBySlot }: OptimizeRequestArgs) {
   const ranks = [
     wengines,
     ...allDiscSlotKeys.map((slot) => discsBySlot[slot]),

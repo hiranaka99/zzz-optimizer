@@ -238,10 +238,16 @@ export function buildDetachedSolverBase(
   return base
 }
 
+/** A search as it is asked for, before any of it is prepared. */
+export type OptimizeRequestArgs = Omit<
+  CreateSolverConfigArgs,
+  'setProgress'
+> & { allowRainbow: boolean }
+
 // Detach while the calculator is available. The worker needs only plain data,
 // and can generate the (much larger) set of groups locally.
 export function createOptimizeRequest(
-  args: Omit<CreateSolverConfigArgs, 'setProgress'> & { allowRainbow: boolean }
+  args: OptimizeRequestArgs
 ): OptimizeRequest {
   const {
     wengines,
@@ -275,7 +281,7 @@ export function createOptimizeRequest(
  * @param second The least it must have of the stat, if better builds are known
  */
 export function createSecondRequest(
-  args: Parameters<typeof createOptimizeRequest>[0],
+  args: OptimizeRequestArgs,
   score: number,
   second = Number.NEGATIVE_INFINITY
 ): OptimizeRequest {

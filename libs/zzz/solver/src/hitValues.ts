@@ -1,6 +1,6 @@
 import { compile, type NumTagFree } from '@genshin-optimizer/pando/engine'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { buildDetachedSolverBase, type createOptimizeRequest } from './config'
+import { buildDetachedSolverBase, type OptimizeRequestArgs } from './config'
 import {
   discStats,
   readStats,
@@ -15,16 +15,14 @@ import {
  * @returns undefined if the search has none
  */
 export function createHitScorer(
-  args: Parameters<typeof createOptimizeRequest>[0]
+  args: OptimizeRequestArgs
 ): ((build: SolvedBuild) => number[]) | undefined {
   const { hitNodes } = buildDetachedSolverBase(args, !args.allowRainbow)
   return hitNodes && createScorer(args, hitNodes)
 }
 
 /** Prepares the score and the `secondStat` of a search, in this order. */
-export function createSecondScorer(
-  args: Parameters<typeof createOptimizeRequest>[0]
-) {
+export function createSecondScorer(args: OptimizeRequestArgs) {
   const { nodes, secondNode } = buildDetachedSolverBase(
     args,
     !args.allowRainbow
@@ -36,10 +34,7 @@ function createScorer(
   {
     wengines,
     discsBySlot,
-  }: Pick<
-    Parameters<typeof createOptimizeRequest>[0],
-    'wengines' | 'discsBySlot'
-  >,
+  }: Pick<OptimizeRequestArgs, 'wengines' | 'discsBySlot'>,
   nodes: NumTagFree[]
 ): (build: SolvedBuild) => number[] {
   let evaluate: ReturnType<typeof compile> | undefined

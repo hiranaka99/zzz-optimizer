@@ -1,5 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
+  countedHits,
+  getTeamTarget,
   type TargetAgentIssue,
   type Team,
   targetAgentIssue,
@@ -10,7 +12,10 @@ import {
   useDatabaseContext,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import { useSetupOwner } from '@genshin-optimizer/zzz/formula-ui'
+import {
+  useResolvedOptTarget,
+  useSetupOwner,
+} from '@genshin-optimizer/zzz/formula-ui'
 import { createContext, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -36,7 +41,7 @@ export function useTargetChoice(
   team: Team | undefined
 } {
   const { database } = useDatabaseContext()
-  const agent = ownTeam?.targetAgent
+  const agent = ownTeam && getTeamTarget(ownTeam).agent
   // These, and `ownTeam`, are what the issue depends on.
   const team = useTeam(agent)
   useCharacter(agent)
@@ -51,6 +56,21 @@ export function useTargetChoice(
 export function useTargetAgent(): CharacterKey | undefined {
   const owner = useSetupOwner()
   return owner === useCharacterContext()?.key ? undefined : owner
+}
+
+/**
+ * Changes with whose target is used and with its hits. What was found out about
+ * one target, such as its last value, says nothing about another. Two Agents can
+ * have the same hits, such as their ATK. Whether the enemy is Stunned is a
+ * setting, whose effect the player can see.
+ */
+export function useTargetId(): string {
+  const owner = useSetupOwner()
+  const { list } = useResolvedOptTarget()
+  return JSON.stringify([
+    owner,
+    countedHits(list.map(({ ref, count }) => ({ ref, count }))),
+  ])
 }
 
 /**

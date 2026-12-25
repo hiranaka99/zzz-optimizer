@@ -338,7 +338,7 @@ Buttons with a checkbox icon that switch a buff, filter or rule. Off is an outli
 - **Search:** `CommandBarSearch` is a small outlined field 32px tall and 200px wide, with a leading search icon.
 - **Optimize variant:** the bar holds the agent button (element-coloured, with the agent's portrait) and the target row. Its second line holds the Setup and Optimize & Builds tabs (32px tall) and, on Setup, a jump row of text buttons. A highlighted jump link (the section in view) is bold Cobalt on a 14% Cobalt wash.
   - The Optimize button ends the first line on both tabs and also runs on Ctrl+Enter (Cmd+Enter). It turns into a red Cancel during a search. The results tab shows the percentage, then a green tick if the search ended while Setup was open.
-  - An edit that stops a search puts an amber notice under the bar, with the reason and a Restart button.
+  - An edit that stops a search puts an amber notice under the bar, with the reason and, unless the chosen target can't be used, a Restart button.
   - Below `sm` the agent button is portrait-only, the metric and hit mode fold behind a tune button, and the Optimize button moves to the second line of the results tab. The stats sheet on Setup starts closed.
 
 ### Cards / Containers

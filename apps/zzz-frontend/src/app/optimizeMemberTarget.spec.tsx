@@ -58,6 +58,15 @@ const severalHits: TargetHit[] = [
   { ref: hit('0'), count: 2 },
 ]
 const ownTarget: FormulaRef = { sheet: 'stat', name: 'hp', dim: 'final' }
+const atkTarget: FormulaRef = { sheet: 'stat', name: 'atk', dim: 'final' }
+
+/** Gives Astra Yao a target of their own, which Soukaku's ATK adds to. */
+function addThirdTarget({ teams }: ZzzDatabase) {
+  teams.getOrCreate(third)
+  teams.setTeammate(third, geared, 0)
+  teams.setTargetHit(third, atkTarget)
+  teams.setConditional(third, geared, 'flyTheFlag', geared, null, 1)
+}
 
 function setup({ chosen = false } = {}) {
   const storage = createTestSandboxStorage()
@@ -876,7 +885,8 @@ async function pick(opener: string | RegExp, name: string) {
   fireEvent.click(menu.getByRole('menuitemradio', { name }))
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 }
-const group = (name: string) => screen.getByRole('group', { name }).textContent
+const group = (name: string | RegExp) =>
+  screen.getByRole('group', { name }).textContent
 const equippedNow = () => group('Ellen’s target with Soukaku’s equipped gear')
 /** Some builds deal the same and only differ in their Anomaly Proficiency. */
 function setupTie() {
@@ -1076,6 +1086,55 @@ it('warns when no gear can change Ellen’s hit, until a conditional makes it ma
   // The own target asks nothing like that.
   await change(() => teams.setTargetAgent(geared, undefined))
   expect(warning()).toBeNull()
+}, 60000)
+
+it('forgets that no gear matters once another target is used', async () => {
+  const { database } = setup({ chosen: true })
+  const { teams } = database
+  teams.setConditional(dealer, geared, 'flyTheFlag', geared, null, 0)
+  addThirdTarget(database)
+  await renderOptimize(database)
+  const warning = () => screen.queryByText(/^No gear that this search/)
+  await waitFor(() => expect(warning()).toBeTruthy(), wait)
+  // The answer for this hit isn't known yet, even if it is the same again.
+  await change(() => teams.setTargetHit(dealer, hit('0')))
+  expect(warning()).toBeNull()
+  await waitFor(() => expect(warning()).toBeTruthy(), wait)
+
+  // This one gets ATK from Soukaku's gear.
+  await change(() => teams.setTargetAgent(geared, third))
+  expect(targetButton().textContent).toMatch(/^Astra Yao’s target/)
+  expect(warning()).toBeNull()
+}, 60000)
+
+it('compares the value of a target only with that of the same Agent', async () => {
+  const { database } = setup({ chosen: true })
+  const { teams } = database
+  teams.setTargetHit(dealer, atkTarget)
+  addThirdTarget(database)
+  await renderOptimize(database)
+  const tile = () => group(/’s target with Soukaku’s equipped gear$/)
+  await change(() =>
+    teams.setConditional(dealer, geared, 'flyTheFlag', geared, null, 0)
+  )
+  expect(tile()).toMatch(/^Ellen’s.*since the last change/)
+  await change(() => teams.setTargetAgent(geared, third))
+  expect(tile()).toMatch(/^Astra Yao’s.*ATK/)
+  expect(tile()).not.toContain('since the last change')
+}, 60000)
+
+it('warns when no gear can raise a stat of Ellen from 0', async () => {
+  const { database } = setup({ chosen: true })
+  database.teams.setTargetHit(dealer, {
+    sheet: 'stat',
+    name: 'pen_',
+    dim: 'final',
+  })
+  await renderOptimize(database)
+  expect(group('Ellen’s target with Soukaku’s equipped gear')).toMatch(
+    /PEN Ratio0(\.0)?%/
+  )
+  await screen.findByText(/^No gear that this search/, undefined, wait)
 }, 60000)
 
 it('opens the set conditionals from the warning', async () => {

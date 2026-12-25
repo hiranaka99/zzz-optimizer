@@ -33,8 +33,8 @@ type AgentChange = { key: CharacterKey; setup: SideOf<AgentSetup> }
 
 /**
  * Everyone whose target to show: the one that the page uses first, which is that
- * of the plan's Agent or of `owner`, then those who lose gear. An owner who
- * loses gear is there once, as the plan changes both in the same setup.
+ * of the plan's Agent or of `targetAgent`, then those who lose gear. A target Agent
+ * who loses gear is there once, as the plan changes both in the same setup.
  */
 function readChanges(
   database: ZzzDatabase,
@@ -75,17 +75,17 @@ async function* calculateChange(
  */
 export function TargetChanges({
   plan,
-  owner,
+  targetAgent,
 }: {
   plan: BuildEquipPlan
   /** Whose target the page uses, if not that of the plan's Agent. */
-  owner?: CharacterKey | undefined
+  targetAgent?: CharacterKey | undefined
 }) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const titleId = useId()
   const [{ changes, work, used }] = useState(() => {
-    const used = owner ?? plan.agent
+    const used = targetAgent ?? plan.agent
     const changes = readChanges(database, plan, used)
     // The player is looking at this target, also if it is a recommended one.
     // Nobody has asked for the one of another Agent.

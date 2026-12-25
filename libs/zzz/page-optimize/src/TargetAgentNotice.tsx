@@ -1,4 +1,5 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { TargetAgentIssue } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
@@ -58,7 +59,7 @@ function TargetIssue({
   targetRef,
 }: {
   agent: CharacterKey
-  issue: 'leftSquad' | 'notInRoster' | 'notInSquad'
+  issue: TargetAgentIssue
   targetRef: RefObject<OptTargetHandle | null>
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])

@@ -81,7 +81,7 @@ export function EquipBuild({
   saved = false,
   previous,
   gain,
-  targetAgent,
+  gainAgent,
 }: {
   build: BuildGear
   /** The build within a sentence, such as "build 1" or its saved name. */
@@ -93,12 +93,12 @@ export function EquipBuild({
   /** How much better it scores than the gear that it would replace. */
   gain?: string
   /** Whose target that is for, if not the Agent's own. */
-  targetAgent?: CharacterKey | undefined
+  gainAgent?: CharacterKey | undefined
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
-  const owner = useTargetAgent()
+  const targetAgent = useTargetAgent()
   const { record, showSwaps } = useContext(EquipActionsContext)!
   const locked = useInventoryLocked()
   const outdated = useOutdated()
@@ -120,7 +120,13 @@ export function EquipBuild({
       change.build === build ? applyBuildEquip(database, change) : 'conflict'
     setLastAction({ build, result })
     if (typeof result === 'object')
-      record({ change: result, name, build, gain, targetAgent })
+      record({
+        change: result,
+        name,
+        build,
+        gain,
+        targetAgent: gainAgent,
+      })
   }
   function equip() {
     // Another Agent can take a saved piece without changing this list or
@@ -129,7 +135,7 @@ export function EquipBuild({
       allowEmptySlots: saved,
     })
     if (!current?.slots.length) return
-    if (locked) showSwaps({ plan: current, name, previous, owner })
+    if (locked) showSwaps({ plan: current, name, previous, targetAgent })
     else if (
       previous ||
       current.kept.length ||
@@ -205,7 +211,7 @@ export function EquipBuild({
               {t('reviewPrevious', { search: previous })}
             </Typography>
           )}
-          <TargetChanges plan={preview} owner={owner} />
+          <TargetChanges plan={preview} targetAgent={targetAgent} />
           <SwapRows {...preview} />
         </EquipReview>
       )}
