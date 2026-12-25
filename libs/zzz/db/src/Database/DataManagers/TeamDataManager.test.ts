@@ -879,6 +879,43 @@ describe('Enemy of a squad', () => {
     expect(teams.get(key)!.enemyPreset).toEqual(enemyPreset)
   })
 
+  it('adds a new enemy stat row without resetting or mutating existing rows', () => {
+    const { teams } = setup()
+    expect(teams.setEnemyStat(key, { q: 'res_' }, 20)).toBe(true)
+    const before = getTeamEnemy(teams.get(key)!).enemyStats
+    const firstRow = before[0]
+
+    expect(teams.setEnemyStat(key, { q: 'res_' }, 0)).toBe(true)
+    expect(getTeamEnemy(teams.get(key)!).enemyStats).toEqual([
+      { tag: { q: 'res_' }, value: 20 },
+      { tag: { q: 'res_' }, value: 0 },
+    ])
+
+    expect(
+      teams.setEnemyStat(key, { q: 'res_', attribute: 'fire' }, -20, 1)
+    ).toBe(true)
+    expect(getTeamEnemy(teams.get(key)!).enemyStats).toEqual([
+      { tag: { q: 'res_' }, value: 20 },
+      { tag: { q: 'res_', attribute: 'fire' }, value: -20 },
+    ])
+
+    expect(teams.setEnemyStat(key, { q: 'res_' }, null, 0)).toBe(true)
+    expect(getTeamEnemy(teams.get(key)!).enemyStats).toEqual([
+      { tag: { q: 'res_', attribute: 'fire' }, value: -20 },
+    ])
+
+    // Previous snapshot and its row objects stay untouched.
+    expect(before).toEqual([{ tag: { q: 'res_' }, value: 20 }])
+    expect(firstRow).toEqual({ tag: { q: 'res_' }, value: 20 })
+
+    // Missing or out-of-range indices change nothing.
+    expect(teams.setEnemyStat(key, { q: 'res_' }, null)).toBe(false)
+    expect(teams.setEnemyStat(key, { q: 'res_' }, 10, 5)).toBe(false)
+    expect(getTeamEnemy(teams.get(key)!).enemyStats).toEqual([
+      { tag: { q: 'res_', attribute: 'fire' }, value: -20 },
+    ])
+  })
+
   it.each([
     null,
     31353,
@@ -903,6 +940,48 @@ describe('Enemy of a squad', () => {
       ...enemy,
       enemyPreset: undefined,
     })
+  })
+})
+
+describe('Bonus stats of a squad', () => {
+  const key = 'Anby'
+
+  it('adds a new bonus stat row without resetting or mutating existing rows', () => {
+    const database = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+    const { teams } = database
+    teams.getOrCreate(key)
+    const tag = { q: 'dmg_', qt: 'combat' } as const
+    expect(teams.setBonusStat(key, tag, 25, false)).toBe(true)
+    const before = teams.get(key)!.frames[0].bonusStats
+    const firstRow = before[0]
+
+    expect(teams.setBonusStat(key, tag, 0, false)).toBe(true)
+    expect(teams.get(key)!.frames[0].bonusStats).toEqual([
+      { tag, value: 25, disabled: false },
+      { tag, value: 0, disabled: false },
+    ])
+
+    expect(
+      teams.setBonusStat(key, { ...tag, attribute: 'fire' }, 15, true, 1)
+    ).toBe(true)
+    expect(teams.get(key)!.frames[0].bonusStats).toEqual([
+      { tag, value: 25, disabled: false },
+      { tag: { ...tag, attribute: 'fire' }, value: 15, disabled: true },
+    ])
+
+    expect(teams.setBonusStat(key, tag, null, false, 0)).toBe(true)
+    expect(teams.get(key)!.frames[0].bonusStats).toEqual([
+      { tag: { ...tag, attribute: 'fire' }, value: 15, disabled: true },
+    ])
+
+    expect(before).toEqual([{ tag, value: 25, disabled: false }])
+    expect(firstRow).toEqual({ tag, value: 25, disabled: false })
+
+    expect(teams.setBonusStat(key, tag, null, false)).toBe(false)
+    expect(teams.setBonusStat(key, tag, 10, false, 5)).toBe(false)
+    expect(teams.get(key)!.frames[0].bonusStats).toEqual([
+      { tag: { ...tag, attribute: 'fire' }, value: 15, disabled: true },
+    ])
   })
 })
 
