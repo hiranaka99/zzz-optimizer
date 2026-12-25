@@ -8,7 +8,7 @@ import {
   validateLevelMilestone,
 } from '@genshin-optimizer/zzz/consts'
 import { z } from 'zod'
-import { boundedNumber, isRecord } from './record'
+import { boundedNumber, isRecord, isUnknownKey } from './record'
 
 const characterBase = z.object({
   key: zodEnum(allCharacterKeys),
@@ -58,6 +58,10 @@ export type SkillKey = (typeof skillKeys)[number]
 export type ICharacterSkill = Pick<ICharacter, SkillKey>
 
 const characterKeys = new Set<unknown>(allCharacterKeys)
+
+export function isUnknownStoredCharacter(obj: unknown): boolean {
+  return isRecord(obj) && isUnknownKey(obj['key'], characterKeys)
+}
 function numberOr(value: unknown, fallback: number) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback
 }

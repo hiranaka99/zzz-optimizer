@@ -5,13 +5,16 @@ import {
   LiveImportProvider,
   useDatabaseContext,
   useInventoryLocked,
+  useOutdated,
 } from '@genshin-optimizer/zzz/db-ui'
 import '@genshin-optimizer/zzz/i18n' // import to load translations
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { NotFound } from '@genshin-optimizer/zzz/ui/not-found'
+import Refresh from '@mui/icons-material/Refresh'
 import {
   Alert,
   Box,
+  Button,
   Container,
   CssBaseline,
   Skeleton,
@@ -125,6 +128,34 @@ function InventoryNotice() {
   )
 }
 
+function UnknownGearNotice() {
+  const { t, i18n } = useTranslation('ui')
+  const { database } = useDatabaseContext()
+  const outdated = useOutdated()
+  if (outdated) return null
+  const { discs, wengines, characters } = database.skippedUnknown
+  const total = discs + wengines + characters
+  if (!total) return null
+  const parts: string[] = []
+  if (discs) parts.push(t('unknownGear.discs', { count: discs }))
+  if (wengines) parts.push(t('unknownGear.wengines', { count: wengines }))
+  if (characters) parts.push(t('unknownGear.characters', { count: characters }))
+  const items = new Intl.ListFormat(i18n.resolvedLanguage).format(parts)
+  return (
+    <Alert
+      severity="warning"
+      sx={{ mb: 1 }}
+      action={
+        <Button startIcon={<Refresh />} onClick={() => location.reload()}>
+          {t('error.reload')}
+        </Button>
+      }
+    >
+      {t('unknownGear.notice', { count: total, items })}
+    </Alert>
+  )
+}
+
 function Content() {
   const { t } = useTranslation('ui')
   const { database } = useDatabaseContext()
@@ -173,6 +204,7 @@ function Content() {
             fallback={(error) => <ErrorMessage error={error} />}
           >
             <Suspense fallback={loading}>
+              <UnknownGearNotice />
               {locked && pathname !== '/settings' && pathname !== '/' && (
                 <InventoryNotice />
               )}

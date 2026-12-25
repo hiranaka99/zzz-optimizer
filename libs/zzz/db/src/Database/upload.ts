@@ -164,7 +164,7 @@ function mergeWengines(
       ).push(wengine)
     const id =
       match?.id ??
-      (row.id && !wengines.get(row.id)
+      (row.id && !wengines.get(row.id) && !wengines.isSkipped(row.id)
         ? row.id
         : wengines.generateKey(takenIds))
     takenIds.add(id)
@@ -386,7 +386,7 @@ function mergeDiscs(
       waiting.delete(match.id)
       discs.remove(match.id, false)
     }
-    if (!importId) {
+    if (!importId || discs.isSkipped(importId)) {
       importId = discs.generateKey(takenIds)
       takenIds.add(importId)
     } else if (discs.get(importId)) {

@@ -5,7 +5,9 @@ import {
   zodEnumWithDefault,
 } from '@genshin-optimizer/common/database'
 import type {
+  DiscMainStatKey,
   DiscRarityKey,
+  DiscSlotKey,
   DiscSubStatKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
@@ -21,7 +23,7 @@ import {
   statKeyTextMap,
 } from '@genshin-optimizer/zzz/consts'
 import { z } from 'zod'
-import { boundedNumber, isTimestamp, isRecord } from './record'
+import { boundedNumber, isRecord, isTimestamp, isUnknownKey } from './record'
 
 export const substatSchema = z.object({
   key: zodEnumWithDefault([...allDiscSubStatKeys, ''] as const, ''),
@@ -84,17 +86,56 @@ export function applyDiscRules(
   return { ...data, level, mainStatKey, substats }
 }
 
-function enumParser<T extends string>(keys: readonly T[], fallback: T) {
-  const allowed = new Set<unknown>(keys)
+function enumParser<T extends string>(
+  allowed: ReadonlySet<unknown>,
+  fallback: T
+) {
   return (value: unknown) => (allowed.has(value) ? (value as T) : fallback)
 }
 
-const setKey = enumParser(allDiscSetKeys, allDiscSetKeys[0])
-const slotKey = enumParser(allDiscSlotKeys, '1')
-const rarity = enumParser(allDiscRarityKeys, 'S')
-const mainStatKey = enumParser(allDiscMainStatKeys, allDiscMainStatKeys[0])
-const location = enumParser(allLocationKeys, '')
-const substatKey = enumParser(allDiscSubStatKeys, '')
+const allowedSetKeys = new Set<unknown>(allDiscSetKeys)
+const allowedSlotKeys = new Set<unknown>(allDiscSlotKeys)
+const allowedRarityKeys = new Set<unknown>(allDiscRarityKeys)
+const allowedMainStatKeys = new Set<unknown>(allDiscMainStatKeys)
+const allowedLocationKeys = new Set<unknown>(allLocationKeys)
+const allowedSubstatKeys = new Set<unknown>(allDiscSubStatKeys)
+
+const setKey = enumParser(allowedSetKeys, allDiscSetKeys[0])
+const slotKey = enumParser(allowedSlotKeys, '1')
+const rarity = enumParser(allowedRarityKeys, 'S')
+const mainStatKey = enumParser(allowedMainStatKeys, allDiscMainStatKeys[0])
+const location = enumParser(allowedLocationKeys, '')
+const substatKey = enumParser(allowedSubstatKeys, '')
+
+function hasUnknownDiscValue(obj: Record<string, unknown>) {
+  const set = obj['setKey']
+  const slot = obj['slotKey']
+  const rank = obj['rarity']
+  const main = obj['mainStatKey']
+  if (
+    isUnknownKey(set, allowedSetKeys) ||
+    isUnknownKey(slot, allowedSlotKeys) ||
+    isUnknownKey(rank, allowedRarityKeys) ||
+    isUnknownKey(main, allowedMainStatKeys) ||
+    isUnknownKey(obj['location'], allowedLocationKeys)
+  )
+    return true
+  if (
+    allowedSlotKeys.has(slot) &&
+    allowedMainStatKeys.has(main) &&
+    !discSlotToMainStatKeys[slot as DiscSlotKey].includes(
+      main as DiscMainStatKey
+    )
+  )
+    return true
+  const rows = obj['substats']
+  if (Array.isArray(rows)) {
+    for (const row of rows)
+      if (isRecord(row) && isUnknownKey(row['key'], allowedSubstatKeys))
+        return true
+  }
+  return false
+}
 
 function parseSubstatArray(input: unknown): ISubstat[] {
   if (!Array.isArray(input)) return []
@@ -143,14 +184,20 @@ export function validateDisc(
   return readDisc(obj, allowZeroSub)?.disc
 }
 
+export type StoredDiscResult =
+  | { disc: IDisc; repaired: boolean; unknown?: false }
+  | { disc?: never; repaired?: never; unknown: true }
+
 /** Stored JSON must match byte for byte for optimistic equipment commits. */
-export function parseStoredDisc(raw: string) {
+export function parseStoredDisc(raw: string): StoredDiscResult | undefined {
   let obj: unknown
   try {
     obj = JSON.parse(raw)
   } catch {
     return undefined
   }
+  if (!isRecord(obj)) return undefined
+  if (hasUnknownDiscValue(obj)) return { unknown: true }
   return readDisc(obj, false, raw)
 }
 

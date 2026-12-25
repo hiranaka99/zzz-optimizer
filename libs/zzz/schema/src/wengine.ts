@@ -13,7 +13,7 @@ import {
   wengineMaxLevel,
 } from '@genshin-optimizer/zzz/consts'
 import { z } from 'zod'
-import { boundedNumber, isRecord } from './record'
+import { boundedNumber, isRecord, isUnknownKey } from './record'
 
 export const wengineBaseSchema = z.object({
   key: zodEnum(allWengineKeys),
@@ -39,6 +39,14 @@ export type IWengine = z.infer<typeof wengineSchema>
 
 const engineKeys = new Set<unknown>(allWengineKeys)
 const locations = new Set<unknown>(allLocationKeys)
+
+export function isUnknownStoredWengine(obj: unknown): boolean {
+  return (
+    isRecord(obj) &&
+    (isUnknownKey(obj['key'], engineKeys) ||
+      isUnknownKey(obj['location'], locations))
+  )
+}
 
 export function parseWengine(obj: unknown): IWengine | undefined {
   if (!isRecord(obj) || !engineKeys.has(obj['key'])) return undefined

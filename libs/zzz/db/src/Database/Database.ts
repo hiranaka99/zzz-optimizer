@@ -99,6 +99,12 @@ class StagingStorage extends SandboxStorage {
   override set() {}
 }
 
+export type SkippedUnknownCounts = {
+  discs: number
+  wengines: number
+  characters: number
+}
+
 export class ZzzDatabase extends Database {
   readonly liveImport: LiveImport
   discs: DiscDataManager
@@ -280,6 +286,13 @@ export class ZzzDatabase extends Database {
     }
     return true
   }
+  get skippedUnknown(): SkippedUnknownCounts {
+    return {
+      discs: this.discs.skippedCount,
+      wengines: this.wengines.skippedCount,
+      characters: this.chars.skippedCount,
+    }
+  }
   get dataManagers() {
     // Characters precede gear, gear precedes builds, and configs precede teams.
     return [
@@ -392,8 +405,10 @@ export class ZzzDatabase extends Database {
         else storage.setString(key, old)
       })
     }
-    for (const manager of this.dataManagers)
+    for (const manager of this.dataManagers) {
       for (const key of manager.storageKeys) if (!(key in snapshot)) write(key)
+      for (const key of manager.skippedKeys) if (!(key in snapshot)) write(key)
+    }
     if (!(linkKey in snapshot)) write(linkKey)
     if (!(idsKey in snapshot)) write(idsKey)
     for (const key of this.liveImport.removalKeys)

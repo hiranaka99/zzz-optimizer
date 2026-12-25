@@ -116,6 +116,10 @@ export class DiscDataManager extends EquipmentDataManager<
         storage.remove(key)
         continue
       }
+      if (parsed.unknown) {
+        this.skipped.set(key, raw)
+        continue
+      }
       const id = this.toCacheKey(key)
       const canonical = parsed.repaired ? JSON.stringify(parsed.disc) : raw
       if (parsed.repaired) storage.setString(key, canonical)

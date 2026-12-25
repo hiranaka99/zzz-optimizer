@@ -1,10 +1,17 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
+import {
+  createTestSandboxStorage,
+  DBLocalStorage,
+  SandboxStorage,
+} from '@genshin-optimizer/common/database'
+import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import type { DiscIds } from '../Interfaces'
 import { ZzzDatabase } from './Database'
-import { importZOOD, previewZOOD } from './upload'
 import { initialWengine } from './DataManagers/WengineDataManager'
 import { currentDBVersion } from './migrate'
+import { deleteData, replaceWith } from './slotCopy'
+import { isUntouched } from './untouched'
+import { importZOOD, previewZOOD } from './upload'
 import { newDatabase, squadWithResults, upload } from './uploadTestUtils'
 
 const disc = {
@@ -20,52 +27,257 @@ const disc = {
 }
 
 describe('reading unknown values from storage', () => {
-  it('still replaces unknown disc values and drops unknown Agents and W-Engines', () => {
+  afterEach(() => {
+    localStorage.clear()
+  })
+
+  it('keeps unknown stored discs, W-Engines and Agents untouched, hides them, counts them, and still repairs partial legacy discs', () => {
     const storage = createTestSandboxStorage()
     storage.setDBVersion(currentDBVersion)
-    const rows = [
+    const unknownDiscs = [
       { ...disc, setKey: 'NewSet' },
       { ...disc, slotKey: '7' },
       { ...disc, rarity: 'SS' },
       { ...disc, mainStatKey: 'luck_' },
       { ...disc, mainStatKey: 'crit_dmg_' },
+      {
+        ...disc,
+        substats: [
+          { key: 'crit_', upgrades: 1 },
+          { key: 'shear_', upgrades: 2 },
+        ],
+      },
       { ...disc, location: 'NewAgent' },
-      { rarity: 'A' },
     ]
-    rows.forEach((row, i) => storage.set(`zzz_disc_${i}`, row))
-    storage.set('zzz_character_NewAgent', { key: 'NewAgent', level: 60 })
+    const rawUnknownDiscs = unknownDiscs.map((row) => JSON.stringify(row))
+    rawUnknownDiscs.forEach((raw, i) => storage.setString(`zzz_disc_${i}`, raw))
+    // A legacy partial disc with no unknown keys still repairs on hydrate.
+    storage.set('zzz_disc_7', { rarity: 'A' })
+    const rawChar = JSON.stringify({ key: 'NewAgent', level: 60 })
+    const rawWengine = JSON.stringify({ key: 'NewEngine', level: 60 })
+    const rawWengineUnknownOwner = JSON.stringify({
+      ...initialWengine('TheRestrained'),
+      location: 'NewAgent',
+    })
+    storage.setString('zzz_character_NewAgent', rawChar)
     storage.set('zzz_character_Anby', { key: 'Anby', level: 60 })
-    storage.set('zzz_wengine_0', { key: 'NewEngine', level: 60 })
-    storage.set('zzz_wengine_1', { key: 'SteamOven', level: 60 })
+    storage.setString('zzz_wengine_0', rawWengine)
+    storage.setString('zzz_wengine_1', rawWengineUnknownOwner)
+    storage.set('zzz_wengine_2', { key: 'SteamOven', level: 60 })
+    // Corrupt entries without known/unknown game keys are still removed.
+    storage.setString('zzz_disc_corrupt', '{')
+    storage.setString('zzz_wengine_corrupt', '{')
+    storage.setString('zzz_wengine_missingKey', '{}')
+    storage.setString('zzz_character_corrupt', 'null')
 
     const db = new ZzzDatabase(1, storage)
-    const stored = [
-      { ...disc, setKey: 'AstralVoice' },
-      { ...disc, slotKey: '1', mainStatKey: 'hp' },
-      disc,
-      { ...disc, mainStatKey: 'hp_' },
-      { ...disc, mainStatKey: 'hp_' },
-      disc,
-      {
-        setKey: 'AstralVoice',
-        rarity: 'A',
-        level: 0,
-        slotKey: '1',
-        mainStatKey: 'hp',
-        substats: [],
-        location: '',
-        lock: false,
-        trash: false,
-      },
-    ]
-    expect(db.discs.values).toEqual(
-      stored.map((row, i) => ({ ...row, id: `zzz_disc_${i}` }))
-    )
-    expect(stored.map((_, i) => storage.get(`zzz_disc_${i}`))).toEqual(stored)
+    const repairedLegacy = {
+      setKey: 'AstralVoice',
+      rarity: 'A',
+      level: 0,
+      slotKey: '1',
+      mainStatKey: 'hp',
+      substats: [],
+      location: '',
+      lock: false,
+      trash: false,
+    }
+    expect(db.discs.values).toEqual([{ ...repairedLegacy, id: 'zzz_disc_7' }])
+    expect(storage.get('zzz_disc_7')).toEqual(repairedLegacy)
+    rawUnknownDiscs.forEach((raw, i) => {
+      expect(storage.getString(`zzz_disc_${i}`)).toBe(raw)
+      expect(db.discs.get(`zzz_disc_${i}`)).toBeUndefined()
+    })
     expect(db.chars.keys).toEqual(['Anby'])
-    expect(db.wengines.keys).toEqual(['zzz_wengine_1'])
-    expect(storage.getString('zzz_character_NewAgent')).toBeUndefined()
-    expect(storage.getString('zzz_wengine_0')).toBeUndefined()
+    expect(db.wengines.keys).toEqual(['zzz_wengine_2'])
+    expect(storage.getString('zzz_character_NewAgent')).toBe(rawChar)
+    expect(storage.getString('zzz_wengine_0')).toBe(rawWengine)
+    expect(storage.getString('zzz_wengine_1')).toBe(rawWengineUnknownOwner)
+    expect(storage.getString('zzz_disc_corrupt')).toBeUndefined()
+    expect(storage.getString('zzz_wengine_corrupt')).toBeUndefined()
+    expect(storage.getString('zzz_wengine_missingKey')).toBeUndefined()
+    expect(storage.getString('zzz_character_corrupt')).toBeUndefined()
+    expect(db.skippedUnknown).toEqual({
+      discs: rawUnknownDiscs.length,
+      wengines: 2,
+      characters: 1,
+    })
+
+    // Generating new IDs and direct sets/clears must never overwrite skipped IDs.
+    const addedDisc = db.discs.new(disc as IDisc)
+    expect(addedDisc).toBe('zzz_disc_8')
+    expect(db.discs.generateKey(new Set(['zzz_disc_7']))).toBe('zzz_disc_8')
+    expect(db.discs.set('zzz_disc_0', disc as IDisc)).toBe(false)
+    expect(storage.getString('zzz_disc_0')).toBe(rawUnknownDiscs[0])
+
+    const addedWengine = db.wengines.new(initialWengine('TheRestrained'))
+    expect(addedWengine).toBe('zzz_wengine_3')
+    expect(db.wengines.generateKey(new Set(['zzz_wengine_2']))).toBe(
+      'zzz_wengine_3'
+    )
+    expect(
+      db.wengines.set('zzz_wengine_0', initialWengine('TheRestrained'))
+    ).toBe(false)
+    expect(storage.getString('zzz_wengine_0')).toBe(rawWengine)
+
+    db.discs.clear()
+    db.wengines.clear()
+    expect(storage.getString('zzz_disc_0')).toBe(rawUnknownDiscs[0])
+    expect(storage.getString('zzz_wengine_0')).toBe(rawWengine)
+  })
+
+  it('handles saved builds and squads referencing skipped gear or unknown Agents safely', () => {
+    const storage = createTestSandboxStorage()
+    storage.setDBVersion(currentDBVersion)
+    const rawDisc = JSON.stringify({ ...disc, setKey: 'NewSet' })
+    const rawWengine = JSON.stringify({
+      ...initialWengine('TheRestrained'),
+      key: 'NewEngine',
+    })
+    const rawFutureTeam = JSON.stringify({
+      teammates: [{ characterKey: 'FutureAgent' }],
+      frames: [],
+      enemyDef: 953,
+      enemyStunMultiplier: 150,
+    })
+    const rawFutureBuild = JSON.stringify({
+      agent: 'FutureAgent',
+      name: 'Future build',
+      buildDate: 0,
+      savedDate: 1766620800000,
+      builds: [{ wengineId: 'zzz_wengine_0', discIds: { '5': 'zzz_disc_0' } }],
+    })
+    storage.setString('zzz_disc_0', rawDisc)
+    storage.setString('zzz_wengine_0', rawWengine)
+    storage.setString('zzz_team_FutureAgent', rawFutureTeam)
+    storage.setString('zzz_generatedBuildList_0', rawFutureBuild)
+    storage.set('zzz_generatedBuildList_1', {
+      agent: 'Anby',
+      name: 'Anby mixed build',
+      buildDate: 0,
+      savedDate: 1766620800000,
+      builds: [{ wengineId: 'zzz_wengine_0', discIds: { '5': 'zzz_disc_0' } }],
+    })
+
+    const db = new ZzzDatabase(1, storage)
+    expect(storage.getString('zzz_disc_0')).toBe(rawDisc)
+    expect(storage.getString('zzz_wengine_0')).toBe(rawWengine)
+    expect(storage.getString('zzz_team_FutureAgent')).toBe(rawFutureTeam)
+    expect(storage.getString('zzz_generatedBuildList_0')).toBe(rawFutureBuild)
+    expect(
+      db.generatedBuildList.get('zzz_generatedBuildList_0')
+    ).toBeUndefined()
+    expect(db.generatedBuildList.get('zzz_generatedBuildList_1')).toBeDefined()
+    expect(db.generatedBuildList.generateKey()).not.toBe(
+      'zzz_generatedBuildList_0'
+    )
+  })
+
+  it('preserves unknown extra top-level squad fields across load, edit, and reload', () => {
+    const storage = createTestSandboxStorage()
+    storage.setDBVersion(currentDBVersion)
+    const futureFeature = { mode: 'turbo', tiers: [1, 2, 3], active: true }
+    storage.set('zzz_team_Anby', {
+      teammates: [{ characterKey: 'Anby' }],
+      frames: [],
+      enemyDef: 953,
+      enemyStunMultiplier: 150,
+      futureFeature,
+      futureFlag: 'enabled',
+    })
+
+    const db = new ZzzDatabase(1, storage, validation)
+    expect(JSON.parse(storage.getString('zzz_team_Anby')!)).toMatchObject({
+      futureFeature,
+      futureFlag: 'enabled',
+    })
+
+    db.teams.set('Anby', { enemyDef: 800 })
+    const afterEdit = JSON.parse(storage.getString('zzz_team_Anby')!)
+    expect(afterEdit.enemyDef).toBe(800)
+    expect(afterEdit.futureFeature).toEqual(futureFeature)
+    expect(afterEdit.futureFlag).toBe('enabled')
+
+    const reloaded = new ZzzDatabase(1, storage, validation)
+    expect(reloaded.teams.get('Anby')).toMatchObject({
+      enemyDef: 800,
+      futureFeature,
+      futureFlag: 'enabled',
+    })
+  })
+
+  it('preserves skipped unknown entries across slot backup, swap, and upload, and clears them on deleteData', async () => {
+    const rawDisc = JSON.stringify({ ...disc, setKey: 'NewSet' })
+    const rawWengine = JSON.stringify({
+      ...initialWengine('TheRestrained'),
+      key: 'NewEngine',
+    })
+    const rawChar = JSON.stringify({ key: 'FutureAgent', level: 60 })
+
+    const liveStorage = new DBLocalStorage(localStorage)
+    liveStorage.setDBVersion(currentDBVersion)
+    liveStorage.setString('zzz_disc_0', rawDisc)
+    liveStorage.setString('zzz_wengine_0', rawWengine)
+    liveStorage.setString('zzz_character_FutureAgent', rawChar)
+    const slot1 = new ZzzDatabase(1, liveStorage)
+    expect(isUntouched(slot1)).toBe(false)
+    expect(slot1.skippedUnknown).toEqual({
+      discs: 1,
+      wengines: 1,
+      characters: 1,
+    })
+
+    await slot1.toExtraLocalDB()
+    const fromBackup = ZzzDatabase.loadBackup(1)
+    expect(fromBackup['zzz_disc_0']).toBe(rawDisc)
+    expect(fromBackup['zzz_wengine_0']).toBe(rawWengine)
+    expect(fromBackup['zzz_character_FutureAgent']).toBe(rawChar)
+
+    const slot2 = new ZzzDatabase(2, new SandboxStorage())
+    slot2.discs.new(disc as IDisc)
+    expect(slot2.swapStorage(slot1)).toBe(true)
+    expect(localStorage.getItem('zzz_disc_0')).not.toBe(rawDisc)
+    expect(localStorage.getItem('zzz_wengine_0')).toBeNull()
+    expect(localStorage.getItem('zzz_character_FutureAgent')).toBeNull()
+    expect(slot1.storage.getString('zzz_disc_0')).toBe(rawDisc)
+    expect(slot1.storage.getString('zzz_wengine_0')).toBe(rawWengine)
+    expect(slot1.storage.getString('zzz_character_FutureAgent')).toBe(rawChar)
+
+    expect(slot1.swapStorage(slot2)).toBe(true)
+    expect(localStorage.getItem('zzz_disc_0')).toBe(rawDisc)
+    expect(localStorage.getItem('zzz_wengine_0')).toBe(rawWengine)
+    expect(localStorage.getItem('zzz_character_FutureAgent')).toBe(rawChar)
+
+    const { importedDatabase } = previewZOOD(
+      slot1,
+      {
+        format: 'ZOD',
+        dbVersion: currentDBVersion,
+        version: 1,
+        source: 'Zenless Optimizer',
+        discs: [{ ...disc, id: 'zzz_disc_0' } as IDisc],
+        wengines: [{ ...initialWengine('TheRestrained'), id: 'zzz_wengine_0' }],
+      },
+      false,
+      false
+    )
+    expect(await replaceWith(slot1, importedDatabase)).toBe(true)
+    expect(localStorage.getItem('zzz_disc_0')).toBe(rawDisc)
+    expect(localStorage.getItem('zzz_wengine_0')).toBe(rawWengine)
+    expect(localStorage.getItem('zzz_character_FutureAgent')).toBe(rawChar)
+    expect(importedDatabase.discs.keys).toEqual(['zzz_disc_1'])
+    expect(importedDatabase.wengines.keys).toEqual(['zzz_wengine_1'])
+
+    const cleared = (await deleteData(importedDatabase)) as ZzzDatabase
+    expect(cleared).toBeTruthy()
+    expect(localStorage.getItem('zzz_disc_0')).toBeNull()
+    expect(localStorage.getItem('zzz_wengine_0')).toBeNull()
+    expect(localStorage.getItem('zzz_character_FutureAgent')).toBeNull()
+    expect(cleared.skippedUnknown).toEqual({
+      discs: 0,
+      wengines: 0,
+      characters: 0,
+    })
   })
 })
 
