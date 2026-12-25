@@ -7,7 +7,6 @@ import { SortByButton, useInfScroll } from '@genshin-optimizer/common/ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   allAttributeKeys,
-  allCharacterKeys,
   allCharacterRarityKeys,
   allSpecialtyKeys,
 } from '@genshin-optimizer/zzz/consts'
@@ -41,6 +40,7 @@ import {
   characterSortSx,
   ElementToggle,
 } from '@genshin-optimizer/zzz/ui/toggles'
+import { agentInAddress } from '@genshin-optimizer/zzz/util'
 import AddIcon from '@mui/icons-material/Add'
 import {
   Alert,
@@ -87,19 +87,15 @@ const numToShowMap = { xs: 3, sm: 6, md: 6, lg: 9, xl: 12 }
 const sortKeys = Object.keys(characterSortMap)
 
 export default function PageCharacter() {
-  const requestedKey = useMatch('/characters/*')?.params['*']?.replace(
-    /\/+$/,
-    ''
-  )
-  return requestedKey &&
-    !allCharacterKeys.some((key) => key === requestedKey) ? (
+  const requestedKey = agentInAddress(useMatch('/characters/*')?.params['*'])
+  return requestedKey === null ? (
     <NotFound agent />
   ) : (
     <Roster requestedKey={requestedKey} />
   )
 }
 
-function Roster({ requestedKey }: { requestedKey: string | undefined }) {
+function Roster({ requestedKey }: { requestedKey: CharacterKey | undefined }) {
   const { t } = useTranslation(['page_characters', 'ui', 'charNames_gen'])
   const theme = useTheme()
   const compact = useMediaQuery(theme.breakpoints.down('md'))

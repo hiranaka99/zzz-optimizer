@@ -279,6 +279,35 @@ it('leads to the Agent choice when the player doesn’t add the Agent', async ()
   expect(address()).toBe('/optimize/Anby')
 }, 60000)
 
+it('goes on to the Agent used last when the player reloads the Agent choice', async () => {
+  save(['Anby'], 'Anby')
+  await open('/optimize/Billy')
+  await heading('Add Billy to your roster?')
+  fireEvent.click(screen.getByRole('button', { name: 'Choose another Agent' }))
+  await heading('Choose an Agent to optimize')
+  cleanup()
+  // A reload keeps the history entry with its state, but is a new document.
+  vi.spyOn(performance, 'timeOrigin', 'get').mockReturnValue(1)
+  render(<App />)
+  await shows('Anby')
+  expect(address()).toBe('/optimize/Anby')
+}, 60000)
+
+it('keeps the open Agent in the history when Optimize in the header opens another one', async () => {
+  save(['Anby', 'Billy'], 'Anby')
+  await open('/optimize/Billy')
+  await shows('Billy')
+  await inOtherTab(({ database }) =>
+    database.dbMeta.set({ optCharKey: 'Anby' })
+  )
+  await shows('Billy')
+  await openFromHeader('/optimize')
+  await shows('Anby')
+  await travel(-1)
+  await shows('Billy')
+  expect(address()).toBe('/optimize/Billy')
+}, 60000)
+
 it.each([
   '/optimize/Unknown',
   '/optimize/anby',
@@ -576,19 +605,17 @@ it('hides the scroll button on phones', async () => {
   expect(scroll()).toBeNull()
 }, 60000)
 
-it('doesn’t add the Agent in the address while Live Import manages the roster', async () => {
+it('asks for the Agent in the address while Live Import manages the roster, and can add them for planning', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.chars.getOrCreate('Anby')
   await linkEmptyInventory(database)
   const app = await testApp()
   render(app(database, <PageOptimize />, '/optimize/Billy'))
   await heading('Add Billy to your roster?')
-  const add = screen.getByRole<HTMLButtonElement>('button', {
-    name: 'Add Billy',
-  })
-  expect(add.disabled).toBe(true)
-  fireEvent.click(add)
   expect(database.chars.get('Billy')).toBeUndefined()
+  fireEvent.click(screen.getByRole('button', { name: 'Add Billy' }))
+  await shows('Billy')
+  expect(database.chars.get('Billy')).toBeTruthy()
 }, 60000)
 
 it('keeps the open tab while it checks what another tab saved', async () => {
@@ -612,4 +639,12 @@ it('keeps the open tab while it checks what another tab saved', async () => {
   await switchAgent('Anby', 'Billy')
   const setup = { name: 'Setup', selected: true }
   expect(await screen.findByRole('tab', setup)).toBeTruthy()
+}, 60000)
+
+it('keeps the previous page in the history when Optimize has no Agent to open', async () => {
+  await open('/characters')
+  await openFromHeader('/optimize')
+  await heading('Choose an Agent to optimize')
+  await travel(-1)
+  expect(address()).toBe('/characters')
 }, 60000)

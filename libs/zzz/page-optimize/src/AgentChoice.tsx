@@ -1,9 +1,5 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import {
-  useDatabaseContext,
-  useInventoryLocked,
-  useOutdated,
-} from '@genshin-optimizer/zzz/db-ui'
+import { useDatabaseContext, useOutdated } from '@genshin-optimizer/zzz/db-ui'
 import { CharacterSingleSelectionModal } from '@genshin-optimizer/zzz/ui/character'
 import { optimizeAddress } from '@genshin-optimizer/zzz/util'
 import AddIcon from '@mui/icons-material/Add'
@@ -45,9 +41,8 @@ export function AgentChoice() {
 /** Shown for the address of an Agent who isn't in the roster. */
 export function AddAgent({ characterKey }: { characterKey: CharacterKey }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
-  const { database } = useDatabaseContext()
   const navigate = useNavigate()
-  const locked = useInventoryLocked()
+  const chooseAgent = useChooseAgent()
   const outdated = useOutdated()
   const agent = t(`charNames_gen:${characterKey}`)
   return (
@@ -63,11 +58,8 @@ export function AddAgent({ characterKey }: { characterKey: CharacterKey }) {
       >
         <Button
           startIcon={<AddIcon />}
-          disabled={locked || outdated}
-          onClick={() => {
-            if (database.canEditInventory())
-              database.chars.getOrCreate(characterKey)
-          }}
+          disabled={outdated}
+          onClick={() => chooseAgent(characterKey, { replace: true })}
         >
           {t('agentChoice.add', { agent })}
         </Button>
@@ -76,7 +68,7 @@ export function AddAgent({ characterKey }: { characterKey: CharacterKey }) {
           onClick={() =>
             navigate(optimizeAddress(), {
               replace: true,
-              state: chooseAgentState,
+              state: chooseAgentState(),
             })
           }
         >

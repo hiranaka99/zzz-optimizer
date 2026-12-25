@@ -466,16 +466,12 @@ export default function PageOptimize() {
   return <OptimizeSession key={database.dbIndex} {...shown} />
 }
 
-function OptimizeSession({
-  agent,
-  owned,
-  unknown,
-}: ReturnType<typeof useShownAgent>) {
+function OptimizeSession({ agent, owned }: ReturnType<typeof useShownAgent>) {
   const [tab, setTab] = useState<OptimizeTab>('setup')
   return (
     // Like the open tab, on the outside to stay while new data is checked.
-    <EquipSession agent={agent}>
-      {unknown ? (
+    <EquipSession agent={agent ?? undefined}>
+      {agent === null ? (
         <NotFound agent />
       ) : !agent ? (
         <AgentChoice />

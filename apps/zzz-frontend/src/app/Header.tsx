@@ -6,6 +6,7 @@ import { AnvilIcon } from '@genshin-optimizer/common/svgicons'
 import { Tally } from '@genshin-optimizer/common/ui'
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import { agentInAddress } from '@genshin-optimizer/zzz/util'
 import CalculateIcon from '@mui/icons-material/Calculate'
 import DiscFullIcon from '@mui/icons-material/DiscFull'
 import MenuIcon from '@mui/icons-material/Menu'
@@ -39,11 +40,16 @@ function prefetchEvents(path: string) {
 }
 
 /**
- * The Optimize page goes on to the address of an Agent. From one of those, that
- * shouldn't leave the same address in the history twice.
+ * Optimize goes on to the address of the Agent used last. From that address, it
+ * shouldn't end up in the history twice. Another tab can have used another Agent.
  */
-const replacesEntry = (value: string, currentTab: string | false) =>
-  (value === 'optimize' && value === currentTab) || undefined
+function useReplacesEntry() {
+  const { database } = useDatabaseContext()
+  const lastUsed = useDataEntryBase(database.dbMeta, (meta) => meta.optCharKey)
+  const shown = agentInAddress(useMatch('/optimize/*')?.params['*'])
+  return (tab: string) =>
+    (tab === 'optimize' && shown && shown === lastUsed) || undefined
+}
 
 type ITab = {
   i18Key: string
@@ -178,6 +184,7 @@ function DesktopHeader({
   const showLabels = useMediaQuery(theme.breakpoints.up('lg'))
   const { t } = useTranslation(['ui', 'header'])
   const headerRef = useHeaderHeightVar()
+  const replacesEntry = useReplacesEntry()
   return (
     <AppBar
       ref={headerRef}
@@ -248,7 +255,7 @@ function DesktopHeader({
               component={RouterLink}
               nativeButton={false}
               to={to}
-              replace={replacesEntry(value, currentTab)}
+              replace={replacesEntry(value)}
               {...prefetchEvents(to)}
               icon={tooltipIcon as ReactElement<any>}
               iconPosition="start"
@@ -291,6 +298,7 @@ function MobileHeader({
 
   const { t } = useTranslation(['ui', 'header'])
   const headerRef = useHeaderHeightVar()
+  const replacesEntry = useReplacesEntry()
   return (
     <>
       <AppBar
@@ -354,7 +362,7 @@ function MobileHeader({
                 component={RouterLink}
                 nativeButton={false}
                 to={to}
-                replace={replacesEntry(value, currentTab)}
+                replace={replacesEntry(value)}
                 {...prefetchEvents(to)}
                 onClick={handleDrawerToggle}
                 icon={icon as ReactElement<any>}

@@ -1,4 +1,4 @@
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
+import { agentInAddress } from '@genshin-optimizer/zzz/util'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMatch } from 'react-router-dom'
@@ -15,12 +15,11 @@ const withLateNames = { bindI18nStore: 'added' }
 export function PageTitle() {
   const { t } = useTranslation('header', withLateNames)
   const { page, '*': rest } = useMatch('/:page/*')?.params ?? {}
-  const agent = rest?.replace(/\/+$/, '')
+  const agent = agentInAddress(rest)
   const tab = headerTabs.find(({ value }) => value === page)
   const exists =
-    !agent ||
-    ((page === 'optimize' || page === 'characters') &&
-      allCharacterKeys.some((key) => key === agent))
+    agent === undefined ||
+    (agent && (page === 'optimize' || page === 'characters'))
 
   const names = [t('ui:pageTitle')]
   if (tab && exists) {
