@@ -943,7 +943,7 @@ describe('Drive Disc import previews', () => {
     ).toEqual(expected)
   })
 
-  it('matches shorter scanner prefixes in copy order and refreshes candidates between options', () => {
+  it('matches identical discs before shorter scanner prefixes, under every option', () => {
     const active = new ZzzDatabase(1, new SandboxStorage())
     const partial = { ...upgraded, substats: disc.substats }
     const short = active.discs.new(partial)
@@ -954,13 +954,44 @@ describe('Drive Disc import previews', () => {
       discs: [partial, upgraded],
     })
     const first = scan(false, false)
-    expect(first.importResult.discs.unchanged).toHaveLength(1)
-    expect(first.importedDatabase.discs.keys).toEqual([full, 'zzz_disc_2'])
+    expect(first.importResult.discs.unchanged).toHaveLength(2)
+    expect(first.importedDatabase.discs.keys).toEqual([short, full])
+    expect(first.importedDatabase.discs.values).toMatchObject([
+      partial,
+      upgraded,
+    ])
     active.discs.set(full, { location: 'Nicole' })
     const second = scan(true, false)
     expect(second.importResult.discs.unchanged).toHaveLength(2)
     expect(second.importedDatabase.discs.keys).toEqual([short, full])
     expect(second.importedDatabase.discs.get(full)?.location).toBe('Nicole')
+  })
+
+  it('matches shorter scanner prefixes in copy order and refreshes candidates between options', () => {
+    const active = new ZzzDatabase(1, new SandboxStorage())
+    const partial = { ...upgraded, substats: disc.substats }
+    const older = active.discs.new(upgraded)
+    const newer = active.discs.new(upgraded)
+    // With an owner in the file, the newest free copy goes first.
+    const worn = { ...disc, setKey: 'SwingJazz', location: 'Anby' } as const
+    const scan = active.prepareZOODPreview({
+      ...testDatabaseJson,
+      teams: [],
+      discs: [partial, worn],
+    })
+    const matched = (keep: boolean) => {
+      const { importedDatabase, importResult } = scan(keep, false)
+      expect(importResult.discs.unchanged).toHaveLength(1)
+      return importedDatabase.discs.values
+        .filter(({ substats }) => substats.length === partial.substats.length)
+        .filter(({ setKey }) => setKey === partial.setKey)
+        .map(({ id }) => id)
+    }
+    expect(matched(false)).toEqual([newer])
+    active.discs.set(newer, { location: 'Nicole' })
+    expect(matched(true)).toEqual([older])
+    active.discs.set(newer, { location: '' })
+    expect(matched(false)).toEqual([newer])
   })
 
   it('counts invalid scanner rows without consuming a copy, then uses each identical copy once', () => {
@@ -981,8 +1012,10 @@ describe('Drive Disc import previews', () => {
     expect(importResult.discs.invalid).toEqual([null])
     expect(importResult.discs.unchanged).toHaveLength(2)
     expect(importResult.discs.new).toHaveLength(1)
-    expect(importedDatabase.discs.keys).toEqual([second, first, 'zzz_disc_2'])
-    expect(importedDatabase.discs.get(second)?.lock).toBe(true)
+    // Both unlocked rows are the stored copies, so the locked one is new.
+    expect(importedDatabase.discs.keys).toEqual(['zzz_disc_2', second, first])
+    expect(importedDatabase.discs.get('zzz_disc_2')?.lock).toBe(true)
+    expect(importedDatabase.discs.get(second)?.lock).toBe(false)
     expect(importedDatabase.discs.get(first)?.lock).toBe(false)
   })
 

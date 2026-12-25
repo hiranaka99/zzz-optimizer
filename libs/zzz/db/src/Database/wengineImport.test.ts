@@ -253,6 +253,41 @@ describe('the Agents that hold W-Engines', () => {
   })
 })
 
+describe('a W-Engine without a lock value in the file', () => {
+  const { lock: _, ...unknownLock } = engine
+
+  it.each([undefined, null])('keeps the stored lock, here %s', (lock) => {
+    for (const keep of [true, false])
+      for (const phase of [1, 2]) {
+        const db = withEngines({ lock: true, location: 'Anby' })
+        const row = { ...unknownLock, phase, lock }
+        importEngines(db, fileOf([row]), { keep })
+        expect(db.wengines.values).toEqual([
+          { ...engine, phase, lock: true, location: 'Anby', id: id(0) },
+        ])
+      }
+  })
+
+  it('leaves the copy with the right lock to a row that has one', () => {
+    for (const rows of [
+      [engine, { ...engine, lock: true }],
+      [{ ...engine, lock: true }, engine],
+    ]) {
+      const db = withEngines(...rows)
+      const before = db.wengines.values
+      importEngines(db, fileOf([unknownLock, engine]))
+      importEngines(db, fileOf([unknownLock, { ...engine, lock: true }]))
+      expect(db.wengines.values).toEqual(before)
+    }
+  })
+
+  it('is added unlocked', () => {
+    const db = withEngines()
+    importEngines(db, fileOf([unknownLock]))
+    expect(db.wengines.values).toEqual([{ ...engine, id: id(0) }])
+  })
+})
+
 describe('import options', () => {
   it.each([false, true])(
     'keeps every W-Engine if the file has no valid one (keep: %s)',

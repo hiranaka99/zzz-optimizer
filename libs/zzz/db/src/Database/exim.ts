@@ -78,8 +78,11 @@ export type SquadImportResult = {
   replacedNotes: CharacterKey[]
 }
 
-/** The IDs of a valid disc or W-Engine from a file. */
-export type UploadedGear = {
+/** A valid disc or W-Engine from a file. */
+export type UploadedGear<Gear> = {
+  gear: Gear
+  /** Without a lock value in the file, `gear` is unlocked. */
+  hasLock: boolean
   /** Its ID in the file. */
   fileId: string
   /** The same ID, if it can match or become a stored one. */

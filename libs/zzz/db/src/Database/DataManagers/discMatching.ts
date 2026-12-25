@@ -30,6 +30,10 @@ function signature(disc: IDisc, length: number) {
   return key
 }
 
+/** The same for discs that are identical, apart from their owner and flags. */
+export const discKey = (disc: IDisc) =>
+  `${discGroup(disc)}:${signature(disc, disc.substats.length)}`
+
 export class DiscBucket {
   readonly ids = new Map<string, { disc: ICachedDisc; mask: number }>()
   private readonly prefixes = new Map<number, Map<string, string[]>>()
@@ -66,13 +70,6 @@ export class DiscBucket {
       this.prefixes.set(length, index)
     }
     return index.get(signature(disc, length)) ?? []
-  }
-
-  withMovedCopy(disc: ICachedDisc) {
-    const moved = new DiscBucket()
-    for (const entry of this.ids.values()) moved.add(entry.disc)
-    moved.add(disc)
-    return moved
   }
 }
 
