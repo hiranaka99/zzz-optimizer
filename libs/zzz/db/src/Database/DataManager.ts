@@ -142,10 +142,22 @@ export class EquipmentDataManager<
     for (const id of this.keys) this.saveStorageEntry(id, this.get(id)!)
   }
 
-  /** Other tools number their gear on their own, so their IDs match nothing. */
-  protected uploadedIds(row: { id?: unknown }, native: boolean): UploadedGear {
+  /**
+   * A valid row of a file. Other tools number their gear on their own, so their
+   * IDs match nothing.
+   */
+  protected uploadedGear(
+    row: { id?: unknown; lock?: unknown },
+    gear: StorageValue,
+    native: boolean
+  ): UploadedGear<StorageValue> {
     const fileId = String(row.id ?? '')
-    return { fileId, id: native && this.canReload(fileId) ? fileId : undefined }
+    return {
+      gear,
+      hasLock: typeof row.lock === 'boolean',
+      fileId,
+      id: native && this.canReload(fileId) ? fileId : undefined,
+    }
   }
 
   // Check before toCache, which can move the previous occupant or change a

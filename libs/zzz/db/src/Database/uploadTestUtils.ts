@@ -39,7 +39,7 @@ export function content(db: ZzzDatabase) {
 }
 
 /** The content without the order of the discs. */
-function unordered(db: ZzzDatabase) {
+export function unordered(db: ZzzDatabase) {
   const data = content(db)
   data.discs.sort((a: { id: string }, b: { id: string }) =>
     a.id < b.id ? -1 : 1
