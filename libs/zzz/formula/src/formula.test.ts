@@ -433,10 +433,13 @@ describe('disc2p test', () => {
 })
 
 /** A squad of level 1 agents with nothing levelled */
-function level1SquadCalculator(members: readonly CharacterKey[]) {
+function level1SquadCalculator(
+  members: readonly CharacterKey[],
+  roster: readonly CharacterKey[] = members
+) {
   const data: TagMapNodeEntries = [
-    ...teamData(members),
-    ...members.flatMap((key) =>
+    ...teamData(members, roster),
+    ...roster.flatMap((key) =>
       withMember(
         key,
         ...charTagMapNodeEntries({
@@ -480,6 +483,43 @@ describe('team', () => {
     expect(
       calc.compute(team.common.count.withFaction('UnknownRealm')).val
     ).toEqual(0)
+  })
+  test('counts faction, specialty and attribute for members outside the roster', () => {
+    const calc = level1SquadCalculator(['Anby', 'Anton', 'Koleda'], ['Anby'])
+    expect(calc.compute(team.common.count.withSpecialty('attack')).val).toEqual(
+      1
+    )
+    expect(calc.compute(team.common.count.withSpecialty('stun')).val).toEqual(2)
+    expect(
+      calc.compute(team.common.count.withSpecialty('anomaly')).val
+    ).toEqual(0)
+    expect(
+      calc.compute(team.common.count.withFaction('CunningHares')).val
+    ).toEqual(1)
+    expect(
+      calc.compute(team.common.count.withFaction('BelebogHeavyIndustries')).val
+    ).toEqual(2)
+    expect(calc.compute(team.common.count.electric).val).toEqual(2)
+    expect(calc.compute(team.common.count.fire).val).toEqual(1)
+    expect(calc.compute(team.common.count.ice).val).toEqual(0)
+
+    // Per-member counts stay 0 outside the roster so Anomaly stat lookups skip them.
+    expect(
+      calc.withTag({ src: 'Anby' }).compute(own.common.count.electric).val
+    ).toEqual(1)
+    expect(
+      calc.withTag({ src: 'Anton' }).compute(own.common.count.electric).val
+    ).toEqual(0)
+    expect(
+      calc.withTag({ src: 'Koleda' }).compute(own.common.count.fire).val
+    ).toEqual(0)
+    expect(calc.withTag({ src: 'Anton' }).compute(own.char.key).val).toEqual('')
+    expect(
+      calc.withTag({ src: 'Anton' }).compute(own.char.specialty).val
+    ).toEqual('')
+    expect(
+      calc.withTag({ src: 'Anton' }).compute(own.char.attribute).val
+    ).toEqual('electric')
   })
   test('target works', () => {
     const data: TagMapNodeEntries = [
