@@ -12,7 +12,7 @@ import {
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/char/team/Aria'
 import { anomalyEffectMult, anomalySources } from '../common/anomaly'
-import { buildupApMult, defMult } from '../common/dmg'
+import { buildupApMult, defMult, independentDmgMult } from '../common/dmg'
 import { isStunned } from '../common/enemy'
 import {
   allNumConditionals,
@@ -109,6 +109,7 @@ export function ariaAbloomTeamData(
         // Aria's own, as the attacker: a teammate's Frostfall Sickle raises
         // only the Abloom its wearer deals.
         own.dmg.buff_mult_,
+        independentDmgMult,
         own.dmg.res_mult_,
         own.dmg.dmg_taken_mult_,
         own.dmg.stunned_mult_

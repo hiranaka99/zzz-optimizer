@@ -1,0 +1,74 @@
+{
+  "name": "Knightboo",
+  "desc": "My steed and I can both bounce to accelerate!",
+  "activeSkill": {
+    "name": "Knight, Charge Up!",
+    "descs": [
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Jump repeatedly while riding Pale Bouncy and summon 3 <ct color=#FFFFFF>Knight's Stars</ct>. When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, they recover Energy."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Jump repeatedly while riding Pale Bouncy and summon 3 <ct color=#FFFFFF>Knight's Stars</ct>. When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, they recover Energy."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Jump repeatedly while riding Pale Bouncy and summon 3 <ct color=#FFFFFF>Knight's Stars</ct>. When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, they recover Energy."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Jump repeatedly while riding Pale Bouncy and summon 3 <ct color=#FFFFFF>Knight's Stars</ct>. When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, they recover Energy."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Jump repeatedly while riding Pale Bouncy and summon 3 <ct color=#FFFFFF>Knight's Stars</ct>. When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, they recover Energy."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Jump repeatedly while riding Pale Bouncy and summon 3 <ct color=#FFFFFF>Knight's Stars</ct>. When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, they recover Energy."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Jump repeatedly while riding Pale Bouncy and summon 3 <ct color=#FFFFFF>Knight's Stars</ct>. When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, they recover Energy."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Jump repeatedly while riding Pale Bouncy and summon 3 <ct color=#FFFFFF>Knight's Stars</ct>. When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, they recover Energy."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Jump repeatedly while riding Pale Bouncy and summon 3 <ct color=#FFFFFF>Knight's Stars</ct>. When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, they recover Energy."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Jump repeatedly while riding Pale Bouncy and summon 3 <ct color=#FFFFFF>Knight's Stars</ct>. When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, they recover Energy."
+      }
+    ]
+  },
+  "additionalAbility": {
+    "name": "Knight's Chivalry",
+    "descs": [
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least one <ct color=#FFFFFF>Support</ct> character in your squad: When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, their ATK increases by 20 + Bangboo level × 1.2 for 10s."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least one <ct color=#FFFFFF>Support</ct> character in your squad: When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, their ATK increases by 25 + Bangboo level × 1.4 for 10s."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least one <ct color=#FFFFFF>Support</ct> character in your squad: When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, their ATK increases by 30 + Bangboo level × 1.6 for 10s."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least one <ct color=#FFFFFF>Support</ct> character in your squad: When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, their ATK increases by 35 + Bangboo level × 1.8 for 10s."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least one <ct color=#FFFFFF>Support</ct> character in your squad: When characters come into contact with <ct color=#FFFFFF>Knight's Stars</ct>, their ATK increases by 40 + Bangboo level × 2 for 10s."
+      }
+    ]
+  }
+}

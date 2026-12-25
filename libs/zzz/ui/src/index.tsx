@@ -1,3 +1,4 @@
+export * from './Bangboo'
 export * from './Character'
 export * from './Components'
 export * from './context'

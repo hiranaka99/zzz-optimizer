@@ -10,6 +10,7 @@ import {
   TagMapSubset,
 } from '@genshin-optimizer/pando/engine'
 import {
+  type BangbooKey,
   type CharacterKey,
   isDiscSetKey,
   isWengineKey,
@@ -26,6 +27,7 @@ import {
   withMember,
 } from './util'
 
+export { bangbooReach, type MissingAgents } from './bangbooReach'
 export { Calculator } from './calculator'
 export * from './conditionalUtil'
 export { moveCombinedAbloomTarget } from './data/char/abloomSource'
@@ -105,6 +107,18 @@ export async function calculatorForWengines(
   return src
     ? calculatorForCandidates(calc, src)
     : zzzCalculatorWithEntries(team.extras).withTag(calc.cache.tag)
+}
+
+/** The same squad without the effect of its Bangboo */
+export function calculatorWithoutBangboo(calc: Calculator, key: BangbooKey) {
+  const team = teams.get(calc.nodes)
+  if (!team) throw new Error('Expected a ZZZ team calculator')
+  return zzzCalculatorWithEntries(
+    // Leaves out only the entry that adds its sheet to the squad's stats.
+    team.extras.filter(
+      ({ value }) => value.op !== 'reread' || value.tag['sheet'] !== key
+    )
+  ).withTag(calc.cache.tag)
 }
 
 /** Use the already loaded candidate sheets, including on synchronous searches.

@@ -4,6 +4,7 @@ export {
 } from '@genshin-optimizer/game-opt/sheet-ui'
 export * from './abilityTag'
 export * from './agentCalculator'
+export * from './bangboo'
 export * from './catalogListing'
 export * from './catalogRowField'
 export * from './char'

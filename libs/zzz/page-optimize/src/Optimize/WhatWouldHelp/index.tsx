@@ -24,6 +24,7 @@ import {
   MissingInput,
   MissingTarget,
 } from '../ExpandablePanel'
+import { useBangbooEffect } from '../useBangbooEffect'
 import { agentGroups } from './agentGroups'
 import { type ChangeGroup, ChangeGroups } from './ChangeGroups'
 import { discGroups } from './discGroups'
@@ -61,6 +62,7 @@ function Content({ targetRef, openSetup }: Props) {
   const owner = useSetupOwner()!
   const team = useTeam(owner)
   const setup = useAgentSetup(owner)
+  const bangboo = useBangbooEffect()
   const geared = setup && squadMember(setup, key)
   if (!geared || !team) return null
   const { discs, wengine } = geared
@@ -95,6 +97,7 @@ function Content({ targetRef, openSetup }: Props) {
           target={target}
           current={current}
           team={team}
+          bangboo={bangboo}
         />
       </SetupOwnerTag>
       {missingGear}

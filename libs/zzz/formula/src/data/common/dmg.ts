@@ -105,6 +105,31 @@ const stunnedMult = cmpGT(
   )
 )
 
+/**
+ * Independent DMG Multiplier. Each formula that multiplies DMG by a hit's own
+ * factors has it once. DMG derived from the DMG of other hits already has it.
+ *
+ * The text of Sleepwalkerboo and Pom-Pom says that their DMG Bonus "is calculated
+ * independently". The game keeps it in `Actor_BuddyDamageRatio`, which nothing
+ * else in its data uses, so it adds up with neither the DMG Bonus nor the Buff
+ * Bonus (`Actor_BuffDamageRatio`). Not confirmed in game yet: that it multiplies
+ * (https://github.com/hiranaka99/zzz-optimizer/issues/776).
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Bangboo_Charley_MathSkill.json#L64
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Bangboo_Rabbit_MathSkill.json#L227
+ *
+ * It is always that of the member whose stats the hit reads by default, even if
+ * other factors come from who built the Anomaly (`ofBuilder`) or from the Wind
+ * owner. Unmeasured, like #466: whether the builder's counts there instead.
+ *
+ * Without such a bonus it is a plain 1, which the damage tooltip leaves out.
+ */
+export const independentDmgMult = cmpEq(
+  own.final.indep_dmg_,
+  0,
+  1,
+  own.dmg.indep_dmg_mult_
+)
+
 // Vortex resolves the Wind owner's Anomaly DMG bonus and RES ignore against
 // the consumed attribute. The contributor supplies the DMG Bonus Multiplier.
 // The Direct DMG Multiplier is not shared: Anomaly, Disorder, Vortex and
@@ -142,6 +167,7 @@ function sharedDamageFactors({
           resolution(ownBuff.dmg.buff_mult_)
         )
       : ownBuff.dmg.buff_mult_,
+    independentDmgMult,
     resolution(res_mult_),
     ownBuff.dmg.dmg_taken_mult_,
     stunned_mult_,
@@ -199,6 +225,8 @@ const data: TagMapNodeEntries = [
   ),
   // Buff Multiplier (e.g. Timeweaver Disorder DMG Bonus)
   ownBuff.dmg.buff_mult_.add(sum(percent(1), own.final.buff_)),
+  // Independent DMG Multiplier
+  ownBuff.dmg.indep_dmg_mult_.add(sum(percent(1), own.final.indep_dmg_)),
   // DEF Multiplier of anomaly dmg
   ownBuff.dmg.def_mult_.add(defMult()),
   // DEF Multiplier of standard dmg, which also ignores DEF by `direct_defIgn_`

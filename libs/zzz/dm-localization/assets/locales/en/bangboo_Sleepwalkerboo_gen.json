@@ -1,0 +1,74 @@
+{
+  "name": "Sleepwalkerboo",
+  "desc": "May Roscaelifer shine eternal!",
+  "activeSkill": {
+    "name": "Battlefront Vanguard",
+    "descs": [
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Commands three Bangboo soldiers from Airspace Patrol to attack enemies, dealing <ct color=#F0D12B>Physical DMG</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Commands three Bangboo soldiers from Airspace Patrol to attack enemies, dealing <ct color=#F0D12B>Physical DMG</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Commands three Bangboo soldiers from Airspace Patrol to attack enemies, dealing <ct color=#F0D12B>Physical DMG</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Commands three Bangboo soldiers from Airspace Patrol to attack enemies, dealing <ct color=#F0D12B>Physical DMG</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Commands three Bangboo soldiers from Airspace Patrol to attack enemies, dealing <ct color=#F0D12B>Physical DMG</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Commands three Bangboo soldiers from Airspace Patrol to attack enemies, dealing <ct color=#F0D12B>Physical DMG</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Commands three Bangboo soldiers from Airspace Patrol to attack enemies, dealing <ct color=#F0D12B>Physical DMG</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Commands three Bangboo soldiers from Airspace Patrol to attack enemies, dealing <ct color=#F0D12B>Physical DMG</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Commands three Bangboo soldiers from Airspace Patrol to attack enemies, dealing <ct color=#F0D12B>Physical DMG</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Commands three Bangboo soldiers from Airspace Patrol to attack enemies, dealing <ct color=#F0D12B>Physical DMG</ct>."
+      }
+    ]
+  },
+  "additionalAbility": {
+    "name": "Eternal Banner",
+    "descs": [
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When <ct color=#FFFFFF>Sunbringer</ct> is in your squad: Sleepwalkerboo applies <ct color=#FFFFFF>Boo-sted Power</ct> to Sunbringer. While under the <ct color=#FFFFFF>Boo-sted Power</ct> effect, all DMG dealt by the character is increased by 2.5% (this DMG Bonus is calculated independently). DMG dealt by <ct color=#FFFFFF>Active Skills</ct> increase by 30%."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When <ct color=#FFFFFF>Sunbringer</ct> is in your squad: Sleepwalkerboo applies <ct color=#FFFFFF>Boo-sted Power</ct> to Sunbringer. While under the <ct color=#FFFFFF>Boo-sted Power</ct> effect, all DMG dealt by the character is increased by 3% (this DMG Bonus is calculated independently). DMG dealt by <ct color=#FFFFFF>Active Skills</ct> increase by 37.5%."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When <ct color=#FFFFFF>Sunbringer</ct> is in your squad: Sleepwalkerboo applies <ct color=#FFFFFF>Boo-sted Power</ct> to Sunbringer. While under the <ct color=#FFFFFF>Boo-sted Power</ct> effect, all DMG dealt by the character is increased by 3.5% (this DMG Bonus is calculated independently). DMG dealt by <ct color=#FFFFFF>Active Skills</ct> increase by 45%."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When <ct color=#FFFFFF>Sunbringer</ct> is in your squad: Sleepwalkerboo applies <ct color=#FFFFFF>Boo-sted Power</ct> to Sunbringer. While under the <ct color=#FFFFFF>Boo-sted Power</ct> effect, all DMG dealt by the character is increased by 4% (this DMG Bonus is calculated independently). DMG dealt by <ct color=#FFFFFF>Active Skills</ct> increase by 52.5%."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When <ct color=#FFFFFF>Sunbringer</ct> is in your squad: Sleepwalkerboo applies <ct color=#FFFFFF>Boo-sted Power</ct> to Sunbringer. While under the <ct color=#FFFFFF>Boo-sted Power</ct> effect, all DMG dealt by the character is increased by 5% (this DMG Bonus is calculated independently). DMG dealt by <ct color=#FFFFFF>Active Skills</ct> increase by 60%."
+      }
+    ]
+  }
+}

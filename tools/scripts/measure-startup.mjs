@@ -193,7 +193,7 @@ if (process.argv.includes('--check')) {
     )
   checkModules(
     chunks.keys(),
-    /\/zzz\/stats\/src\/mappedStats\/(?:char\/|wengine\/)?index\.ts$/,
+    /\/zzz\/stats\/src\/mappedStats\/(?:char\/|wengine\/|bangboo\/)?index\.ts$/,
     'Bundled the full stat map registry'
   )
   checkModules(
@@ -213,7 +213,7 @@ if (process.argv.includes('--check')) {
   )
   checkModules(
     savedRoster.union(pages.get('optimize')),
-    /\/zzz\/(formula\/src\/meta\/(char|wengine)|stats\/src\/mappedStats\/(char|wengine)\/maps)\//,
+    /\/zzz\/(formula\/src\/meta\/(char|wengine|bangboo)|stats\/src\/mappedStats\/(char|wengine|bangboo)\/maps)\//,
     'Sheet metadata or stat maps reached team validation or Optimize'
   )
   const groups = new Map()
@@ -226,7 +226,7 @@ if (process.argv.includes('--check')) {
     for (const moduleId of chunk.moduleIds) {
       const source = normalizePath(moduleId)
       const sheet = source.match(
-        /\/zzz\/(formula(?:-ui)?)\/src\/(?:data\/)?(char|wengine)\/sheets\/(\w+)\.tsx?$/
+        /\/zzz\/(formula(?:-ui)?)\/src\/(?:data\/)?(char|wengine|bangboo)\/sheets\/(\w+)\.tsx?$/
       )
       if (!sheet) continue
       const [, library, kind, key] = sheet
@@ -247,7 +247,7 @@ if (process.argv.includes('--check')) {
         assert.equal(
           normalizePath(chunk.facadeModuleId ?? ''),
           source,
-          `Shared UI or Agent sheet: ${source}`
+          `Shared UI, Agent or Bangboo sheet: ${source}`
         )
       }
       for (const file of staticImports([chunk.fileName])) {
@@ -261,23 +261,23 @@ if (process.argv.includes('--check')) {
           // UI metadata remains per entity. W-Engine stat maps are shared
           // between a formula group and UI sheets for the same specialty.
           const meta = path.match(
-            /\/zzz\/formula\/src\/meta\/(char|wengine)\/(\w+)\//
+            /\/zzz\/formula\/src\/meta\/(char|wengine|bangboo)\/(\w+)\//
           )
           if (meta)
             assert(meta[1] === kind && meta[2] === key, `${source} loads ${id}`)
           const data =
             path.match(
-              /\/zzz\/stats\/src\/mappedStats\/(char|wengine)\/maps\/(\w+)\.ts$/
+              /\/zzz\/stats\/src\/mappedStats\/(char|wengine|bangboo)\/maps\/(\w+)\.ts$/
             ) ??
             path.match(
-              /\/zzz\/formula\/src\/data\/(char|wengine)\/sheets\/(\w+)\.ts$/
+              /\/zzz\/formula\/src\/data\/(char|wengine|bangboo)\/sheets\/(\w+)\.ts$/
             )
           if (data)
             assert(
               data[1] === kind &&
-                (kind === 'char'
-                  ? data[2] === key
-                  : specialty(data[2]) === specialty(key)),
+                (kind === 'wengine'
+                  ? specialty(data[2]) === specialty(key)
+                  : data[2] === key),
               `${source} loads ${id}`
             )
         }
@@ -290,7 +290,7 @@ if (process.argv.includes('--check')) {
   )
   assert.equal(new Set(groups.values()).size, groups.size)
   console.log('Checked W-Engine formula chunks', groups.size)
-  for (const kind of ['char', 'wengine']) {
+  for (const kind of ['char', 'wengine', 'bangboo']) {
     for (const file of readdirSync(
       `../../libs/zzz/formula/src/data/${kind}/sheets`
     )) {

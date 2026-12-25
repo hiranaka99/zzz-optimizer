@@ -381,7 +381,7 @@ async function checkLocaleAssets() {
     if (!file.endsWith('.json')) continue
     assert.match(
       file.split(sep).join('/'),
-      /^(?:en\/(?:(?:char|disc|wengine)_.+|tooltips)_gen|(?:de|fr|ko|pt|th|vi)\/common)\.json$/,
+      /^(?:en\/(?:(?:bangboo|char|disc|wengine)_.+|tooltips)_gen|(?:de|fr|ko|pt|th|vi)\/common)\.json$/,
       `Unexpected unbundled locale: ${file}`
     )
   }

@@ -24,7 +24,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { useCallback, useMemo, useState } from 'react'
 import { beforeAll, expect, it, vi } from 'vitest'
 import { readAgentSetup } from '../agentCalculator'
-import { loadTeamSheets } from '../teamSheets'
+import { bangbooUiSheets, loadTeamSheets } from '../teamSheets'
 import { WengineSheetDisplay } from '../wengine'
 import { TrialSheetProvider } from './TrialSheetProvider'
 import { wengineChange } from './wengineChange'
@@ -130,6 +130,24 @@ function changeEveryControl() {
     fireEvent.blur(input)
   }
 }
+
+it("loads the sheet of the squad's Bangboo", async () => {
+  const database = new ZzzDatabase(1, new SandboxStorage(), validation)
+  database.chars.getOrCreate('Billy')
+  database.teams.getOrCreate('Billy')
+  database.teams.setBangboo('Billy', 'Snap')
+  expect(bangbooUiSheets.Snap).toBeUndefined()
+  render(
+    <TrialSheet
+      database={database}
+      wearer="Billy"
+      wKey="StarlightEngine"
+      onChange={() => {}}
+    />
+  )
+  await screen.findByRole('heading', { level: 3 })
+  expect(bangbooUiSheets.Snap).toBeDefined()
+})
 
 it('keeps every setting of every W-Engine sheet away from the squad', async () => {
   const unused: WengineKey[] = []

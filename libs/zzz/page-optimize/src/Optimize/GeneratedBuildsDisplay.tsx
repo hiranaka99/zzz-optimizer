@@ -24,7 +24,12 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { IconButton, Stack, Tooltip, Typography } from '@mui/material'
 import { type ComponentProps, memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { countConditionals, idleFourPiece, stunnedText } from '../assumptions'
+import {
+  bangbooText,
+  countConditionals,
+  idleFourPiece,
+  stunnedText,
+} from '../assumptions'
 import { useAgentMetric, useTargetAgent } from '../targetChoice'
 import { useSearchState } from '../useSearch'
 import { BuildRow } from './BuildRow'
@@ -58,7 +63,11 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   /** Missing if there is no other build to compare. */
   onPin?: (pin: Pin | undefined) => void
 }) {
-  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const { t } = useTranslation([
+    'page_optimize',
+    'charNames_gen',
+    'bangbooNames_gen',
+  ])
   const agentMetric = useAgentMetric()
   const baseValue = useEquippedOptTargetValue()
   const { key } = useCharacterContext()!
@@ -72,6 +81,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     buildDate,
     critMode,
     conditionals,
+    bangboo,
     partial,
     targetAgent,
     secondStat,
@@ -100,6 +110,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
       if (countStunned(each, stunned)) parts.push(stunnedText(t, each, stunned))
       parts.push(t('conditionalsOn', { count: setup + wengine + disc }))
     }
+    if (bangboo) parts.push(bangbooText(t, bangboo))
     parts.push(savedTime(t, buildDate))
     return parts.join(' · ')
   }, [
@@ -111,6 +122,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     metric,
     critMode,
     conditionals,
+    bangboo,
     hits,
     key,
     buildDate,

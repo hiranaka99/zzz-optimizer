@@ -1,0 +1,31 @@
+import { subscript } from '@genshin-optimizer/pando/engine'
+import type { BangbooKey } from '@genshin-optimizer/zzz/consts'
+import dm from '@genshin-optimizer/zzz/stats/bangboo/<%= sheet %>'
+import {
+  allBoolConditionals,
+  own,
+  ownBuff,
+  percent,
+  register,
+  registerBuff,
+} from '../../util'
+
+const key: BangbooKey = '<%= sheet %>'
+const { activeSkill } = own.bangboo
+
+// TODO: Add conditionals
+const { boolConditional } = allBoolConditionals(key)
+
+const sheet = register(
+  key,
+  // TODO: Add formulas/buffs
+  registerBuff(
+    'cond_dmg_',
+    ownBuff.combat.common_dmg_.add(
+      boolConditional.ifOn(
+        percent(subscript(activeSkill, dm.activeSkill.common_dmg_))
+      )
+    )
+  )
+)
+export default sheet

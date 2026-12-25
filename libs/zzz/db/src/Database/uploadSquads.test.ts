@@ -345,6 +345,7 @@ describe.each([true, false])(
         'teammate',
         (db: ZzzDatabase) => db.teams.setTeammate('Anby', 'Billy', 0),
       ],
+      ['Bangboo', (db: ZzzDatabase) => db.teams.setBangboo('Anby', 'Snap')],
       [
         'target',
         (db: ZzzDatabase) =>
@@ -413,6 +414,32 @@ it.each([true, false])(
     expect(importFile(db, file(other), { keep }).squads.unchanged).toEqual([
       'Anby',
     ])
+  }
+)
+
+it.each([true, false])(
+  'compares the Bangboo of a squad with the one in the file (keep: %s)',
+  (keep) => {
+    const withBangboo = (activeSkill: number) => {
+      const db = newDatabase()
+      addSquad(db, 'Anby', 1)
+      db.teams.setBangboo('Anby', 'Snap')
+      db.teams.setBangbooLevels('Anby', { activeSkill })
+      db.teams.setBangbooConditional('Anby', 'Anby', 'superstar', 1)
+      return db
+    }
+    const db = withBangboo(3)
+    const before = squadStorage(db)
+    const { squads } = importFile(db, file(withBangboo(3)), { keep })
+    expect(squads.unchanged).toEqual(['Anby'])
+    expect(squadStorage(db)).toEqual(before)
+
+    const other = importFile(db, file(withBangboo(4)), { keep })
+    expect(other.squads[keep ? 'kept' : 'replaced']).toEqual(['Anby'])
+    expect(db.teams.get('Anby')!.bangboo).toMatchObject({
+      activeSkill: keep ? 3 : 4,
+      conditionals: [{ src: 'Anby', condKey: 'superstar', condValue: 1 }],
+    })
   }
 )
 

@@ -251,6 +251,8 @@
     "title": "Search assumes",
     "enemy": "Enemy: {{name}}",
     "enemyChanged": "Enemy: {{name}} (values changed)",
+    "bangboo": "Bangboo: {{name}}",
+    "bangbooOff": "Bangboo: {{name}}, effect off",
     "stunned": "Enemy stunned",
     "notStunned": "Enemy not stunned",
     "stunnedForSome": "Enemy stunned for {{stunned}} of {{total}} hits",
@@ -524,6 +526,28 @@
   "conditionalsOn_other": "{{count}} conditionals on",
   "bonusStats": "Bonus Stats",
   "teammates": "Teammates",
+  "bangboo": {
+    "add": "Add Bangboo",
+    "choose": "Choose Bangboo",
+    "none": "No Bangboo",
+    "listed": "Only Bangboo that raise an Agent’s DMG are listed.",
+    "ownDmg": "The Bangboo’s own DMG isn’t included.",
+    "notImported": "Live Import doesn’t import your Bangboo. Choose it here.",
+    "onlyFor": "Only for {{names, list(type: conjunction)}}.",
+    "missing": {
+      "specialty": "No effect: the squad has no {{specialty}} Agent.",
+      "faction": {
+        "AngelsOfDelusion_one": "No effect: the squad has no Angels of Delusion Agent.",
+        "AngelsOfDelusion_other": "No effect: it needs {{count}} Angels of Delusion Agents. The squad has {{present}}."
+      },
+      "agents": "No effect: it needs {{names, list(type: disjunction)}} in the squad."
+    },
+    "levels": {
+      "level": "Bangboo level",
+      "activeSkill": "Active Skill level",
+      "additionalAbility": "Additional Ability level"
+    }
+  },
   "enemyStats": "Enemy Editor",
   "enemyPicker": {
     "choose": "Choose enemy",

@@ -4,6 +4,7 @@ import {
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
+  type BangbooEffect,
   defaultOptConfig,
   getTeamOptConfigId,
   type ICachedDisc,
@@ -19,6 +20,7 @@ import {
 import {
   type AgentCalculation,
   type AgentSetup,
+  bangbooEffect,
   calculateSetup,
   loadCalculatorSheets,
   readAgentSetup,
@@ -86,6 +88,7 @@ export type AgentUpgrades = {
   check: AgentCheck
   /** Not `available` if the Agent's build can't calculate any of its hits */
   target: AgentCalculation['target']
+  bangboo: BangbooEffect | undefined
   /** Only for a target whose name depends on the squad */
   calc: AgentCalculation['calc'] | undefined
   /** The next few results */
@@ -108,6 +111,7 @@ export async function* findAgentUpgrades(
   const agent = {
     check,
     target,
+    bangboo: bangbooEffect(calc, check.setup.squad, check.key, target),
     calc: target.hits.some(({ tag }) => tag && hasDynamicAttribute(tag))
       ? calc
       : undefined,

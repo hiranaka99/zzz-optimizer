@@ -3,11 +3,13 @@ import type { Preset, Read } from '@genshin-optimizer/game-opt/engine'
 import { constant } from '@genshin-optimizer/pando/engine'
 import {
   allDiscSlotKeys,
+  type BangbooKey,
   type CharacterKey,
   type DiscSubStatKey,
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import type {
+  BangbooEffect,
   BuildEquipPlan,
   Equipment,
   ICachedWengine,
@@ -32,6 +34,8 @@ import type {
   TagMapNodeEntries,
 } from '@genshin-optimizer/zzz/formula'
 import {
+  bangbooTagMapNodeEntries,
+  calculatorWithoutBangboo,
   charTagMapNodeEntries,
   conditionalEntries,
   discsToTagMapNodeEntries,
@@ -83,6 +87,7 @@ export type CalculatorInputs = {
 /** Leaves out what doesn't change the calculator, such as the hits. */
 export function squadSettings(team: Team) {
   const members = teamCharacterKeys(team)
+  const { bangboo } = team
   const { hits, settings } = getTeamTarget(team)
   const stunned = isEnemyStunned(settings.conditionals, members[0])
   const bothStates = hits.some((hit) => hitPreset(hit, stunned) !== 'preset0')
@@ -92,6 +97,15 @@ export function squadSettings(team: Team) {
     enemyDef: team.enemyDef,
     enemyStunMultiplier: team.enemyStunMultiplier,
     settings,
+    /** With only the settings that Agents in the squad have */
+    ...(bangboo && {
+      bangboo: {
+        ...bangboo,
+        conditionals: bangboo.conditionals.filter(({ src }) =>
+          members.includes(src)
+        ),
+      },
+    }),
     /** Some hits have a Stunned enemy and others don't. */
     ...(bothStates && { bothStates }),
   }
@@ -130,6 +144,12 @@ export function equippedEngines(members: readonly SquadMember[]): WengineKey[] {
   return members.flatMap(({ wengine }) => (wengine ? [wengine.key] : []))
 }
 
+/** The Bangboo to load for a squad, as a list for the sheet loaders */
+export const squadBangboos = ({
+  bangboo,
+}: Pick<SquadSettings, 'bangboo'>): BangbooKey[] =>
+  bangboo ? [bangboo.key] : []
+
 export function memberEntries({
   character,
   wengine,
@@ -155,7 +175,8 @@ export function loadCalculatorSheets({
 }: CalculatorInputs): Promise<unknown> | undefined {
   return loadFormulaSheets(
     squad.members,
-    equippedEngines([agent, ...teammates])
+    equippedEngines([agent, ...teammates]),
+    squadBangboos(squad)
   )
 }
 
@@ -172,6 +193,7 @@ export function agentCalculator({
   const missing = [
     ...squad.members,
     ...equippedEngines([agent, ...teammates]),
+    ...squadBangboos(squad),
   ].filter((key) => !loadedSheetEntries(key))
   if (missing.length)
     throw new Error(`Formula sheets not loaded: ${missing.join(', ')}`)
@@ -182,6 +204,7 @@ export function agentCalculator({
     ...teamData(squad.members),
     ...memberEntries(agent),
     ...teammates.flatMap(memberEntries),
+    ...bangbooEntries(squad),
     enemy.common.def.add(squad.enemyDef),
     enemy.common.stun_.add(squad.enemyStunMultiplier / 100),
     enemy.common.unstun_.add(1),
@@ -190,6 +213,21 @@ export function agentCalculator({
       ? settingsEntries(otherState(settings, key), key, 'preset1')
       : []),
   ])
+}
+
+/** Its settings are the same for every hit, whether the enemy is Stunned or not. */
+function bangbooEntries({
+  bangboo,
+  members,
+}: SquadSettings): TagMapNodeEntries {
+  if (!bangboo) return []
+  const { key, conditionals } = bangboo
+  return [
+    ...bangbooTagMapNodeEntries(bangboo, members),
+    ...conditionals.map(({ src, condKey, condValue }) =>
+      conditionalEntries(key, src, null)(condKey, condValue)
+    ),
+  ]
 }
 
 const otherState = (
@@ -242,6 +280,33 @@ function settingsEntries(
 /** Reads an Agent's own numbers from their calculator, with the shared settings */
 export const agentTag = (key: CharacterKey) =>
   ({ src: key, dst: key, preset: 'preset0' }) as const satisfies Tag
+
+/**
+ * Whether the Bangboo of a squad changes anything for one of its Agents: their
+ * own stats, or their target through a teammate. A Vortex from Kafka's Anomaly
+ * has her bonus from Pom-Pom, for example.
+ */
+export function bangbooEffect(
+  calc: Calculator,
+  { bangboo, members }: Pick<SquadSettings, 'bangboo' | 'members'>,
+  agent: CharacterKey,
+  target: Pick<ResolvedOptTarget, 'hits'>
+): BangbooEffect | undefined {
+  if (!bangboo) return undefined
+  const { key } = bangboo
+  const raises = (member: CharacterKey) => {
+    const own = calc.withTag(agentTag(member))
+    return own
+      .listFormulas(ownBuff.listing.buffs)
+      .some((buff) => buff.tag.sheet === key && own.compute(buff).val !== 0)
+  }
+  const on =
+    raises(agent) ||
+    (members.some(raises) &&
+      targetValue(calc, agent, target) !==
+        targetValue(calculatorWithoutBangboo(calc, key), agent, target))
+  return { key, on }
+}
 
 /**
  * Applies the corrections of saved hits that need the squad's calculator. A hit

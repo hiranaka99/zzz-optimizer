@@ -86,6 +86,7 @@ import { compactCount, LongSearchWarning } from './SearchSize'
 import { SecondStatCard, useSecondStat } from './SecondStat'
 import { StatFilterCard } from './StatFilterCard'
 import { UpgradeCandidates } from './UpgradeCandidates'
+import { useBangbooEffect } from './useBangbooEffect'
 import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
 import { WhatWouldHelp } from './WhatWouldHelp'
@@ -167,6 +168,7 @@ function OptimizeWrapper({
   const hitMode = useTargetSetting(owner, 'critMode')
   const targetName = useTargetName()
   const conditionals = useStableTeamSlice(useTeam(owner), assumedConditionals)
+  const bangboo = useBangbooEffect()
   const luminizeNotices = useLuminizeTargetNotices()
   const perfectPitch = hits.filter(
     ({ ref }) => ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
@@ -237,6 +239,7 @@ function OptimizeWrapper({
       secondStat,
       hitMode,
       conditionals,
+      bangboo,
       target,
       optConfigId,
       filters: optConfig,
@@ -397,6 +400,7 @@ function OptimizeWrapper({
               <SearchAssumptions
                 critMode={hitMode}
                 conditionals={conditionals}
+                bangboo={bangboo}
                 wengineConditionals={wengineConditionals}
                 setConditionals={setConditionals}
                 openSetup={openSetup}

@@ -1,0 +1,79 @@
+{
+  "name": "Biggest Fan",
+  "desc": "An Angels of Delusion superfan for life!",
+  "activeSkill": {
+    "name": "I Stan My Angels",
+    "descs": [
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Upon activating this skill, Biggest Fan starts cheering, continuously restoring HP to the currently controlled character based on Biggest Fan's Max HP."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Upon activating this skill, Biggest Fan starts cheering, continuously restoring HP to the currently controlled character based on Biggest Fan's Max HP."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Upon activating this skill, Biggest Fan starts cheering, continuously restoring HP to the currently controlled character based on Biggest Fan's Max HP."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Upon activating this skill, Biggest Fan starts cheering, continuously restoring HP to the currently controlled character based on Biggest Fan's Max HP."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Upon activating this skill, Biggest Fan starts cheering, continuously restoring HP to the currently controlled character based on Biggest Fan's Max HP."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Upon activating this skill, Biggest Fan starts cheering, continuously restoring HP to the currently controlled character based on Biggest Fan's Max HP."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Upon activating this skill, Biggest Fan starts cheering, continuously restoring HP to the currently controlled character based on Biggest Fan's Max HP."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Upon activating this skill, Biggest Fan starts cheering, continuously restoring HP to the currently controlled character based on Biggest Fan's Max HP."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Upon activating this skill, Biggest Fan starts cheering, continuously restoring HP to the currently controlled character based on Biggest Fan's Max HP."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Upon activating this skill, Biggest Fan starts cheering, continuously restoring HP to the currently controlled character based on Biggest Fan's Max HP."
+      }
+    ]
+  },
+  "additionalAbility": {
+    "name": "Fandom Power Unleashed",
+    "descs": [
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least 2 <ct color=#FFFFFF>Angels of Delusion</ct> characters in your squad: When Biggest Fan uses its <ct color=#FFFFFF>Active Skill</ct>, all Agents in the squad gain 50 ATK for 30s.",
+        "2": "The Attribute Anomaly Buildup dealt by <ct color=#FFFFFF>Bangboo Chain Attack</ct> is increased by 15%."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least 2 <ct color=#FFFFFF>Angels of Delusion</ct> characters in your squad: When Biggest Fan uses its <ct color=#FFFFFF>Active Skill</ct>, all Agents in the squad gain 62 ATK for 30s.",
+        "2": "The Attribute Anomaly Buildup dealt by <ct color=#FFFFFF>Bangboo Chain Attack</ct> is increased by 18.8%."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least 1 <ct color=#FFFFFF>Angels of Delusion</ct> characters in your squad: When Biggest Fan uses its <ct color=#FFFFFF>Active Skill</ct>, all Agents in the squad gain 75 ATK for 30s.",
+        "2": "The Attribute Anomaly Buildup dealt by <ct color=#FFFFFF>Bangboo Chain Attack</ct> is increased by 22.5%."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least 1 <ct color=#FFFFFF>Angels of Delusion</ct> characters in your squad: When Biggest Fan uses its <ct color=#FFFFFF>Active Skill</ct>, all Agents in the squad gain 87 ATK for 30s.",
+        "2": "The Attribute Anomaly Buildup dealt by <ct color=#FFFFFF>Bangboo Chain Attack</ct> is increased by 26%."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least 1 <ct color=#FFFFFF>Angels of Delusion</ct> characters in your squad: When Biggest Fan uses its <ct color=#FFFFFF>Active Skill</ct>, all Agents in the squad gain 100 ATK for 30s.",
+        "2": "The Attribute Anomaly Buildup dealt by <ct color=#FFFFFF>Bangboo Chain Attack</ct> is increased by 30%."
+      }
+    ]
+  }
+}

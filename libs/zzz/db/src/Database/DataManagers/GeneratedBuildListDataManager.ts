@@ -1,6 +1,7 @@
 import { zodTypedRecord } from '@genshin-optimizer/common/database'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
+  allBangbooKeys,
   allCharacterKeys,
   allDiscSlotKeys,
   type CharacterKey,
@@ -93,12 +94,23 @@ const buildSearchSchema = z.object({
     .catch(undefined),
 })
 
+const bangbooEffectSchema = z.object({
+  key: z.enum(allBangbooKeys),
+  /** Whether it changed anything for the Agent. */
+  on: z.boolean(),
+})
+
+/** What a squad's Bangboo did for the Agent of a search. */
+export type BangbooEffect = z.infer<typeof bangbooEffectSchema>
+
 const searchResultsSchema = buildSearchSchema.extend({
   builds: z.array(generatedBuildSchema).catch([]),
   // What the search assumed. Lists from before these were saved lack them.
   critMode: z.enum(critModeKeys).optional().catch(undefined),
   /** Only those that were on. */
   conditionals: z.array(conditionalSchema).optional().catch(undefined),
+  /** Only if the squad had one. */
+  bangboo: bangbooEffectSchema.optional().catch(undefined),
   /** The player ended the search early, so better builds may exist. */
   partial: z.literal(true).optional().catch(undefined),
   /** The stat that decided between equally good builds, if one did. */

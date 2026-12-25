@@ -7,6 +7,7 @@ import type { Conditional } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   allSkillKeys,
+  isBangbooKey,
   isDiscSetKey,
   isWengineKey,
 } from '@genshin-optimizer/zzz/consts'
@@ -18,6 +19,7 @@ import {
   reader,
   registeredBuffName,
 } from '@genshin-optimizer/zzz/formula'
+import { BangbooName } from '@genshin-optimizer/zzz/ui/bangboo'
 import { CharacterName } from '@genshin-optimizer/zzz/ui/character'
 import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
 import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
@@ -165,6 +167,8 @@ function placeOnSheet(
   if (isMember(sheet)) return kitPlaceName(sheet, name, buff)
   // Not the stats that every W-Engine has, which it doesn't list as buffs.
   if (isWengineKey(sheet)) return trans('wengine', sheet)[0]('phase')
+  if (isBangbooKey(sheet))
+    return buff && trans('bangboo', sheet)[0](`${buff.section}.name`)
   if (isDiscSetKey(sheet)) {
     const pieces = buff?.section ?? name.match(/^set(\d)/)?.[1]
     if (pieces === '2') return <Set2Display />
@@ -213,6 +217,7 @@ function SheetName({ tag: { sheet, qt, q, et, preset } }: { tag: Tag }) {
     if (isMember(sheet)) return <CharacterName characterKey={sheet} />
     if (isWengineKey(sheet)) return <WengineName wKey={sheet} />
     if (isDiscSetKey(sheet)) return <DiscSetName setKey={sheet} />
+    if (isBangbooKey(sheet)) return <BangbooName bangbooKey={sheet} />
   }
   switch (sheet) {
     // Main stats and substats, already added together

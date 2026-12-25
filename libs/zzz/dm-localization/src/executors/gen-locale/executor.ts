@@ -1,4 +1,5 @@
 import type { PromiseExecutor } from '@nx/devkit'
+import { dumpBangboos } from './lib/dumpBangboos'
 import { dumpChars } from './lib/dumpChars'
 import { dumpDiscs } from './lib/dumpDiscs'
 import { dumpTooltips } from './lib/dumpTooltips'
@@ -16,6 +17,7 @@ const runExecutor: PromiseExecutor<GenLocaleExecutorSchema> = async (
   dumpChars(fileDir)
   dumpDiscs(fileDir)
   dumpWengines(fileDir)
+  dumpBangboos(fileDir)
   dumpTooltips(fileDir)
 
   return {

@@ -78,6 +78,7 @@ describe('GeneratedBuildListDataManager', () => {
           condValue: 1,
         },
       ],
+      bangboo: { key: 'Snap', on: true },
       partial: true,
     }
     expect(generatedBuildList['validate'](list)).toEqual(list)
@@ -86,6 +87,7 @@ describe('GeneratedBuildListDataManager', () => {
         ...list,
         critMode: 'other',
         conditionals: 1,
+        bangboo: { key: 'Unknown', on: true },
         partial: 'yes',
       })
     ).toEqual({ builds: [], buildDate: 12345 })
