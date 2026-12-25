@@ -17,6 +17,7 @@ import type { OptTargetHandle } from '../../OptTargetRow'
 import { ExpandablePanel, MissingInput } from '../ExpandablePanel'
 import { type ChangeGroup, ChangeGroups } from './ChangeGroups'
 import { discGroups } from './discGroups'
+import { TrialWengine } from './TrialWengine'
 import { useTriedChanges } from './useTriedChanges'
 
 type Props = {
@@ -75,6 +76,7 @@ function Content({ targetRef, openSetup }: Props) {
       <UpgradeBasis target={target} current={current} team={team} />
       {missingDiscs || <Typography>{t('discs.stay')}</Typography>}
       <Changes setup={setup} />
+      <TrialWengine setup={setup} />
     </>
   )
 }

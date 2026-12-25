@@ -26,6 +26,7 @@ export {
   targetsAfter,
   tryChanges,
 } from './setupChanges'
+export { allEffectsOff, TrialSheetProvider } from './TrialSheetProvider'
 export { TargetMetric, UpgradeBasis } from './UpgradeBasis'
 export { UpgradeMethod } from './UpgradeMethod'
 export { UpgradeResults } from './UpgradeResults'
@@ -34,3 +35,4 @@ export { useAgentChecks } from './useAgentChecks'
 export { useAgentSetup } from './useAgentSetup'
 export { useUnchanged } from './useUnchanged'
 export { useUpgradeWork } from './useUpgradeWork'
+export { wengineChange } from './wengineChange'

@@ -21,6 +21,22 @@
     "leftOut": "Left out, because this disc already has it as a substat:",
     "leftOutSeveral": "Left out, because this disc already has them as substats:"
   },
+  "wengine": {
+    "title": "Try another W-Engine",
+    "intro": "Pick any W-Engine, whether you own it or not. What you set here isn’t saved, and is gone once you close this section.",
+    "discsStay": "Your discs stay the same, so another W-Engine might do better with other discs.",
+    "pick": "Choose a W-Engine",
+    "pickOther": "Choose a different W-Engine",
+    "pickFailed": "Could not load the list of W-Engines. Reload the page to try again.",
+    "loading": "Loading…",
+    "insteadOf": "Instead of {{name}}, Lv. <strong>{{level}}</strong>, Phase <strong>{{phase}}</strong>",
+    "insteadOfNone": "Compared with no W-Engine",
+    "failed": "Could not calculate this W-Engine. Reload the page to try again.",
+    "allOff": "All conditional effects of this W-Engine are off. Switch on those that apply, or it may look too weak.",
+    "otherSpecialty": "The effect of this W-Engine only works for {{specialty}} agents, so only its stats count here.",
+    "effectsLoading": "Loading the effects of this W-Engine…",
+    "effectsFailed": "Could not show the effects of this W-Engine. Reload the page to try again."
+  },
   "row": {
     "noGain": "No gain",
     "unavailable": "Target unavailable"
