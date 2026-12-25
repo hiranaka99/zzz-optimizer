@@ -1,8 +1,5 @@
 import { objMap } from '@genshin-optimizer/common/util'
-import {
-  compileTagMapValues,
-  setDebugMode,
-} from '@genshin-optimizer/pando/engine'
+import { compileTagMapValues } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   charTagMapNodeEntries,
@@ -12,7 +9,7 @@ import {
   withMember,
 } from '..'
 import { Calculator } from '../calculator'
-import { data, keys, values } from '.'
+import { enableDebugValues, keys, values } from '.'
 import {
   conditionalEntries,
   convert,
@@ -24,8 +21,7 @@ import {
   type Tag,
 } from './util'
 
-setDebugMode(true)
-Object.assign(values, compileTagMapValues(keys, data))
+enableDebugValues()
 
 type Stat =
   | 'anomBuildup_'

@@ -2,6 +2,7 @@ import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
 import {
   loadFormulaSheets,
+  resetFormulaSheets,
   sheetLoader,
   teamSheetLoader,
 } from '@genshin-optimizer/zzz/formula'
@@ -50,6 +51,15 @@ export function loadTeamSheets(
   const members = loadMembers(characterKeys, wengineKeys)
   const documents = discs.request('disc')
   return documents ? Promise.all([members, documents]) : members
+}
+
+/** Clear loaded UI and formula sheets between non-isolated test files while keeping the module cache warm. */
+export function resetTeamSheets() {
+  chars.reset()
+  engines.reset()
+  discs.reset()
+  sheetRevision++
+  resetFormulaSheets()
 }
 
 function loadMembers(

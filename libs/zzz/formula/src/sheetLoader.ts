@@ -57,5 +57,10 @@ export function sheetLoader<K extends string, S>(
     }
     return pending
   }
-  return { sheets, request }
+  function reset() {
+    for (const key of Object.keys(sheets) as K[]) delete sheets[key]
+    requests.clear()
+    errors.clear()
+  }
+  return { sheets, request, reset }
 }
