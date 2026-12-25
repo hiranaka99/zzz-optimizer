@@ -528,6 +528,7 @@
   "conditionalsOn_other": "{{count}} conditionals on",
   "bonusStats": "Bonus Stats",
   "teammates": "Teammates",
+  "teammateOutsideRoster": "{{agent}} isn’t in your roster. Add them to include their stats and bonuses.",
   "bangboo": {
     "add": "Add Bangboo",
     "choose": "Choose Bangboo",

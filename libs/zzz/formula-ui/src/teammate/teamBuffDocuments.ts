@@ -53,21 +53,39 @@ export function kitDocumentsForMindscape(
   })
 }
 
-/** A shared target needs the source's controls even when they aren't team buffs. */
-export function sharedTargetDocument(document: Document) {
-  return { ...document, sharedTarget: true }
+/**
+ * A shared target needs the source's controls even when they aren't team buffs.
+ * Pass `{ needsStats: true }` for controls or fields that depend on the
+ * teammate being in the roster (their Core Skill, Mindscape, or own stats).
+ */
+export function sharedTargetDocument(
+  document: Document,
+  { needsStats = false } = {}
+) {
+  return { ...document, sharedTarget: true, needsStats }
+}
+
+export function isStatsDependentSharedTarget(document: Document): boolean {
+  return (
+    'sharedTarget' in document &&
+    !!document.sharedTarget &&
+    'needsStats' in document &&
+    !!document.needsStats
+  )
 }
 
 export function filterDocumentsForTeamBuffs(
   documents: Document[],
   teamBuffListingKeys: ReadonlySet<string>,
   usedConditionalKeys: ReadonlySet<string>,
-  mindscape: number
+  mindscape: number,
+  inRoster = true
 ): Document[] {
   const result: Document[] = []
   for (const document of documents) {
     if ('sharedTarget' in document && document.sharedTarget) {
-      result.push(document)
+      if (inRoster || !isStatsDependentSharedTarget(document))
+        result.push(document)
       continue
     }
     switch (document.type) {

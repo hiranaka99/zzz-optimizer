@@ -10,6 +10,7 @@ import {
   type Calculator,
   conditionalKeysFromReads,
   listTeammateTeamBuffReads,
+  own,
   teamBuffListingKey,
   teammateConditionalKeysReadByMain,
 } from '@genshin-optimizer/zzz/formula'
@@ -20,6 +21,7 @@ import { type DiscDisplay, discDisplaysFromSets } from './discTeamBuffDisplays'
 import {
   buffListingKeysInDocuments,
   filterDocumentsForTeamBuffs,
+  isStatsDependentSharedTarget,
   kitDocumentsForMindscape,
   listingKeysFromTags,
 } from './teamBuffDocuments'
@@ -87,22 +89,40 @@ export function useTeammateBuffDisplayData({
       [teamBuffReads]
     )
   )
+  const inRoster = useMemo(
+    () =>
+      !calc ||
+      String(
+        calc
+          .withTag({ src: teammateKey, dst: teammateKey })
+          .compute(own.char.key).val
+      ) === teammateKey,
+    [calc, teammateKey]
+  )
   const filterTeamBuffDocuments = useCallback(
     (documents: Document[]) =>
       filterDocumentsForTeamBuffs(
         documents,
         teamBuffListingKeys,
         usedConditionalKeys,
-        mindscape
+        mindscape,
+        inRoster
       ),
-    [teamBuffListingKeys, usedConditionalKeys, mindscape]
+    [teamBuffListingKeys, usedConditionalKeys, mindscape, inRoster]
   )
-  const kitDocuments = useMemo(() => {
+  const rawKitDocuments = useMemo(
+    () => kitDocumentsForMindscape(charSheets[teammateKey]!, mindscape),
+    [teammateKey, mindscape]
+  )
+  const kitDocuments = useMemo(
     // Skip locked mN tabs, then keep only teammate→main relevant rows.
-    return filterTeamBuffDocuments(
-      kitDocumentsForMindscape(charSheets[teammateKey]!, mindscape)
-    )
-  }, [teammateKey, mindscape, filterTeamBuffDocuments])
+    () => filterTeamBuffDocuments(rawKitDocuments),
+    [rawKitDocuments, filterTeamBuffDocuments]
+  )
+  const hiddenOutsideRoster = useMemo(
+    () => !inRoster && rawKitDocuments.some(isStatsDependentSharedTarget),
+    [inRoster, rawKitDocuments]
+  )
   const wengineKey = wengine?.key
   const wengineDocuments = useMemo(
     () =>
@@ -135,5 +155,6 @@ export function useTeammateBuffDisplayData({
     wengineDocuments,
     discDisplays,
     listingOnlyReads,
+    hiddenOutsideRoster,
   }
 }

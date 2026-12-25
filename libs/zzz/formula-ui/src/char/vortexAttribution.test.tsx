@@ -35,6 +35,8 @@ setupVelinaSheet([
   'Soldier11',
   'Aria',
   'Promeia',
+  'Lucy',
+  'Ben',
 ])
 
 const missingContributor =
@@ -53,7 +55,12 @@ function TeammateKit({ mindscape }: { mindscape: number }) {
   ))
 }
 
-function renderSheet(members: CharacterKey[], mindscape = 0, mastery = 0) {
+function renderSheet(
+  members: CharacterKey[],
+  mindscape = 0,
+  mastery = 0,
+  outside: CharacterKey[] = []
+) {
   const main = members[0]
   const source = (name: string) =>
     sheetFor(name) === 'anomaly' ? main : 'Velina'
@@ -64,9 +71,10 @@ function renderSheet(members: CharacterKey[], mindscape = 0, mastery = 0) {
       ? 'anomaly'
       : 'Velina'
   function build() {
+    const roster = members.filter((member) => !outside.includes(member))
     return zzzCalculatorWithEntries([
-      ...teamData(members),
-      ...members.flatMap((member) =>
+      ...teamData(members, roster),
+      ...roster.flatMap((member) =>
         withMember(
           member,
           ...charTagMapNodeEntries({
@@ -388,4 +396,120 @@ it('withholds Vortex and explains why Lumiflux cannot supply a consumed Anomaly'
     view.queryByRole('combobox', { name: 'Anomaly contributor' })
   ).toBeNull()
   expect(optimize('Velina', 'vortexDmgInst_ether')).toBeUndefined()
+})
+
+it('names Velina as Windswept owner and hides stats-dependent controls while she is outside the roster (#843)', () => {
+  const { view, choose, optimize } = renderSheet(
+    ['Lucy', 'Velina', 'Ben'],
+    0,
+    0,
+    ['Velina']
+  )
+  const hit = 'vortexDmgInst_fire'
+  const field = (label: string) => within(view.getByText(label).closest('li')!)
+  expect(field('Windswept owner').getByText('Velina')).toBeTruthy()
+  expect(view.queryByText('Choose who inflicted Windswept.')).toBeNull()
+  expect(view.getByText(missingContributor)).toBeTruthy()
+  expect(
+    view.queryByRole('button', { name: 'Velina spends 2 Windbite on Vortex' })
+  ).toBeNull()
+  expect(view.queryByText('Velina’s Vortex Anomaly DMG Bonus')).toBeNull()
+
+  choose('Anomaly contributor', 'Ben')
+  const benDmg = optimize('Ben', hit)!
+  expect(benDmg).toBeGreaterThan(0)
+  expect(field('Consumed attribute').getByText('Fire')).toBeTruthy()
+  expect(
+    field('Cyclone summoned by Vortex').getByText('Condensed Cyclone')
+  ).toBeTruthy()
+  expect(field('Vortex DMG').getByText(valueString(benDmg))).toBeTruthy()
+
+  choose('Anomaly contributor', 'Lucy')
+  const lucyDmg = optimize('Lucy', hit)!
+  expect(lucyDmg).toBeGreaterThan(0)
+  expect(field('Vortex DMG').getByText(valueString(lucyDmg))).toBeTruthy()
+})
+
+it('matches the inferred Windswept owner across mixed and outside-roster two-Wind squads (#843)', () => {
+  const hit = 'vortexDmgInst_fire'
+  const field = (view: ReturnType<typeof renderSheet>['view'], label: string) =>
+    within(view.getByText(label).closest('li')!)
+
+  // Velina outside, Roxy in roster -> Roxy is the inferred owner.
+  const roxyIn = renderSheet(['Lucy', 'Velina', 'Roxy'], 0, 0, ['Velina'])
+  expect(field(roxyIn.view, 'Windswept owner').getByText('Roxy')).toBeTruthy()
+  expect(
+    roxyIn.view.queryByRole('combobox', { name: 'Windswept owner' })
+  ).toBeNull()
+  expect(
+    roxyIn.view.queryByRole('button', {
+      name: 'Velina spends 2 Windbite on Vortex',
+    })
+  ).toBeNull()
+  expect(
+    field(roxyIn.view, 'Vortex DMG').getByText(
+      valueString(roxyIn.optimize('Lucy', hit)!)
+    )
+  ).toBeTruthy()
+  roxyIn.view.unmount()
+
+  // Velina in roster, Roxy outside -> Velina is the inferred owner and keeps her controls.
+  const velinaIn = renderSheet(['Lucy', 'Velina', 'Roxy'], 0, 0, ['Roxy'])
+  expect(
+    field(velinaIn.view, 'Windswept owner').getByText('Velina')
+  ).toBeTruthy()
+  expect(
+    velinaIn.view.queryByRole('combobox', { name: 'Windswept owner' })
+  ).toBeNull()
+  const ordinary = velinaIn.optimize('Lucy', hit)!
+  fireEvent.click(
+    velinaIn.view.getByRole('button', {
+      name: 'Velina spends 2 Windbite on Vortex',
+    })
+  )
+  const spent = velinaIn.optimize('Lucy', hit)!
+  expect(spent).toBeGreaterThan(ordinary)
+  expect(
+    field(velinaIn.view, 'Vortex DMG').getByText(valueString(spent))
+  ).toBeTruthy()
+  velinaIn.view.unmount()
+
+  // Both Wind agents outside roster -> inferred owner matches calculation, no empty picker.
+  const bothVelinaFirst = renderSheet(['Lucy', 'Velina', 'Roxy'], 0, 0, [
+    'Velina',
+    'Roxy',
+  ])
+  expect(
+    field(bothVelinaFirst.view, 'Windswept owner').getByText('Velina')
+  ).toBeTruthy()
+  expect(
+    bothVelinaFirst.view.queryByRole('combobox', { name: 'Windswept owner' })
+  ).toBeNull()
+  expect(
+    bothVelinaFirst.view.queryByRole('button', {
+      name: 'Velina spends 2 Windbite on Vortex',
+    })
+  ).toBeNull()
+  expect(
+    field(bothVelinaFirst.view, 'Vortex DMG').getByText(
+      valueString(bothVelinaFirst.optimize('Lucy', hit)!)
+    )
+  ).toBeTruthy()
+  bothVelinaFirst.view.unmount()
+
+  const bothRoxyFirst = renderSheet(['Lucy', 'Roxy', 'Velina'], 0, 0, [
+    'Roxy',
+    'Velina',
+  ])
+  expect(
+    field(bothRoxyFirst.view, 'Windswept owner').getByText('Roxy')
+  ).toBeTruthy()
+  expect(
+    bothRoxyFirst.view.queryByRole('combobox', { name: 'Windswept owner' })
+  ).toBeNull()
+  expect(
+    field(bothRoxyFirst.view, 'Vortex DMG').getByText(
+      valueString(bothRoxyFirst.optimize('Lucy', hit)!)
+    )
+  ).toBeTruthy()
 })
