@@ -149,6 +149,8 @@
       "mainStatKey": "Unknown main stat:",
       "mainStatSlot": "Main stat not possible in slot {{slot}}:",
       "mainStatSubstat": "Main stat is also a substat:",
+      "substatKey": "Unknown substat:",
+      "substats": "Substats could not be read",
       "characterKey": "Unknown Agent:",
       "wengineKey": "Unknown W-Engine:",
       "row": "Entry could not be read"

@@ -89,6 +89,27 @@ describe('uploading unknown discs', () => {
     ['missing slot', { slotKey: undefined }, { field: 'slotKey' }],
     ['missing rarity', { rarity: undefined }, { field: 'rarity' }],
     ['missing main stat', { mainStatKey: '' }, { field: 'mainStatKey' }],
+    [
+      'substat',
+      {
+        substats: [
+          { key: 'crit_', upgrades: 2 },
+          { key: 'shear_', upgrades: 1 },
+        ],
+      },
+      { field: 'substatKey', value: 'shear_' },
+    ],
+    [
+      'missing substat key',
+      { substats: [{ upgrades: 1 }] },
+      { field: 'substatKey' },
+    ],
+    [
+      'unreadable substat entry',
+      { substats: [{ key: 'crit_', upgrades: 2 }, null] },
+      { field: 'substats' },
+    ],
+    ['non-array substats', { substats: 'bad' }, { field: 'substats' }],
   ])(
     'rejects a disc with an unknown %s, names it and stores its neighbors',
     (_, change, reason) => {
@@ -125,6 +146,19 @@ describe('uploading unknown discs', () => {
         discs: [
           { ...disc, setKey: 'NewSet', rarity: { rank: 'X' } },
           { ...disc, substats: [{ key: 'pen_', upgrades: 1 }], slotKey: '9' },
+          {
+            ...disc,
+            mainStatKey: 'hp_',
+            substats: [{ key: 'hp_', upgrades: 1 }],
+            slotKey: '9',
+          },
+          {
+            ...disc,
+            substats: [
+              { key: 'shear_', upgrades: 1 },
+              { key: 'madeUpStat', upgrades: 2 },
+            ],
+          },
           null,
           {
             ...disc,
@@ -141,10 +175,41 @@ describe('uploading unknown discs', () => {
         { field: 'setKey', value: 'NewSet' },
         { field: 'rarity', value: '{"rank":"X"}' },
       ],
+      [
+        { field: 'slotKey', value: '9' },
+        { field: 'substatKey', value: 'pen_' },
+      ],
       [{ field: 'slotKey', value: '9' }],
+      [
+        { field: 'substatKey', value: 'shear_' },
+        { field: 'substatKey', value: 'madeUpStat' },
+      ],
       [{ field: 'row' }],
       [{ field: 'mainStatSubstat', value: 'hp_' }],
     ])
+  })
+
+  it('imports a disc with empty placeholder substat slots without rejecting it', () => {
+    const db = newDatabase()
+    const { discs } = importZOOD(
+      db,
+      upload({
+        discs: [
+          {
+            ...disc,
+            substats: [
+              { key: 'crit_', upgrades: 2 },
+              { key: '', upgrades: 0 },
+              { key: '', upgrades: 1 },
+            ],
+          },
+        ],
+      }),
+      false,
+      false
+    )
+    expect(discs.invalid).toEqual([])
+    expect(db.discs.values).toEqual([{ ...disc, id: 'zzz_disc_0' }])
   })
 
   it('imports a disc without optional values using their defaults', () => {
@@ -367,5 +432,19 @@ describe('saved results in an upload with unknown gear', () => {
     db.discs.new(disc as IDisc)
     importZOOD(db, file([rejected], 'Scanner'), true, false)
     expect(db.generatedBuildList.get(fileList)?.builds[0].discIds).toEqual({})
+  })
+
+  it('leaves the place empty when a disc is rejected for an unknown substat', () => {
+    const db = newDatabase()
+    const badSubstat = {
+      ...disc,
+      id: 'zzz_disc_0',
+      substats: [{ key: 'shear_', upgrades: 1 }],
+    }
+    const result = importZOOD(db, file([badSubstat, known]), false, false)
+    expect(result.rejectedIds.discs.has('zzz_disc_0')).toBe(true)
+    expect(db.generatedBuildList.get(fileList)?.builds[0].discIds).toEqual({
+      6: 'zzz_disc_1',
+    })
   })
 })

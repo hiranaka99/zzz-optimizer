@@ -445,6 +445,45 @@ it('counts rejected discs in the upload preview, names what is unknown and warns
   expect(screen.getByText(/^Invalid:/)).toBeTruthy()
 })
 
+it('lists unknown and unreadable substats in the upload preview without duplicate key warnings', async () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+  settings()
+  const markup = '<strong>$t(count.new)</strong> & {{type}}'
+  const long = 'x'.repeat(5000)
+  await previewUpload({
+    discs: [
+      {
+        ...disc,
+        substats: [
+          { key: 'crit_', upgrades: 2 },
+          { key: '', upgrades: 0 },
+        ],
+      },
+      {
+        ...disc,
+        substats: [
+          { key: 'shear_', upgrades: 1 },
+          { key: 'madeUpStat', upgrades: 2 },
+        ],
+      },
+      { ...disc, substats: [{ key: markup, upgrades: 1 }] },
+      { ...disc, substats: [{ key: long, upgrades: 1 }] },
+      { ...disc, substats: [{ upgrades: 1 }] },
+      { ...disc, substats: [{ key: 'crit_', upgrades: 1 }, null] },
+      { ...disc, substats: 'bad' },
+    ],
+  })
+  expect(screen.getByText(/^Invalid:/).textContent).toBe('Invalid: 6 / 7')
+  expect(listItems('Reasons')).toEqual([
+    'Unknown substat: shear_ · Unknown substat: madeUpStat',
+    `Unknown substat: ${markup}`,
+    `Unknown substat: ${'x'.repeat(60)}…`,
+    'Unknown substat: missing',
+    'Substats could not be read × 2',
+  ])
+  expect(errors).not.toHaveBeenCalled()
+})
+
 /** The lines of a section of the upload preview, without its heading. */
 function previewSection(heading: string) {
   const card = screen
