@@ -3,7 +3,6 @@ import {
   hydrateRecord,
 } from '@genshin-optimizer/common/database'
 import type { IZenlessObjectDescription, IZZZDatabase, ZzzDatabase } from '..'
-import type { UploadedGear } from './exim'
 import { isOutdated } from './outdated'
 export class DataManager<
   CacheKey extends string,
@@ -142,23 +141,8 @@ export class EquipmentDataManager<
     for (const id of this.keys) this.saveStorageEntry(id, this.get(id)!)
   }
 
-  /**
-   * A valid row of a file. Other tools number their gear on their own, so their
-   * IDs match nothing.
-   */
-  protected uploadedGear(
-    row: { id?: unknown; lock?: unknown; trash?: unknown },
-    gear: StorageValue,
-    native: boolean
-  ): UploadedGear<StorageValue> {
-    const fileId = String(row.id ?? '')
-    return {
-      gear,
-      hasLock: typeof row.lock === 'boolean',
-      hasTrash: typeof row.trash === 'boolean',
-      fileId,
-      id: native && this.canReload(fileId) ? fileId : undefined,
-    }
+  saveImported(id: string, value: StorageValue, reason: 'new' | 'update') {
+    return this.setValidated(id, value, reason)
   }
 
   // Check before toCache, which can move the previous occupant or change a

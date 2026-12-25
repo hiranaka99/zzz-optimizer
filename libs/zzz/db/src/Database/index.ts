@@ -2,6 +2,7 @@ export * from './buildEquip'
 export * from './Database'
 export * from './DataEntries'
 export * from './DataManagers'
+export { createOptConfig, defaultOptConfig } from './defaultOptConfig'
 export type {
   ImportResult,
   ImportResultCounter,
@@ -23,10 +24,15 @@ export { followOutdated, isOutdated } from './outdated'
 export {
   CopyNotSavedError,
   CopyUnreadableError,
+  deleteData,
   deleteSlotCopy,
   followSlotCopies,
+  openCopy,
   parseSlotCopyHeader,
+  replaceWith,
   slotCopyHeader,
 } from './slotCopy'
 export { getSlotSummary, type SlotSummary } from './slotSummary'
 export { type TargetAgentIssue, targetAgentIssue } from './targetAgent'
+export { isUntouched } from './untouched'
+export { importZOOD, prepareZOODPreview, previewZOOD } from './upload'

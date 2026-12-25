@@ -3,7 +3,7 @@ import {
   DBLocalStorage,
 } from '@genshin-optimizer/common/database'
 import { ModalWrapper } from '@genshin-optimizer/common/ui'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { ZzzDatabase, importZOOD } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
@@ -797,7 +797,7 @@ describe('App', () => {
       )
       expect(name).toMatch(/^My_inventory_.*\.json$/)
       const restored = new ZzzDatabase(2, createTestDBStorage())
-      restored.importZOOD(json, false, false)
+      importZOOD(restored, json, false, false)
       expect(restored.wengines.values).toEqual(db.wengines.values)
       expect(restored.discs.values).toHaveLength(1)
       expect(restored.discs.values).toEqual(db.discs.values)

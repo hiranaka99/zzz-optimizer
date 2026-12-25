@@ -2,6 +2,8 @@ import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '../Database'
+import { deleteData, replaceWith } from '../slotCopy'
+import { previewZOOD } from '../upload'
 import { validatedDelta, validatedSnapshot } from '../index'
 import { stopClock } from '../uploadTestUtils'
 
@@ -224,7 +226,7 @@ it('mirrors 1823 engines to 172 and can restore the original gear and builds in 
   expect(db.wengines.values.filter((item) => item.phase === 5)).toHaveLength(1)
   const backup = JSON.parse(db.liveImport.backupJSON()!)
   const empty = new ZzzDatabase(2, new SandboxStorage())
-  const { importedDatabase } = empty.previewZOOD(backup, false, false)
+  const { importedDatabase } = previewZOOD(empty, backup, false, false)
   expect(importedDatabase.wengines.size).toBe(1823)
   expect(importedDatabase.discs.size).toBe(2)
   expect(
@@ -868,7 +870,7 @@ it('keeps links with their slots through swaps, omits them from files and unlink
   expect(unlinked.liveImport.apply(next)).toBe('review-required')
   expect(unlinked.generatedBuildList.get(list)).toBeDefined()
   approve(unlinked, choices)
-  expect(await unlinked.deleteData()).toBeTruthy()
+  expect(await deleteData(unlinked)).toBeTruthy()
   expect(new ZzzDatabase(1, db.storage).liveImport.accountId).toBeUndefined()
 })
 
@@ -966,8 +968,8 @@ it('keeps the approved slot link through manual file preview and installation wi
   const { db, choices, second } = setup()
   approve(db, choices)
   const file = { ...db.exportZOOD(), liveImport: { accountId: 'untrusted' } }
-  const { importedDatabase } = db.previewZOOD(file, true, false)
-  await db.replaceWith(importedDatabase)
+  const { importedDatabase } = previewZOOD(db, file, true, false)
+  await replaceWith(db, importedDatabase)
   const current = new ZzzDatabase(1, importedDatabase.storage)
   expect(current.liveImport.accountId).toBe(snapshot.account.id)
   expect(current.liveImport.apply(next)).toBe('applied')
@@ -1120,8 +1122,8 @@ it('does not remove a different W-Engine installed with the same local ID by a m
     ...w,
     key: 'LunarPleniluna',
   }))
-  const { importedDatabase } = db.previewZOOD(file, false, false)
-  await db.replaceWith(importedDatabase)
+  const { importedDatabase } = previewZOOD(db, file, false, false)
+  await replaceWith(db, importedDatabase)
   const current = new ZzzDatabase(1, importedDatabase.storage)
   expect(current.liveImport.apply({ ...next, wengines: [] })).toBe('applied')
   expect(current.wengines.get(first.wengineId)?.key).toBe('LunarPleniluna')

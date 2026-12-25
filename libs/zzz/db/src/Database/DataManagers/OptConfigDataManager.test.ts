@@ -12,9 +12,9 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { getRecommendedDiscs } from '@genshin-optimizer/zzz/stats/recommended-discs'
 import { ZzzDatabase } from '../Database'
+import { defaultOptConfig } from '../defaultOptConfig'
 import {
   anyDiscRules,
-  defaultOptConfig,
   filterFields,
   statFilterStatKeys,
 } from './OptConfigDataManager'

@@ -1,150 +1,16 @@
 // MIGRATION STEP
 // 0. DO NOT change old `migrateVersion` calls
-// 1. Add new `migrateVersion` call within `migrateSr` function
+// 1. Add new `migrateVersion` call within `migrateZOOD` function
 // 2. Add new `migrateVersion` call within `migrateStorage` function
 // 3. Update `currentDBVersion`
 // 4. Test on import, and also on version update
 
 import type { DBStorage } from '@genshin-optimizer/common/database'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { ICharacter, IWengine } from '@genshin-optimizer/zzz/zood'
-import type {
-  ICharMeta,
-  IZenlessObjectDescription,
-  IZZZDatabase,
-} from '../Interfaces'
 import type { TeamConditional } from './DataManagers/TeamDataManager'
 import { movedHits } from './movedHits'
 
 export const currentDBVersion = 6
-
-export function migrateZOOD(
-  zood: IZenlessObjectDescription & IZZZDatabase
-): IZenlessObjectDescription & IZZZDatabase {
-  const version = zood.dbVersion ?? 0
-  function migrateVersion(version: number, cb: () => void) {
-    const dbver = zood.dbVersion ?? 0
-    if (dbver < version) {
-      cb()
-      // Update version upon each successful migration, so we don't
-      // need to migrate that part again if later parts fail.
-      zood.dbVersion = version
-    }
-  }
-
-  // Change code name keys to char name keys
-  migrateVersion(2, () => {
-    function migrateData(oldKey: string, newKey: CharacterKey) {
-      const chars = zood['characters'] as ICharacter[]
-      if (chars) {
-        const char = chars.find((c) => (c?.key as string) === oldKey)
-        if (char) {
-          char.key = newKey
-          ;(char as any).id = newKey
-        }
-      }
-
-      const charMetas = zood['charMetas'] as ICharMeta[]
-      if (charMetas) {
-        const charMeta = charMetas.find(
-          (c) => ((c as any)['id'] as string) === oldKey
-        )
-        if (charMeta) {
-          ;(charMeta as any)['id'] = newKey
-        }
-      }
-
-      const discs = zood.discs
-      if (
-        Array.isArray(discs) &&
-        discs.some((disc) => disc?.location === oldKey)
-      )
-        zood.discs = discs.map((disc) =>
-          disc?.location === oldKey ? { ...disc, location: newKey } : disc
-        )
-
-      const weng = zood['wengines'] as IWengine[]
-      if (weng) {
-        weng
-          .filter((weng) => (weng?.location as string) === oldKey)
-          .forEach((weng) => (weng.location = newKey))
-      }
-    }
-    migrateData('Astra', 'AstraYao')
-    migrateData('QingYi', 'Qingyi')
-  })
-
-  migrateVersion(3, () => {
-    function migrateCharOpt() {
-      const charOpts = zood['charOpts'] as any[] | undefined
-
-      if (charOpts) {
-        zood['teams'] = charOpts.map((charOpt) => {
-          const charKey = charOpt.id as string
-          const {
-            critMode,
-            bonusStats,
-            conditionals,
-            enemyStats,
-            optConfigId,
-            teammates: oldTeammates,
-            target,
-            ...rest
-          } = charOpt
-
-          return {
-            id: charKey,
-            teammates: [
-              { characterKey: charKey, optConfigId },
-              ...(oldTeammates ?? []).map((ck: any) => ({
-                characterKey: ck,
-              })),
-            ],
-            frames: [
-              {
-                multiplier: 1,
-                critMode,
-                bonusStats,
-                conditionals,
-                enemyStats,
-                tag: target,
-              },
-            ],
-            ...rest,
-          }
-        })
-
-        delete zood['charOpts']
-      }
-    }
-
-    migrateCharOpt()
-  })
-
-  migrateVersion(4, () => {
-    const teams = zood['teams'] as any[] | undefined
-    if (!teams) return
-    for (const team of teams) {
-      migrateTeamFramesToRef(team)
-    }
-  })
-
-  migrateVersion(5, () => {
-    if (Array.isArray(zood['teams']))
-      for (const team of zood['teams']) splitRemielleStores(team)
-  })
-
-  migrateVersion(6, () => {
-    const { teams, generatedBuildList: lists } = zood
-    if (Array.isArray(teams)) for (const team of teams) moveTeamHits(team)
-    if (Array.isArray(lists)) for (const list of lists) moveSearchedHits(list)
-  })
-
-  zood.dbVersion = currentDBVersion
-  if (version > currentDBVersion)
-    throw new Error(`Database version ${version} is not supported`)
-  return zood
-}
 
 /**
  * Migrate parsed data in `storage` in-place to a parsed data of the latest supported DB version.
@@ -318,19 +184,19 @@ function moveHit(ref: { sheet?: unknown; name?: unknown } | undefined) {
   return true
 }
 
-function moveTeamHits(team: { frames?: any[] } | undefined) {
+export function moveTeamHits(team: { frames?: any[] } | undefined) {
   if (!Array.isArray(team?.frames)) return false
   return team.frames.filter((frame) => moveHit(frame?.ref)).length > 0
 }
 
-function moveSearchedHits(list: any) {
+export function moveSearchedHits(list: any) {
   const hits = Array.isArray(list?.hits) ? list.hits : []
   const refs = [list?.target, ...hits.map((hit: any) => hit?.ref)]
   return refs.filter(moveHit).length > 0
 }
 
 /** Through v4 one count applied to both stores, including explicit zero. */
-function splitRemielleStores(
+export function splitRemielleStores(
   team: { frames?: { conditionals?: TeamConditional[] }[] } | undefined
 ) {
   if (!Array.isArray(team?.frames)) return false
@@ -349,7 +215,7 @@ function splitRemielleStores(
 }
 
 /** Structural only: v3 frames[].tag bag → frames[].ref. No catalog. */
-function migrateTeamFramesToRef(team: { frames?: any[] } | undefined) {
+export function migrateTeamFramesToRef(team: { frames?: any[] } | undefined) {
   if (!team?.frames) return
   for (const frame of team.frames) {
     if (!frame || typeof frame !== 'object') continue

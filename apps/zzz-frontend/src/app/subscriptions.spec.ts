@@ -6,7 +6,11 @@ import {
   useDataManagerSize,
   useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  initialWengine,
+  ZzzDatabase,
+  importZOOD,
+} from '@genshin-optimizer/zzz/db'
 import { act, renderHook } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 
@@ -22,7 +26,8 @@ it('observes complete collection snapshots after a bulk load and clear', () => {
   wengines.followStore(() => snapshots.push(wengines.values.length))
   const engine = initialWengine('DemaraBatteryMarkII')
   act(() => {
-    db.importZOOD(
+    importZOOD(
+      db,
       {
         ...db.exportZOOD(),
         wengines: [

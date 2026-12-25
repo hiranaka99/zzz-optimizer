@@ -1,5 +1,9 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import { type TeamEnemyStat, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  type TeamEnemyStat,
+  ZzzDatabase,
+  importZOOD,
+} from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import {
@@ -281,7 +285,8 @@ it('names the enemy after a reload and an upload, and says when it was changed',
   view.unmount()
 
   const uploaded = new ZzzDatabase(1, createTestSandboxStorage())
-  uploaded.importZOOD(
+  importZOOD(
+    uploaded,
     JSON.parse(
       JSON.stringify(new ZzzDatabase(1, database.storage).exportZOOD())
     ),

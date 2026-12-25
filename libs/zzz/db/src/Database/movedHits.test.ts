@@ -2,6 +2,7 @@ import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { zzzSource } from '../Interfaces'
 import { ZzzDatabase } from './Database'
+import { importZOOD } from './upload'
 
 // A made-up table, so these tests do not depend on which Agents moved.
 vi.mock('./movedHits', () => ({
@@ -28,7 +29,8 @@ function load(from: 'storage' | 'export', refs: unknown[], target: unknown) {
     storage.set('zzz_team_Anby', team(refs))
     storage.set(listKey, list)
   } else
-    new ZzzDatabase(1, storage).importZOOD(
+    importZOOD(
+      new ZzzDatabase(1, storage),
       {
         format: 'ZOD',
         dbVersion: 5,
@@ -36,7 +38,7 @@ function load(from: 'storage' | 'export', refs: unknown[], target: unknown) {
         version: 1,
         teams: [{ id: 'Anby', ...team(refs) }],
         generatedBuildList: [{ id: listKey, ...list }],
-      } as Parameters<ZzzDatabase['importZOOD']>[0],
+      } as Parameters<typeof importZOOD>[1],
       false,
       false
     )

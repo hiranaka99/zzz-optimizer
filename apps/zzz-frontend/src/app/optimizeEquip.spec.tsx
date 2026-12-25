@@ -8,6 +8,7 @@ import {
   initialWengine,
   loadLiveImport,
   ZzzDatabase,
+  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
 import { loadedSheetEntries } from '@genshin-optimizer/zzz/formula'
@@ -202,7 +203,8 @@ it('reviews a previous inventory build after a disc ID change and reload before 
   const [original] = database.generatedBuildList.values
   const remapped = 'zzz_disc_99'
   const { format, version, dbVersion, source } = database.exportZOOD()
-  database.importZOOD(
+  importZOOD(
+    database,
     {
       format,
       version,
@@ -258,7 +260,8 @@ it('does not attach a newer search target to an imported legacy list with the sa
   // The list belongs to a squad, so the file has that squad as well.
   const file = database.exportZOOD()
   act(() => {
-    database.importZOOD(
+    importZOOD(
+      database,
       {
         ...file,
         generatedBuildList: [

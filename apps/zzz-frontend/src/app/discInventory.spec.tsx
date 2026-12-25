@@ -11,6 +11,7 @@ import {
   initialWengine,
   loadLiveImport,
   ZzzDatabase,
+  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageDiscs from '@genshin-optimizer/zzz/page-discs'
@@ -1938,13 +1939,14 @@ describe('Disc order', () => {
     }))
     db.discs.set('zzz_disc_0', undated)
     vi.setSystemTime('2026-12-01')
-    db.importZOOD(
+    importZOOD(
+      db,
       {
         format: 'ZOD',
         source: 'Scanner',
         version: 1,
         discs: [chaos, punk],
-      } as Parameters<typeof db.importZOOD>[0],
+      } as Parameters<typeof importZOOD>[1],
       true,
       false
     )

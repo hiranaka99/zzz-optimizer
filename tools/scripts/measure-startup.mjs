@@ -155,6 +155,11 @@ if (process.argv.includes('--check')) {
     /\/zzz\/(?:db-ui\/src\/liveImport\/(?:client|wire)|db\/src\/(?:Database\/liveImport\/(?:reconciliation|snapshot|commit)|lib\/liveImport\/schema))\.ts$/,
     'Live Import reached startup before opt-in'
   )
+  checkModules(
+    home,
+    /\/zzz\/(?:stats\/src\/(?:recommendedDiscs|characterMeta)_gen\.json|db\/src\/Database\/(?:upload|squadImport|slotCopy|untouched|migrateZood|defaultOptConfig|DataManagers\/matchCopies)\.ts|schema\/src\/rejected\.ts)$/,
+    'Settings upload, slot copy, or Optimize defaults reached startup'
+  )
   checkModules(home, /\/node_modules\/fflate\//, 'Eager backup codec')
   // Shared and manually grouped chunks may have no single facade. Check
   // the actual import targets and the source modules bundled into each.
@@ -355,9 +360,12 @@ if (process.argv.includes('--check')) {
     /\/zzz\/formula\/src\/meta\/(formulaCatalog|targetIndex|conditionalCatalog|(?:.*\/)?conditionals)\.ts$/,
     'Saved formula catalog loaded before validation'
   )
-  // Keep the entry below the post-#354 baseline even as routes grow.
-  assert(entrySize.bytes < 780_000, 'Startup raw byte budget exceeded')
-  assert(entrySize.gzip < 250_000, 'Startup gzip byte budget exceeded')
+  // Post-#780 baseline after trimming Settings upload/copy and Optimize default
+  // tables from startup (796,607 raw / 254,733 gzipped) while keeping
+  // intentional startup features (#692, #701, #704, #705, #707, #708, #711,
+  // #712, #774/#775).
+  assert(entrySize.bytes < 805_000, 'Startup raw byte budget exceeded')
+  assert(entrySize.gzip < 258_000, 'Startup gzip byte budget exceeded')
   const featuresIn = (files) =>
     new Set([...files].flatMap((file) => modulesByFile.get(file)))
   assert.deepEqual(

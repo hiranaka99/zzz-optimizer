@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { conditionalEntries, own } from '../..'
+import biggestFan from '@genshin-optimizer/zzz/stats/bangboo/BiggestFan'
+import { bangbooReach, conditionalEntries, own } from '../..'
 import type { SquadMember } from '../char/testSquad'
 import { ownBuff } from '../util'
 import { bangbooSquad } from './testSquad'
@@ -68,6 +69,21 @@ it.each<[number, CharacterKey[], number]>([
       expect(gain(squad, without, key), key).toBeCloseTo(atk, 8)
   }
 )
+
+it('matches Biggest Fan’s Angels of Delusion requirement from HakushinData', () => {
+  for (let level = 1; level <= 5; level++) {
+    const expected = biggestFan.additionalAbility.angelsOfDelusion[level]
+    const { missing } = bangbooReach(
+      { key: 'BiggestFan', additionalAbility: level },
+      ['Billy']
+    )
+    expect(missing).toEqual({
+      faction: 'AngelsOfDelusion',
+      count: expected,
+      present: 0,
+    })
+  }
+})
 
 it('adds the ATK in combat, so a percentage doesn’t raise it', () => {
   const members: SquadMember[] = [

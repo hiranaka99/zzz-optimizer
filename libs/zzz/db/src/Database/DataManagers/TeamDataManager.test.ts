@@ -11,6 +11,7 @@ import {
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { ZzzDatabase } from '../Database'
+import { importZOOD } from '../upload'
 import { getTeamEnemy, type TeamEnemy } from './TeamDataManager'
 
 describe('TeamDataManager', () => {
@@ -508,7 +509,7 @@ describe('TeamDataManager', () => {
           teams: [{ id: key, ...saved }],
         })
       )
-      database.importZOOD(file, false, false)
+      importZOOD(database, file, false, false)
       expectLoaded(database)
     })
   })
@@ -712,7 +713,7 @@ describe('TeamDataManager', () => {
         createTestSandboxStorage(),
         validation
       )
-      imported.importZOOD(restored.exportZOOD(), false, false)
+      importZOOD(imported, restored.exportZOOD(), false, false)
       expect(imported.teams.get('Piper')!.frames[0].ref).toEqual(ref)
     }
   )
@@ -847,7 +848,8 @@ describe('Enemy of a squad', () => {
     const reopened = new ZzzDatabase(1, storage, validation)
     expect(getTeamEnemy(reopened.teams.get(key)!)).toEqual(enemy)
     const uploaded = new ZzzDatabase(1, createTestSandboxStorage(), validation)
-    uploaded.importZOOD(
+    importZOOD(
+      uploaded,
       JSON.parse(JSON.stringify(database.exportZOOD())),
       true,
       true
@@ -1025,7 +1027,8 @@ describe('Bangboo of a squad', () => {
     const reopened = new ZzzDatabase(1, storage, validation)
     expect(reopened.teams.get(key)!.bangboo).toEqual(snap)
     const uploaded = new ZzzDatabase(1, createTestSandboxStorage(), validation)
-    uploaded.importZOOD(
+    importZOOD(
+      uploaded,
       JSON.parse(JSON.stringify(database.exportZOOD())),
       true,
       true

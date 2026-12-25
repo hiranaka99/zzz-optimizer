@@ -27,8 +27,6 @@ import { GeneratedBuildListDataManager } from './DataManagers/GeneratedBuildList
 import { OptConfigDataManager } from './DataManagers/OptConfigDataManager'
 import { type Team, TeamDataManager } from './DataManagers/TeamDataManager'
 import { WengineDataManager } from './DataManagers/WengineDataManager'
-import type { ImportResult } from './exim'
-import { newImportResult } from './exim'
 import {
   idsKey,
   linkKey,
@@ -36,19 +34,9 @@ import {
   withSlotAccount,
 } from './liveImport/link'
 import { LiveImport } from './liveImport/storage'
-import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
+import { currentDBVersion, migrateStorage } from './migrate'
 import { isOutdated } from './outdated'
-import {
-  CopyNotSavedError,
-  CopyUnreadableError,
-  encodeSlotCopy,
-  readSlotCopy,
-  slotCopyKey,
-  writeEntry,
-} from './slotCopy'
 import { saveSlotSummary } from './slotSummary'
-import { importSquads } from './squadImport'
-import { isUntouched } from './untouched'
 
 // Storage keeps insertion order when an existing key is updated. Remember
 // reordered inventories separately so unchanged rows need no remove/reinsert.
@@ -84,11 +72,20 @@ function rollback(undo: (() => void)[]) {
     throw new AggregateError(errors, 'Database rollback failed')
 }
 
-function prepareUpload({ discs, ...metadata }: IZZZDatabase) {
-  // Disc validation already creates owned records, including their substats.
-  const upload: IZZZDatabase = structuredClone(metadata)
-  if (discs !== undefined) upload.discs = discs
-  return migrateZOOD(upload)
+/** Part of a transaction. An undefined `value` removes the entry. */
+function writeEntry(
+  key: string,
+  value: string | undefined,
+  undo: (() => void)[]
+) {
+  function write(value: string | undefined) {
+    if (value === undefined) localStorage.removeItem(key)
+    else localStorage.setItem(key, value)
+  }
+  const old = localStorage.getItem(key) ?? undefined
+  if (old === value) return
+  write(value)
+  undo.push(() => write(old))
 }
 
 type FormulaValidation = Pick<
@@ -304,14 +301,6 @@ export class ZzzDatabase extends Database {
     ] as const
   }
 
-  /**
-   * Without anything that the player could miss. Agents, squads and search
-   * settings that the app created by itself don't count until they are changed.
-   */
-  get isEmpty() {
-    return isUntouched(this)
-  }
-
   exportZOOD() {
     const zood: Partial<IZZZDatabase & IZenlessObjectDescription> = {
       format: 'ZOD',
@@ -323,28 +312,8 @@ export class ZzzDatabase extends Database {
     this.dataEntries.map((de) => de.exportZOOD(zood))
     return zood as IZZZDatabase & IZenlessObjectDescription
   }
-  previewZOOD(
-    parsed: IZZZDatabase,
-    keepNotInImport: boolean,
-    ignoreDups: boolean
-  ) {
-    return this.prepareZOODPreview(parsed)(keepNotInImport, ignoreDups)
-  }
-  /** One snapshot per upload. Option changes still match against the live inventory. */
-  prepareZOODPreview(parsed: IZZZDatabase) {
-    const { discs, ...rest } = prepareUpload(parsed)
-    const merge = this.discs.prepareImport(discs, rest.source === zzzSource)
-    return (keepNotInImport: boolean, ignoreDups: boolean) => {
-      const importedDatabase = this.cloneForPreview()
-      importedDatabase.liveImport.copyFrom(this.liveImport)
-      const importResult = importedDatabase.applyImport(
-        structuredClone(rest),
-        keepNotInImport,
-        ignoreDups,
-        merge
-      )
-      return { importedDatabase, importResult }
-    }
+  createStaging() {
+    return new ZzzDatabase(this.dbIndex, new StagingStorage(), this.validation)
   }
   cloneForEquipment() {
     const importedDatabase = new ZzzDatabase(
@@ -361,62 +330,13 @@ export class ZzzDatabase extends Database {
   get isStaging() {
     return this.storage instanceof StagingStorage
   }
-  private cloneForPreview() {
+  cloneForPreview() {
     const importedDatabase = this.cloneForEquipment()
     importedDatabase.charMeta.copyFrom(this.charMeta)
     importedDatabase.generatedBuildList.copyFrom(this.generatedBuildList)
     importedDatabase.optConfigs.copyFrom(this.optConfigs)
     importedDatabase.teams.copyFrom(this.teams)
     return importedDatabase
-  }
-  importZOOD(
-    zood: IZenlessObjectDescription & IZZZDatabase,
-    keepNotInImport: boolean,
-    ignoreDups: boolean
-  ): ImportResult {
-    return this.applyImport(prepareUpload(zood), keepNotInImport, ignoreDups)
-  }
-  private applyImport(
-    zood: IZZZDatabase,
-    keepNotInImport: boolean,
-    ignoreDups: boolean,
-    merge?: ReturnType<DiscDataManager['prepareImport']>
-  ): ImportResult {
-    const source = zood.source ?? 'Unknown'
-    const result: ImportResult = newImportResult(
-      source,
-      keepNotInImport,
-      ignoreDups
-    )
-
-    const countCharacters = this.chars.trackImport(zood['characters'])
-    // Follow updates from disc/wengine to gather import results
-    const unfollows = [
-      this.discs.followAny((_key, reason, value) =>
-        result.discs[reason].push(value)
-      ),
-      this.wengines.followAny((_key, reason, value) =>
-        result.wengines[reason].push(value)
-      ),
-    ]
-
-    try {
-      this.dbMeta.batchEdits(() => {
-        // Each manager needs its place in this sequence, also a new one:
-        // Agents, then gear, then the squads that refer to both.
-        this.chars.importZOOD(zood, result)
-        if (merge) merge(this.discs, result)
-        else this.discs.importZOOD(zood, result)
-        this.wengines.importZOOD(zood, result)
-        importSquads(this, zood, result)
-        this.dataEntries.forEach((de) => de.importZOOD(zood, result))
-      })
-    } finally {
-      unfollows.forEach((f) => f())
-    }
-    countCharacters(result.characters)
-
-    return result
   }
   saveStorage() {
     this.liveImport.saveStorage()
@@ -425,7 +345,7 @@ export class ZzzDatabase extends Database {
     this.storage.setDBVersion(this.dbVer)
     this.storage.setDBIndex(this.dbIndex)
   }
-  private snapshot() {
+  snapshot() {
     const snapshot: Record<string, string> = Object.create(null)
     const liveStorage = this.storage
     try {
@@ -503,119 +423,47 @@ export class ZzzDatabase extends Database {
     return reordered
   }
 
-  /**
-   * This slot's saved copy as a database for `replaceWith`, or undefined if
-   * another copy than the one with this header is stored now.
-   */
-  async openCopy(header: string) {
-    const copy = await readSlotCopy(this.dbIndex, header)
-    if (!copy) return undefined
-    // Unlike a preview, it takes nothing from this slot, which a restore
-    // replaces as a whole.
-    const db = new ZzzDatabase(
-      this.dbIndex,
-      new StagingStorage(),
-      this.validation
-    )
-    try {
-      const { discs, wengines, characters } = db.importZOOD(copy, false, false)
-      // An upload leaves these out, but a restore must bring back everything.
-      if ([discs, wengines, characters].some(({ invalid }) => invalid.length))
-        throw new Error('The copy has gear or Agents that are unknown')
-      // Uploads count as an edit, but this only brings back the last one.
-      const meta = copy[db.dbMeta.dataKey] as Partial<IDBMeta> | undefined
-      if (meta?.lastEdit) db.dbMeta.set({ lastEdit: meta.lastEdit })
-    } catch (cause) {
-      throw new CopyUnreadableError(undefined, { cause })
-    }
-    return db
-  }
-
-  /**
-   * Transfer this slot to an upload preview or an opened copy, without saving
-   * the discarded DB. What it held becomes its copy in the same transaction,
-   * unless it was empty. Throws a `CopyNotSavedError` if only the copy can't be
-   * saved. `withoutCopy` then also removes an older copy, which would no longer
-   * be from before the last change.
-   */
-  async replaceWith(
+  /** Atomic commit of a staged replacement database into this slot. */
+  commitReplacement(
     next: ZzzDatabase,
-    active: ZzzDatabase = this,
-    options: { signal?: AbortSignal; withoutCopy?: boolean } = {}
-  ) {
-    if (next === this || next.dbIndex !== this.dbIndex) return false
-    return this.replace(next, active, options)
-  }
-
-  /**
-   * Empty this slot in the same way as `replaceWith`, also while Live Import
-   * manages it. The account link goes too. Returns the empty database, or
-   * false if another change came first.
-   */
-  async deleteData(
-    active: ZzzDatabase = this,
-    options: { withoutCopy?: boolean } = {}
-  ) {
-    const next = new ZzzDatabase(
-      this.dbIndex,
-      new StagingStorage(),
-      this.validation
-    )
-    next.dbMeta.set({ lastEdit: Date.now() })
-    const saved = await this.replace(next, active, {
-      ...options,
-      deletes: true,
-    })
-    return saved && next
-  }
-
-  private async replace(
-    next: ZzzDatabase,
-    active: ZzzDatabase,
+    snapshot: Record<string, string>,
+    compressed: string,
     {
-      signal,
-      withoutCopy = false,
+      active,
+      copyKey,
+      copy,
+      removeOldCopy = false,
       deletes = false,
-    }: { signal?: AbortSignal; withoutCopy?: boolean; deletes?: boolean }
-  ) {
-    const canReplace = () =>
-      deletes ? active.isCurrent() : active.canEditInventory(this)
-    if (!canReplace()) return false
-    const revision = localStorage.getItem('zzz_databaseRevision')
-    const storage = this.storage
-    const snapshot = next.snapshot()
-    const keepsOldCopy = this.isEmpty
-    const [compressed, copy] = await Promise.all([
-      gzipTextAsync(serializeSnapshot(snapshot)),
-      keepsOldCopy || withoutCopy ? undefined : encodeSlotCopy(this),
-    ])
-    if (
-      signal?.aborted ||
-      storage !== this.storage ||
-      !canReplace() ||
-      !this.isCurrent() ||
-      revision !== localStorage.getItem('zzz_databaseRevision')
-    )
-      return false
+    }: {
+      active: ZzzDatabase
+      copyKey: string
+      copy?: string | undefined
+      removeOldCopy?: boolean
+      deletes?: boolean
+    }
+  ):
+    | { status: 'committed' | 'aborted' }
+    | { status: 'copy-not-saved'; cause: unknown } {
     const undo: (() => void)[] = []
     try {
-      if (withoutCopy && !keepsOldCopy)
-        writeEntry(slotCopyKey(this.dbIndex), undefined, undo)
+      if (removeOldCopy) writeEntry(copyKey, undefined, undo)
       if (deletes) writeEntry(preSyncKey(this.dbIndex), undefined, undo)
       // The records of the active slot take much more room than its backup, so
       // there `saveBackup` can write it last, unless the slot is emptied.
       const backup =
-        deletes || storage instanceof SandboxStorage ? compressed : undefined
-      this.writeSlot(next, snapshot, { backup, copy }, undo)
+        deletes || this.storage instanceof SandboxStorage
+          ? compressed
+          : undefined
+      this.writeSlot(next, snapshot, { backup, copyKey, copy }, undo)
       if (!active.isCurrent() || !this.isCurrent()) {
         rollback(undo)
-        return false
+        return { status: 'aborted' }
       }
       next.saveBackup(compressed)
     } catch (cause) {
       rollback(undo)
-      if (copy && this.fitsWithoutCopy(next, snapshot, compressed))
-        throw new CopyNotSavedError(undefined, { cause })
+      if (copy && this.fitsWithoutCopy(next, snapshot, compressed, copyKey))
+        return { status: 'copy-not-saved', cause }
       throw cause
     }
     this.liveImport.cancel()
@@ -623,7 +471,7 @@ export class ZzzDatabase extends Database {
     next.storage = this.storage
     this.orderedKeys.clear()
     this.storage = new SandboxStorage()
-    return true
+    return { status: 'committed' }
   }
 
   /** A `backup` or `copy` that is left out stays as it is. */
@@ -632,13 +480,18 @@ export class ZzzDatabase extends Database {
     snapshot: Record<string, string>,
     {
       backup,
+      copyKey,
       copy,
-    }: { backup?: string | undefined; copy?: string | undefined },
+    }: {
+      backup?: string | undefined
+      copyKey: string
+      copy?: string | undefined
+    },
     undo: (() => void)[]
   ) {
     const entries: [key: string, value: string][] = []
     if (backup) entries.push([backupKey(this.dbIndex), backup])
-    if (copy) entries.push([slotCopyKey(this.dbIndex), copy])
+    if (copy) entries.push([copyKey, copy])
     // If the storage is nearly full, the larger entries only fit in the room of
     // those that get smaller.
     for (const [key, value] of entries)
@@ -652,16 +505,16 @@ export class ZzzDatabase extends Database {
   private fitsWithoutCopy(
     next: ZzzDatabase,
     snapshot: Record<string, string>,
-    backup: string
+    backup: string,
+    copyKey: string
   ) {
     if (!this.isCurrent()) return false
     // Only take the old copy away if its room makes the difference.
     return [false, true].some((removesOldCopy) => {
       const undo: (() => void)[] = []
       try {
-        if (removesOldCopy)
-          writeEntry(slotCopyKey(this.dbIndex), undefined, undo)
-        this.writeSlot(next, snapshot, { backup }, undo)
+        if (removesOldCopy) writeEntry(copyKey, undefined, undo)
+        this.writeSlot(next, snapshot, { backup, copyKey }, undo)
         return true
       } catch {
         return false

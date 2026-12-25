@@ -12,31 +12,39 @@ import {
 import type { IDisc } from './disc'
 import { isRecord } from './record'
 
-const knownValues = {
-  setKey: new Set<unknown>(allDiscSetKeys),
-  slotKey: new Set<unknown>(allDiscSlotKeys),
-  rarity: new Set<unknown>(allDiscRarityKeys),
-  mainStatKey: new Set<unknown>(allDiscMainStatKeys),
-  characterKey: new Set<unknown>(allCharacterKeys),
-  wengineKey: new Set<unknown>(allWengineKeys),
+type KnownField =
+  | 'setKey'
+  | 'slotKey'
+  | 'rarity'
+  | 'mainStatKey'
+  | 'characterKey'
+  | 'wengineKey'
+
+let knownValuesCache: Record<KnownField, Set<unknown>> | undefined
+function getKnownValues() {
+  return (knownValuesCache ??= {
+    setKey: new Set<unknown>(allDiscSetKeys),
+    slotKey: new Set<unknown>(allDiscSlotKeys),
+    rarity: new Set<unknown>(allDiscRarityKeys),
+    mainStatKey: new Set<unknown>(allDiscMainStatKeys),
+    characterKey: new Set<unknown>(allCharacterKeys),
+    wengineKey: new Set<unknown>(allWengineKeys),
+  })
 }
 
 /** Why an uploaded row is not stored. Values are untrusted text from the file. */
 export type RejectReason =
   | {
       /** `value` is unset if the file has none. */
-      field: keyof typeof knownValues
+      field: KnownField
       value?: string | undefined
     }
   | { field: 'mainStatSlot'; value: string; slotKey: DiscSlotKey }
   | { field: 'mainStatSubstat'; value: string }
   | { field: 'row' }
 
-function unknownValue(
-  field: keyof typeof knownValues,
-  value: unknown
-): RejectReason[] {
-  if (knownValues[field].has(value)) return []
+function unknownValue(field: KnownField, value: unknown): RejectReason[] {
+  if (getKnownValues()[field].has(value)) return []
   if (value === undefined || value === null) return [{ field }]
   const text = typeof value === 'string' ? value : JSON.stringify(value)
   return [text.trim() ? { field, value: text } : { field }]
@@ -59,6 +67,7 @@ export function parseUploadedDisc(
   validate: (row: unknown) => IDisc | undefined
 ): { disc: IDisc } | { disc?: never; reasons: RejectReason[] } {
   if (!isRecord(row)) return { reasons: [{ field: 'row' }] }
+  const knownValues = getKnownValues()
   const reasons = (
     ['setKey', 'slotKey', 'rarity', 'mainStatKey'] as const
   ).flatMap((field) => unknownValue(field, row[field]))

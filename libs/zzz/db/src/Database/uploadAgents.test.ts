@@ -1,4 +1,5 @@
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import { importZOOD, previewZOOD } from './upload'
 import { newDatabase, stopClock, upload } from './uploadTestUtils'
 
 /** A file from a tool that gives its rows no IDs. */
@@ -36,7 +37,8 @@ describe('uploading Agents', () => {
   it('imports Agents without an ID, and goes by the key if an ID differs', () => {
     const db = newDatabase()
     const nicole = { ...anby, key: 'Nicole', level: 40, promotion: 3 }
-    db.importZOOD(
+    importZOOD(
+      db,
       scan({ characters: [anby, { ...nicole, id: 'agent_7' }] }),
       false,
       false
@@ -78,7 +80,8 @@ describe('uploading Agents', () => {
         { id: 'b', key: 'SteamOven', level: 60, location: 'Grace' },
       ],
     })
-    const { importedDatabase, importResult } = db.previewZOOD(
+    const { importedDatabase, importResult } = previewZOOD(
+      db,
       file,
       false,
       false
@@ -95,7 +98,7 @@ describe('uploading Agents', () => {
     expect(characters.notInImport).toBe(2)
     expect(characters.beforeMerge).toBe(4)
     expect(importedDatabase.chars.size).toBe(7)
-    expect(db.importZOOD(file, false, false)).toEqual(importResult)
+    expect(importZOOD(db, file, false, false)).toEqual(importResult)
     expect(db.chars.values).toEqual(importedDatabase.chars.values)
   })
 
@@ -109,7 +112,8 @@ describe('uploading Agents', () => {
     (keepNotInImport, ignoreDups) => {
       const db = newDatabase()
       db.chars.set('Nicole', { ...anby, key: 'Nicole' })
-      const { characters } = db.importZOOD(
+      const { characters } = importZOOD(
+        db,
         scan({ characters: [anby], discs: [disc('1')] }),
         keepNotInImport,
         ignoreDups
@@ -132,7 +136,8 @@ describe('uploading Agents', () => {
       // Level 50 is only possible with promotion 4 or 5.
       const value = field === 'promotion' ? 5 : values[field] - 1
       const row = { ...anby, [field]: value }
-      const { characters } = db.importZOOD(
+      const { characters } = importZOOD(
+        db,
         scan({ characters: [row] }),
         false,
         false
@@ -147,13 +152,15 @@ describe('uploading Agents', () => {
     const db = newDatabase()
     db.chars.set('Anby', anby)
     const { potential, ...row } = anby
-    const { characters } = db.importZOOD(
+    const { characters } = importZOOD(
+      db,
       scan({ characters: [row] }),
       false,
       false
     )
     expect(characters.unchanged).toEqual([anby])
-    db.importZOOD(
+    importZOOD(
+      db,
       scan({ characters: [{ ...row, mindscape: 3 }] }),
       false,
       false

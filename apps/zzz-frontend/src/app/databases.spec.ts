@@ -13,7 +13,14 @@ import {
   allWengineKeys,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { getSlotSummary, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  getSlotSummary,
+  ZzzDatabase,
+  deleteData,
+  importZOOD,
+  previewZOOD,
+  replaceWith,
+} from '@genshin-optimizer/zzz/db'
 import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
 import {
   DatabaseProvider,
@@ -518,7 +525,7 @@ it('keeps backing up metadata edits after a delete', async () => {
   const app = openApp()
   await act(async () => {
     const { database, setDatabase } = app.result.current
-    setDatabase(0, (await database.deleteData()) as ZzzDatabase)
+    setDatabase(0, (await deleteData(database)) as ZzzDatabase)
   })
   const { database } = app.result.current
   expect(summary(recover(1))).toEqual(['Database 1', 0, 0, 0])
@@ -598,7 +605,8 @@ it.each([1, 2] as const)(
     const storage = new SandboxStorage()
     storage.copyFrom(target.storage)
     const preview = new ZzzDatabase(slot, storage)
-    preview.importZOOD(
+    importZOOD(
+      preview,
       JSON.parse(JSON.stringify(source.exportZOOD())),
       false,
       false
@@ -606,7 +614,7 @@ it.each([1, 2] as const)(
     expect(summary(target)).toEqual([`Inventory ${slot}`, 1, slot, 1])
     await act(async () => {
       expect(
-        await target.replaceWith(preview, app.result.current.database)
+        await replaceWith(target, preview, app.result.current.database)
       ).toBe(true)
       setDatabase(index, preview)
     })
@@ -624,7 +632,7 @@ it.each([1, 2] as const)(
     expectSavedBuild(imported)
     const backup = JSON.stringify(imported.exportZOOD())
     expect(
-      await imported.deleteData(reload.result.current.database)
+      await deleteData(imported, reload.result.current.database)
     ).toBeTruthy()
     reload.unmount()
 
@@ -634,7 +642,7 @@ it.each([1, 2] as const)(
     expect(normalizedExport(afterReset.result.current.databases[3])).toEqual(
       expected
     )
-    empty.importZOOD(JSON.parse(backup), false, false)
+    importZOOD(empty, JSON.parse(backup), false, false)
     await empty.toExtraLocalDB()
     afterReset.unmount()
 
@@ -650,14 +658,15 @@ it('rejects a replaced slot if the active generation changes during compression'
   await populate(1)
   const app = openApp()
   const { database } = app.result.current
-  const { importedDatabase } = database.previewZOOD(
+  const { importedDatabase } = previewZOOD(
+    database,
     database.exportZOOD(),
     false,
     false
   )
   importedDatabase.dbMeta.set({ name: 'Stale' })
   const before = localStorage.getItem('zzz_extraDatabase_1')
-  const replacement = database.replaceWith(importedDatabase)
+  const replacement = replaceWith(database, importedDatabase)
   localStorage.setItem('zzz_databaseRevision', 'other-tab')
   expect(await replacement).toBe(false)
   app.unmount()
@@ -672,7 +681,8 @@ it('restores the original slot after a replacement backup fails', async () => {
   const app = openApp()
   const { database } = app.result.current
   const before = database.exportZOOD()
-  const { importedDatabase } = database.previewZOOD(
+  const { importedDatabase } = previewZOOD(
+    database,
     database.exportZOOD(),
     false,
     false
@@ -688,7 +698,7 @@ it('restores the original slot after a replacement backup fails', async () => {
     if (key === 'zzz_extraDatabase_3') throw Error('Storage full')
     write.call(this, key, value)
   })
-  await expect(database.replaceWith(importedDatabase)).rejects.toThrow(
+  await expect(replaceWith(database, importedDatabase)).rejects.toThrow(
     'Storage full'
   )
   expect(database.isActive()).toBe(true)
@@ -1001,32 +1011,33 @@ describe('in a tab that is older than the saved data', () => {
     [
       'deleting the active database',
       async ({ database, setDatabase }) => {
-        const empty = await database.deleteData()
+        const empty = await deleteData(database)
         if (empty) setDatabase(0, empty)
       },
     ],
     [
       'deleting an inactive database',
       async ({ database, databases, setDatabase }) => {
-        const empty = await databases[1].deleteData(database)
+        const empty = await deleteData(databases[1], database)
         if (empty) setDatabase(1, empty)
       },
     ],
     [
       'uploading a file',
       ({ databases, database }) => {
-        const { importedDatabase } = databases[1].previewZOOD(
+        const { importedDatabase } = previewZOOD(
+          databases[1],
           { ...database.exportZOOD(), dbMeta: { name: 'Uploaded' } },
           false,
           false
         )
-        return databases[1].replaceWith(importedDatabase, database)
+        return replaceWith(databases[1], importedDatabase, database)
       },
     ],
     [
       'importing a file',
       ({ database, databases }) =>
-        database.importZOOD(databases[2].exportZOOD(), false, false),
+        importZOOD(database, databases[2].exportZOOD(), false, false),
     ],
     [
       'listing the databases',

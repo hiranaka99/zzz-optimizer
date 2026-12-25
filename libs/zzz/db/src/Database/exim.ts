@@ -97,6 +97,26 @@ export type UploadedGear<Gear> = {
   id: string | undefined
 }
 
+/**
+ * A valid row of a file. Other tools number their gear on their own, so their
+ * IDs match nothing.
+ */
+export function uploadedGear<StorageValue>(
+  manager: { canReload(id: string): boolean },
+  row: { id?: unknown; lock?: unknown; trash?: unknown },
+  gear: StorageValue,
+  native: boolean
+): UploadedGear<StorageValue> {
+  const fileId = String(row.id ?? '')
+  return {
+    gear,
+    hasLock: typeof row.lock === 'boolean',
+    hasTrash: typeof row.trash === 'boolean',
+    fileId,
+    id: native && manager.canReload(fileId) ? fileId : undefined,
+  }
+}
+
 /** The known rows of an upload. The others are added to `result`. */
 export function takeKnownRows<T>(
   rows: unknown,

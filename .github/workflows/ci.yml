@@ -58,6 +58,8 @@ jobs:
           yarn run nx run zzz-frontend:build:production
         env:
           NX_DAEMON: false
+      - name: Check startup bundle budget
+        run: node tools/scripts/measure-startup.mjs --check
       - name: Test the built site
         uses: ./.github/actions/test-built-site
 

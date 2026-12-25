@@ -13,6 +13,7 @@ import {
   initialWengine,
   type TargetHit,
   ZzzDatabase,
+  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { calculateAgent } from '@genshin-optimizer/zzz/formula-ui'
@@ -553,7 +554,8 @@ it('keeps the choice, results and the own target through a reload and a backup',
   await search()
   first.unmount()
   const restored = new ZzzDatabase(1, createTestSandboxStorage(), validation)
-  restored.importZOOD(
+  importZOOD(
+    restored,
     JSON.parse(JSON.stringify(database.exportZOOD())),
     false,
     false

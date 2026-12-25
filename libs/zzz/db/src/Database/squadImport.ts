@@ -12,10 +12,8 @@ import {
   isSavedBuild,
   maxBeforeCopies,
 } from './DataManagers/GeneratedBuildListDataManager'
-import {
-  defaultOptConfig,
-  type OptConfig,
-} from './DataManagers/OptConfigDataManager'
+import { defaultOptConfig } from './defaultOptConfig'
+import type { OptConfig } from './DataManagers/OptConfigDataManager'
 import { initialTeam, type Team } from './DataManagers/TeamDataManager'
 import type { ImportResult } from './exim'
 

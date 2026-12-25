@@ -1,4 +1,5 @@
 import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
+import { importZOOD } from './upload'
 import {
   content,
   importFile,
@@ -199,9 +200,9 @@ describe.each(files)(
         const random = seeded(seed)
         const db = store(randomGear(random))
         const file = scan(randomGear(random), change)
-        db.importZOOD(file, keep, false)
+        importZOOD(db, file, keep, false)
         const once = content(db)
-        const { discs, wengines } = db.importZOOD(file, keep, false)
+        const { discs, wengines } = importZOOD(db, file, keep, false)
         expect(content(db), `seed ${seed}`).toEqual(once)
         for (const counts of [discs, wengines])
           expect(counts.unchanged, `seed ${seed}`).toHaveLength(counts.import)
@@ -221,7 +222,7 @@ describe.each(files)(
           },
           change
         )
-        db.importZOOD(file, keep, false)
+        importZOOD(db, file, keep, false)
         expect(unordered(db), `seed ${seed}`).toEqual(before)
       }
     })

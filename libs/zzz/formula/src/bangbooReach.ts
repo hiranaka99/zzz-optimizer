@@ -4,7 +4,6 @@ import type {
   FactionKey,
   SpecialtyKey,
 } from '@genshin-optimizer/zzz/consts'
-import biggestFan from '@genshin-optimizer/zzz/stats/bangboo/BiggestFan'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 
 type SquadNeed =
@@ -24,9 +23,11 @@ const squadNeeds: Partial<
   Record<BangbooKey, (additionalAbility: number) => SquadNeed>
 > = {
   Knightboo: () => ({ specialty: 'support' }),
+  // 54010.json#L265: 2 Agents at Lv. 1-2, 1 Agent at Lv. 3-5.
+  // Keep BiggestFan's stat map out of shared Optimize and sheet bundles.
   BiggestFan: (additionalAbility) => ({
     faction: 'AngelsOfDelusion',
-    count: biggestFan.additionalAbility.angelsOfDelusion[additionalAbility],
+    count: additionalAbility >= 3 ? 1 : 2,
   }),
   Sleepwalkerboo: () => ({ agents: ['Sunbringer'] }),
   // The Agent Robin, not the Bangboo of that name
