@@ -28,6 +28,9 @@ The level of a Bangboo's Active Skill, from 1 to 10. It is separate from the Ban
 **Additional Ability level**:
 The level of a Bangboo's Additional Ability, from 1 to 5. An Agent's Additional Ability has no level of its own.
 
+**Squad condition**:
+Who has to be in the squad for a Bangboo's effect to count, such as a Support Agent for Knightboo. An Agent who isn't in the roster counts too. While it isn't met, the effect is off, the slot says who is missing, and the settings stay saved.
+
 ### Assists
 
 **Quick Assist**:
@@ -112,6 +115,9 @@ What a hit deals before the damage factors below apply. It equals the stat the h
 **DMG Bonus Multiplier**:
 1 plus every DMG Bonus that applies to the hit.
 _Avoid_: DMG Multiplier (the hit's share of its scaling stat)
+
+**Independent DMG Multiplier**:
+1 plus the Independent DMG Bonus of the Agent who deals the hit. It multiplies all their DMG once, apart from the DMG Bonus Multiplier. That is how the optimizer counts a DMG Bonus that the game calls "calculated independently", which only Sleepwalkerboo and Pom-Pom give. It isn't confirmed in game yet (#776). Without such a bonus the formula leaves it out. The name is the optimizer's own.
 
 **CRIT Multiplier**:
 How much critical hits raise the hit: 1 plus CRIT DMG on a crit, or 1 plus CRIT Rate times CRIT DMG on average.
