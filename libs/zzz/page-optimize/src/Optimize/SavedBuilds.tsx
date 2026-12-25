@@ -181,6 +181,7 @@ function SavedBuildRow({
       name={name}
       discs={discs}
       wengine={wengine}
+      plan={plan}
       keyStats={<CurrentKeyStats />}
       pinned={pinned}
       score={

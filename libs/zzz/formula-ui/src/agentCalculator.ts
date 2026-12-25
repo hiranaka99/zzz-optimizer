@@ -7,6 +7,9 @@ import {
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import type {
+  BuildEquipPlan,
+  Equipment,
+  ICachedWengine,
   TargetHit,
   TargetSettings,
   Team,
@@ -16,6 +19,7 @@ import {
   countedHits,
   getTeamTarget,
   initialTeam,
+  isDisc,
   isEnemyStunned,
   teamCharacterKeys,
   withEnemyStunned,
@@ -410,6 +414,50 @@ export function calculateSetup(setup: AgentSetup): AgentCalculation {
     presetRows(key, calc)
   )
   return { calc, target, value: targetValue(calc, key, target) }
+}
+
+const isWengine = (item: Equipment): item is ICachedWengine => !isDisc(item)
+
+/**
+ * The same setup once a whole equip plan is carried out. The Agent and everyone
+ * in the squad has the gear that the plan leaves them with.
+ */
+export function setupAfterEquip(
+  setup: AgentSetup,
+  { agent, slots }: Pick<BuildEquipPlan, 'agent' | 'slots'>
+): AgentSetup {
+  function equip(member: SquadMember): SquadMember {
+    const { key } = member.character
+    const swaps = slots.filter(
+      ({ incoming }) => key === agent || key === incoming.location
+    )
+    if (!swaps.length) return member
+    const pieces = swaps.map(({ incoming }) => incoming)
+    // The Agent's own gear goes to whoever wore the piece that replaces it.
+    const next = swaps
+      .map(({ incoming, displaced }) => (key === agent ? incoming : displaced))
+      .filter(notEmpty)
+    const discs = [
+      ...member.discs.filter(
+        ({ slotKey }) =>
+          !pieces.some((item) => isDisc(item) && item.slotKey === slotKey)
+      ),
+      ...next.filter(isDisc),
+    ]
+    return {
+      ...member,
+      wengine: pieces.some(isWengine) ? next.find(isWengine) : member.wengine,
+      // The order of the entries decides the order of summation.
+      discs: allDiscSlotKeys
+        .map((slot) => discs.find(({ slotKey }) => slotKey === slot))
+        .filter(notEmpty),
+    }
+  }
+  return {
+    ...setup,
+    agent: equip(setup.agent),
+    teammates: setup.teammates.map(equip),
+  }
 }
 
 // Upper layer: the same for the values in the database, which it never changes

@@ -338,6 +338,9 @@ it('previews the equipped W-Engine returning to inventory and undoes the inline 
   )
   expect(db.chars.get('Nicole')?.equippedWengine).toBe(spare)
   expect(db.wengines.get(equipped)?.location).toBe('')
+  expect(screen.getByRole('alert').textContent).toMatch(
+    /The Vault moved to Nicole\.\[Lunar\] Pleniluna moved to Inventory\./
+  )
   fireEvent.click(screen.getByRole('button', { name: /^Lock \[Lunar\]/ }))
   expect(
     screen
@@ -416,6 +419,9 @@ it.each(['Anby', 'Nicole'] as const)(
     fireEvent.click(screen.getByRole('option', { name: charNames_gen.Nicole }))
     expect(db.chars.get('Nicole')?.equippedWengine).toBe(moved)
     expect(db.chars.get('Anby')?.equippedWengine).toBe('')
+    expect(screen.getByRole('alert').textContent).toMatch(
+      /The Vault moved from Anby to Nicole\.Anby now has no W-Engine\./
+    )
     act(() => {
       db.wengines.set(other, { location: owner })
     })
@@ -974,6 +980,9 @@ it('undoes equipping a newly added copy but keeps it in inventory', async () => 
   const notice = screen
     .getByText('Added The Vault.')
     .closest<HTMLElement>('[aria-live="polite"]')!
+  expect(notice.textContent).toMatch(
+    /Assigned to Nicole\.\[Lunar\] Pleniluna moved to Inventory\./
+  )
   expect(within(notice).getByRole('button', { name: 'Undo' })).toBeTruthy()
   await act(async () =>
     fireEvent.click(

@@ -31,7 +31,9 @@ import {
   Typography,
 } from '@mui/material'
 import { Suspense, useCallback, useMemo, useReducer } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { GearMoveOutlet } from '../GearMove'
 import { DiscCardObj } from './DiscCard'
 import { DiscFilterPanel } from './DiscFilterDisplay'
 import { DiscSortButton, useDiscSort } from './DiscSort'
@@ -145,8 +147,10 @@ function DiscSwapModalBody({
   }
   const setSwapDiscId = useCallback(
     (swapDiscId: string | null) => {
+      // The new piece can suspend the page to load its sheet. A dialog that is
+      // still open then hides the message about the swap from screen readers.
+      flushSync(onClose)
       onChangeId(swapDiscId)
-      onClose()
     },
     [onChangeId, onClose]
   )
@@ -295,6 +299,7 @@ function DiscSwapModalBody({
             />
           )}
         </CardContent>
+        <GearMoveOutlet />
       </CardThemed>
     </ModalWrapper>
   )

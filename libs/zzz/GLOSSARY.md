@@ -202,7 +202,7 @@ A Saved build that the app makes of the gear an Agent wears just before a Search
 _Avoid_: Backup, snapshot, history
 
 **Swap**:
-Moving one piece of a build onto its Agent. Whoever wore the piece gets the one that the Agent wore in that slot, or is left with an empty slot. The app makes all swaps of a build at once, except while Live Import is on: then the player makes them in the game, and the app lists them and ticks off those that the game reports.
+Moving one piece of a build onto its Agent. Whoever wore the piece gets the one that the Agent wore in that slot, or is left with an empty slot. The app makes all swaps of a build at once, except while Live Import is on: then the player makes them in the game, and the app lists them and ticks off those that the game reports. A player can also swap a single piece by hand, without a build.
 _Avoid_: Transfer, change
 
 ### Databases

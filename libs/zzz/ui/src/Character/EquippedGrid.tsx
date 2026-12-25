@@ -24,6 +24,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DiscCardObj, DiscEditor, DiscEditorSnackbarProvider } from '../Disc'
+import { gearSlotAttribute, useGearMoves } from '../GearMove'
 import { WengineCardObj } from '../Wengine'
 import { WengineEditor } from '../Wengine/lazy'
 
@@ -65,15 +66,20 @@ const columns = {
   lg: 3,
   xl: 3,
 } as const
-type EquippedGridProps = {
-  // set undefined to unequip
-  setWengine: (id: string | undefined) => void
-  // set null to unequip
-  setDisc: (slotKey: DiscSlotKey, id: string | null) => void
-}
 
-export function EquippedGrid({ setWengine, setDisc }: EquippedGridProps) {
+export function EquippedGrid() {
   const character = useContext(CharacterContext)
+  const characterKey = character?.key
+  const { equip } = useGearMoves()
+  const setWengine = useCallback(
+    (id: string) => characterKey && equip(characterKey, 'wengine', id),
+    [characterKey, equip]
+  )
+  const setDisc = useCallback(
+    (slotKey: DiscSlotKey, id: string | null) =>
+      characterKey && equip(characterKey, slotKey, id),
+    [characterKey, equip]
+  )
   const [discIdToEdit, setDiscIdToEdit] = useState<string | undefined>()
   const [editWengineId, setEditorWengineId] = useState('')
   const onEditWengine = useCallback((id: string) => {
@@ -166,7 +172,7 @@ const EquippedDiscSlot = memo(function EquippedDiscSlot({
 }: {
   slotKey: DiscSlotKey
   disc?: ICachedDisc
-  setDisc: EquippedGridProps['setDisc']
+  setDisc: (slotKey: DiscSlotKey, id: string | null) => void
   onEdit: (id: string) => void
 }) {
   const { database } = useDatabaseContext()
@@ -213,6 +219,7 @@ export function WeaponSwapCard({
   return (
     <>
       <Button
+        {...gearSlotAttribute('wengine')}
         fullWidth
         onClick={onOpen}
         color="info"
@@ -242,6 +249,7 @@ export function DiscSwapCard({
   return (
     <>
       <Button
+        {...gearSlotAttribute(slotKey)}
         fullWidth
         onClick={onOpen}
         color="info"
@@ -271,7 +279,12 @@ function DiscSwapButtonButton({
         placement="top"
         arrow
       >
-        <Button color="info" size="small" onClick={onOpen}>
+        <Button
+          {...gearSlotAttribute(slotKey)}
+          color="info"
+          size="small"
+          onClick={onOpen}
+        >
           <SwapHorizIcon />
         </Button>
       </Tooltip>
@@ -299,7 +312,12 @@ function WengineSwapButton({
   return (
     <>
       <Tooltip title={t('tabEquip.swapWengine')} placement="top" arrow>
-        <Button color="info" size="small" onClick={onOpen}>
+        <Button
+          {...gearSlotAttribute('wengine')}
+          color="info"
+          size="small"
+          onClick={onOpen}
+        >
           <SwapHorizIcon />
         </Button>
       </Tooltip>
@@ -325,7 +343,12 @@ function LargeWeaponSwapButton({
   })
   return (
     <>
-      <Button color="info" onClick={onOpen} startIcon={<SwapHorizIcon />}>
+      <Button
+        {...gearSlotAttribute('wengine')}
+        color="info"
+        onClick={onOpen}
+        startIcon={<SwapHorizIcon />}
+      >
         {t('tabEquip.swapWengine')}
       </Button>
       {dialog}

@@ -461,6 +461,34 @@ it('reviews pieces of others and the empty slots that keep their gear', async ()
   expect(wears(database, 'Billy').discIds[1]).toBe(better[1])
 }, 60000)
 
+it('compares the target with the gear that a build keeps in its empty slots', async () => {
+  const { database, better } = setup()
+  targetTurboVolt(database)
+  database.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'Part',
+    gear: { discIds: { ...better, 5: undefined, 6: undefined } },
+  })
+  await renderOptimize(database)
+  const saved = database.storage.entries
+  click('Equip Part')
+  const values = () =>
+    within(screen.getByRole('dialog'))
+      .getByRole('group', { name: 'Anby' })
+      .textContent!.match(/Before([\d.]+)After([\d.]+)Change\+[\d.]+%$/)
+  await waitFor(() => expect(values()).toBeTruthy(), { timeout: 10000 })
+  const [, before, after] = values()!
+  expect(database.storage.entries).toEqual(saved)
+  click('Confirm equip')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  const tile = await screen.findByRole('group', {
+    name: 'Target with equipped gear',
+  })
+  expect(within(tile).getByText(after)).toBeTruthy()
+  expect(within(tile).queryByText(before)).toBeNull()
+}, 60000)
+
 it('lists the swaps of a saved build while Live Import is on, also after its row changes', async () => {
   const { database, better, worn } = setup()
   // Live Import doesn't accept Lv. 15 discs with three substats.

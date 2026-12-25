@@ -41,6 +41,7 @@ import {
   CharacterSingleSelectionModal,
 } from '@genshin-optimizer/zzz/ui/character'
 import { CommandBar } from '@genshin-optimizer/zzz/ui/command-bar'
+import { GearMoveProvider } from '@genshin-optimizer/zzz/ui/gear-move'
 import { NotFound } from '@genshin-optimizer/zzz/ui/not-found'
 import CheckIcon from '@mui/icons-material/Check'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
@@ -75,7 +76,11 @@ import { EnemyPickSession } from './Enemy/EnemyPickSession'
 import { EquipSession, UndoEquip } from './Optimize/EquipSession'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
-import { setupSectionId, setupSectionKeys } from './optimizeSections'
+import {
+  focusSelectedTab,
+  setupSectionId,
+  setupSectionKeys,
+} from './optimizeSections'
 import { activeColor, focusRing, optimizeTheme } from './optimizeTheme'
 import {
   ResultsTabLabel,
@@ -469,20 +474,22 @@ export default function PageOptimize() {
 function OptimizeSession({ agent, owned }: ReturnType<typeof useShownAgent>) {
   const [tab, setTab] = useState<OptimizeTab>('setup')
   return (
-    // Like the open tab, on the outside to stay while new data is checked.
-    <EquipSession agent={agent ?? undefined}>
-      {agent === null ? (
-        <NotFound agent />
-      ) : !agent ? (
-        <AgentChoice />
-      ) : owned ? (
-        <ValidatedTeams>
-          <OptimizeWorkspace characterKey={agent} tab={tab} setTab={setTab} />
-        </ValidatedTeams>
-      ) : (
-        <AddAgent characterKey={agent} />
-      )}
-    </EquipSession>
+    <GearMoveProvider agent={agent ?? undefined} onFocusLost={focusSelectedTab}>
+      {/* Like the open tab, on the outside to stay while new data is checked. */}
+      <EquipSession agent={agent ?? undefined}>
+        {agent === null ? (
+          <NotFound agent />
+        ) : !agent ? (
+          <AgentChoice />
+        ) : owned ? (
+          <ValidatedTeams>
+            <OptimizeWorkspace characterKey={agent} tab={tab} setTab={setTab} />
+          </ValidatedTeams>
+        ) : (
+          <AddAgent characterKey={agent} />
+        )}
+      </EquipSession>
+    </GearMoveProvider>
   )
 }
 

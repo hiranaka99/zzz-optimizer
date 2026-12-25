@@ -45,10 +45,10 @@
   },
   "move": {
     "occupied": "{{name}}, Level {{level}}, Phase {{phase}} will move to {{owner}}.",
-    "summary": "{{name}} moved to {{owner}}.",
-    "undo": "Undo",
+    "emptySlot": "{{agent}} now has no W-Engine.",
     "undoMove": "Undo move",
     "undone": "Equipment restored.",
+    "failed": "Couldn’t save this W-Engine. Check that it’s still in your inventory.",
     "stale": "Equipment changed again. Undo would overwrite a newer assignment."
   },
   "editor": {

@@ -9,6 +9,7 @@ import {
   useInventoryLocked,
   useOutdated,
 } from '@genshin-optimizer/zzz/db-ui'
+import { useGearMoves } from '@genshin-optimizer/zzz/ui/gear-move'
 import UndoIcon from '@mui/icons-material/Undo'
 import {
   Button,
@@ -63,6 +64,7 @@ export function EquipSession({
 }) {
   const { t } = useTranslation('ui')
   const { database } = useDatabaseContext()
+  const { dismiss: dismissMove } = useGearMoves()
   const [session, setSession] = useState<
     EquipState & { database: typeof database }
   >({ database })
@@ -86,6 +88,8 @@ export function EquipSession({
     () => ({
       record(last: LastEquip) {
         setSession({ database, last })
+        // The build replaces what an earlier swap by hand would restore.
+        dismissMove()
       },
       undo(last: LastEquip) {
         const error = undoBuildEquip(database, last.change)
@@ -102,7 +106,7 @@ export function EquipSession({
           ),
         }),
     }),
-    [database]
+    [database, dismissMove]
   )
   return (
     <EquipActionsContext.Provider value={actions}>
