@@ -14,7 +14,7 @@ To keep unmatched local gear, turn off **Mirror game gear** before choosing **Li
 
 ## Make the swaps of a build
 
-While Live Import manages the inventory, a build offers **Show swaps** instead of **Equip**. The list names each piece to equip and who wears it now, and ticks off each swap that the game reports. It changes nothing itself and isn't saved: open it again to see what is left. If Live Import stops, or another tab is using it, the list says that its progress may be out of date.
+While Live Import manages the inventory, a build offers **Show swaps** instead of **Equip** or **Review**. The list names each piece to equip and who wears it now, and ticks off each swap that the game reports. It changes nothing itself and isn't saved: open it again to see what is left. If Live Import stops, or another tab is using it, the list says that its progress may be out of date.
 
 ## Restore the pre-sync backup
 

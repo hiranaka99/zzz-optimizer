@@ -459,7 +459,7 @@ it('reviews pieces of others and the empty slots that keep their gear', async ()
 
 it('lists the swaps of a saved build while Live Import is on, also after its row changes', async () => {
   const { database, better, worn } = setup()
-  // The game has no Lv. 15 discs with three substats.
+  // Live Import doesn't accept Lv. 15 discs with three substats.
   for (const id of Object.values(better))
     database.discs.set(id, {
       substats: [
@@ -497,7 +497,9 @@ it('lists the swaps of a saved build while Live Import is on, also after its row
   })
   expect(texts()).toHaveLength(3)
   expect(texts()[1]).toMatch(/Done/)
-  expect(dialog.getByText(/^1 of 3 swaps made\. 1 piece is/)).toBeTruthy()
+  expect(
+    dialog.getAllByRole('status').map(({ textContent }) => textContent)
+  ).toContain('1 of 3 swaps made. 1 piece is no longer in the game.')
 
   fireEvent.click(dialog.getByRole('button', { name: 'Close' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

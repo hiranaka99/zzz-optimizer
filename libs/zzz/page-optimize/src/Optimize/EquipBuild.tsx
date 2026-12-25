@@ -16,7 +16,7 @@ import { Button, Typography } from '@mui/material'
 import { useContext, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
-import { EquipReview, SwapRows } from './EquipReview'
+import { EquipReview, type PreviousSearch, SwapRows } from './EquipReview'
 import { EquipActionsContext, EquipContext } from './EquipSession'
 
 // Changing W-Engines can make the selected target and its entire list disappear.
@@ -53,8 +53,12 @@ export function EquipConfirmation({
   )
 }
 
-/** Describes the run that builds came from, if its inputs have changed since. */
-export type PreviousSearch = string
+const labels = {
+  equipped: 'equippedBuild',
+  showSwaps: 'showSwapsBuild',
+  review: 'reviewBuild',
+  eq: 'equipBuild',
+} as const
 
 export function EquipBuild({
   plan,
@@ -89,6 +93,8 @@ export function EquipBuild({
   // A new search can return the same items at the same rank.
   const result = lastAction?.build === build ? lastAction.result : undefined
   const equipped = plan?.slots.length === 0
+  const idle = locked ? 'showSwaps' : previous ? 'review' : 'eq'
+  const action = equipped ? 'equipped' : idle
   const agent = t(`charNames_gen:${key}`)
   function confirm(change: BuildEquipPlan) {
     setPreview(undefined)
@@ -138,27 +144,10 @@ export function EquipBuild({
           variant={equipped ? 'outlined' : 'contained'}
           startIcon={equipped ? <CheckIcon /> : <CheckroomIcon />}
           aria-disabled={equipped}
-          aria-label={t(
-            equipped
-              ? 'equippedBuild'
-              : locked
-                ? 'showSwapsBuild'
-                : previous
-                  ? 'reviewBuild'
-                  : 'equipBuild',
-            { name }
-          )}
+          aria-label={t(labels[action], { name })}
           onClick={equip}
         >
-          {t(
-            equipped
-              ? 'equipped'
-              : locked
-                ? 'showSwaps'
-                : previous
-                  ? 'review'
-                  : 'eq'
-          )}
+          {t(action)}
         </Button>
       )}
       {/* The app already shows why an outdated tab doesn't save. */}

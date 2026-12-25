@@ -134,7 +134,7 @@ it('keeps saved build buttons idle during filter edits and reviews the current o
   ).toBeTruthy()
 }, 20000)
 
-it('blocks a pending transfer when another tab enables Live Import but keeps search and saved results available', async () => {
+it('blocks a pending equip when another tab enables Live Import but keeps search and saved results available', async () => {
   vi.stubGlobal('origin', 'http://localhost:4200')
   vi.stubGlobal(
     'WebSocket',
@@ -281,7 +281,7 @@ it('does not attach a newer search target to an imported legacy list with the sa
   expect(reopened.generatedBuildList.get(id)?.target).toBeUndefined()
 }, 30000)
 
-it('shows previous transfers, blocks a missing piece on confirm and returns to search controls', async () => {
+it('shows the swaps of a previous result, blocks a missing piece on confirm and returns to search controls', async () => {
   const { database, discIds, oldEngine } = await openBuild(true)
   act(() => {
     database.teams.setFrame0('Anby', {
@@ -372,7 +372,7 @@ it('equips inventory gear directly and tracks the equipped build when the baseli
   expect(screen.getByRole('button', { name: 'Equip build 1' })).toBeTruthy()
 }, 30000)
 
-it('previews transfers and empty slots, cancels without changes and confirms every swap together', async () => {
+it('previews swaps and empty slots, cancels without changes and confirms every swap together', async () => {
   const { database, discIds, wengineId, oldEngine, oldDisc } =
     await openBuild(true)
   const before = database.exportZOOD()
@@ -756,7 +756,7 @@ async function openLocked({
 } = {}) {
   const setup = setupBuild(true)
   const { database, discIds, wengineId, oldDisc } = setup
-  // The game has no discs without substats.
+  // Live Import doesn't accept a disc without substats.
   database.discs.set(oldDisc, {
     substats: [
       { key: 'pen', upgrades: 1 },
@@ -789,7 +789,9 @@ const swapStatus = () =>
 it('lists the swaps to make in the game while the inventory is locked, and writes nothing', async () => {
   const { database } = await openLocked()
   const before = database.exportZOOD()
-  showSwaps()
+  const opener = screen.getByRole('button', { name: 'Show swaps for build 1' })
+  opener.focus()
+  fireEvent.click(opener)
   const dialog = screen.getByRole('dialog', {
     name: 'Swaps for build 1 on Anby',
   })
@@ -809,6 +811,7 @@ it('lists the swaps to make in the game while the inventory is locked, and write
   expect(buttons.map(({ textContent }) => textContent)).toEqual(['Close'])
   fireEvent.click(buttons[0])
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(document.activeElement).toBe(opener)
   expect(database.exportZOOD()).toEqual(before)
 }, 30000)
 
@@ -941,6 +944,28 @@ it('says what happened to a piece that changed, moved or disappeared', async () 
   expect(screen.getByRole('button', { name: 'Back to search' })).toBeTruthy()
 }, 30000)
 
+it('still ticks a piece whose level the first sync corrects downwards', async () => {
+  const { database, discIds, game } = await openLocked({
+    connect: false,
+    prepare: ({ database, discIds }) => {
+      database.discs.set(discIds[2], { level: 12 })
+    },
+  })
+  // Edited while Live Import was off
+  localStorage.removeItem('zzzLiveImportEnabled')
+  act(() => {
+    database.discs.set(discIds[2], { level: 15 })
+  })
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  showSwaps()
+  game.connect()
+  expect(reviewRows()[1]).toMatch(/Lv\. 12.*Was Lv\. 15 when/)
+  expect(swapStatus()).toEqual(['0 of 7 swaps made.'])
+  game.sync({ [discIds[2]]: { location: 'Anby' } })
+  expect(reviewRows()[1]).toMatch(/Done.*Worn by Anby/)
+  expect(swapStatus()).toEqual(['1 of 7 swaps made.'])
+}, 30000)
+
 it('keeps a piece listed as gone when a new one takes its ID', async () => {
   const { database, discIds, oldDisc, game } = await openLocked()
   showSwaps()
@@ -1030,6 +1055,12 @@ it('keeps the list open when the new W-Engine takes away the target and its resu
   for (const id of Object.values(discIds))
     game.sync({ [id]: { location: key } })
   expect(swapStatus()).toEqual(['Equipped build 1 on Billy.'])
+  // The button that opened the list went away with the results.
+  fireEvent.click(swapDialog().getByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(document.activeElement).toBe(
+    screen.getByRole('tab', { selected: true })
+  )
 }, 30000)
 
 it.each(['Agent', 'database slot', 'lock'] as const)(

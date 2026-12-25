@@ -1,4 +1,8 @@
-import type { BuildEquipPlan, BuildSwap } from '@genshin-optimizer/zzz/db'
+import type {
+  BuildEquipPlan,
+  Equipment,
+  SwapProgress,
+} from '@genshin-optimizer/zzz/db'
 import { CompactDiscCard } from '@genshin-optimizer/zzz/ui/disc'
 import { CompactWengineCard } from '@genshin-optimizer/zzz/ui/wengine'
 import CheckIcon from '@mui/icons-material/Check'
@@ -17,7 +21,10 @@ import { type ReactNode, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { slotNames } from './savedBuildName'
 
-/** The dialog with the changes of a build, to confirm or to make in the game. */
+/** Describes the search that builds came from, if its inputs changed since. */
+export type PreviousSearch = string
+
+/** The dialog with the swaps of a build, to confirm or to make in the game. */
 export function EquipReview({
   title,
   onClose,
@@ -94,7 +101,7 @@ export function SwapRows({
 }
 
 type SwapRowProps = BuildEquipPlan['slots'][number] &
-  Partial<Pick<BuildSwap, 'planned' | 'state'>>
+  Partial<Pick<SwapProgress, 'planned' | 'state'>>
 
 function SwapRow({
   incoming,
@@ -165,16 +172,16 @@ function SwapRow({
   )
 }
 
-/** What the player can no longer use to find a piece in the game. */
-function change(
+/** Says if a piece no longer has the level or stats that the list first showed. */
+function changeNote(
   t: TFunction<'page_optimize'>,
-  item: BuildSwap['incoming'],
-  planned: BuildSwap['incoming']
+  item: Equipment,
+  planned: Equipment
 ) {
   if (item.level !== planned.level)
     return t('swapLevelled', { level: planned.level })
   // The rest, such as its lock, doesn't show in the list.
-  const stats = (piece: BuildSwap['incoming']) =>
+  const stats = (piece: Equipment) =>
     'slotKey' in piece
       ? JSON.stringify(piece.substats)
       : `${piece.phase}:${piece.modification}`
@@ -188,8 +195,8 @@ function Piece({
   place,
   replaced = false,
 }: {
-  item: BuildSwap['incoming']
-  planned?: BuildSwap['incoming']
+  item: Equipment
+  planned?: Equipment
   place: string
   replaced?: boolean
 }) {
@@ -209,7 +216,7 @@ function Piece({
           level: item.level,
           phase: item.phase,
         })
-  const changed = change(t, item, planned)
+  const changed = changeNote(t, item, planned)
   return (
     <Stack spacing={0.5} sx={{ justifyContent: 'space-between' }}>
       <div>

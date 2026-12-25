@@ -88,3 +88,11 @@ export function setupBoardLayout(
   }
   return { columns: columns.filter((column) => column.length), band }
 }
+
+/** For when the focused control is taken away. Stay in the same bar. */
+export function focusSelectedTab() {
+  if (document.activeElement === document.body)
+    document
+      .querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+      ?.focus()
+}

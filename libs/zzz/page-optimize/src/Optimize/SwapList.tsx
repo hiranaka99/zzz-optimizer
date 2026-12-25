@@ -3,16 +3,17 @@ import { type BuildEquipPlan, buildSwaps } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext, useLiveImport } from '@genshin-optimizer/zzz/db-ui'
 import CheckIcon from '@mui/icons-material/Check'
 import { Alert, Box, Button, Typography } from '@mui/material'
-import { useTranslation } from 'react-i18next'
-import { EquipReview, SwapRows } from './EquipReview'
+import { useEffect } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import { focusSelectedTab } from '../optimizeSections'
+import { EquipReview, type PreviousSearch, SwapRows } from './EquipReview'
 
 export type SwapListProps = {
   /** From when the player opened the list. */
   plan: BuildEquipPlan
   /** The build within a sentence, such as "build 1" or its saved name. */
   name: string
-  /** Describes the run that the build came from, if that is outdated. */
-  previous?: string | undefined
+  previous?: PreviousSearch | undefined
 }
 
 /**
@@ -23,20 +24,28 @@ export function SwapList({
   plan,
   name,
   previous,
+  gameIds,
   onClose,
-}: SwapListProps & { onClose: () => void }) {
+}: SwapListProps & {
+  /** Of the plan's pieces, from when the player opened the list. */
+  gameIds: (string | undefined)[]
+  onClose: () => void
+}) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const { status } = useLiveImport()
   useDataManagerValues(database.discs)
   useDataManagerValues(database.wengines)
-  const { swaps, empty } = buildSwaps(database, plan)
+  const { swaps, empty } = buildSwaps(database, plan, gameIds)
   const count = (state: (typeof swaps)[number]['state']) =>
     swaps.filter((swap) => swap.state === state).length
   const done = count('done')
   const gone = count('gone')
   const finished = done === swaps.length
   const agent = t(`charNames_gen:${plan.agent}`)
+  // A sync can take away the button that opened the list. If it is still there,
+  // the dialog focuses it after this.
+  useEffect(() => focusSelectedTab, [])
   return (
     <EquipReview
       title={t('swapsTitle', { name, agent })}
@@ -45,7 +54,13 @@ export function SwapList({
         <>
           <Typography
             role="status"
-            sx={{ display: 'flex', flexGrow: 1, gap: 1, pl: { xs: 1, sm: 2 } }}
+            sx={{
+              display: 'flex',
+              flexGrow: 1,
+              gap: 1,
+              pl: { xs: 1, sm: 2 },
+              fontVariantNumeric: 'tabular-nums',
+            }}
           >
             {finished ? (
               <>
@@ -53,8 +68,20 @@ export function SwapList({
                 {t('equipSuccess', { name, agent })}
               </>
             ) : (
-              t('swapsProgress', { count: swaps.length, done }) +
-              (gone ? ` ${t('swapsGone', { count: gone })}` : '')
+              <span>
+                <Trans
+                  t={t}
+                  i18nKey="swapsProgress"
+                  count={swaps.length}
+                  values={{ done }}
+                />
+                {!!gone && (
+                  <>
+                    {' '}
+                    <Trans t={t} i18nKey="swapsGone" count={gone} />
+                  </>
+                )}
+              </span>
             )}
           </Typography>
           <Button autoFocus variant="text" onClick={onClose}>

@@ -26,6 +26,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { focusSelectedTab } from '../optimizeSections'
 import { optimizeTheme } from '../optimizeTheme'
 import { useShownAgent } from '../useShownAgent'
 import { SwapList, type SwapListProps } from './SwapList'
@@ -54,6 +55,7 @@ export const EquipActionsContext = createContext<{
 export const EquipContext = createContext<EquipState | null>(null)
 
 export function EquipSession({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('ui')
   const { database } = useDatabaseContext()
   const [session, setSession] = useState<
     EquipState & { database: typeof database }
@@ -61,7 +63,10 @@ export function EquipSession({ children }: { children: ReactNode }) {
   if (session.database !== database) setSession({ database })
   // Kept here because a sync can take the build's row, or its whole list, away.
   const [swaps, setSwaps] = useState<
-    SwapListProps & { accountId: string | undefined }
+    SwapListProps & {
+      accountId: string | undefined
+      gameIds: (string | undefined)[]
+    }
   >()
   const locked = useInventoryLocked()
   const agent = useShownAgent()
@@ -84,7 +89,13 @@ export function EquipSession({ children }: { children: ReactNode }) {
       },
       dismiss: () => setSession({ database }),
       showSwaps: (list: SwapListProps) =>
-        setSwaps({ ...list, accountId: database.liveImport.accountId }),
+        setSwaps({
+          ...list,
+          accountId: database.liveImport.accountId,
+          gameIds: list.plan.items.map(({ id }) =>
+            database.liveImport.gameId(id)
+          ),
+        }),
     }),
     [database]
   )
@@ -95,7 +106,13 @@ export function EquipSession({ children }: { children: ReactNode }) {
             list has to stay on screen, or its changes aren't announced. */}
         <Suspense
           fallback={
-            <Skeleton variant="rectangular" width="100%" height="65vh" />
+            <Skeleton
+              role="progressbar"
+              aria-label={t('pageTitle')}
+              variant="rectangular"
+              width="100%"
+              height="65vh"
+            />
           }
         >
           {children}
@@ -118,10 +135,7 @@ export function UndoEquip() {
   const outdated = useOutdated()
   // Undo takes its own button away. Stay in the same bar.
   useEffect(() => {
-    if (restored && document.activeElement === document.body)
-      document
-        .querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
-        ?.focus()
+    if (restored) focusSelectedTab()
   }, [restored])
   if (restored)
     return (

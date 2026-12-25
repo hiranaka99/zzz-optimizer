@@ -61,6 +61,10 @@ export class LiveImport {
   get accountId() {
     return this.link?.accountId
   }
+  /** The game's ID of a piece. No other piece gets it, unlike a local ID. */
+  gameId(localId: string) {
+    return this.remoteIds.get(localId)
+  }
   get hasBackup() {
     return !!this.db.storage.getString(backupKey(this.db.dbIndex))
   }
