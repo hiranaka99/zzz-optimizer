@@ -18,6 +18,7 @@ import {
   teamBuff,
 } from '@genshin-optimizer/zzz/formula'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { agentCalculator, agentTag, readAgentSetup } from './agentCalculator'
 
@@ -64,6 +65,14 @@ function squad(
       const read = calc
         .listFormulas(own.listing.formulas)
         .find(({ tag }) => tag.name === name)
+      return read && calc.compute(read).val
+    },
+    /** The value of an own or team buff, or undefined if not listed */
+    buff: (name: string) => {
+      const read = [
+        ...calc.listFormulas(ownBuff.listing.buffs),
+        ...calc.listFormulas(teamBuff.listing.buffs),
+      ].find(({ tag }) => tag.name === name)
       return read && calc.compute(read).val
     },
   }
@@ -145,8 +154,10 @@ describe('a teammate who isn’t in the roster', () => {
   )
 
   it('lets every Agent calculate every formula', () => {
-    const mains = allCharacterKeys.filter((key) => key !== 'Lucy')
-    expect(mains.flatMap((key) => brokenFormulas(key, 'Lucy'))).toEqual([])
+    for (const teammate of ['Lucy', 'Billy'] as const) {
+      const mains = allCharacterKeys.filter((key) => key !== teammate)
+      expect(mains.flatMap((key) => brokenFormulas(key, teammate))).toEqual([])
+    }
   })
 
   describe('builds no Anomaly', () => {
@@ -166,10 +177,29 @@ describe('a teammate who isn’t in the roster', () => {
     )
 
     it('for a Vortex with two Wind Agents', () => {
-      const vortex = (where: Mates) => squad('Lucy', where).hit(burn)
+      const vortex = (
+        where: Mates,
+        edit?: (teams: ZzzDatabase['teams']) => void
+      ) => squad('Lucy', { ...where, edit }).hit(burn)
       const velina = vortex({ inRoster: ['Velina'] })
       expect(velina).toBeGreaterThan(0)
-      expect(vortex({ inRoster: ['Velina'], outside: ['Roxy'] })).toBe(velina)
+      // Roxy outside the roster isn't an owner, so Velina stays inferred, while
+      // Roxy's Wind attribute still unlocks Velina's Tea Party (+10% Vortex DMG).
+      const velinaId = Number(getCharacterMeta('Velina').id)
+      const velinaWithRoxy = vortex({ inRoster: ['Velina', 'Roxy'] }, (teams) =>
+        teams.setConditional(
+          'Lucy',
+          'Velina',
+          'vortexOwner',
+          'Velina',
+          null,
+          velinaId
+        )
+      )
+      expect(velinaWithRoxy).toBeGreaterThan(velina!)
+      expect(vortex({ inRoster: ['Velina'], outside: ['Roxy'] })).toBe(
+        velinaWithRoxy
+      )
       // Lucy's stats are enough for a Vortex. It just lacks the owner's bonuses.
       const alone = vortex({ outside: ['Velina'] })
       expect(alone).toBeGreaterThan(0)
@@ -255,16 +285,12 @@ describe('a teammate who isn’t in the roster', () => {
   })
 
   it('gives Dialyn nothing of their ATK', () => {
-    const bonus = (where: Mates) => {
-      const { calc } = squad('Dialyn', where)
-      const read = calc
-        .listFormulas(ownBuff.listing.buffs)
-        .find(({ tag }) => tag.name === 'ability_prevMember_dmg')!
-      return calc.compute(read).val
-    }
+    const bonus = (where: Mates) =>
+      squad('Dialyn', where).buff('ability_prevMember_dmg')!
     // Billy unlocks her Additional Ability. The last member is her previous one.
     expect(bonus({ inRoster: ['Lucy', 'Billy'] })).toBeGreaterThan(0)
     expect(bonus({ inRoster: ['Billy'], outside: ['Evelyn'] })).toBe(0)
+    expect(bonus({ outside: ['Billy'] })).toBe(0)
   })
 
   it('gives nobody Cat’s Gaze if they are Sunna', () => {
@@ -272,5 +298,142 @@ describe('a teammate who isn’t in the roster', () => {
     expect(squad('Billy', { outside: ['Sunna'] }).hit('catsGaze')).toBe(
       undefined
     )
+  })
+
+  describe('counts for Additional Abilities and squad counts (#842)', () => {
+    it('activates Billy’s Additional Ability with Nekomata outside the roster', () => {
+      const ultDmg = (where: Mates) =>
+        squad('Billy', {
+          ...where,
+          edit: (teams) =>
+            teams.setConditional(
+              'Billy',
+              'Billy',
+              'ult_dmg_stacks',
+              'Billy',
+              null,
+              2
+            ),
+        }).buff('ability_ult_dmg_')
+      expect(ultDmg({})).toBe(0)
+      expect(ultDmg({ inRoster: ['Nekomata'] })).toBe(1)
+      expect(ultDmg({ outside: ['Nekomata'] })).toBe(1)
+    })
+
+    it('activates Dialyn’s Additional Ability with Billy outside the roster', () => {
+      const dmg = (where: Mates) =>
+        squad('Dialyn', {
+          ...where,
+          edit: (teams) =>
+            teams.setConditional(
+              'Dialyn',
+              'Dialyn',
+              'overwhelmingly_positive',
+              'Dialyn',
+              null,
+              1
+            ),
+        }).buff('ability_common_dmg_')
+      expect(dmg({})).toBe(0)
+      expect(dmg({ inRoster: ['Billy'] })).toBeCloseTo(0.4)
+      expect(dmg({ outside: ['Billy'] })).toBeCloseTo(0.4)
+    })
+
+    it('activates Roxy’s Additional Ability with an Attack teammate outside the roster', () => {
+      const duration = (where: Mates) =>
+        squad('Roxy', where).calc.compute(squadWindsweptDuration).val
+      expect(duration({})).toBe(30)
+      expect(duration({ inRoster: ['Billy'] })).toBe(50)
+      expect(duration({ outside: ['Billy'] })).toBe(50)
+    })
+
+    it('counts two outside-roster Stun teammates for Hugo’s Core Passive', () => {
+      const atk = (where: Mates) => squad('Hugo', where).buff('core_atk')!
+      const one = atk({ outside: ['Anby'] })
+      const two = atk({ outside: ['Anby', 'Lycaon'] })
+      expect(one).toBeGreaterThan(0)
+      expect(two).toBeGreaterThan(one)
+      expect(two).toBe(atk({ inRoster: ['Anby', 'Lycaon'] }))
+    })
+
+    it('activates Anton’s Additional Ability without reading an outside-roster Shock source', () => {
+      const graceId = Number(getCharacterMeta('Grace').id)
+      const shock = (where: Mates, shockSource?: number) =>
+        squad('Anton', {
+          ...where,
+          edit: (teams) => {
+            teams.setConditional(
+              'Anton',
+              'Anton',
+              'burst_mode',
+              'Anton',
+              null,
+              1
+            )
+            if (shockSource !== undefined)
+              teams.setConditional(
+                'Anton',
+                'Anton',
+                'shockSource',
+                'Anton',
+                null,
+                shockSource
+              )
+          },
+        }).hit('ability_shock_dmg')
+      expect(shock({})).toBeUndefined()
+      const ownShock = shock({ inRoster: ['Grace'] })
+      expect(ownShock).toBeGreaterThan(0)
+      expect(shock({ outside: ['Grace'] })).toBe(ownShock)
+      expect(shock({ outside: ['Grace'] }, graceId)).toBeUndefined()
+    })
+
+    it('activates Velina’s Tea Party without reading an outside-roster Wind Abloom source', () => {
+      const roxyId = Number(getCharacterMeta('Roxy').id)
+      const teaParty = (where: Mates) =>
+        squad('Velina', where).buff('ability_windswept_buff_')
+      expect(teaParty({})).toBe(0)
+      expect(teaParty({ outside: ['Roxy'] })).toBe(
+        teaParty({ inRoster: ['Roxy'] })
+      )
+      expect(teaParty({ outside: ['Roxy'] })).toBeGreaterThan(0)
+
+      const abloom = (where: Mates, windContributor?: number) =>
+        squad('Velina', {
+          ...where,
+          edit: (teams) => {
+            teams.setConditional(
+              'Velina',
+              'anomaly',
+              'windswept',
+              'Velina',
+              null,
+              1
+            )
+            teams.setConditional(
+              'Velina',
+              'Velina',
+              'windAbloom',
+              'Velina',
+              null,
+              3
+            )
+            if (windContributor !== undefined)
+              teams.setConditional(
+                'Velina',
+                'Velina',
+                'windContributor',
+                'Velina',
+                null,
+                windContributor
+              )
+          },
+        }).hit('windAbloomDmg')
+      expect(abloom({ outside: ['Roxy'] })).toBeGreaterThan(0)
+      // Two in-roster Wind agents leave inferredOwner unset so the saved choice is read.
+      expect(
+        abloom({ inRoster: ['Severian'], outside: ['Roxy'] }, roxyId)
+      ).toBeUndefined()
+    })
   })
 })
