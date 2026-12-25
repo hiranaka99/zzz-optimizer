@@ -199,9 +199,10 @@ export function agentCalculator({
     throw new Error(`Formula sheets not loaded: ${missing.join(', ')}`)
   const { settings, bothStates } = squad
   const { key } = agent.character
+  const roster = [agent, ...teammates].map(({ character }) => character.key)
   // The order of the entries decides the order of summation.
   return zzzCalculatorWithEntries([
-    ...teamData(squad.members),
+    ...teamData(squad.members, roster),
     ...memberEntries(agent),
     ...teammates.flatMap(memberEntries),
     ...bangbooEntries(squad),

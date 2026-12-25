@@ -53,11 +53,13 @@ export const ordinaryInputs = [
 // 3.4 tooltips_gen.json 1000023, 1000031, 1000033-34. Only the buildup
 // stats are stored. The skill replaces the original Anomaly multiplier.
 // https://zzz.gachabase.net/guides/1/covenant-of-dayat-remielle-dan-guide#luminize
+/** @param roster The members who have stats, which the hit scales with */
 export function ordinaryLuminizeTeamData(
-  members: readonly CharacterKey[]
+  members: readonly CharacterKey[],
+  roster: readonly CharacterKey[]
 ): TagMapNodeEntries {
   if (!members.includes('Remielle')) return []
-  const sources = anomalySources(members)
+  const sources = anomalySources(roster)
   const entries: TagMapNodeEntries = []
   if (sources.length === 1) entries.push(inferredSource.add(sources[0].id))
   for (const { key: src, attribute, id } of sources) {

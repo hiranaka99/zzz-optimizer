@@ -14,6 +14,7 @@ import {
   type PhaseKey,
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import { bangbooReach } from './bangbooReach'
 import type { Calculator } from './calculator'
@@ -215,19 +216,46 @@ export function discsToTagMapNodeEntries(
   return discTagMapNodeEntries(stats, sets)
 }
 
-export function teamData(members: readonly Member[]): TagMapNodeEntries {
+/**
+ * What formulas can ask about a squad member outside the roster. They have no key
+ * or specialty, so that effects of Agents in the squad, and those that read their
+ * stats, don't find them: Roxy's longer Windswept or Dialyn's share of their ATK,
+ * for example. Their attribute needs no stats, and Remielle's hits take it from
+ * the next squad member.
+ */
+const memberWithoutStats = (member: Member): TagMapNodeEntries =>
+  withMember(
+    member,
+    own.char.key.add(''),
+    ownBuff.char.specialty.add(''),
+    ownBuff.char.attribute.add(getCharacterMeta(member).attribute)
+  )
+
+/**
+ * @param members The whole squad, in order
+ * @param roster The members in the roster, for whom the calculator also gets
+ * their stats. The others keep their place in the squad, but no hit scales with
+ * them, so they can't have built the Anomaly that it needs.
+ */
+export function teamData(
+  members: readonly Member[],
+  roster: readonly Member[] = members
+): TagMapNodeEntries {
   const teamEntry = reader.with('et', 'team')
   const { own, enemy, teamBuff, notOwnBuff } = reader
     .sheet('agg')
     .withAll('et', [])
   return [
-    ...vortexTeamData(members),
-    ...anomalyBuilderTeamData(members),
+    ...members
+      .filter((member) => !roster.includes(member))
+      .flatMap(memberWithoutStats),
+    ...vortexTeamData(members, roster),
+    ...anomalyBuilderTeamData(members, roster),
     ...abloomSourceTeamData(members),
-    ...ariaAbloomTeamData(members),
-    ...ordinaryLuminizeTeamData(members),
+    ...ariaAbloomTeamData(members, roster),
+    ...ordinaryLuminizeTeamData(members, roster),
     ...seedVanguardTeamData(members),
-    ...(members.includes('Sunna') ? catsGazeTeamData : []),
+    ...(roster.includes('Sunna') ? catsGazeTeamData : []),
     // memberx. They are the same for every reader, so the reads don't need the
     // `dst` of a squad member, which gear can't know for its wearer.
     (['member0', 'member1', 'member2'] as const).map((et, i) =>

@@ -75,8 +75,14 @@ const sheet = register(
       cmpEq(
         vortexSelection.vortexOwner,
         Number(data_gen.id),
-        spendWindbite.ifOn(
-          percent(subscript(own.char.core, dm.core.windbiteMult_))
+        // Every member reads it, also while she has no Core Skill level because
+        // she isn't in the roster.
+        cmpEq(
+          own.char.key,
+          key,
+          spendWindbite.ifOn(
+            percent(subscript(own.char.core, dm.core.windbiteMult_))
+          )
         )
       )
     )

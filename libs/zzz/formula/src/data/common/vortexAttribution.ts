@@ -114,18 +114,27 @@ export function vortexChoices(members: readonly CharacterKey[]) {
 // adjusting for remaining Burn duration. The second AP value was inferred.
 // The comparison didn't isolate other stats or mixed buildup.
 // https://github.com/hiranaka99/zzz-optimizer/issues/286#issuecomment-7867285423
+/**
+ * @param roster The members who have stats. A Vortex scales with its
+ * contributor, so nobody else can be one, and a squad without one lists none.
+ */
 export function vortexTeamData(
-  members: readonly CharacterKey[]
+  members: readonly CharacterKey[],
+  roster: readonly CharacterKey[]
 ): TagMapNodeEntries {
-  const { owners, contributors } = vortexChoices(members)
+  const squad = vortexChoices(members)
   const hasVortexSelectors = members.includes('Velina')
   // Keep standalone previews outside squads that can resolve a Vortex.
   if (
     !hasVortexSelectors &&
     !members.includes('Remielle') &&
-    (!owners.length || !contributors.length)
+    (!squad.owners.length || !squad.contributors.length)
   )
     return []
+  const { owners: known, contributors } = vortexChoices(roster)
+  // Without a Wind Agent in the roster, one outside it can still own the Vortex.
+  // They add no bonuses, so it doesn't matter which one.
+  const owners = known.length ? known : squad.owners.slice(0, 1)
   const entries: TagMapNodeEntries = [vortexSquad.add(1)]
   if (owners.length === 1) entries.push(inferredOwner.add(owners[0].id))
   if (contributors.length === 1)

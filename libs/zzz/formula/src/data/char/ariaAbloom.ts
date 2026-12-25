@@ -55,11 +55,13 @@ export const ariaAbloomSelection = {
   resolved: sourceId.sum,
 }
 
+/** @param roster The members who have stats, which the hit scales with */
 export function ariaAbloomTeamData(
-  members: readonly CharacterKey[]
+  members: readonly CharacterKey[],
+  roster: readonly CharacterKey[]
 ): TagMapNodeEntries {
   if (!members.includes('Aria')) return []
-  const sources = anomalySources(members)
+  const sources = anomalySources(roster)
   const entries: TagMapNodeEntries = []
   if (sources.length === 1) entries.push(inferredSource.add(sources[0].id))
   for (const { key: src, attribute, id } of sources) {

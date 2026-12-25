@@ -325,10 +325,13 @@ export function CharCalcMockCountProvider({
         // it. Put the Agent there, so that a preview shows it even if a teammate
         // wears the same gear. This only rotates the squad, so that everyone
         // keeps the same previous and next member.
-        ...teamData([
-          ...members.slice(members.indexOf(character.key) + 1),
-          ...members.slice(0, members.indexOf(character.key) + 1),
-        ]),
+        ...teamData(
+          [
+            ...members.slice(members.indexOf(character.key) + 1),
+            ...members.slice(0, members.indexOf(character.key) + 1),
+          ],
+          [character.key, ...teammates.map((mate) => mate.character.key)]
+        ),
         // Add actual member data
         ...withMember(
           character.key,
