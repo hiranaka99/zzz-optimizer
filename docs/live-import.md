@@ -12,6 +12,10 @@ Matching reserves unchanged copies first, then looks for compatible upgrades. Id
 
 To keep unmatched local gear, turn off **Mirror game gear** before choosing **Link and sync**. **Review inventory** still lets you choose individual matches manually.
 
+## Make the swaps of a build
+
+While Live Import manages the inventory, a build offers **Show swaps** instead of **Equip** or **Review**. The list names each piece to equip and who wears it now, and ticks off each swap that the game reports. It changes nothing itself and isn't saved: open it again to see what is left. If Live Import stops, or another tab is using it, the list says that its progress may be out of date.
+
 ## Restore the pre-sync backup
 
 On the active database card, choose **Download pre-sync backup**. Use **Upload** on an empty slot to restore that file without changing the linked inventory. The file includes the original gear, flags and builds. It excludes the account link. Each slot keeps one pre-sync backup. Download it before clearing the slot, clearing site data or linking again with mirroring.

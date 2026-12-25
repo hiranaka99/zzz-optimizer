@@ -9,16 +9,27 @@ import {
   useOutdated,
 } from '@genshin-optimizer/zzz/db-ui'
 import UndoIcon from '@mui/icons-material/Undo'
-import { Button, Snackbar, Typography } from '@mui/material'
+import {
+  Button,
+  Skeleton,
+  Snackbar,
+  ThemeProvider,
+  Typography,
+} from '@mui/material'
 import {
   createContext,
   type ReactNode,
+  Suspense,
   useContext,
   useEffect,
   useMemo,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { focusSelectedTab } from '../optimizeSections'
+import { optimizeTheme } from '../optimizeTheme'
+import { useShownAgent } from '../useShownAgent'
+import { SwapList, type SwapListProps } from './SwapList'
 
 type LastEquip = {
   change: BuildEquipChange
@@ -39,15 +50,33 @@ export const EquipActionsContext = createContext<{
   record: (equip: LastEquip) => void
   undo: (last: LastEquip) => void
   dismiss: () => void
+  showSwaps: (swaps: SwapListProps) => void
 } | null>(null)
 export const EquipContext = createContext<EquipState | null>(null)
 
 export function EquipSession({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('ui')
   const { database } = useDatabaseContext()
   const [session, setSession] = useState<
     EquipState & { database: typeof database }
   >({ database })
   if (session.database !== database) setSession({ database })
+  // Kept here because a sync can take the build's row, or its whole list, away.
+  const [swaps, setSwaps] = useState<
+    SwapListProps & {
+      accountId: string | undefined
+      gameIds: (string | undefined)[]
+    }
+  >()
+  const locked = useInventoryLocked()
+  const agent = useShownAgent()
+  if (
+    swaps &&
+    (!locked ||
+      swaps.plan.agent !== agent ||
+      swaps.accountId !== database.liveImport.accountId)
+  )
+    setSwaps(undefined)
   const actions = useMemo(
     () => ({
       record(last: LastEquip) {
@@ -59,12 +88,41 @@ export function EquipSession({ children }: { children: ReactNode }) {
         else setSession({ database, restored: last.change.agent })
       },
       dismiss: () => setSession({ database }),
+      showSwaps: (list: SwapListProps) =>
+        setSwaps({
+          ...list,
+          accountId: database.liveImport.accountId,
+          gameIds: list.plan.items.map(({ id }) =>
+            database.liveImport.gameId(id)
+          ),
+        }),
     }),
     [database]
   )
   return (
     <EquipActionsContext.Provider value={actions}>
-      <EquipContext.Provider value={session}>{children}</EquipContext.Provider>
+      <EquipContext.Provider value={session}>
+        {/* A newly equipped W-Engine can suspend the page to load its sheet. The
+            list has to stay on screen, or its changes aren't announced. */}
+        <Suspense
+          fallback={
+            <Skeleton
+              role="progressbar"
+              aria-label={t('pageTitle')}
+              variant="rectangular"
+              width="100%"
+              height="65vh"
+            />
+          }
+        >
+          {children}
+        </Suspense>
+        {swaps && (
+          <ThemeProvider theme={optimizeTheme}>
+            <SwapList {...swaps} onClose={() => setSwaps(undefined)} />
+          </ThemeProvider>
+        )}
+      </EquipContext.Provider>
     </EquipActionsContext.Provider>
   )
 }
@@ -77,10 +135,7 @@ export function UndoEquip() {
   const outdated = useOutdated()
   // Undo takes its own button away. Stay in the same bar.
   useEffect(() => {
-    if (restored && document.activeElement === document.body)
-      document
-        .querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
-        ?.focus()
+    if (restored) focusSelectedTab()
   }, [restored])
   if (restored)
     return (

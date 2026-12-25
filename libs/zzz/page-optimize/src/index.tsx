@@ -1,4 +1,3 @@
-import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
 import { useBoolState } from '@genshin-optimizer/common/react-util'
 import { ImgIcon, useTitle } from '@genshin-optimizer/common/ui'
 import {
@@ -17,7 +16,6 @@ import {
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import type { Team } from '@genshin-optimizer/zzz/db'
 import {
   CharacterContext,
@@ -85,6 +83,7 @@ import {
 } from './SearchControls'
 import { createSearch, type SearchSnapshot } from './search'
 import { SearchContext } from './useSearch'
+import { useShownAgent } from './useShownAgent'
 
 registerEnglish({ page_optimize })
 
@@ -461,23 +460,18 @@ const teammateKeys = (team?: Team) =>
 
 export default function PageOptimize() {
   return (
-    <ValidatedTeams>
-      <EquipSession>
+    // On the outside, to keep its list open while new data is checked.
+    <EquipSession>
+      <ValidatedTeams>
         <OptimizeWorkspace />
-      </EquipSession>
-    </ValidatedTeams>
+      </ValidatedTeams>
+    </EquipSession>
   )
 }
 
 function OptimizeWorkspace() {
   const { database } = useDatabaseContext()
-  const optCharKey = useDataEntryBase(
-    database.dbMeta,
-    (meta) => meta.optCharKey
-  )
-  // Opening Optimize should not add an unowned agent to an imported roster.
-  const characterKey =
-    optCharKey ?? database.chars.keys[0] ?? allCharacterKeys[0]
+  const characterKey = useShownAgent()
 
   const { t } = useTranslation(['charNames_gen', 'page_optimize', 'sheet'])
   const character = useCharacter(characterKey)
