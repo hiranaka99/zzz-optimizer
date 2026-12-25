@@ -17,7 +17,7 @@ import { rejectStorageWrite } from '../../../../tools/testing/rejectStorageWrite
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import * as testUtils from './optimizeTestUtils'
 
-const { renderOptimize, setupAnby } = testUtils
+const { linkGame, renderOptimize, setupAnby } = testUtils
 
 beforeAll(loadLiveImport)
 
@@ -91,6 +91,12 @@ function equip() {
   fireEvent.click(screen.getByRole('button', { name: 'Equip build 1' }))
 }
 
+/** The texts of the changed slots in the open review, in order */
+const reviewRows = () =>
+  within(screen.getByRole('dialog'))
+    .getAllByRole('listitem')
+    .map((row) => row.textContent)
+
 it('keeps saved build buttons idle during filter edits and reviews the current owner', async () => {
   const { database, discIds, wengineId } = setupBuild()
   const config = database.optConfigs.keys[0]
@@ -124,11 +130,11 @@ it('keeps saved build buttons idle during filter edits and reviews the current o
   })
   fireEvent.click(screen.getByRole('button', { name: /Review build 1/ }))
   expect(
-    within(await screen.findByRole('dialog')).getByText('Billy')
+    within(await screen.findByRole('dialog')).getByText('Worn by Billy')
   ).toBeTruthy()
 }, 20000)
 
-it('blocks a pending transfer when another tab enables Live Import but keeps search and saved results available', async () => {
+it('blocks a pending equip when another tab enables Live Import but keeps search and saved results available', async () => {
   vi.stubGlobal('origin', 'http://localhost:4200')
   vi.stubGlobal(
     'WebSocket',
@@ -163,9 +169,8 @@ it('blocks a pending transfer when another tab enables Live Import but keeps sea
       )
     )
     expect(screen.queryByRole('dialog')).toBeNull()
-    const action = () =>
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Equip build 1' })
-    expect(action().disabled).toBe(true)
+    const swaps = { name: 'Show swaps for build 1' }
+    expect(screen.getByRole('button', swaps)).toBeTruthy()
     const saved = database.generatedBuildList.values[0]
     optimize()
     await waitFor(() =>
@@ -174,14 +179,15 @@ it('blocks a pending transfer when another tab enables Live Import but keeps sea
     expect(database.generatedBuildList.values[0].builds.length).toBeGreaterThan(
       0
     )
-    expect(action().disabled).toBe(true)
+    expect(screen.getByRole('button', swaps)).toBeTruthy()
     localStorage.removeItem('zzzLiveImportEnabled')
     act(() =>
       window.dispatchEvent(
         new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
       )
     )
-    expect(action().disabled).toBe(false)
+    expect(screen.queryByRole('button', swaps)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Equip build 1' })).toBeTruthy()
   } finally {
     localStorage.removeItem('zzzLiveImportEnabled')
     view.unmount()
@@ -275,7 +281,7 @@ it('does not attach a newer search target to an imported legacy list with the sa
   expect(reopened.generatedBuildList.get(id)?.target).toBeUndefined()
 }, 30000)
 
-it('shows previous transfers, blocks a missing piece on confirm and returns to search controls', async () => {
+it('shows the swaps of a previous result, blocks a missing piece on confirm and returns to search controls', async () => {
   const { database, discIds, oldEngine } = await openBuild(true)
   act(() => {
     database.teams.setTargetHit('Anby', {
@@ -287,8 +293,13 @@ it('shows previous transfers, blocks a missing piece on confirm and returns to s
   fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
   const dialog = screen.getByRole('dialog')
   expect(dialog.textContent).toMatch(/Previous result.*Turbo Volt.*DMG/)
-  expect(dialog.textContent).toMatch(/Billy.*Slot 1.*Astral Voice.*Swing Jazz/)
-  expect(dialog.textContent).toMatch(/Jane.*Demara Battery Mark II.*Steam Oven/)
+  const rows = reviewRows()
+  expect(rows[0]).toMatch(
+    /Slot 1.*Astral Voice.*Worn by Billy.*Swing Jazz.*Goes to Billy/
+  )
+  expect(rows[6]).toMatch(
+    /Demara Battery Mark II.*Worn by Jane.*Steam Oven.*Goes to Jane/
+  )
   act(() => {
     database.discs.remove(discIds[6])
   })
@@ -365,19 +376,30 @@ it('equips inventory gear directly and tracks the equipped build when the baseli
   expect(screen.getByRole('button', { name: 'Equip build 1' })).toBeTruthy()
 }, 30000)
 
-it('previews transfers and empty slots, cancels without changes and confirms every swap together', async () => {
+it('previews swaps and empty slots, cancels without changes and confirms every swap together', async () => {
   const { database, discIds, wengineId, oldEngine, oldDisc } =
     await openBuild(true)
   const before = database.exportZOOD()
   equip()
   const dialog = screen.getByRole('dialog', { name: /equip build 1 on Anby/i })
-  expect(dialog.textContent).toMatch(/Anby.*Steam Oven.*Demara Battery Mark II/)
-  expect(dialog.textContent).toMatch(
-    /Billy.*Slot 1.*Astral Voice.*Swing Jazz.*Slot 6.*Bloodwing Nocturne.*Empty/
+  const rows = reviewRows()
+  expect(rows).toHaveLength(7)
+  expect(rows[0]).toMatch(
+    /Slot 1.*Astral Voice · Lv\. 15.*Worn by Billy.*Replaces Swing Jazz · Lv\. 0.*Goes to Billy/
   )
-  expect(dialog.textContent).toMatch(
-    /Jane.*W-Engine.*Demara Battery Mark II.*Steam Oven/
+  expect(rows[1]).toMatch(
+    /Slot 2.*Astral Voice · Lv\. 15.*In the inventory.*Fills an empty slot/
   )
+  expect(rows[5]).toMatch(
+    /Slot 6.*Bloodwing Nocturne · Lv\. 15.*Worn by Billy.*Fills an empty slot/
+  )
+  expect(rows[6]).toMatch(
+    /W-Engine.*Demara Battery Mark II · Lv\. 60 · Phase 1.*Worn by Jane.*Replaces Steam Oven · Lv\. 1 · Phase 1.*Goes to Jane/
+  )
+  expect(within(dialog).getAllByText(/will have an empty slot/)).toHaveLength(1)
+  expect(
+    within(dialog).getByText('Billy will have an empty slot: Disc 6')
+  ).toBeTruthy()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(database.exportZOOD()).toEqual(before)
@@ -398,6 +420,44 @@ it('previews transfers and empty slots, cancels without changes and confirms eve
   expect(database.wengines.getStorage(wengineId).location).toBe('Anby')
   for (const id of Object.values(discIds))
     expect(database.discs.getStorage(id).location).toBe('Anby')
+}, 30000)
+
+it('shows the stats of both discs, and only the slots that change', async () => {
+  const { database, discIds, wengineId, oldDisc } = setupBuild(true)
+  for (const slot of ['2', '3', '4', '5', '6'] as const)
+    database.discs.set(discIds[slot], { location: 'Anby' })
+  database.wengines.set(wengineId, { location: 'Anby' })
+  database.discs.set(discIds[1], { location: '' })
+  database.discs.set(oldDisc, {
+    level: 3,
+    substats: [
+      { key: 'pen', upgrades: 1 },
+      { key: 'anomProf', upgrades: 1 },
+      { key: 'crit_dmg_', upgrades: 2 },
+    ],
+  })
+  database.optConfigs.newOrSetGeneratedBuildList(database.optConfigs.keys[0], {
+    buildDate: 1,
+    builds: [{ discIds, wengineId, value: 42 }],
+  })
+  await renderOptimize(database)
+  fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
+  const [row, ...others] = within(screen.getByRole('dialog')).getAllByRole(
+    'listitem'
+  )
+  expect(others).toHaveLength(0)
+  expect(row.textContent).toMatch(
+    /Slot 1.*In the inventory.*2200.*6\.0% \+1.*9\.6% \+1.*Swing Jazz.*Goes to the inventory/
+  )
+  const stats = within(row)
+    .getAllByRole('img')
+    .map((image) => image.getAttribute('aria-label'))
+    .filter(Boolean)
+  expect(stats).toEqual([
+    ...['HP', 'ATK', 'DEF', 'CRIT Rate', 'CRIT DMG'],
+    ...['HP', 'PEN', 'Anomaly Proficiency', 'CRIT DMG'],
+  ])
+  expect(screen.queryByText(/will have an empty slot/)).toBeNull()
 }, 30000)
 
 it('undoes all swaps once from Setup and refreshes the build comparison', async () => {
@@ -688,6 +748,360 @@ it('preserves a newer saved assignment even if the open page has not seen it yet
   expect(database.wengines.getStorage(wengineId).location).toBe('')
   expect(database.wengines.getStorage(oldEngine).location).toBe('Anby')
   expect(database.discs.getStorage(discIds[1]).location).toBe('Billy')
+}, 30000)
+
+/** A result with pieces that others wear, while Live Import follows the game. */
+async function openLocked({
+  connect = true,
+  prepare,
+}: {
+  connect?: boolean
+  prepare?: (setup: ReturnType<typeof setupBuild>) => void
+} = {}) {
+  const setup = setupBuild(true)
+  const { database, discIds, wengineId, oldDisc } = setup
+  // Live Import doesn't accept a disc without substats.
+  database.discs.set(oldDisc, {
+    substats: [
+      { key: 'pen', upgrades: 1 },
+      { key: 'anomProf', upgrades: 1 },
+      { key: 'crit_dmg_', upgrades: 1 },
+    ],
+  })
+  const config = database.optConfigs.keys[0]
+  database.optConfigs.newOrSetGeneratedBuildList(config, {
+    buildDate: 1,
+    builds: [{ discIds, wengineId, value: 42 }],
+  })
+  prepare?.(setup)
+  const game = await linkGame(database)
+  const view = await renderOptimize(database)
+  if (connect) game.connect()
+  return { ...setup, game, view }
+}
+const showSwaps = (name = 'build 1') =>
+  fireEvent.click(
+    screen.getByRole('button', { name: `Show swaps for ${name}` })
+  )
+const swapDialog = () => within(screen.getByRole('dialog'))
+const swapStatus = () =>
+  swapDialog()
+    .getAllByRole('status')
+    .map(({ textContent }) => textContent)
+    .filter(Boolean)
+
+it('lists the swaps to make in the game while the inventory is locked, and writes nothing', async () => {
+  const { database } = await openLocked()
+  const before = database.exportZOOD()
+  const opener = screen.getByRole('button', { name: 'Show swaps for build 1' })
+  opener.focus()
+  fireEvent.click(opener)
+  const dialog = screen.getByRole('dialog', {
+    name: 'Swaps for build 1 on Anby',
+  })
+  const rows = reviewRows()
+  expect(rows).toHaveLength(7)
+  expect(rows[0]).toMatch(
+    /Slot 1.*Astral Voice · Lv\. 15.*Worn by Billy.*Replaces Swing Jazz · Lv\. 0.*Goes to Billy/
+  )
+  expect(rows[1]).toMatch(/Slot 2.*In the inventory.*Fills an empty slot/)
+  expect(rows[6]).toMatch(/W-Engine.*Worn by Jane.*Steam Oven.*Goes to Jane/)
+  expect(dialog.textContent).toMatch(/Previous result · /)
+  expect(dialog.textContent).toMatch(/swaps in the game/)
+  expect(dialog.textContent).not.toMatch(/confirm/i)
+  expect(dialog.textContent).toMatch(/Billy will have an empty slot: Disc 6/)
+  expect(swapStatus()).toEqual(['0 of 7 swaps made.'])
+  const buttons = within(dialog).getAllByRole('button')
+  expect(buttons.map(({ textContent }) => textContent)).toEqual(['Close'])
+  fireEvent.click(buttons[0])
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(document.activeElement).toBe(opener)
+  expect(database.exportZOOD()).toEqual(before)
+}, 30000)
+
+it('ticks each swap as the game reports it, until the build is equipped', async () => {
+  const { discIds, wengineId, oldDisc, oldEngine, game } = await openLocked()
+  showSwaps()
+  const [progress] = swapDialog()
+    .getAllByRole('status')
+    .filter(({ textContent }) => textContent)
+  game.sync({
+    [discIds[1]]: { location: 'Anby' },
+    [oldDisc]: { location: 'Billy' },
+  })
+  expect(reviewRows()).toHaveLength(7)
+  expect(reviewRows()[0]).toMatch(/Slot 1Done.*Astral Voice.*Worn by Anby/)
+  expect(reviewRows()[0]).not.toMatch(/Swing Jazz|Goes to|empty/)
+  expect(reviewRows()[1]).not.toMatch(/Done/)
+  expect(progress.textContent).toBe('1 of 7 swaps made.')
+
+  // The game can report the two halves of a swap one by one.
+  game.sync({ [discIds[6]]: { location: '' } })
+  expect(reviewRows()[5]).toMatch(/In the inventory.*Fills an empty slot/)
+  expect(
+    swapDialog().getByText('Billy will have an empty slot: Disc 6')
+  ).toBeTruthy()
+  game.sync({ [oldEngine]: { location: '' } })
+  expect(reviewRows()[6]).toMatch(/Worn by Jane.*Fills an empty slot/)
+  expect(
+    swapDialog().getByText('Jane will have an empty slot: W-Engine')
+  ).toBeTruthy()
+  game.sync({ [discIds[6]]: { location: 'Anby' } })
+  expect(progress.textContent).toBe('2 of 7 swaps made.')
+  game.sync({ [discIds[6]]: { location: '' } })
+  expect(reviewRows()[5]).not.toMatch(/Done/)
+  expect(progress.textContent).toBe('1 of 7 swaps made.')
+
+  for (const slot of ['2', '3', '4', '5', '6'] as const)
+    game.sync({ [discIds[slot]]: { location: 'Anby' } })
+  expect(progress.textContent).toBe('6 of 7 swaps made.')
+  game.sync({
+    [wengineId]: { location: 'Anby' },
+    [oldEngine]: { location: 'Jane' },
+  })
+  expect(progress.isConnected).toBe(true)
+  expect(swapStatus()).toEqual(['Equipped build 1 on Anby.'])
+  expect(swapDialog().queryByText(/swaps in the game/)).toBeNull()
+  expect(
+    swapDialog().getByText('Billy now has an empty slot: Disc 6')
+  ).toBeTruthy()
+  fireEvent.click(swapDialog().getByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  const button = await screen.findByRole('button', { name: 'Equipped build 1' })
+  expect(button.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(button)
+  expect(screen.queryByRole('dialog')).toBeNull()
+}, 30000)
+
+it('lists a piece again that the Agent takes off, and only what is left when opened again', async () => {
+  const { discIds, game } = await openLocked({
+    prepare: ({ database, discIds }) => {
+      database.discs.set(discIds[3], { location: 'Anby' })
+    },
+  })
+  showSwaps()
+  expect(reviewRows()).toHaveLength(6)
+  game.sync({
+    [discIds[2]]: { location: 'Anby' },
+    [discIds[3]]: { location: '' },
+  })
+  expect(reviewRows()).toHaveLength(7)
+  expect(reviewRows()[2]).toMatch(/Slot 3.*In the inventory.*Fills an empty/)
+  expect(swapStatus()).toEqual(['1 of 7 swaps made.'])
+  fireEvent.click(swapDialog().getByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  showSwaps()
+  expect(reviewRows()).toHaveLength(6)
+  expect(reviewRows()[1]).toMatch(/Slot 3/)
+  expect(swapStatus()).toEqual(['0 of 6 swaps made.'])
+}, 30000)
+
+it('says what happened to a piece that changed, moved or disappeared', async () => {
+  const { discIds, wengineId, oldDisc, oldEngine, game, database } =
+    await openLocked({
+      prepare: ({ database, discIds, wengineId }) => {
+        database.wengines.set(wengineId, { level: 50, modification: 4 })
+        database.discs.set(discIds[2], { level: 12 })
+      },
+    })
+  showSwaps()
+  const dialog = screen.getByRole('dialog')
+  game.sync({
+    [discIds[1]]: { location: 'Jane' },
+    [discIds[2]]: {
+      level: 15,
+      substats: [
+        { key: 'atk_', upgrades: 2 },
+        { key: 'def_', upgrades: 2 },
+        { key: 'crit_', upgrades: 2 },
+        { key: 'crit_dmg_', upgrades: 3 },
+      ],
+    },
+    [discIds[6]]: null,
+    [wengineId]: { level: 60, modification: 5 },
+  })
+  const rows = reviewRows()
+  expect(rows[0]).toMatch(/Now worn by Jane.*Swing Jazz.*Goes to Jane/)
+  expect(rows[1]).toMatch(/Lv\. 15.*Was Lv\. 12 when you opened this list/)
+  expect(rows[5]).toMatch(/Slot 6.*Bloodwing Nocturne.*No longer in the game/)
+  expect(rows[5]).not.toMatch(/Worn by|Goes to|Fills/)
+  expect(rows[6]).toMatch(/Lv\. 60.*Was Lv\. 50 when/)
+  // The card and the text describe the same W-Engine.
+  expect(rows[6]).not.toMatch(/Lv\. 50 ·/)
+  expect(swapStatus()).toEqual([
+    '0 of 7 swaps made. 1 piece is no longer in the game.',
+  ])
+
+  game.sync({ [wengineId]: null, [oldEngine]: { phase: 2 } })
+  expect(reviewRows()[6]).toMatch(/Demara Battery Mark II.*No longer in the/)
+  expect(
+    within(swapDialog().getAllByRole('listitem')[6]).getByRole('img', {
+      name: 'Demara Battery Mark II',
+    })
+  ).toBeTruthy()
+  game.sync({ [discIds[1]]: { location: 'Anby' }, [oldDisc]: null })
+  expect(reviewRows()[0]).toMatch(/Done/)
+  expect(screen.getByRole('dialog')).toBe(dialog)
+  expect(database.chars.get('Anby')?.equippedDiscs[1]).toBe(discIds[1])
+  fireEvent.click(swapDialog().getByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(screen.getByRole('button', { name: 'Back to search' })).toBeTruthy()
+}, 30000)
+
+it('still ticks a piece whose level the first sync corrects downwards', async () => {
+  const { database, discIds, game } = await openLocked({
+    connect: false,
+    prepare: ({ database, discIds }) => {
+      database.discs.set(discIds[2], { level: 12 })
+    },
+  })
+  // Edited while Live Import was off
+  localStorage.removeItem('zzzLiveImportEnabled')
+  act(() => {
+    database.discs.set(discIds[2], { level: 15 })
+  })
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  showSwaps()
+  game.connect()
+  expect(reviewRows()[1]).toMatch(/Lv\. 12.*Was Lv\. 15 when/)
+  expect(swapStatus()).toEqual(['0 of 7 swaps made.'])
+  game.sync({ [discIds[2]]: { location: 'Anby' } })
+  expect(reviewRows()[1]).toMatch(/Done.*Worn by Anby/)
+  expect(swapStatus()).toEqual(['1 of 7 swaps made.'])
+}, 30000)
+
+it('keeps a piece listed as gone when a new one takes its ID', async () => {
+  const { database, discIds, oldDisc, game } = await openLocked()
+  showSwaps()
+  const { id, ...disc } = database.discs.get(discIds[6])!
+  game.sync({ [id]: null, [oldDisc]: null })
+  const gone = reviewRows()[5]
+  expect(gone).toMatch(/No longer in the game/)
+  const substats = disc.substats.map(({ key }) => ({ key, upgrades: 1 }))
+  game.sync({
+    [id]: { ...disc, location: '', id: 'disc:99', level: 0, substats },
+  })
+  expect(database.discs.get(id)?.level).toBe(0)
+  expect(reviewRows()[5]).toBe(gone)
+}, 30000)
+
+it('follows the swaps that another tab receives, and says that they may be out of date', async () => {
+  const { database, discIds, game, view } = await openLocked()
+  showSwaps()
+  game.emit({
+    type: 'lease',
+    role: 'standby',
+    activeOrigin: 'http://localhost:4200',
+    activeClientId: 'client-2',
+  })
+  expect(swapStatus()).toEqual([
+    expect.stringMatching(/Another tab is using Live Import.*out of date/),
+    '0 of 7 swaps made.',
+  ])
+  // A tab opens the inventory again after another tab has saved it.
+  const other = new ZzzDatabase(1, database.storage)
+  other.discs.set(discIds[1], { location: 'Anby' })
+  view.switchDatabase(new ZzzDatabase(1, database.storage))
+  expect(swapStatus()).toContain('1 of 7 swaps made.')
+  expect(reviewRows()[0]).toMatch(/Done.*Worn by Anby/)
+
+  other.liveImport.unlink()
+  view.switchDatabase(new ZzzDatabase(1, database.storage))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+}, 30000)
+
+it('says that progress may be out of date for as long as Live Import receives nothing', async () => {
+  const { discIds, game } = await openLocked({ connect: false })
+  const stale = /paused or not connected.*out of date/
+  showSwaps()
+  expect(swapStatus()[0]).toMatch(stale)
+  const [warning] = swapDialog().getAllByRole('status')
+  game.connect()
+  expect(swapStatus()).toEqual(['0 of 7 swaps made.'])
+  game.sync({ [discIds[2]]: { location: 'Anby' } })
+  expect(swapStatus()).toEqual(['1 of 7 swaps made.'])
+  game.disconnect()
+  expect(warning.textContent).toMatch(stale)
+  expect(reviewRows()).toHaveLength(7)
+}, 30000)
+
+it('keeps the list open when the new W-Engine takes away the target and its results', async () => {
+  const { database, discIds, wengineId } = setupBuild()
+  // Same live hit as CharCalcProvider.test.tsx, from the 3.4 Cannon Rotor sheet.
+  const key = 'Billy'
+  database.dbMeta.set({ optCharKey: key })
+  database.chars.getOrCreate(key)
+  database.teams.getOrCreate(key)
+  const cannon = database.wengines.new({
+    ...initialWengine('CannonRotor'),
+    location: key,
+  })
+  const configId = database.optConfigs.new()
+  database.teams.setTeammateOptConfigId(key, key, configId)
+  database.teams.setFrame0(key, {
+    ref: { sheet: 'CannonRotor', name: 'damage', dim: 'standardDmg' },
+  })
+  database.optConfigs.newOrSetGeneratedBuildList(configId, {
+    buildDate: 1,
+    builds: [{ discIds, wengineId, value: 42 }],
+  })
+  const game = await linkGame(database)
+  await renderOptimize(database)
+  game.connect()
+  showSwaps()
+  game.sync({
+    [cannon]: { location: '' },
+    [wengineId]: { location: key },
+  })
+  expect(swapStatus()).toEqual(['1 of 7 swaps made.'])
+  expect(await screen.findByText(/target is unavailable/i)).toBeTruthy()
+  expect(reviewRows()).toHaveLength(7)
+  for (const id of Object.values(discIds))
+    game.sync({ [id]: { location: key } })
+  expect(swapStatus()).toEqual(['Equipped build 1 on Billy.'])
+  // The button that opened the list went away with the results.
+  fireEvent.click(swapDialog().getByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(document.activeElement).toBe(
+    screen.getByRole('tab', { selected: true })
+  )
+}, 30000)
+
+it.each(['Agent', 'database slot', 'lock'] as const)(
+  'closes the list with a change of the %s',
+  async (change) => {
+    const { database, view } = await openLocked()
+    showSwaps()
+    if (change === 'Agent')
+      act(() => {
+        database.dbMeta.set({ optCharKey: 'Billy' })
+      })
+    if (change === 'database slot') view.switchDatabase(setupAnby({}).database)
+    if (change === 'lock') {
+      localStorage.removeItem('zzzLiveImportEnabled')
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
+        )
+      })
+    }
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    if (change !== 'lock') return
+    expect(screen.getByRole('button', { name: 'Review build 1' })).toBeTruthy()
+  },
+  30000
+)
+
+// Tests that use this file's own modules go above, as this makes them outdated.
+it('says that progress may be out of date in an outdated tab', async () => {
+  const { database } = await openLocked()
+  showSwaps()
+  expect(swapStatus()).toEqual(['0 of 7 swaps made.'])
+  localStorage.setItem('zzz_db_ver', '10')
+  await act(async () => {
+    expect(database.isCurrent()).toBe(false)
+  })
+  expect(swapStatus()[0]).toMatch(/out of date/)
 }, 30000)
 
 it.each<[string, () => unknown, () => unknown]>([

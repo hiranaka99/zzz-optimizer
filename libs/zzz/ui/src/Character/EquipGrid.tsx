@@ -32,7 +32,7 @@ export function EquipGrid({
         gridTemplateColumns: tracks,
       }}
     >
-      <CompactWengineCard wengineId={wengine?.id} onClick={onClick} />
+      <CompactWengineCard wengine={wengine} onClick={onClick} />
       <Box sx={{ gridArea: setArea }}>
         <DiscSetCardCompact discs={discs} />
       </Box>

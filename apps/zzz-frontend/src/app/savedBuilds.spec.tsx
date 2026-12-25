@@ -12,7 +12,12 @@ import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-co
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
+import {
+  linkGame,
+  renderOptimize,
+  setupAnby,
+  targetTurboVolt,
+} from './optimizeTestUtils'
 
 beforeAll(loadLiveImport)
 
@@ -346,11 +351,8 @@ it('saves, renames and deletes while Live Import locks the inventory', async () 
   click('Rename Locked')
   await save('Still locked')
   expect(names()).toEqual(['Still locked'])
-  expect(
-    screen.getByRole<HTMLButtonElement>('button', {
-      name: 'Equipped Still locked',
-    }).disabled
-  ).toBe(true)
+  click('Equipped Still locked')
+  expect(screen.queryByRole('dialog')).toBeNull()
   click('Delete Still locked')
   fireEvent.click(
     within(await screen.findByRole('alertdialog')).getByRole('button', {
@@ -401,6 +403,27 @@ it('equips a build by name, marks the one worn now, and undoes it', async () => 
   expect(list().getByRole('button', { name: 'Equip Old' })).toBeTruthy()
 }, 60000)
 
+it('names the slots that stay empty apart from those that keep their gear', async () => {
+  const { database, worn, better } = setup()
+  database.discs.set(worn[5], { location: '' })
+  database.discs.set(worn[6], { location: '' })
+  database.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'Part',
+    gear: { discIds: { ...better, 4: undefined, 5: undefined, 6: undefined } },
+  })
+  await renderOptimize(database)
+  click('Equip Part')
+  const dialog = within(screen.getByRole('dialog'))
+  expect(dialog.getAllByRole('listitem')).toHaveLength(3)
+  expect(
+    dialog.getByText('Anby will have empty slots: Disc 5, Disc 6')
+  ).toBeTruthy()
+  expect(
+    dialog.getByText(/keep their current gear: Disc 4, W-Engine$/)
+  ).toBeTruthy()
+}, 60000)
+
 it('reviews pieces of others and the empty slots that keep their gear', async () => {
   const { database, worn, better, wengineId } = setup()
   database.discs.set(better[1], { location: 'Billy' })
@@ -413,7 +436,9 @@ it('reviews pieces of others and the empty slots that keep their gear', async ()
   const before = database.exportZOOD()
   click('Equip Part')
   const dialog = screen.getByRole('dialog', { name: 'Equip Part on Anby?' })
-  expect(dialog.textContent).toMatch(/Billy.*Slot 1.*Lv\. 15.*Lv\. 0/)
+  expect(dialog.textContent).toMatch(
+    /Slot 1.*Lv\. 15.*Worn by Billy.*Lv\. 0.*Goes to Billy/
+  )
   expect(dialog.textContent).toMatch(
     /keep their current gear: Disc 5, Disc 6, W-Engine/
   )
@@ -434,6 +459,58 @@ it('reviews pieces of others and the empty slots that keep their gear', async ()
   click('Undo Part on Anby')
   expect(wears(database)).toEqual({ discIds: worn, wengineId })
   expect(wears(database, 'Billy').discIds[1]).toBe(better[1])
+}, 60000)
+
+it('lists the swaps of a saved build while Live Import is on, also after its row changes', async () => {
+  const { database, better, worn } = setup()
+  // Live Import doesn't accept Lv. 15 discs with three substats.
+  for (const id of Object.values(better))
+    database.discs.set(id, {
+      substats: [
+        { key: 'pen', upgrades: 1 },
+        { key: 'def_', upgrades: 1 },
+        { key: 'crit_dmg_', upgrades: 5 },
+        { key: 'anomProf', upgrades: 1 },
+      ],
+    })
+  database.discs.set(better[1], { location: 'Billy' })
+  database.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'Part',
+    gear: { discIds: { ...better, 4: undefined, 5: undefined, 6: undefined } },
+  })
+  const game = await linkGame(database)
+  await renderOptimize(database)
+  game.connect()
+  click('Show swaps for Part')
+  const dialog = within(
+    screen.getByRole('dialog', { name: 'Swaps for Part on Anby' })
+  )
+  const texts = () =>
+    dialog.getAllByRole('listitem').map((item) => item.textContent)
+  expect(texts()).toHaveLength(3)
+  expect(texts()[0]).toMatch(/Worn by Billy.*Goes to Billy/)
+  expect(dialog.getByText(/keep their current gear: Disc 4/)).toBeTruthy()
+
+  // This empties the slot in the saved build itself.
+  game.sync({ [better[1]]: null })
+  expect(texts()[0]).toMatch(/Slot 1.*No longer in the game/)
+  game.sync({
+    [better[2]]: { location: 'Anby' },
+    [worn[2]]: { location: '' },
+  })
+  expect(texts()).toHaveLength(3)
+  expect(texts()[1]).toMatch(/Done/)
+  expect(
+    dialog.getAllByRole('status').map(({ textContent }) => textContent)
+  ).toContain('1 of 3 swaps made. 1 piece is no longer in the game.')
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  click('Show swaps for Part')
+  expect(
+    within(screen.getByRole('dialog')).getAllByRole('listitem')
+  ).toHaveLength(1)
 }, 60000)
 
 it('moves nothing if a piece disappears during the review, and says when none is left', async () => {

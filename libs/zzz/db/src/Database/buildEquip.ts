@@ -12,12 +12,15 @@ import type {
 import type { ZzzDatabase } from './Database'
 import type { BeforeCopyChange, BuildGear } from './DataManagers'
 
-type Equipment = ICachedDisc | ICachedWengine
+export type Equipment = ICachedDisc | ICachedWengine
 type Slot = DiscSlotKey | 'wengine'
 
 function equipmentManager(db: ZzzDatabase, item: Equipment) {
   return 'slotKey' in item ? db.discs : db.wengines
 }
+
+const slotOf = (item: Equipment): Slot =>
+  'slotKey' in item ? item.slotKey : 'wengine'
 
 function occupant(character: ICachedCharacter | undefined, slot: Slot) {
   return slot === 'wengine'
@@ -35,6 +38,16 @@ export type BuildEquipPlan = {
   slots: { incoming: Equipment; displaced?: Equipment | undefined }[]
   /** The build has nothing for these, so the agent's gear stays. */
   kept: Slot[]
+  /** The slots that each affected agent ends up without gear in. */
+  empty: Partial<Record<CharacterKey, Slot[]>>
+}
+
+function addSlot(
+  slots: BuildEquipPlan['empty'],
+  owner: CharacterKey,
+  slot: Slot
+) {
+  slots[owner] = [...(slots[owner] ?? []), slot]
 }
 
 /**
@@ -52,11 +65,13 @@ export function planBuildEquip(
   const slots: BuildEquipPlan['slots'] = []
   const items: Equipment[] = []
   const kept: Slot[] = []
+  const empty: BuildEquipPlan['empty'] = {}
   for (const slot of [...allDiscSlotKeys, 'wengine'] as const) {
     const manager = slot === 'wengine' ? db.wengines : db.discs
     const id = slot === 'wengine' ? build.wengineId : build.discIds[slot]
     if (!id && allowEmptySlots) {
       kept.push(slot)
+      if (!occupant(character, slot)) addSlot(empty, agent, slot)
       continue
     }
     const incoming = manager.get(id)
@@ -76,10 +91,71 @@ export function planBuildEquip(
         ('slotKey' in displaced && displaced.slotKey !== slot))
     )
       return
-    if (incoming !== displaced) slots.push({ incoming, displaced })
+    if (incoming === displaced) continue
+    slots.push({ incoming, displaced })
+    if (incoming.location && !displaced) addSlot(empty, incoming.location, slot)
   }
   if (!items.length) return
-  return { agent, build, allowEmptySlots, slots, items, kept }
+  return { agent, build, allowEmptySlots, slots, items, kept, empty }
+}
+
+export type SwapProgress = {
+  /** The piece as it was when the plan was made. */
+  planned: Equipment
+  /** As it is now, or was last planned if it is gone. */
+  incoming: Equipment
+  displaced?: Equipment | undefined
+  state: 'left' | 'done' | 'gone'
+}
+
+/**
+ * How far the player is with a plan that they carry out in the game. Unlike a
+ * new plan, this still works once a piece of the build is gone. A new piece can
+ * get the ID of a removed one, so `gameIds` has the game's ID of each planned
+ * piece from when the plan was made.
+ */
+export function buildSwaps(
+  db: ZzzDatabase,
+  { agent, items, slots, kept }: BuildEquipPlan,
+  gameIds: (string | undefined)[]
+): Pick<BuildEquipPlan, 'empty'> & { swaps: SwapProgress[] } {
+  const swaps: SwapProgress[] = []
+  const empty: BuildEquipPlan['empty'] = {}
+  const isEmpty = (owner: CharacterKey, slot: Slot) =>
+    !occupant(db.chars.get(owner), slot)
+  for (const slot of kept) if (isEmpty(agent, slot)) addSlot(empty, agent, slot)
+  for (const [i, planned] of items.entries()) {
+    const manager = equipmentManager(db, planned)
+    const slot = slotOf(planned)
+    const now =
+      db.liveImport.gameId(planned.id) === gameIds[i]
+        ? manager.get(planned.id)
+        : undefined
+    const done = now?.location === agent
+    // The player can also take off a piece that was in place all along.
+    if (done && !slots.some(({ incoming }) => incoming === planned)) continue
+    swaps.push({
+      planned,
+      incoming: now ?? planned,
+      displaced:
+        now && !done
+          ? manager.get(occupant(db.chars.get(agent), slot))
+          : undefined,
+      state: !now ? 'gone' : done ? 'done' : 'left',
+    })
+    // Whoever wears the piece now gets the agent's own in return, if any. A
+    // first wearer that the piece has already left gets nothing.
+    const owners = new Set([planned.location, now?.location])
+    if (!now) owners.add(agent)
+    for (const owner of owners)
+      if (
+        owner &&
+        (owner !== agent || !now) &&
+        isEmpty(owner === now?.location ? agent : owner, slot)
+      )
+        addSlot(empty, owner, slot)
+  }
+  return { swaps, empty }
 }
 
 export function wornGear(character: ICachedCharacter): BuildGear {
@@ -176,7 +252,7 @@ export function undoBuildEquip(db: ZzzDatabase, change: BuildEquipChange) {
     const displaced =
       after.displaced && assignedItem(db, after.displaced, change.identities)
     if (!incoming || (after.displaced && !displaced)) return 'conflict'
-    const slot = 'slotKey' in incoming ? incoming.slotKey : 'wengine'
+    const slot = slotOf(incoming)
     if (
       occupant(db.chars.get(change.agent), slot) !== incoming.id ||
       (originalOwner &&

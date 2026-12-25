@@ -33,7 +33,8 @@ import {
   type PinnedBuild,
 } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
-import { EquipBuild, type PreviousSearch } from './EquipBuild'
+import { EquipBuild } from './EquipBuild'
+import type { PreviousSearch } from './EquipReview'
 import { ResultHits, useCurrentHits } from './HitShares'
 import { type Pin, PinButton } from './PinButton'
 import { SaveBuild } from './SaveBuild'
