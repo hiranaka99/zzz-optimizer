@@ -6,6 +6,7 @@ export { createOptConfig, defaultOptConfig } from './defaultOptConfig'
 export type {
   ImportResult,
   ImportResultCounter,
+  OmittedSquadTeammates,
   SquadImportResult,
 } from './exim'
 export { slotAccount } from './liveImport/link'

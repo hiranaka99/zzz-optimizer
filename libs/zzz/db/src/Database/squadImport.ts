@@ -12,9 +12,13 @@ import {
   isSavedBuild,
   maxBeforeCopies,
 } from './DataManagers/GeneratedBuildListDataManager'
-import { defaultOptConfig } from './defaultOptConfig'
 import type { OptConfig } from './DataManagers/OptConfigDataManager'
-import { initialTeam, type Team } from './DataManagers/TeamDataManager'
+import {
+  initialTeam,
+  type Team,
+  type TeamUpload,
+} from './DataManagers/TeamDataManager'
+import { defaultOptConfig } from './defaultOptConfig'
 import type { ImportResult } from './exim'
 
 type Records<T> = ReadonlyMap<string, T>
@@ -84,7 +88,7 @@ export function importSquads(
   })
   const squads = readRows(zood[teams.dataKey], (row, key) =>
     teams.readUpload(row, key as CharacterKey, configs)
-  ) as Map<CharacterKey, Team>
+  ) as Map<CharacterKey, TeamUpload>
 
   const uploaded: Source = {
     config: (id) => configs.get(id ?? ''),
@@ -94,11 +98,16 @@ export function importSquads(
   counts.import = squads.size
   counts.beforeMerge = teams.size
   const incoming = new Map<CharacterKey, Team>()
-  for (const [key, team] of squads) {
+  for (const [key, { team, omittedTeammates }] of squads) {
     const old = teams.get(key)
     if (!old) counts.new.push(key)
     else if (storedKey(db, old) === comparisonKey(db, team, uploaded)) {
       counts.unchanged.push(key)
+      if (omittedTeammates.length)
+        counts.omittedTeammates.push({
+          agent: key,
+          teammates: omittedTeammates,
+        })
       continue
     } else if (isUntouchedSquad(db, key)) {
       // The player has no squad for this Agent yet.
@@ -108,6 +117,8 @@ export function importSquads(
       counts.kept.push(key)
       continue
     } else counts.replaced.push(key)
+    if (omittedTeammates.length)
+      counts.omittedTeammates.push({ agent: key, teammates: omittedTeammates })
     incoming.set(key, team)
   }
   counts.notInImport = counts.beforeMerge + counts.new.length - squads.size

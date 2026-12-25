@@ -43,6 +43,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -569,6 +570,7 @@ function SquadResult({
   dbTotal: number
 }) {
   const { t } = useTranslation(['page_settings', 'charNames_gen'])
+  const omittedId = useId()
   const total = result.import
   const names = (keys: CharacterKey[]) =>
     keys.map((key) => t(`charNames_gen:${key}`)).join(', ')
@@ -620,6 +622,38 @@ function SquadResult({
           {t('uploadCard.keepGearOff')}{' '}
           <strong>{names(result.keepGearOff)}</strong>
         </Typography>
+      )}
+      {!!result.omittedTeammates.length && (
+        <div>
+          <Typography id={omittedId} sx={{ color: 'warning.main' }}>
+            {t('uploadCard.omittedTeammates')}
+          </Typography>
+          <Box
+            component="ul"
+            aria-labelledby={omittedId}
+            sx={{
+              my: 1,
+              pl: 3,
+              maxHeight: '15em',
+              overflowY: 'auto',
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {result.omittedTeammates.map(({ agent, teammates }) => (
+              <Typography component="li" key={agent}>
+                <strong>{t(`charNames_gen:${agent}`)}</strong>
+                {': '}
+                {teammates.map((name, i) => (
+                  <Fragment key={name}>
+                    {i > 0 && ', '}
+                    {/* Names come from the file, so they never go through t(). */}
+                    <bdi>{shorten(name, maxNameLength)}</bdi>
+                  </Fragment>
+                ))}
+              </Typography>
+            ))}
+          </Box>
+        </div>
       )}
     </PreviewSection>
   )

@@ -246,7 +246,7 @@ export type TargetSettings = Pick<
 
 const teammateDatumSchema = z.object({
   characterKey: z.enum(allCharacterKeys),
-  optConfigId: z.string().optional(),
+  optConfigId: z.string().optional().catch(undefined),
   // Future: build inforamtion like buildId, buildTcId, etc.
 })
 
@@ -290,7 +290,7 @@ const bangbooSchema = z.object({
 export type TeamBangboo = z.infer<typeof bangbooSchema>
 
 const teamSchema = z.object({
-  teammates: z.array(teammateDatumSchema).catch([]),
+  teammates: z.array(z.unknown()).catch([]),
   frames: z.array(optFrameSchema).catch([]),
   enemyDef: z.number().catch(953),
   enemyStunMultiplier: z.number().catch(150),
@@ -303,8 +303,15 @@ const teamSchema = z.object({
   bangboo: bangbooSchema.optional().catch(undefined),
 })
 
-export type Team = Omit<z.infer<typeof teamSchema>, 'frames'> & {
+export type Team = Omit<z.infer<typeof teamSchema>, 'frames' | 'teammates'> & {
+  teammates: TeammateDatum[]
   frames: OptFrame[]
+}
+
+export type TeamUpload = {
+  team: Team
+  /** Untrusted teammate keys left out because this version doesn't know them. */
+  omittedTeammates: string[]
 }
 
 /** Everything that a squad stores about its enemy, except for conditionals. */
@@ -358,6 +365,23 @@ export class TeamDataManager extends DataManager<
   }
 
   override validate(obj: unknown, key: CharacterKey): Team | undefined {
+    return this.read(obj, key, (id) => !!this.database.optConfigs.get(id))?.team
+  }
+
+  /** Reads a squad from a file. Its settings are those of the file. */
+  readUpload(
+    row: unknown,
+    key: CharacterKey,
+    configs: ReadonlyMap<string, OptConfig>
+  ): TeamUpload | undefined {
+    return this.read(row, key, (id) => configs.has(id))
+  }
+
+  private read(
+    obj: unknown,
+    key: CharacterKey,
+    hasConfig: (id: string) => boolean
+  ): TeamUpload | undefined {
     const result = teamSchema.safeParse(obj)
     if (!result.success) return undefined
 
@@ -371,59 +395,67 @@ export class TeamDataManager extends DataManager<
       bangboo,
     } = result.data
 
-    const teammates = this.validateTeammates(rawTeammates, key)
-    if (!teammates) return undefined
+    const parsed = this.validateTeammates(rawTeammates, key, hasConfig)
+    if (!parsed) return undefined
 
     const valid = rawFrames.map((frame) => this.validateOptFrame(frame, key))
     // The first entry isn't always the first hit, which brings its own state.
     const frames = withStunnedStates(valid, stunnedStates(valid, key), key)
 
     return {
-      teammates,
-      frames,
-      enemyDef,
-      enemyStunMultiplier,
-      ...(enemyPreset && { enemyPreset }),
-      ...(targetAgent && targetAgent !== key && { targetAgent }),
-      ...(bangboo && { bangboo: this.validateBangboo(bangboo) }),
+      team: {
+        teammates: parsed.teammates,
+        frames,
+        enemyDef,
+        enemyStunMultiplier,
+        ...(enemyPreset && { enemyPreset }),
+        ...(targetAgent && targetAgent !== key && { targetAgent }),
+        ...(bangboo && { bangboo: this.validateBangboo(bangboo) }),
+      },
+      omittedTeammates: parsed.omittedTeammates,
     }
   }
 
-  /** Reads a squad from a file. Its settings are those of the file. */
-  readUpload(
-    row: unknown,
-    key: CharacterKey,
-    configs: ReadonlyMap<string, OptConfig>
-  ): Team | undefined {
-    const team = this.validate(row, key)
-    const parsed = teamSchema.safeParse(row)
-    if (!team || !parsed.success) return undefined
-    const teammates = team.teammates.map(({ characterKey }) => {
-      const id = findTeammate(parsed.data, characterKey)?.optConfigId
-      return {
-        characterKey,
-        optConfigId: id && configs.has(id) ? id : undefined,
-      }
-    })
-    return { ...team, teammates }
-  }
-
   private validateTeammates(
-    rawTeammates: TeammateDatum[],
-    cacheKey: CharacterKey
-  ): TeammateDatum[] | undefined {
+    rawTeammates: unknown[],
+    cacheKey: CharacterKey,
+    hasConfig: (id: string) => boolean
+  ): { teammates: TeammateDatum[]; omittedTeammates: string[] } | undefined {
     if (rawTeammates.length > 3) return undefined
-    if (rawTeammates[0]?.characterKey !== cacheKey) return undefined
+    const first = teammateDatumSchema.safeParse(rawTeammates[0])
+    if (!first.success || first.data.characterKey !== cacheKey) return undefined
 
     const seen = new Set<CharacterKey>()
+    const seenOmitted = new Set<string>()
     const teammates: TeammateDatum[] = []
+    const omittedTeammates: string[] = []
 
-    for (const raw of rawTeammates) {
+    for (let i = 0; i < rawTeammates.length; i++) {
+      const parsed =
+        i === 0 ? first : teammateDatumSchema.safeParse(rawTeammates[i])
+      if (!parsed.success) {
+        const raw = rawTeammates[i]
+        const key =
+          raw &&
+          typeof raw === 'object' &&
+          'characterKey' in raw &&
+          typeof raw.characterKey === 'string' &&
+          raw.characterKey.trim()
+            ? raw.characterKey
+            : undefined
+        if (key && !seenOmitted.has(key)) {
+          seenOmitted.add(key)
+          omittedTeammates.push(key)
+        }
+        continue
+      }
+
+      const raw = parsed.data
       if (seen.has(raw.characterKey)) continue
       seen.add(raw.characterKey)
 
       const optConfigId =
-        raw.optConfigId && this.database.optConfigs.get(raw.optConfigId)
+        raw.optConfigId && hasConfig(raw.optConfigId)
           ? raw.optConfigId
           : undefined
 
@@ -433,7 +465,7 @@ export class TeamDataManager extends DataManager<
       })
     }
 
-    return teammates
+    return { teammates, omittedTeammates }
   }
 
   private validateOptFrame(
