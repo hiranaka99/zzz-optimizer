@@ -17,8 +17,10 @@ import {
   useDatabaseContext,
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
+import { bangbooReach } from '@genshin-optimizer/zzz/formula'
 import { BangbooSheetDisplay } from '@genshin-optimizer/zzz/formula-ui'
 import { BangbooName } from '@genshin-optimizer/zzz/ui/bangboo'
+import { useCharacterNames } from '@genshin-optimizer/zzz/ui/character'
 import { Box, Button, Stack, Typography } from '@mui/material'
 import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -58,6 +60,7 @@ export function BangbooSlot() {
               </Typography>
             </Box>
             <BangbooLevels bangboo={bangboo} teamKey={teamKey} />
+            <BangbooMissing bangboo={bangboo} teamKey={teamKey} />
             <Suspense fallback={null}>
               <BangbooEffects bangboo={bangboo} teamKey={teamKey} />
             </Suspense>
@@ -98,6 +101,33 @@ function BangbooLevels({ bangboo, teamKey }: SlotProps) {
         />
       ))}
     </Box>
+  )
+}
+
+/** Who the squad lacks for the Bangboo's effect, which then doesn't count */
+function BangbooMissing({ bangboo, teamKey }: SlotProps) {
+  const { t } = useTranslation(['page_optimize', 'page_wengine'])
+  const { names } = useCharacterNames()
+  const members = useTeamSlice(teamKey, teamCharacterKeys)!
+  const { missing } = bangbooReach(bangboo, members)
+  if (!missing) return null
+  const reason =
+    'agents' in missing
+      ? t('bangboo.missing.agents', {
+          names: missing.agents.map((key) => names[key]),
+        })
+      : 'specialty' in missing
+        ? t('bangboo.missing.specialty', {
+            specialty: t(`page_wengine:specialty.${missing.specialty}`),
+          })
+        : t(`bangboo.missing.faction.${missing.faction}`, {
+            count: missing.count,
+            present: missing.present,
+          })
+  return (
+    <Typography variant="body2" role="note" color="warning.main">
+      {reason}
+    </Typography>
   )
 }
 

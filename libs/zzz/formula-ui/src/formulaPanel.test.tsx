@@ -71,7 +71,7 @@ beforeAll(async () => {
       'HailstormShrine',
       'DeepSeaVisitor',
     ],
-    ['Snap']
+    ['Snap', 'Sleepwalkerboo', 'BiggestFan']
   )
 })
 afterEach(() => {
@@ -906,18 +906,49 @@ describe('stats in the formula panel', () => {
     const { sources } = openPanel('Anby', basicHit, {
       member: anbyGear,
       team: [
-        ...bangbooTagMapNodeEntries({
-          key: 'Snap',
-          level: 60,
-          activeSkill: 10,
-          additionalAbility: 5,
-        }),
+        ...bangbooTagMapNodeEntries(
+          { key: 'Snap', level: 60, activeSkill: 10, additionalAbility: 5 },
+          ['Anby']
+        ),
         conditionalEntries('Snap', 'Anby', null)('superstar', 1),
       ],
     })
     expect(sources('DMG Bonus 10%')).toEqual([
       'Snap · Snap! Look at the Camera! Triggers a Dodge Counter, Quick Assist or Assist Follow-Up 10%',
     ])
+  })
+
+  // bangboo/54024.json and 54010.json in HakushinData c89ce79
+  it('shows the bonus of Sleepwalkerboo as a factor of its own, with its source', () => {
+    const levels = { level: 60, activeSkill: 10, additionalAbility: 5 }
+    const factor = /^Independent DMG/
+    const hit = 'BasicAttackThornbreak_0:sharpDmg'
+    const squad = (key: 'Sleepwalkerboo' | 'BiggestFan') => ({
+      squad: ['Sunna' as const],
+      team: bangbooTagMapNodeEntries({ key, ...levels }, [
+        'Sunbringer',
+        'Sunna',
+      ]),
+    })
+    const named = openPanel('Sunbringer', hit, squad('Sleepwalkerboo'))
+    expect(named.dialog.textContent).toMatch(
+      /Independent DMG Multiplier 1\.050 1 \+\s+Independent DMG Bonus 5%/
+    )
+    expect(named.sources('Independent DMG Bonus 5%')).toEqual([
+      'Sleepwalkerboo · Eternal Banner 5%',
+    ])
+    cleanup()
+    const other = openPanel('Sunbringer', hit, squad('BiggestFan'))
+    expect(other.statRows(factor)).toEqual([])
+    expect(other.dialog.textContent).not.toMatch(/Independent/)
+    cleanup()
+    const atk = openPanel('Sunna', hitTag('Sunna', 'standardDmgInst'), {
+      ...squad('BiggestFan'),
+      squad: ['Sunbringer'],
+    })
+    expect(atk.follow(/^ATK /, /^Combat ATK/).join()).toContain(
+      'Biggest Fan · Fandom Power Unleashed 100'
+    )
   })
 })
 

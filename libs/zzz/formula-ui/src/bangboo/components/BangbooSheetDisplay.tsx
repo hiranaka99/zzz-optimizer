@@ -10,9 +10,11 @@ import {
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { TeamBangboo } from '@genshin-optimizer/zzz/db'
+import { bangbooReach } from '@genshin-optimizer/zzz/formula'
 import { CharacterName } from '@genshin-optimizer/zzz/ui/character'
 import { Stack, Typography } from '@mui/material'
 import { useMemo } from 'react'
+import { agentTag } from '../../agentCalculator'
 import { bangbooUiSheets, readTeamSheets } from '../../teamSheets'
 
 type SetBangbooConditional = (
@@ -49,13 +51,22 @@ function BangbooSkill({
   section: { title, documents },
   ...settings
 }: Parameters<typeof BangbooSheetDisplay>[0] & { section: UISheetElement }) {
+  // What has no setting is the same for everyone it reaches, so show it once.
+  const [reached] = bangbooReach(settings.bangboo, settings.members).agents
+  const reachedTag = useMemo(() => reached && agentTag(reached), [reached])
   return (
     <Stack spacing={1}>
       <Typography variant="subtitle1" component="h4">
         {title}
       </Typography>
       {documents.map((document, i) =>
-        document.type === 'conditional' ? (
+        document.type === 'fields' ? (
+          reachedTag && (
+            <TagContext.Provider key={i} value={reachedTag}>
+              <DocumentDisplay document={document} bgt="light" />
+            </TagContext.Provider>
+          )
+        ) : document.type === 'conditional' ? (
           settings.members.map((member) => (
             <MemberConditional
               key={`${i}:${member}`}

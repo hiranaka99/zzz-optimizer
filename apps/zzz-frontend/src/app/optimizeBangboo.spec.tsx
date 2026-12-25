@@ -1,5 +1,9 @@
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, type ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  calculateSetup,
+  readAgentSetup,
+} from '@genshin-optimizer/zzz/formula-ui'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -50,14 +54,15 @@ async function search(database: ZzzDatabase) {
   await screen.findByText('1 build found', undefined, wait)
 }
 
-async function chooseSnap() {
+async function chooseBangboo(name: string, effect: RegExp) {
   click('Add Bangboo')
   const picker = within(
     await screen.findByRole('dialog', { name: 'Choose Bangboo' })
   )
-  fireEvent.click(picker.getByRole('button', { name: 'Snap' }))
-  return screen.findByRole('button', { name: /Dodge Counter.*Anby/ }, wait)
+  fireEvent.click(picker.getByRole('button', { name }))
+  return screen.findByRole('button', { name: effect }, wait)
 }
+const chooseSnap = () => chooseBangboo('Snap', /Dodge Counter.*Anby/)
 
 it('searches with the effect of the Bangboo, and says what a search assumed about it', async () => {
   vi.stubGlobal('Worker', SolverWorker)
@@ -93,6 +98,44 @@ it('searches with the effect of the Bangboo, and says what a search assumed abou
   fireEvent.blur(level)
   openTab('Optimize & Builds')
   expect(previous()).toMatch(/0 conditionals on · Bangboo: Snap · /)
+}, 60_000)
+
+it('searches with Knightboo only while its condition is met', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database, results } = setup()
+  await renderOptimize(database)
+  openTab('Setup')
+  fireEvent.click(await chooseBangboo('Knightboo', /Knight.s Star.*Anby/))
+  openTab('Optimize & Builds')
+  await search(database)
+  assumed().getByRole('button', { name: 'Bangboo: Knightboo' })
+  const [{ value }] = results()!.builds
+  /** The value of the target for the best build, as the page calculates it */
+  const expected = () => {
+    const [{ wengineId, discIds }] = results()!.builds
+    const squad = readAgentSetup(database, 'Anby')!
+    const { character } = squad.agent
+    const wengine = database.wengines.get(wengineId)
+    const discs = Object.values(discIds).flatMap(
+      (id) => database.discs.get(id) ?? []
+    )
+    return calculateSetup({ ...squad, agent: { character, wengine, discs } })
+      .value!
+  }
+  expect(value).toBeCloseTo(expected(), 5)
+
+  // Ben is no Support Agent, so the switch does nothing.
+  await act(async () => {
+    database.chars.getOrCreate('Ben')
+    database.teams.setTeammate('Anby', 'Ben', 0)
+  })
+  await waitFor(() =>
+    assumed().getByRole('button', { name: 'Bangboo: Knightboo, effect off' })
+  )
+  await search(database)
+  const [{ value: without }] = results()!.builds
+  expect(without).toBeLessThan(value)
+  expect(without).toBeCloseTo(expected(), 5)
 }, 60_000)
 
 it('keeps the Bangboo when Live Import reports the game', async () => {

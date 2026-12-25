@@ -472,6 +472,14 @@
     "listed": "Only Bangboo that raise an Agent’s DMG are listed.",
     "ownDmg": "The Bangboo’s own DMG isn’t included.",
     "notImported": "Live Import doesn’t import your Bangboo. Choose it here.",
+    "missing": {
+      "specialty": "No effect: the squad has no {{specialty}} Agent.",
+      "faction": {
+        "AngelsOfDelusion_one": "No effect: the squad has no Angels of Delusion Agent.",
+        "AngelsOfDelusion_other": "No effect: it needs {{count}} Angels of Delusion Agents. The squad has {{present}}."
+      },
+      "agents": "No effect: it needs {{names, list(type: disjunction)}} in the squad."
+    },
     "levels": {
       "level": "Bangboo level",
       "activeSkill": "Active Skill level",
