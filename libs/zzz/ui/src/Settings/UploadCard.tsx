@@ -607,6 +607,18 @@ function SquadResult({
           <strong>{names(result.replacedNotes)}</strong>
         </Typography>
       )}
+      {!!result.keepGearOn.length && (
+        <Typography>
+          {t('uploadCard.keepGearOn')}{' '}
+          <strong>{names(result.keepGearOn)}</strong>
+        </Typography>
+      )}
+      {!!result.keepGearOff.length && (
+        <Typography sx={{ color: 'warning.main' }}>
+          {t('uploadCard.keepGearOff')}{' '}
+          <strong>{names(result.keepGearOff)}</strong>
+        </Typography>
+      )}
     </PreviewSection>
   )
 }

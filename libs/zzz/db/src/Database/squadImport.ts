@@ -1,4 +1,7 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  allCharacterKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
 import type { IZZZDatabase } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
@@ -237,13 +240,23 @@ function importNotes(
 ) {
   const rows = zood[charMeta.dataKey]
   if (!Array.isArray(rows)) return
+  const beforeKeepGear = new Map<CharacterKey, boolean>()
   for (const row of rows) {
-    const key = row?.id as CharacterKey | undefined
+    const key =
+      typeof row?.id === 'string' &&
+      (allCharacterKeys as readonly string[]).includes(row.id)
+        ? (row.id as CharacterKey)
+        : undefined
     if (!key) continue
+    if (!beforeKeepGear.has(key))
+      beforeKeepGear.set(key, !!charMeta.get(key).keepGear)
     const old = charMeta.data[key]
+    const fileKeepGear =
+      typeof row.keepGear === 'boolean' ? row.keepGear : undefined
     if (!old || !keepNotInImport) {
-      // Files leave out what was never set, which `set` would keep.
-      charMeta.set(key, { keepGear: undefined, ...row })
+      // Leave gear protection alone when the file doesn't mention it.
+      const keepGear = fileKeepGear ?? old?.keepGear
+      charMeta.set(key, { ...row, keepGear })
       if (
         old?.description &&
         old.description !== charMeta.get(key).description &&
@@ -254,11 +267,18 @@ function importNotes(
     // Only adds what the player never set. The entry can exist without a note,
     // for collapsed sections or kept gear.
     else {
-      const description = old.description || row.description
-      const keepGear = old.keepGear ?? row.keepGear
+      const description =
+        old.description ||
+        (typeof row.description === 'string' ? row.description : '')
+      const keepGear = old.keepGear ?? fileKeepGear
       if (description !== old.description || keepGear !== old.keepGear)
         charMeta.set(key, { description, keepGear })
     }
+  }
+  for (const [key, before] of beforeKeepGear) {
+    const after = !!charMeta.get(key).keepGear
+    if (before === after) continue
+    ;(after ? squads.keepGearOn : squads.keepGearOff).push(key)
   }
 }
 

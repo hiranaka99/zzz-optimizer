@@ -25,13 +25,19 @@ type Fits = (row: UploadedGear<Gear>, copy: Gear) => boolean
 
 /**
  * How well a copy has the lock and trash mark of a row, best first. A row
- * without a lock fits any, so it comes after the rows that name theirs.
+ * without a flag fits any, so it comes after the rows that name theirs.
  */
 const flagRanks: Fits[] = [
-  ({ gear, hasLock }, { lock, trash }) =>
-    hasLock && lock === gear.lock && trash === gear.trash,
-  ({ gear, hasLock }, { trash }) => !hasLock && trash === gear.trash,
+  ({ gear, hasLock, hasTrash }, { lock, trash }) =>
+    hasLock && hasTrash && lock === gear.lock && trash === gear.trash,
+  ({ gear, hasLock, hasTrash }, { lock }) =>
+    hasLock && !hasTrash && lock === gear.lock,
+  ({ gear, hasLock, hasTrash }, { trash }) =>
+    !hasLock && hasTrash && trash === gear.trash,
   ({ gear, hasLock }, { lock }) => hasLock && lock === gear.lock,
+  ({ gear, hasTrash }, { trash }) => hasTrash && trash === gear.trash,
+  ({ hasLock, hasTrash }) => !hasLock && !hasTrash,
+  ({ hasLock, hasTrash }) => !hasLock || !hasTrash,
   () => true,
 ]
 

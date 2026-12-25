@@ -155,6 +155,8 @@
     },
     "replacedSquads": "The import replaces the squad, search settings and search results of:",
     "replacedNotes": "The import replaces the note of:",
+    "keepGearOn": "The import turns on \"Keep this Agent's gear\" for:",
+    "keepGearOff": "The import turns off \"Keep this Agent's gear\" for:",
     "dbSource": "Data source:",
     "replaceDatabase": "Update Database"
   }

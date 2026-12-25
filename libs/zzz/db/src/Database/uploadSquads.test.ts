@@ -310,6 +310,8 @@ describe.each([true, false])(
           notInImport: 1,
           beforeMerge: 1,
           replacedNotes: [],
+          keepGearOn: [],
+          keepGearOff: [],
         })
         expect(squad(db, 'Anby')).toEqual(expected(3))
         expect(db.teams.size).toBe(3)
@@ -536,6 +538,8 @@ describe('the squad counts', () => {
         notInImport: 1,
         beforeMerge: 4,
         replacedNotes: [],
+        keepGearOn: [],
+        keepGearOff: [],
       })
       expect(squad(db, 'Nicole').levelLow).toBe(keep ? 1 : 8)
       const again = importFile(db, upload, { keep }).squads
@@ -592,6 +596,45 @@ describe('the squad counts', () => {
     expect(names(false)).toEqual(['Anby', 'Koleda'])
     importFile(db, file(other))
     expect(names(false)).toEqual([])
+  })
+
+  it('name the Agents whose gear protection changes', () => {
+    const db = newDatabase()
+    // Anby: unset -> true; Billy: false -> true (only when replacing);
+    // Nicole: true -> false (only when replacing); Koleda: true, omitted -> stays true;
+    // Ellen: true -> true (no change); Grace: none -> true (both modes)
+    db.charMeta.set('Anby', { description: 'Mine' })
+    db.charMeta.set('Billy', { keepGear: false })
+    db.charMeta.set('Nicole', { keepGear: true })
+    db.charMeta.set('Koleda', { description: 'Mine', keepGear: true })
+    db.charMeta.set('Ellen', { keepGear: true })
+
+    const other = newDatabase()
+    other.charMeta.set('Anby', { keepGear: true })
+    other.charMeta.set('Billy', { keepGear: true })
+    other.charMeta.set('Nicole', { keepGear: false })
+    other.charMeta.set('Koleda', { description: 'Theirs' })
+    other.charMeta.set('Ellen', { keepGear: true })
+    other.charMeta.set('Grace', { keepGear: true })
+
+    const upload = file(other)
+    const preview = (keep: boolean) => {
+      const { keepGearOn, keepGearOff } = db.previewZOOD(upload, keep, false)
+        .importResult.squads
+      return { keepGearOn, keepGearOff }
+    }
+    expect(preview(true)).toEqual({
+      keepGearOn: ['Anby', 'Grace'],
+      keepGearOff: [],
+    })
+    expect(preview(false)).toEqual({
+      keepGearOn: ['Anby', 'Billy', 'Grace'],
+      keepGearOff: ['Nicole'],
+    })
+    importFile(db, upload)
+    expect(db.charMeta.get('Koleda').keepGear).toBe(true)
+    expect(db.charMeta.get('Nicole').keepGear).toBe(false)
+    expect(preview(false)).toEqual({ keepGearOn: [], keepGearOff: [] })
   })
 
   it('name nobody when discs and W-Engines are not matched and get other IDs', () => {

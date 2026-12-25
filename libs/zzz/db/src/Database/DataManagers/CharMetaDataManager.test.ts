@@ -41,13 +41,43 @@ describe('whether an Agent’s gear is kept', () => {
     expect(keepsGear(loaded)).toBeUndefined()
   })
 
-  it('goes back to unset with a backup from before it was set', () => {
-    const db = newDatabase()
-    db.charMeta.set('Anby', { description: 'Mine' })
-    const before = backup(db)
-    db.charMeta.set('Anby', { keepGear: true })
-    importFile(db, before)
-    expect(keepsGear(db)).toBeUndefined()
+  it('keeps the setting when a file does not mention it', () => {
+    for (const keep of [true, false]) {
+      const db = newDatabase()
+      db.charMeta.set('Anby', { description: 'Mine' })
+      const before = backup(db)
+      db.charMeta.set('Anby', { keepGear: true })
+      const { squads } = importFile(db, before, { keep })
+      expect(keepsGear(db)).toBe(true)
+      expect(squads.keepGearOn).toEqual([])
+      expect(squads.keepGearOff).toEqual([])
+    }
+  })
+
+  it('keeps the setting when a row has an invalid keepGear value', () => {
+    for (const keep of [true, false]) {
+      const db = newDatabase()
+      db.charMeta.set('Anby', { description: 'Mine', keepGear: true })
+      const file = backup(db)
+      file.charMetas[0].keepGear = 'yes'
+      const { squads } = importFile(db, file, { keep })
+      expect(keepsGear(db)).toBe(true)
+      expect(squads.keepGearOn).toEqual([])
+      expect(squads.keepGearOff).toEqual([])
+    }
+  })
+
+  it('turns it off only when the file explicitly says false and deleting is on', () => {
+    const other = newDatabase()
+    other.charMeta.set('Anby', { description: 'Theirs', keepGear: false })
+    for (const keep of [true, false]) {
+      const db = newDatabase()
+      db.charMeta.set('Anby', { description: 'Mine', keepGear: true })
+      const { squads } = importFile(db, backup(other), { keep })
+      expect(keepsGear(db)).toBe(keep)
+      expect(squads.keepGearOn).toEqual([])
+      expect(squads.keepGearOff).toEqual(keep ? [] : ['Anby'])
+    }
   })
 
   it.each([
@@ -60,11 +90,33 @@ describe('whether an Agent’s gear is kept', () => {
       db.charMeta.set('Anby', { description: 'Mine', keepGear: mine })
       const other = newDatabase()
       other.charMeta.set('Anby', { description: 'Theirs', keepGear: true })
-      importFile(db, backup(other), { keep: true })
+      const { squads } = importFile(db, backup(other), { keep: true })
       expect(db.charMeta.get('Anby')).toMatchObject({
         description: 'Mine',
         keepGear: result,
       })
+      expect(squads.keepGearOn).toEqual(result ? ['Anby'] : [])
+      expect(squads.keepGearOff).toEqual([])
     }
   )
+
+  it('leaves keepGear unset when restoring an older backup into an empty slot', () => {
+    const source = newDatabase()
+    source.charMeta.set('Anby', { description: 'Mine' })
+    const db = newDatabase()
+    const { squads } = importFile(db, backup(source))
+    expect(keepsGear(db)).toBeUndefined()
+    expect(squads.keepGearOn).toEqual([])
+    expect(squads.keepGearOff).toEqual([])
+  })
+
+  it('ignores charMetas rows for unknown Agents', () => {
+    const db = newDatabase()
+    const file = backup(db)
+    file.charMetas.push({ id: 'NewAgent', keepGear: true })
+    const { squads } = importFile(db, file)
+    expect(db.charMeta.keys).toEqual([])
+    expect(squads.keepGearOn).toEqual([])
+    expect(squads.keepGearOff).toEqual([])
+  })
 })

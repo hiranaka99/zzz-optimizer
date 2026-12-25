@@ -89,7 +89,13 @@ const leftOut = {
   owners: () => ({ location: undefined }),
   locks: () => ({ lock: undefined }),
   'some locks': (i: number) => (i % 2 ? { lock: undefined } : {}),
-  'owners and locks': () => ({ location: undefined, lock: undefined }),
+  trash: () => ({ trash: undefined }),
+  'some trash': (i: number) => (i % 2 ? { trash: undefined } : {}),
+  'owners, locks and trash': () => ({
+    location: undefined,
+    lock: undefined,
+    trash: undefined,
+  }),
 }
 const files = Object.entries(leftOut).flatMap(([name, change]) =>
   [true, false].map((keep) => ({ name, change, keep }))
@@ -159,6 +165,17 @@ it('keeps identical discs in the same order on each upload', () => {
   importFile(db, file)
   const once = content(db)
   importFile(db, file)
+  expect(content(db)).toEqual(once)
+})
+
+it('stays identical when uploading duplicate shorter rows against a stored longer disc', () => {
+  stopClock()
+  const db = store({ discs: [long] })
+  const file = upload({ discs: [short, short] }, 'Scanner')
+  importFile(db, file)
+  const once = content(db)
+  const { discs } = importFile(db, file)
+  expect(discs.unchanged).toHaveLength(2)
   expect(content(db)).toEqual(once)
 })
 
