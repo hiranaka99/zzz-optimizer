@@ -13,6 +13,7 @@ export const createNodesV2: CreateNodes = [
           .filter((name) => /^tsconfig\..+\.json$/.test(name))
           .sort()
         if (!configs.length) return {}
+        // tools/scripts/check-typecheck-coverage.mjs reads the configs from it.
         const typecheck = {
           command: configs
             .map((config) => `tsc -p ${config} --noEmit {args}`)
@@ -24,6 +25,7 @@ export const createNodesV2: CreateNodes = [
             '^production',
             '{workspaceRoot}/tsconfig.base.json',
             '{workspaceRoot}/types/**/*',
+            '{workspaceRoot}/vitest.config.ts',
             { externalDependencies: ['typescript', '@typescript/native'] },
           ],
         }

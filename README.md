@@ -56,9 +56,9 @@ See the [multi-tab browser test](docs/live-import.md) for a repeatable local che
 
 Run `yarn run nx run-many -t typecheck`, or `yarn run nx run <project>:typecheck` for one project.
 
-`plugin/typecheck` gives every project a `typecheck` target that checks each `tsconfig.*.json` next to its `project.json`: source in `tsconfig.lib.json`, tests in `tsconfig.spec.json`. CI also runs `node tools/scripts/check-typecheck-coverage.mjs`, which fails for TypeScript files that no target covers.
+`plugin/typecheck` gives every project a `typecheck` target that checks each `tsconfig.*.json` next to its `project.json`: source in `tsconfig.lib.json`, tests in `tsconfig.spec.json`. CI also runs `node tools/scripts/check-typecheck-coverage.mjs`, which fails for TypeScript files that no target covers. Neither checks `.d.ts` files, because `skipLibCheck` skips those too.
 
-Libraries check the source of the libraries they import with their own settings. Set strictness options such as `exactOptionalPropertyTypes` in `tsconfig.base.json` for all of them, not in one library.
+Libraries check the source of the libraries they import with their own settings. Don't turn on `exactOptionalPropertyTypes` in one library: it fails on the others' code. Turn it on for all of them in `tsconfig.base.json`.
 
 Two versions of TypeScript are installed side by side:
 

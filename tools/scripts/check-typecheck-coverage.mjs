@@ -26,7 +26,9 @@ const missing = execFileSync('git', ['ls-files', '*.ts', '*.tsx', '*.[cm]ts'], {
   maxBuffer: 1 << 26,
 })
   .split('\n')
-  .filter((file) => file && !checked.has(resolve(root, file)))
+  // `skipLibCheck` skips declaration files, so being included means nothing.
+  .filter((file) => file && !/\.d\.[cm]?ts$/.test(file))
+  .filter((file) => !checked.has(resolve(root, file)))
 if (missing.length)
   console.error(
     `No typecheck target covers these files. Include each one in a tsconfig.*.json next to its project's project.json:\n${missing.join('\n')}`
