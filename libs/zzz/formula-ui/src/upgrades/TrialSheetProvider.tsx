@@ -14,6 +14,7 @@ import {
   agentCalculator,
   agentTag,
   equippedEngines,
+  squadBangboos,
 } from '../agentCalculator'
 import { ZzzSheetUiProviders } from '../char/CharCalcProvider'
 import { TrialConditionalsContext, useSetConditionals } from '../hooks'
@@ -39,7 +40,11 @@ export function TrialSheetProvider({
 }) {
   const trial = useMemo(() => setupAfterChange(setup, change), [setup, change])
   const { agent, teammates, squad } = trial
-  readTeamSheets(squad.members, equippedEngines([agent, ...teammates]))
+  readTeamSheets(
+    squad.members,
+    equippedEngines([agent, ...teammates]),
+    squadBangboos(squad)
+  )
   const calc = useMemo(() => agentCalculator(trial) as Calculator, [trial])
   // Formula texts belong to one calculator.
   const formulaTextCache = useMemo(() => new Map(), [calc])

@@ -1,4 +1,5 @@
 import {
+  allBangbooKeys,
   allCharacterKeys,
   allDiscSetKeys,
   allWengineKeys,
@@ -9,5 +10,6 @@ export const sheetKeys = {
   char: allCharacterKeys,
   disc: allDiscSetKeys,
   wengine: allWengineKeys,
+  bangboo: allBangbooKeys,
   common: commonSheets,
 }

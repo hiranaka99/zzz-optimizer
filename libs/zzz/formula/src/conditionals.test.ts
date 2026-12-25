@@ -1,5 +1,6 @@
 import { extractCondMetadata } from '@genshin-optimizer/game-opt/formula'
 import {
+  allBangbooKeys,
   allCharacterKeys,
   allDiscSetKeys,
   allWengineKeys,
@@ -16,6 +17,7 @@ describe('saved team conditionals', () => {
       ...allCharacterKeys,
       ...allDiscSetKeys,
       ...allWengineKeys,
+      ...allBangbooKeys,
       ...commonSheets,
     ]
     const source = extractCondMetadata(data, ({ sheet, q }) => ({

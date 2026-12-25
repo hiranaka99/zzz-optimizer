@@ -32,8 +32,9 @@ async function writeSheetIndexes(sheet_type: string) {
       await writeDiscMetaIndex(meta_file_location)
       break
     case 'wengine':
-      await writeWengineIndex(file_location)
-      await writeWengineMetaIndex(meta_file_location)
+    case 'bangboo':
+      await writeEquipmentIndex(file_location, sheetKeys[sheet_type])
+      await writeEquipmentMetaIndex(meta_file_location, sheetKeys[sheet_type])
       break
     case 'common':
       await writeCommonMetaIndex(meta_file_location)
@@ -92,16 +93,14 @@ ${sheetKeys.disc.map((setKey) => `export * as ${setKey} from './${setKey}'`).joi
   writeFileIfChanged(path, await formatText(path, index))
 }
 
-async function writeWengineIndex(path: string) {
+async function writeEquipmentIndex(path: string, keys: readonly string[]) {
   const index = `
 // WARNING: Generated file, do not modify
 import type { TagMapNodeEntries } from '../util'
-${sheetKeys.wengine
-  .map((wKey) => `import ${wKey} from './sheets/${wKey}'`)
-  .join('\n')}
+${keys.map((key) => `import ${key} from './sheets/${key}'`).join('\n')}
 
 const data: TagMapNodeEntries[] = [
-  ${sheetKeys.wengine.join(',\n  ')}
+  ${keys.join(',\n  ')}
 ]
 
 export default data.flat()
@@ -110,10 +109,10 @@ export default data.flat()
   writeFileIfChanged(path, await formatText(path, index))
 }
 
-async function writeWengineMetaIndex(path: string) {
+async function writeEquipmentMetaIndex(path: string, keys: readonly string[]) {
   const index = `
 // WARNING: Generated file, do not modify
-${sheetKeys.wengine.map((wKey) => `export * as ${wKey} from './${wKey}'`).join('\n')}
+${keys.map((key) => `export * as ${key} from './${key}'`).join('\n')}
 `
 
   writeFileIfChanged(path, await formatText(path, index))
@@ -147,6 +146,7 @@ export const conditionals = { ${allKeys.join(', ')} }
 `
   const index = `
 // WARNING: Generated file, do not modify
+export * from './bangboo'
 export * from './char'
 export * from './common'
 export { conditionals } from './conditionals'

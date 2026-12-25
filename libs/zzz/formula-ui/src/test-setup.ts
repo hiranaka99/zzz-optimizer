@@ -17,7 +17,7 @@ afterEach(cleanup)
 
 // Dynamic namespaces loaded per test file or via loadTeamSheets(). Keep static
 // module-level bundles (ui, header, common, equipment, *Names_gen, etc.) intact.
-const DYNAMIC_NS = /^(char|wengine|disc)_|^sheet$|^tooltips_gen$/
+const DYNAMIC_NS = /^(char|wengine|disc|bangboo)_|^sheet$|^tooltips_gen$/
 
 function resetDynamicLocales() {
   if (Array.isArray(i18n.options.ns)) {

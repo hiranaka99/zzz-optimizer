@@ -15,13 +15,17 @@ import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { expect, it } from 'vitest'
 import { loadCalculatorSheets, readAgentSetup } from '../agentCalculator'
+import { resetTeamSheets } from '../teamSheets'
+import { agentChanges } from './agentChanges'
 import { discChanges } from './discChanges'
 import {
   setupAfterChange,
   type TrialChange,
   targetsAfter,
+  tryChanges,
 } from './trialChanges'
 import { expectSame, valueNow } from './upgradeTestUtils'
+import { wengineChange } from './wengineChange'
 
 const newDatabase = () => new ZzzDatabase(1, new SandboxStorage(), validation)
 
@@ -319,4 +323,76 @@ it('works for a stat and for a total of several hits', async () => {
   ])
   for (const [i, value] of rollValues().entries())
     expectSame(value, 3 * each[0][i] + 0.5 * each[1][i])
+})
+
+it("counts the squad's Bangboo in the current value and in every trial", async () => {
+  const { database, discs } = ben()
+  const { chars, teams, wengines } = database
+  chars.set('Ben', { core: 3 })
+  const engineId = chars.get('Ben')!.equippedWengine!
+  const trial = { ...initialWengine('TusksOfFury'), level: 60 } as const
+  const effect = {
+    sheet: 'TusksOfFury',
+    src: 'Ben',
+    dst: null,
+    condKey: 'interrupt_perfdodge',
+    condValue: 1,
+  } as const
+  const tryAll = async () => {
+    // Trying them out has to load the Bangboo itself.
+    resetTeamSheets()
+    const setup = readAgentSetup(database, 'Ben')!
+    const { skills, mindscapes, phase } = agentChanges(setup.agent)
+    const { rolls } = discChanges(setup.agent)
+    const changes = [
+      skills.find(({ skill }) => skill === 'core')!.change,
+      mindscapes.at(-1)!.change,
+      phase!.change,
+      wengineChange(setup, 'Ben', trial),
+      wengineChange(setup, 'Ben', trial, [effect]),
+      rolls.find(({ stat }) => stat === 'atk')!.change,
+    ]
+    const results = []
+    const work = tryChanges({ setup, changes }, new AbortController().signal)
+    for await (const found of work) results.push(...found)
+    expect(results).toHaveLength(changes.length)
+    return results
+  }
+  const without = await tryAll()
+  // Nicole is the Support Agent that Knightboo needs.
+  teams.setBangboo('Ben', 'Knightboo')
+  teams.setBangbooConditional('Ben', 'Ben', 'knightsStar', 1)
+  const results = await tryAll()
+  for (const [i, { value, current }] of results.entries()) {
+    expect(current).toBeGreaterThan(without[i].current!)
+    expect(value).toBeGreaterThan(without[i].value!)
+  }
+
+  expectSame(results[0].current, await valueNow(database, 'Ben'))
+  const [core, mindscape, phase, engine, engineOn, roll] = results.map(
+    ({ value }) => value
+  )
+  const character = chars.get('Ben')!
+  chars.set('Ben', { core: character.core + 1 })
+  expectSame(core, await valueNow(database, 'Ben'))
+  chars.set('Ben', { core: character.core, mindscape: 6 })
+  expectSame(mindscape, await valueNow(database, 'Ben'))
+  chars.set('Ben', { mindscape: character.mindscape })
+  wengines.set(engineId, { phase: 2 })
+  expectSame(phase, await valueNow(database, 'Ben'))
+  wengines.set(engineId, { phase: 1 })
+  const { substats } = database.discs.get(discs['1'])!
+  database.discs.set(discs['1'], {
+    substats: substats.map(({ key, upgrades }) => ({
+      key,
+      upgrades: key === 'atk' ? upgrades + 1 : upgrades,
+    })),
+  })
+  expectSame(roll, await valueNow(database, 'Ben'))
+  database.discs.set(discs['1'], { substats })
+  wengines.new({ ...trial, location: 'Ben' })
+  expectSame(engine, await valueNow(database, 'Ben'))
+  teams.setConditionals('Ben', [effect])
+  expectSame(engineOn, await valueNow(database, 'Ben'))
+  expect(engineOn).toBeGreaterThan(engine!)
 })

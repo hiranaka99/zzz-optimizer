@@ -60,6 +60,7 @@ import {
   equippedEngines,
   memberEntries,
   type SquadMember,
+  squadBangboos,
   squadSettings,
 } from '../agentCalculator'
 import { FullTagDisplay, StatSourceName, TagDisplay } from '../components'
@@ -133,7 +134,11 @@ export function BuildCalcProvider({
     () => ({ character: shared.character, ...gear }),
     [shared.character, gear]
   )
-  readSheets(shared.members, equippedEngines([agent, ...shared.teammates]))
+  readSheets(
+    shared.members,
+    equippedEngines([agent, ...shared.teammates]),
+    squadBangboos(shared.squad)
+  )
   const calc = useMemo(
     () =>
       agentCalculator({
@@ -148,7 +153,7 @@ export function BuildCalcProvider({
   // biome-ignore lint/correctness/useExhaustiveDependencies: frame edits don't change this structure.
   const structure = useMemo(
     () => calc as Calculator,
-    [shared.members, shared.teammates, agent]
+    [shared.members, shared.teammates, shared.squad.bangboo?.key, agent]
   )
   // New map per calc so formula tooltips do not reuse stale nodes after gear/opt changes.
   const formulaTextCache = useMemo(() => calc && new Map(), [calc])

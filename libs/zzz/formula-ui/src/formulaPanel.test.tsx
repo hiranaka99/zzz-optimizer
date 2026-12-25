@@ -1,7 +1,11 @@
 import { Calculator } from '@genshin-optimizer/game-opt/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  bangbooMaxLevels,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
+  bangbooTagMapNodeEntries,
   conditionalEntries,
   discTagMapNodeEntries,
   enemy,
@@ -69,7 +73,8 @@ beforeAll(async () => {
       'SpectralGaze',
       'HailstormShrine',
       'DeepSeaVisitor',
-    ]
+    ],
+    ['Snap', 'Sleepwalkerboo', 'BiggestFan']
   )
 })
 afterEach(() => {
@@ -897,6 +902,54 @@ describe('stats in the formula panel', () => {
     const tooltip = screen.getByRole('tooltip', { hidden: true })
     expect(tooltip.textContent).toContain('CRIT Rate 29.0%')
     expect(tooltip.querySelector('button')).toBeNull()
+  })
+
+  it('names the Bangboo that raises a stat, its skill and what turns that on', () => {
+    // 10% at Lv. 10 (bangboo/54015.json in HakushinData c89ce79)
+    const { sources } = openPanel('Anby', basicHit, {
+      member: anbyGear,
+      team: [
+        ...bangbooTagMapNodeEntries({ key: 'Snap', ...bangbooMaxLevels }, [
+          'Anby',
+        ]),
+        conditionalEntries('Snap', 'Anby', null)('superstar', 1),
+      ],
+    })
+    expect(sources('DMG Bonus 10%')).toEqual([
+      'Snap · Snap! Look at the Camera! Triggers a Dodge Counter, Quick Assist or Assist Follow-Up 10%',
+    ])
+  })
+
+  // bangboo/54024.json and 54010.json in HakushinData c89ce79
+  it('shows the bonus of Sleepwalkerboo as a factor of its own, with its source', () => {
+    const factor = /^Independent DMG/
+    const hit = 'BasicAttackThornbreak_0:sharpDmg'
+    const squad = (key: 'Sleepwalkerboo' | 'BiggestFan') => ({
+      squad: ['Sunna' as const],
+      team: bangbooTagMapNodeEntries({ key, ...bangbooMaxLevels }, [
+        'Sunbringer',
+        'Sunna',
+      ]),
+    })
+    const named = openPanel('Sunbringer', hit, squad('Sleepwalkerboo'))
+    expect(named.dialog.textContent).toMatch(
+      /Independent DMG Multiplier 1\.050 1 \+\s+Independent DMG Bonus 5%/
+    )
+    expect(named.sources('Independent DMG Bonus 5%')).toEqual([
+      'Sleepwalkerboo · Eternal Banner 5%',
+    ])
+    cleanup()
+    const other = openPanel('Sunbringer', hit, squad('BiggestFan'))
+    expect(other.statRows(factor)).toEqual([])
+    expect(other.dialog.textContent).not.toMatch(/Independent/)
+    cleanup()
+    const atk = openPanel('Sunna', hitTag('Sunna', 'standardDmgInst'), {
+      ...squad('BiggestFan'),
+      squad: ['Sunbringer'],
+    })
+    expect(atk.follow(/^Final ATK/, /^Combat flat ATK/).join()).toContain(
+      'Biggest Fan · Fandom Power Unleashed 100'
+    )
   })
 })
 

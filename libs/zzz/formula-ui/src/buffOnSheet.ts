@@ -4,13 +4,18 @@ import {
   isTagField,
   type UISheetElement,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import { isDiscSetKey, isWengineKey } from '@genshin-optimizer/zzz/consts'
+import {
+  isBangbooKey,
+  isDiscSetKey,
+  isWengineKey,
+} from '@genshin-optimizer/zzz/consts'
 import type { Sheet } from '@genshin-optimizer/zzz/formula'
 import { isMember } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { isSkillAbilityTextDocument } from './char/sheetDocuments'
 import { fieldsFromDocument } from './teammate/teamBuffDocuments'
 import {
+  bangbooUiSheets,
   charSheets,
   loadedDiscs,
   loadTeamSheets,
@@ -18,7 +23,8 @@ import {
 } from './teamSheets'
 
 export type BuffOnSheet = {
-  /** The section it is in, e.g. `core` or `m4` for an Agent, `4` for a set */
+  /** The section it is in, e.g. `core` or `m4` for an Agent, `4` for a set,
+   * `activeSkill` for a Bangboo */
   section: string
   /** The ability it is listed under in the section of a skill */
   abilityKey?: string
@@ -30,6 +36,7 @@ export type BuffOnSheet = {
 function sectionsOf(sheet: Sheet): Record<string, UISheetElement> {
   if (isMember(sheet)) return charSheets[sheet] ?? {}
   if (isDiscSetKey(sheet)) return loadedDiscs['disc']?.[sheet] ?? {}
+  if (isBangbooKey(sheet)) return bangbooUiSheets[sheet] ?? {}
   const engine = isWengineKey(sheet) && wengineUiSheets[sheet]
   return engine ? { phase: engine } : {}
 }
@@ -40,7 +47,8 @@ function readDocuments(sheet: Sheet) {
   try {
     pending = loadTeamSheets(
       isMember(sheet) ? [sheet] : [],
-      isWengineKey(sheet) ? [sheet] : []
+      isWengineKey(sheet) ? [sheet] : [],
+      isBangbooKey(sheet) ? [sheet] : []
     )
   } catch {
     return // They failed to load. A name is not worth breaking the page for.

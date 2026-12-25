@@ -40,6 +40,7 @@ import { type RefObject, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { ExpandablePanel, MissingInput, MissingTarget } from './ExpandablePanel'
+import { useBangbooEffect } from './useBangbooEffect'
 import { useFilterValue } from './useFilterValue'
 
 type Props = {
@@ -65,6 +66,7 @@ function Candidates({ targetRef, openSetup }: Props) {
   const target = useMemo(() => targetFrames(resolved), [resolved])
   const team = useTeam(key)
   const calc = useZzzCalcContext()
+  const bangboo = useBangbooEffect()
   const current = useEquippedOptTargetValue()
   const equipped = useDiscs(equippedDiscs)
   const wengine = useWengine(equippedWengine)
@@ -108,7 +110,14 @@ function Candidates({ targetRef, openSetup }: Props) {
     )
   return (
     <>
-      {team && <UpgradeBasis target={resolved} current={current} team={team} />}
+      {team && (
+        <UpgradeBasis
+          target={resolved}
+          current={current}
+          team={team}
+          bangboo={bangboo}
+        />
+      )}
       <UpgradeMethod />
       <Results setup={setup} discs={build.discs} unit={targetUnit(resolved)} />
     </>

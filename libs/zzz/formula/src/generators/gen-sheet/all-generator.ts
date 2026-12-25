@@ -1,4 +1,5 @@
 import {
+  allBangbooKeys,
   allCharacterKeys,
   allDiscSetKeys,
   allWengineKeys,
@@ -21,8 +22,12 @@ export default async function genSheetGenerator(tree: Tree) {
     await genSheet(tree, { sheet_type: 'wengine', sheet })
     await genMeta(tree, { sheet_type: 'wengine', sheet })
   }
+  for (const sheet of allBangbooKeys) {
+    await genSheet(tree, { sheet_type: 'bangboo', sheet })
+    await genMeta(tree, { sheet_type: 'bangboo', sheet })
+  }
   for (const sheet of commonSheets) {
     await genMeta(tree, { sheet_type: 'common', sheet })
   }
-  await genIndex(tree, 'char', 'disc', 'wengine', 'common')
+  await genIndex(tree, 'char', 'disc', 'wengine', 'bangboo', 'common')
 }

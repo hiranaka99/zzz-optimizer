@@ -25,7 +25,7 @@ import { CharMetaDataManager } from './DataManagers/CharMetaDataManager'
 import { DiscDataManager } from './DataManagers/DiscDataManager'
 import { GeneratedBuildListDataManager } from './DataManagers/GeneratedBuildListDataManager'
 import { OptConfigDataManager } from './DataManagers/OptConfigDataManager'
-import { TeamDataManager } from './DataManagers/TeamDataManager'
+import { type Team, TeamDataManager } from './DataManagers/TeamDataManager'
 import { WengineDataManager } from './DataManagers/WengineDataManager'
 import type { ImportResult } from './exim'
 import { newImportResult } from './exim'
@@ -64,6 +64,11 @@ const displayEntries = [
   'zzz_display_disc',
   'zzz_display_wengine',
 ]
+
+/** Whether a squad has rows that only the formula catalog can check. */
+const namesFormulas = ({ frames, bangboo }: Team) =>
+  !!bangboo?.conditionals.length ||
+  frames.some(({ ref, conditionals }) => ref || conditionals.length)
 
 // A failed restore must not prevent unrelated records from being restored.
 function rollback(undo: (() => void)[]) {
@@ -236,9 +241,7 @@ export class ZzzDatabase extends Database {
   get needsFormulaValidation() {
     return (
       !this.validation &&
-      (this.teams.values.some((team) =>
-        team.frames.some(({ ref, conditionals }) => ref || conditionals.length)
-      ) ||
+      (this.teams.values.some(namesFormulas) ||
         this.generatedBuildList.values.some((list) => list.target || list.hits))
     )
   }
@@ -254,13 +257,19 @@ export class ZzzDatabase extends Database {
     this.validation = validation
     const publish = canSave ? 'setCached' : 'publishSaved'
     for (const [key, team] of this.teams.entries) {
-      if (
-        !team.frames.some(({ ref, conditionals }) => ref || conditionals.length)
-      )
-        continue
+      if (!namesFormulas(team)) continue
       const valid = this.teams.validate(team, key)
-      if (valid && JSON.stringify(team.frames) !== JSON.stringify(valid.frames))
-        this.teams[publish](key, { ...team, frames: valid.frames })
+      if (!valid) continue
+      const { frames, bangboo } = valid
+      if (
+        JSON.stringify([team.frames, team.bangboo]) !==
+        JSON.stringify([frames, bangboo])
+      )
+        this.teams[publish](key, {
+          ...team,
+          frames,
+          ...(bangboo && { bangboo }),
+        })
     }
     for (const [id, list] of this.generatedBuildList.entries) {
       const { target, targetLabel, hits } = list

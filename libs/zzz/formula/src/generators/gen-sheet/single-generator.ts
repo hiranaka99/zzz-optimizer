@@ -1,5 +1,6 @@
 import { isIn } from '@genshin-optimizer/common/util'
 import {
+  allBangbooKeys,
   allCharacterKeys,
   allDiscSetKeys,
   allWengineKeys,
@@ -26,6 +27,10 @@ export default async function genSheetGenerator(
     case 'disc':
       if (!isIn(allDiscSetKeys, sheet))
         return console.error(`Drive Disc with key ${sheet} does not exist.`)
+      break
+    case 'bangboo':
+      if (!isIn(allBangbooKeys, sheet))
+        return console.error(`Bangboo with key ${sheet} does not exist.`)
       break
     default:
       console.error('Invalid sheet type')

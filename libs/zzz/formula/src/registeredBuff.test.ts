@@ -1,5 +1,6 @@
 import type { AnyNode } from '@genshin-optimizer/pando/engine'
 import {
+  allBangbooKeys,
   allCharacterKeys,
   allWengineKeys,
   isDiscSetKey,
@@ -11,7 +12,7 @@ import { coreSkillStats, isMember } from './data/util'
 import { registeredBuffName } from './registeredBuff'
 
 it('tells every listed buff from the others on its sheet', async () => {
-  await loadFormulaSheets(allCharacterKeys, allWengineKeys)
+  await loadFormulaSheets(allCharacterKeys, allWengineKeys, allBangbooKeys)
   const buffs = data.filter(
     ({ tag }) =>
       tag.et === 'display' &&

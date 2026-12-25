@@ -1010,5 +1010,22 @@
       "icon": "Weapon_S_1661.png",
       "big": "Weapon_S_1661Big.png"
     }
+  },
+  "bangboos": {
+    "Knightboo": {
+      "icon": "BangbooGarageRole27.png"
+    },
+    "BiggestFan": {
+      "icon": "BangbooGarageRole46.png"
+    },
+    "Snap": {
+      "icon": "BangbooGarageRole30.png"
+    },
+    "Sleepwalkerboo": {
+      "icon": "BangbooGarageRole49.png"
+    },
+    "PomPom": {
+      "icon": "BangbooGarageRole50.png"
+    }
   }
 }

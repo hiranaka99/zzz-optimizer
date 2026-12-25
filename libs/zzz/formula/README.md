@@ -8,7 +8,7 @@ Run `nx run zzz-formula:gen-file` to update the per-sheet formulas, buffs and co
 
 ## Generating template sheets
 
-Run `nx generate @genshin-optimizer/zzz/formula:gen-sheet <char|wengine|disc> <name>` to generate a single template.
+Run `nx generate @genshin-optimizer/zzz/formula:gen-sheet <char|wengine|disc|bangboo> <name>` to generate a single template.
 
 Run `nx generate @genshin-optimizer/zzz/formula:gen-all-sheets` to generate all missing templates. Both sheet generators update the shared metadata indexes, including `src/meta/conditionals.ts`. This index imports each sheet's conditionals directly. Run the generator twice on unchanged input and compare the generated files to check repeatability.
 

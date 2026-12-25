@@ -1,4 +1,5 @@
 import {
+  type BangbooEffect,
   type critModeKey,
   getTeamEnemy,
   stunnedStatesDiffer,
@@ -14,7 +15,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Button, Typography } from '@mui/material'
 import { type ReactNode, type RefObject, useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { countConditionals, stunnedText } from '../assumptions'
+import { bangbooText, countConditionals, stunnedText } from '../assumptions'
 import { openHitMode } from '../optimizeSections'
 
 type Opener = RefObject<HTMLButtonElement | null>
@@ -26,6 +27,7 @@ type Opener = RefObject<HTMLButtonElement | null>
 export function SearchAssumptions({
   critMode,
   conditionals,
+  bangboo,
   wengineConditionals,
   setConditionals,
   openSetup,
@@ -35,6 +37,7 @@ export function SearchAssumptions({
 }: {
   critMode: critModeKey
   conditionals: readonly TeamConditional[]
+  bangboo: BangbooEffect | undefined
   /** Whether any eligible W-Engine has conditional effects. */
   wengineConditionals: boolean
   /** Whether the eligible discs can complete a 4p set with some. */
@@ -45,7 +48,7 @@ export function SearchAssumptions({
   wengineOpener: Opener
   discOpener: Opener
 }) {
-  const { t } = useTranslation('page_optimize')
+  const { t } = useTranslation(['page_optimize', 'bangbooNames_gen'])
   const { key } = useCharacterContext()!
   const { hits } = useResolvedOptTarget()
   const counts = countConditionals(key, conditionals)
@@ -81,6 +84,11 @@ export function SearchAssumptions({
           {t(enemy.changed ? 'assumptions.enemyChanged' : 'assumptions.enemy', {
             name: enemy.choice.name,
           })}
+        </Part>
+      )}
+      {bangboo && (
+        <Part onClick={() => openSetup('teammates')}>
+          {bangbooText(t, bangboo)}
         </Part>
       )}
       <Part onClick={differ ? openHits : () => openSetup('enemyStats')}>

@@ -19,6 +19,7 @@ import {
   MissingInput,
   MissingTarget,
 } from '../ExpandablePanel'
+import { useBangbooEffect } from '../useBangbooEffect'
 import { agentGroups } from './agentGroups'
 import { type ChangeGroup, ChangeGroups } from './ChangeGroups'
 import { discGroups } from './discGroups'
@@ -54,6 +55,7 @@ function Content({ targetRef, openSetup }: Props) {
   const current = useEquippedOptTargetValue()
   const team = useTeam(key)
   const setup = useAgentSetup(key)
+  const bangboo = useBangbooEffect()
   if (!setup || !team) return null
   const { discs, wengine } = setup.agent
   const missingGear = !(discs.length && wengine) && (
@@ -81,7 +83,12 @@ function Content({ targetRef, openSetup }: Props) {
     )
   return (
     <>
-      <UpgradeBasis target={target} current={current} team={team} />
+      <UpgradeBasis
+        target={target}
+        current={current}
+        team={team}
+        bangboo={bangboo}
+      />
       {missingGear}
       <Typography>{t('relative')}</Typography>
       {!!discs.length && <Typography>{t('discs.stay')}</Typography>}
