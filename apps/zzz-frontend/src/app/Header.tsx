@@ -140,7 +140,14 @@ export default function Header({ anchor }: { anchor: string }) {
   )
 }
 
-const maincontent = [discs, wengines, characters, optimize, settings] as const
+/** The pages with a tab in the header. They have the same names in the title. */
+export const headerTabs = [
+  discs,
+  wengines,
+  characters,
+  optimize,
+  settings,
+] as const
 
 function HeaderContent({ anchor }: { anchor: string }) {
   const theme = useTheme()
@@ -152,7 +159,7 @@ function HeaderContent({ anchor }: { anchor: string }) {
     params: { currentTab: '' },
   }
   const tab =
-    !currentTab || maincontent.some(({ value }) => value === currentTab)
+    !currentTab || headerTabs.some(({ value }) => value === currentTab)
       ? (currentTab ?? '')
       : false
   if (isMobile) return <MobileHeader anchor={anchor} currentTab={tab} />
@@ -218,8 +225,7 @@ function DesktopHeader({
                 variant="h6"
                 sx={{ px: 1, fontWeight: 'Normal', fontSize: '1.125rem' }}
               >
-                Zenless Optimizer
-                {/* TODO: {t('pageTitle')} */}
+                {t('pageTitle')}
               </Typography>
               {shouldShowDevComponents && (
                 <Typography variant="body1">(Dev Mode)</Typography>
@@ -227,7 +233,7 @@ function DesktopHeader({
             </Box>
           }
         />
-        {maincontent.map(({ i18Key, value, to, icon, textSuffix }) => {
+        {headerTabs.map(({ i18Key, value, to, icon, textSuffix }) => {
           const tooltipIcon = showLabels ? (
             icon
           ) : (
@@ -268,8 +274,6 @@ function DesktopHeader({
     </AppBar>
   )
 }
-
-const mobileContent = [discs, wengines, characters, optimize, settings] as const
 
 function MobileHeader({
   anchor,
@@ -341,12 +345,9 @@ function MobileHeader({
               to={'/'}
               {...prefetchEvents('/')}
               onClick={handleDrawerToggle}
-              label={
-                'Zenless Optimizer'
-                // <Typography>{t('pageTitle')}</Typography>
-              }
+              label={t('pageTitle')}
             />
-            {mobileContent.map(({ i18Key, value, to, icon, textSuffix }) => (
+            {headerTabs.map(({ i18Key, value, to, icon, textSuffix }) => (
               <Tab
                 key={value}
                 value={value}

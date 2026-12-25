@@ -1,5 +1,5 @@
 import { useBoolState } from '@genshin-optimizer/common/react-util'
-import { ImgIcon, useTitle } from '@genshin-optimizer/common/ui'
+import { ImgIcon } from '@genshin-optimizer/common/ui'
 import {
   objKeyMap,
   shouldShowDevComponents,
@@ -492,8 +492,6 @@ function OptimizeSession({
 
 function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
   const { database } = useDatabaseContext()
-
-  const { t } = useTranslation(['charNames_gen', 'page_optimize', 'sheet'])
   const character = useCharacter(characterKey)
   const team = useTeam(characterKey)
   useEffect(() => {
@@ -501,12 +499,6 @@ function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
     database.teams.getOrCreate(characterKey)
     setTab('setup')
   }, [characterKey, team, database.teams, setTab])
-  useTitle(
-    useMemo(() => {
-      const charName = t(`charNames_gen:${characterKey}`)
-      return charName ? `Optimize - ${charName}` : 'Optimize'
-    }, [characterKey, t])
-  )
   const charList = useStableTeamSlice(team, teammateKeys)
   const srcDstDisplayContextValue = useMemo(() => {
     const charDisplay = objKeyMap(charList, (ck) => (

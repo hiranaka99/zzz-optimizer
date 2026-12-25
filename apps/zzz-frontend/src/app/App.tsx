@@ -29,6 +29,7 @@ import { ErrorMessage } from './ErrorMessage'
 import Footer from './Footer'
 import Header from './Header'
 import { OutdatedMessage } from './OutdatedMessage'
+import { PageTitle } from './PageTitle'
 import { isLoadError, lazyPage, pageOf, renewFailedPages } from './pages'
 import { pageMissing } from './reload'
 
@@ -56,6 +57,7 @@ export default function App() {
               <WindowErrorBoundary>
                 <LiveImportProvider>
                   <HashRouter basename="/">
+                    <PageTitle />
                     <Content />
                     <PageScrollTop />
                   </HashRouter>
