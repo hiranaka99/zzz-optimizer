@@ -4,6 +4,7 @@ import {
   allDiscRarityKeys,
   allDiscSetKeys,
   allDiscSlotKeys,
+  allDiscSubStatKeys,
   allWengineKeys,
   type DiscMainStatKey,
   type DiscSlotKey,
@@ -17,6 +18,7 @@ type KnownField =
   | 'slotKey'
   | 'rarity'
   | 'mainStatKey'
+  | 'substatKey'
   | 'characterKey'
   | 'wengineKey'
 
@@ -27,6 +29,7 @@ function getKnownValues() {
     slotKey: new Set<unknown>(allDiscSlotKeys),
     rarity: new Set<unknown>(allDiscRarityKeys),
     mainStatKey: new Set<unknown>(allDiscMainStatKeys),
+    substatKey: new Set<unknown>(allDiscSubStatKeys),
     characterKey: new Set<unknown>(allCharacterKeys),
     wengineKey: new Set<unknown>(allWengineKeys),
   })
@@ -41,13 +44,40 @@ export type RejectReason =
     }
   | { field: 'mainStatSlot'; value: string; slotKey: DiscSlotKey }
   | { field: 'mainStatSubstat'; value: string }
+  | { field: 'substats' }
   | { field: 'row' }
 
-function unknownValue(field: KnownField, value: unknown): RejectReason[] {
+function unknownValue(
+  field: KnownField,
+  value: unknown
+): { field: KnownField; value?: string | undefined }[] {
   if (getKnownValues()[field].has(value)) return []
   if (value === undefined || value === null) return [{ field }]
   const text = typeof value === 'string' ? value : JSON.stringify(value)
   return [text.trim() ? { field, value: text } : { field }]
+}
+
+function substatRejectReasons(substats: unknown): RejectReason[] {
+  if (substats === undefined) return []
+  if (!Array.isArray(substats)) return [{ field: 'substats' }]
+  const reasons: RejectReason[] = []
+  const seen = new Set<string | undefined>()
+  let unreadable = false
+  for (const sub of substats) {
+    if (!isRecord(sub)) {
+      unreadable = true
+      continue
+    }
+    const key = sub['key']
+    if (key === '') continue
+    for (const reason of unknownValue('substatKey', key)) {
+      if (seen.has(reason.value)) continue
+      seen.add(reason.value)
+      reasons.push(reason)
+    }
+  }
+  if (unreadable) reasons.push({ field: 'substats' })
+  return reasons
 }
 
 /** Why an uploaded Agent or W-Engine is left out. Empty if it is known. */
@@ -68,7 +98,7 @@ export function parseUploadedDisc(
 ): { disc: IDisc } | { disc?: never; reasons: RejectReason[] } {
   if (!isRecord(row)) return { reasons: [{ field: 'row' }] }
   const knownValues = getKnownValues()
-  const reasons = (
+  const reasons: RejectReason[] = (
     ['setKey', 'slotKey', 'rarity', 'mainStatKey'] as const
   ).flatMap((field) => unknownValue(field, row[field]))
   const slotKey = row['slotKey'] as DiscSlotKey
@@ -79,6 +109,7 @@ export function parseUploadedDisc(
     !discSlotToMainStatKeys[slotKey].includes(value)
   )
     reasons.push({ field: 'mainStatSlot', value, slotKey })
+  reasons.push(...substatRejectReasons(row['substats']))
   if (reasons.length) return { reasons }
   const disc = validate(row)
   // With known values, only a substat equal to the main stat is refused.

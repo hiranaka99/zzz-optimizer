@@ -384,13 +384,13 @@ function Reasons({
       {lines.map(([key, { row, count }]) => (
         <Typography component="li" key={key}>
           {row.map((reason, i) => (
-            <Fragment key={reason.field}>
+            <Fragment key={`${reason.field}:${i}`}>
               {i > 0 && ' · '}
               {t(`uploadCard.rejected.${reason.field}`, {
                 slot: 'slotKey' in reason ? reason.slotKey : undefined,
               })}
               {/* Names come from the file, so they never go through t(). */}
-              {reason.field !== 'row' && (
+              {reason.field !== 'row' && reason.field !== 'substats' && (
                 <>
                   {' '}
                   {reason.value === undefined ? (
