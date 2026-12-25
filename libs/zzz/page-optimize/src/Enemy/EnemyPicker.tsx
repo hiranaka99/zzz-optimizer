@@ -2,29 +2,26 @@ import { useEnemies } from '@genshin-optimizer/zzz/db-ui'
 import type { EnemyChoice } from '@genshin-optimizer/zzz/stats/enemies'
 import CloseIcon from '@mui/icons-material/Close'
 import {
-  Box,
   Button,
   Dialog,
   DialogContent,
   DialogTitle,
   IconButton,
-  InputAdornment,
   Skeleton,
   Stack,
-  TextField,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import {
-  useDeferredValue,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import {
+  type SearchableItem,
+  SearchableList,
+  SearchableOption,
+  type SearchableSection,
+  useSearchQuery,
+} from '../SearchableList'
 import { CurrentEnemiesInfo } from './CurrentEnemiesInfo'
 import {
   type EnemyOption,
@@ -151,9 +148,12 @@ export function EnemyPicker({
   )
 }
 
-type ListedOption = { id: string; name: string; option: EnemyOption }
+type ListedOption = { key: string; name: string; option: EnemyOption }
 /** The last row of a section that doesn't show all its options yet. */
-type MoreRow = { id: string; sectionId: string; first: string; count: number }
+type MoreRow = { sectionId: string; first: string; count: number }
+type EnemyRow =
+  | { kind: 'enemy'; option: EnemyOption }
+  | ({ kind: 'more' } & MoreRow)
 
 function EnemyList({
   sections,
@@ -165,15 +165,9 @@ function EnemyList({
   onPick: (option: EnemyOption) => void
 }) {
   const { t } = useTranslation('page_optimize')
-  const id = useId()
-  const input = useRef<HTMLInputElement>(null)
-  const list = useRef<HTMLDivElement>(null)
-  const [query, setQuery] = useState('')
-  const [cursor, setCursor] = useState<string>()
+  const searchState = useSearchQuery()
+  const { search, terms } = searchState
   const [unfolded, setUnfolded] = useState<readonly string[]>([])
-  const normalizedQuery = query.trim().toLocaleLowerCase()
-  // Typing stays responsive while the hundreds of rows follow.
-  const search = useDeferredValue(normalizedQuery)
   const all = useSectionsWithRecent(sections, !!search)
   const listed = useMemo(
     () =>
@@ -182,16 +176,15 @@ function EnemyList({
         options: options.map(
           (option, i): ListedOption => ({
             // Does not depend on the search, so rows that stay don't render.
-            id: `${id}-${section.id}-${i}`,
+            key: `${section.id}-${i}`,
             name: option.enemy.name.toLocaleLowerCase(),
             option,
           })
         ),
       })),
-    [id, all]
+    [all]
   )
   const matches = useMemo(() => {
-    const terms = search.split(/\s+/)
     const matching = (name: string) =>
       terms.every((term) => name.includes(term))
     return listed
@@ -203,199 +196,114 @@ function EnemyList({
         ),
       }))
       .filter(({ options, unknown }) => options.length || unknown?.length)
-  }, [listed, search])
-  const isSelected = ({ option: { enemy } }: ListedOption) =>
-    enemy.key === picked?.key && enemy.values.def === picked.values.def
-  const visible = matches.map(({ shown, options, ...section }) => {
-    const hidden = search ? [] : options.slice(shown ?? options.length)
-    if (!hidden.length || unfolded.includes(section.id))
-      return { ...section, options, more: undefined }
-    const more: MoreRow = {
-      id: `${id}-${section.id}-more`,
-      sectionId: section.id,
-      first: hidden[0].id,
-      count: hidden.length,
-    }
-    return { ...section, options: options.slice(0, shown), more }
-  })
-  const rows = visible.flatMap(({ options, more }) =>
-    more ? [...options, more] : options
-  )
-  // Not the picked enemy: the latest pick for another Agent comes first.
-  const active = rows.find((row) => row.id === cursor) ?? rows[0]
-  const activeId = active?.id
-  const choose = (row: ListedOption | MoreRow) => {
-    if ('option' in row) return onPick(row.option)
-    setUnfolded((ids) => [...ids, row.sectionId])
-    setCursor(row.first)
-  }
+  }, [listed, terms])
   const count = matches.reduce((sum, { options }) => sum + options.length, 0)
-
-  const scrolledFor = useRef(sections)
-  useEffect(() => {
-    const arrived = scrolledFor.current !== sections
-    scrolledFor.current = sections
-    // The current enemies can arrive while the player already looks through
-    // the others.
-    if (arrived && list.current?.scrollTop) return
-    if (activeId)
-      document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' })
-  }, [activeId, sections, matches])
+  const listSections = useMemo(
+    (): readonly SearchableSection<EnemyRow>[] =>
+      matches.map(({ id: sectionId, title, shown, options, unknown }) => {
+        const hidden = search ? [] : options.slice(shown ?? options.length)
+        const truncated = !!hidden.length && !unfolded.includes(sectionId)
+        const shownOptions = truncated ? options.slice(0, shown) : options
+        const items: SearchableItem<EnemyRow>[] = shownOptions.map(
+          ({ key, option }) => ({
+            key,
+            value: { kind: 'enemy', option },
+            selected:
+              option.enemy.key === picked?.key &&
+              option.enemy.values.def === picked.values.def,
+          })
+        )
+        if (truncated) {
+          items.push({
+            key: `${sectionId}-more`,
+            value: {
+              kind: 'more',
+              sectionId,
+              first: hidden[0].key,
+              count: hidden.length,
+            },
+          })
+        }
+        return {
+          id: sectionId,
+          title,
+          beforeItems: unknown?.length
+            ? unknown.map((enemy) => (
+                <UnknownEnemyRow
+                  key={`${enemy.name}-${enemy.fight.level}`}
+                  {...enemy}
+                />
+              ))
+            : undefined,
+          items,
+        }
+      }),
+    [matches, search, unfolded, picked]
+  )
 
   return (
-    <>
-      <TextField
-        inputRef={input}
-        autoFocus
-        size="small"
-        fullWidth
-        label={t('enemyPicker.search')}
-        // Room for the floating label
-        sx={{ mt: 0.75 }}
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value)
-          setCursor(undefined)
-        }}
-        onKeyDown={(event) => {
-          if (
-            event.nativeEvent.isComposing ||
-            !active ||
-            search !== normalizedQuery
-          )
-            return
-          const last = rows.length - 1
-          const index = rows.indexOf(active)
-          const next = {
-            Home: 0,
-            End: last,
-            ArrowDown: index === last ? 0 : index + 1,
-            ArrowUp: index === 0 ? last : index - 1,
-          }[event.key]
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            choose(active)
-          } else if (next !== undefined) {
-            event.preventDefault()
-            setCursor(rows[next].id)
-          }
-        }}
-        slotProps={{
-          input: {
-            endAdornment: query && (
-              <InputAdornment position="end">
-                <IconButton
-                  size="small"
-                  edge="end"
-                  aria-label={t('enemyPicker.clearSearch')}
-                  onClick={() => {
-                    setQuery('')
-                    setCursor(undefined)
-                    input.current?.focus()
-                  }}
-                >
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              </InputAdornment>
-            ),
-          },
-          htmlInput: {
-            role: 'combobox',
-            'aria-expanded': true,
-            'aria-controls': id,
-            'aria-autocomplete': 'list',
-            'aria-activedescendant': activeId,
-          },
-        }}
-      />
-      <Typography
-        role="status"
-        variant="body2"
-        sx={{
-          color: 'text.secondary',
-          px: 1.5,
-          fontVariantNumeric: 'tabular-nums',
-        }}
-      >
-        {matches.length ? (
-          <Trans
-            t={t}
-            i18nKey="enemyPicker.found"
-            count={count}
-            components={{ strong: <strong /> }}
+    <SearchableList
+      search={searchState}
+      sections={listSections}
+      searchLabel={t('enemyPicker.search')}
+      clearSearchLabel={t('enemyPicker.clearSearch')}
+      listLabel={t('enemyPicker.list')}
+      // The current enemies can arrive while the player already looks through
+      // the others.
+      preserveScrollKey={sections}
+      listSx={[{ flex: '1 1 0', minHeight: 0 }, enemyOptionSx]}
+      status={
+        <Typography
+          role="status"
+          variant="body2"
+          sx={{
+            color: 'text.secondary',
+            px: 1.5,
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {matches.length ? (
+            <Trans
+              t={t}
+              i18nKey="enemyPicker.found"
+              count={count}
+              components={{ strong: <strong /> }}
+            />
+          ) : (
+            t('enemyPicker.noMatch')
+          )}
+        </Typography>
+      }
+      onChoose={(row, { setActiveKey }) => {
+        if (row.kind === 'enemy') return onPick(row.option)
+        setUnfolded((ids) => [...ids, row.sectionId])
+        setActiveKey(row.first)
+      }}
+      renderItem={({ item: row, id, active, selected, choose }) =>
+        row.kind === 'enemy' ? (
+          <EnemyOptionRow
+            id={id}
+            option={row.option}
+            selected={selected}
+            active={active}
+            onPick={onPick}
           />
         ) : (
-          t('enemyPicker.noMatch')
-        )}
-      </Typography>
-      <Box
-        ref={list}
-        id={id}
-        role="listbox"
-        aria-label={t('enemyPicker.list')}
-        sx={[{ flex: '1 1 0', minHeight: 0, overflowY: 'auto' }, enemyOptionSx]}
-      >
-        {visible.map(({ id: sectionId, title, options, unknown, more }) => (
-          <Box
-            key={sectionId}
-            role="group"
-            aria-labelledby={`${id}-${sectionId}`}
+          <SearchableOption
+            id={id}
+            selected={false}
+            active={active}
+            onChoose={choose}
           >
-            <Box
-              id={`${id}-${sectionId}`}
-              role="presentation"
-              sx={{
-                position: 'sticky',
-                top: 0,
-                zIndex: 1,
-                px: 1.5,
-                lineHeight: '32px',
-                fontSize: '0.8125rem',
-                fontWeight: 700,
-                color: 'text.secondary',
-                bgcolor: 'contentNormal.main',
-              }}
-            >
-              {title}
-            </Box>
-            {unknown?.map((enemy) => (
-              <UnknownEnemyRow
-                key={`${enemy.name}-${enemy.fight.level}`}
-                {...enemy}
-              />
-            ))}
-            {options.map((row) => (
-              <EnemyOptionRow
-                key={row.id}
-                id={row.id}
-                option={row.option}
-                selected={isSelected(row)}
-                active={row === active}
-                onPick={onPick}
-              />
-            ))}
-            {more && (
-              // biome-ignore lint/a11y/useKeyWithClickEvents: The combobox handles the keyboard, as for the enemies.
-              <div
-                id={more.id}
-                role="option"
-                tabIndex={-1}
-                aria-selected={false}
-                data-active={more === active || undefined}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => choose(more)}
-              >
-                <Trans
-                  t={t}
-                  i18nKey="enemyPicker.more"
-                  count={more.count}
-                  components={{ strong: <strong /> }}
-                />
-              </div>
-            )}
-          </Box>
-        ))}
-      </Box>
-    </>
+            <Trans
+              t={t}
+              i18nKey="enemyPicker.more"
+              count={row.count}
+              components={{ strong: <strong /> }}
+            />
+          </SearchableOption>
+        )
+      }
+    />
   )
 }

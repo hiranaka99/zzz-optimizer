@@ -16,29 +16,53 @@ import {
   useTargetOptionLabel,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
-import CloseIcon from '@mui/icons-material/Close'
-import {
-  Box,
-  IconButton,
-  InputAdornment,
-  Select,
-  TextField,
-  Typography,
-} from '@mui/material'
-import {
-  memo,
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { Box, Select, Typography } from '@mui/material'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import {
+  type SearchableItem,
+  SearchableList,
+  SearchableOption,
+  useSearchQuery,
+} from '../SearchableList'
 
 /** Heads the list, above the categories of the catalog */
 const RECOMMENDED = 'recommended'
+
+const targetListSx = {
+  maxHeight: '40dvh',
+  '& [role="option"]': {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 1,
+    '&[data-active]': { bgcolor: 'action.selected' },
+    '& > [id$="-label"]': {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 1,
+      flex: '1 1 0',
+      minWidth: 0,
+      typography: 'body2',
+    },
+    '& > [id$="-reason"]': {
+      flexBasis: '100%',
+      typography: 'body2',
+      color: 'text.secondary',
+    },
+    '& > [id$="-value"]': {
+      flexShrink: 0,
+      typography: 'body2',
+      color: 'text.secondary',
+      fontVariantNumeric: 'tabular-nums',
+    },
+    '& small': {
+      display: 'block',
+      typography: 'caption',
+      color: 'text.secondary',
+    },
+  },
+} as const
 
 export function TargetPicker({
   currentRef,
@@ -143,13 +167,9 @@ export function TargetPicker({
     [t]
   )
 
-  const id = useId()
-  const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  const [query, setQuery] = useState('')
-  const [cursor, setCursor] = useState<number>()
-  const normalizedQuery = query.trim().toLocaleLowerCase()
-  const search = useDeferredValue(normalizedQuery)
+  const searchState = useSearchQuery()
+  const { search, terms } = searchState
   const [index, setIndex] = useState<{
     options: typeof options
     labels: string[]
@@ -171,14 +191,13 @@ export function TargetPicker({
   }, [needsIndex, options, categoryLabel])
   const matches = useMemo(() => {
     if (!search || !labels) return options
-    const terms = search.split(/\s+/)
     return options.filter(
       ({ category }, i) =>
         // Its own category already has a match
         category !== RECOMMENDED &&
         terms.every((term) => labels[i].includes(term))
     )
-  }, [labels, options, search])
+  }, [labels, options, search, terms])
   const selected = useMemo(
     () =>
       matches.findIndex(
@@ -189,52 +208,49 @@ export function TargetPicker({
       ),
     [currentRef, matches]
   )
-  const active =
-    cursor !== undefined && matches[cursor] ? cursor : Math.max(0, selected)
-  const activeOption = matches[active]
   // Matches keep the order of their groups
   const sections = useMemo(() => {
-    const sections: { category: string; start: number; end: number }[] = []
-    matches.forEach(({ category }, i) => {
-      const last = sections[sections.length - 1]
-      if (last?.category === category) last.end = i + 1
-      else sections.push({ category, start: i, end: i + 1 })
+    const grouped: {
+      id: string
+      title: string
+      items: SearchableItem<(typeof options)[number]>[]
+    }[] = []
+    matches.forEach((option, i) => {
+      const item: SearchableItem<(typeof options)[number]> = {
+        key: `${option.category}-${option.ref.sheet}:${option.ref.name}`,
+        value: option,
+        selected: selected === i,
+      }
+      const last = grouped[grouped.length - 1]
+      if (last?.id === option.category) last.items.push(item)
+      else
+        grouped.push({
+          id: option.category,
+          title: categoryLabel(option.category),
+          items: [item],
+        })
     })
-    return sections
-  }, [matches])
-
-  useEffect(() => {
-    if (!activeOption || needsIndex) return
-    const frame = requestAnimationFrame(() => {
-      list.current
-        ?.querySelectorAll('[role="option"]')
-        [active]?.scrollIntoView?.({ block: 'nearest' })
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [active, activeOption, matches, needsIndex])
+    return grouped
+  }, [matches, selected, categoryLabel])
 
   return (
-    <>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: {
-            xs: 'minmax(0, 1fr)',
-            sm: 'minmax(0, 1fr) minmax(0, 1.3fr)',
-          },
-          gap: 1.5,
-          py: 1,
-        }}
-      >
+    <SearchableList
+      search={searchState}
+      sections={sections}
+      listRef={list}
+      pending={needsIndex}
+      defaultActive="selected"
+      resetCursorKey={group?.category ?? ''}
+      searchLabel={t('searchTargets')}
+      clearSearchLabel={t('clearTargetSearch')}
+      listLabel={t('target')}
+      beforeSearch={
         <Select
           native
           size="small"
           inputProps={{ 'aria-label': t('targetCategory') }}
           value={group?.category ?? ''}
-          onChange={(event) => {
-            setCategory(event.target.value)
-            setCursor(undefined)
-          }}
+          onChange={(event) => setCategory(event.target.value)}
         >
           <option value="">{t('allTargetCategories')}</option>
           {groups.map(({ category }) => (
@@ -243,171 +259,37 @@ export function TargetPicker({
             </option>
           ))}
         </Select>
-        <TextField
-          inputRef={input}
-          autoFocus
-          size="small"
-          fullWidth
-          label={t('searchTargets')}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value)
-            setCursor(undefined)
-          }}
-          onKeyDown={(event) => {
-            if (
-              event.nativeEvent.isComposing ||
-              !activeOption ||
-              needsIndex ||
-              search !== normalizedQuery
-            )
-              return
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              onSelect(activeOption.ref)
-            } else if (event.key === 'Home' || event.key === 'End') {
-              event.preventDefault()
-              setCursor(event.key === 'Home' ? 0 : matches.length - 1)
-            } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-              event.preventDefault()
-              const step = event.key === 'ArrowDown' ? 1 : -1
-              setCursor((active + step + matches.length) % matches.length)
-            }
-          }}
-          slotProps={{
-            input: {
-              endAdornment: query && (
-                <InputAdornment position="end">
-                  <IconButton
-                    size="small"
-                    edge="end"
-                    aria-label={t('clearTargetSearch')}
-                    onClick={() => {
-                      setQuery('')
-                      setCursor(undefined)
-                      input.current?.focus()
-                    }}
-                  >
-                    <CloseIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ),
-            },
-            htmlInput: {
-              role: 'combobox',
-              'aria-expanded': true,
-              'aria-controls': id,
-              'aria-autocomplete': 'list',
-              'aria-activedescendant': !activeOption
-                ? undefined
-                : `${id}-${active}`,
-            },
-          }}
-        />
-      </Box>
-      {!matches.length && (
-        <Typography role="status" sx={{ p: 1 }}>
-          {t('noMatchingTargets')}
-        </Typography>
-      )}
-      {(key === 'Remielle' || key === 'Aria') && (
-        <Box sx={{ py: 1, typography: 'body2' }}>
-          {key === 'Aria' ? <AriaAbloomStatus /> : <OrdinaryLuminizeStatus />}
-        </Box>
-      )}
-      <Box
-        ref={list}
-        id={id}
-        role="listbox"
-        aria-label={t('target')}
-        sx={{
-          maxHeight: '40dvh',
-          overflowY: 'auto',
-          '& [role="option"]': {
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: 1,
-            minHeight: 44,
-            py: 1,
-            px: 1.5,
-            cursor: 'pointer',
-            // Clear the sticky heading when keys move up the list
-            scrollMarginTop: 32,
-            overflowWrap: 'anywhere',
-            '&:hover': { bgcolor: 'action.hover' },
-            '&[data-active]': {
-              bgcolor: 'action.selected',
-              outline: '2px solid currentColor',
-              outlineOffset: -2,
-            },
-            '& > [id$="-label"]': {
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              flex: '1 1 0',
-              minWidth: 0,
-              typography: 'body2',
-            },
-            '& > [id$="-reason"]': {
-              flexBasis: '100%',
-              typography: 'body2',
-              color: 'text.secondary',
-            },
-            '& > [id$="-value"]': {
-              flexShrink: 0,
-              typography: 'body2',
-              color: 'text.secondary',
-              fontVariantNumeric: 'tabular-nums',
-            },
-            '& small': {
-              display: 'block',
-              typography: 'caption',
-              color: 'text.secondary',
-            },
-          },
-        }}
-      >
-        {sections.map(({ category, start, end }) => (
-          <Box
-            key={category}
-            role="group"
-            aria-labelledby={`${id}-${category}`}
-          >
-            <Box
-              id={`${id}-${category}`}
-              role="presentation"
-              sx={{
-                position: 'sticky',
-                top: 0,
-                zIndex: 1,
-                px: 1.5,
-                lineHeight: '32px',
-                fontSize: '0.8125rem',
-                fontWeight: 700,
-                color: 'text.secondary',
-                bgcolor: 'contentNormal.main',
-              }}
-            >
-              {categoryLabel(category)}
+      }
+      status={
+        <>
+          {!matches.length && (
+            <Typography role="status" sx={{ p: 1 }}>
+              {t('noMatchingTargets')}
+            </Typography>
+          )}
+          {(key === 'Remielle' || key === 'Aria') && (
+            <Box sx={{ py: 1, typography: 'body2' }}>
+              {key === 'Aria' ? (
+                <AriaAbloomStatus />
+              ) : (
+                <OrdinaryLuminizeStatus />
+              )}
             </Box>
-            {matches.slice(start, end).map((option, i) => {
-              const index = start + i
-              return (
-                <TargetOption
-                  key={`${option.ref.sheet}:${option.ref.name}`}
-                  id={`${id}-${index}`}
-                  option={option}
-                  selected={selected === index}
-                  active={active === index}
-                  choose={onSelect}
-                />
-              )
-            })}
-          </Box>
-        ))}
-      </Box>
-    </>
+          )}
+        </>
+      }
+      listSx={targetListSx}
+      onChoose={(option) => onSelect(option.ref)}
+      renderItem={({ item: option, id, active, selected }) => (
+        <TargetOption
+          id={id}
+          option={option}
+          selected={selected}
+          active={active}
+          choose={onSelect}
+        />
+      )}
+    />
   )
 }
 
@@ -454,21 +336,17 @@ const TargetOption = memo(function TargetOption({
   choose: (ref: FormulaRef) => void
 }) {
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: The combobox owns focus and handles keyboard selection via aria-activedescendant.
-    <div
+    <SearchableOption
       id={id}
-      role="option"
-      tabIndex={-1}
-      aria-selected={selected}
+      selected={selected}
+      active={active}
       aria-labelledby={`${id}-label`}
       aria-describedby={`${id}-value${option.reason ? ` ${id}-reason` : ''}`}
-      data-active={active || undefined}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={() => choose(option.ref)}
+      onChoose={() => choose(option.ref)}
     >
       <div id={`${id}-label`}>{option.label}</div>
       <div id={`${id}-value`}>{option.value}</div>
       {option.reason && <div id={`${id}-reason`}>{option.reason}</div>}
-    </div>
+    </SearchableOption>
   )
 })

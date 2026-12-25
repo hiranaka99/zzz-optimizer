@@ -12,6 +12,7 @@ import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
 import type { Theme } from '@mui/material'
 import { Fragment, memo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SearchableOption } from '../SearchableList'
 
 /** Where an enemy appears, to tell the choices of a section apart. */
 type FightLabel = { level: number; names: string[] }
@@ -49,26 +50,13 @@ export const enemyOptionKey = ({
  */
 export const enemyOptionSx = (theme: Theme) => ({
   '& [role="option"]': {
-    minHeight: 44,
-    py: 1,
-    px: 1.5,
     borderRadius: '12px',
-    cursor: 'pointer',
-    // Clear the sticky heading when keys move up the list
-    scrollMarginTop: 32,
-    overflowWrap: 'anywhere',
     typography: 'body2',
     fontVariantNumeric: 'tabular-nums',
     // Rows off screen cost nothing until they are scrolled to.
     contentVisibility: 'auto',
     containIntrinsicSize: 'auto 88px',
-    '&:hover': { bgcolor: 'action.hover' },
     '&[aria-selected="true"]': { bgcolor: 'action.selected' },
-    '&[aria-disabled="true"]': { cursor: 'default', bgcolor: 'transparent' },
-    '&[data-active]': {
-      outline: '2px solid currentColor',
-      outlineOffset: -2,
-    },
   },
   '& [data-name]': { typography: 'body1', fontWeight: 700 },
   '& [data-label]': { color: 'text.secondary' },
@@ -163,16 +151,10 @@ function EnemyHeading({
 export function UnknownEnemyRow({ name, fight }: UnknownEnemy) {
   const { t } = useTranslation('page_optimize')
   return (
-    <div
-      role="option"
-      tabIndex={-1}
-      aria-selected={false}
-      aria-disabled
-      onMouseDown={(event) => event.preventDefault()}
-    >
+    <SearchableOption disabled>
       <EnemyHeading name={name} fight={fight} />
       <div>{t('enemyPicker.unknown')}</div>
-    </div>
+    </SearchableOption>
   )
 }
 
@@ -192,19 +174,14 @@ export const EnemyOptionRow = memo(function EnemyOptionRow({
 }) {
   const { enemy, level, fight } = option
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: The combobox owns focus and handles keyboard selection via aria-activedescendant.
-    <div
+    <SearchableOption
       id={id}
-      role="option"
-      tabIndex={-1}
-      aria-selected={selected}
-      data-active={active || undefined}
-      // Keep the focus in the search field.
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={() => onPick(option)}
+      selected={selected}
+      active={active}
+      onChoose={() => onPick(option)}
     >
       <EnemyHeading name={enemy.name} level={level} fight={fight} />
       <EnemyValuesText values={enemy.values} />
-    </div>
+    </SearchableOption>
   )
 })
