@@ -308,6 +308,11 @@
     "maximum": "Maximum {{stat}}",
     "delete": "Delete {{stat}} limit"
   },
+  "gearNoEffect": {
+    "text": "No gear that this search can use changes {{agent}}’s target, so every build is equally good for it.",
+    "secondStat": "Only {{stat}} ranks them.",
+    "fix": "A conditional that needs {{geared}}’s gear may be off, or every build already gets the most out of it. Set effects can be turned on here. {{geared}}’s own effects are on {{agent}}’s page."
+  },
   "secondStat": {
     "title": "Second stat",
     "choose": "Second stat: {{stat}}",

@@ -78,6 +78,7 @@ import { useSearch, useSearchState } from '../useSearch'
 import { BuildLists } from './BuildLists'
 import { DiscFilter } from './DiscFilter'
 import { EquipConfirmation } from './EquipBuild'
+import { GearEffectWarning } from './GearEffect'
 import { HitWarnings } from './HitWarnings'
 import { SearchAssumptions } from './SearchAssumptions'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
@@ -354,6 +355,21 @@ function OptimizeWrapper({
               </Alert>
             )}
             <HitWarnings sourceStatus={luminizeNotices.showSourceStatus} />
+            {/* A target of 0 has a warning that explains more. */}
+            {targetAgent && target && !missingInput && equippedValue !== 0 && (
+              <GearEffectWarning
+                agent={targetAgent}
+                target={target}
+                filters={optConfig}
+                wengines={filteredWengines}
+                discsBySlot={discsBySlot}
+                openSetConditionals={
+                  setConditionals
+                    ? () => discConditionals.current?.click()
+                    : undefined
+                }
+              />
+            )}
             {status !== 'running' && several && (
               <Typography variant="body2" color="text.secondary">
                 {t('severalHitsSlower')}

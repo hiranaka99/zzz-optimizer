@@ -965,3 +965,89 @@ it('shows the second stat of saved and pinned builds as it is now', async () => 
   await pick('Second stat: Anomaly Proficiency', 'None')
   expect(group('Kept')).not.toContain('Anomaly Proficiency')
 }, 60000)
+
+it('warns when no gear can change Ellen’s hit, until a conditional makes it matter', async () => {
+  const { database, configId } = setup({ chosen: true })
+  const { teams, optConfigs } = database
+  const flag = (value: number) =>
+    change(() =>
+      teams.setConditional(dealer, geared, 'flyTheFlag', geared, null, value)
+    )
+  const warning = () =>
+    screen.queryByText(/^No gear that this search can use changes Ellen’s/)
+  await flag(0)
+  await renderOptimize(database)
+  await waitFor(() => expect(warning()).toBeTruthy(), wait)
+  expect(warning()!.textContent).toMatch(/Only Energy Regen ranks them\.$/)
+  // The way to the conditionals: her own are on Ellen's page.
+  const alert = within(warning()!.closest<HTMLElement>('[role="alert"]')!)
+  expect(
+    alert
+      .getByRole('link', { name: 'Open Ellen in Optimize' })
+      .getAttribute('href')
+  ).toBe('/optimize/Ellen')
+  await change(() => optConfigs.set(configId, { secondStat: null }))
+  expect(warning()!.textContent).not.toContain('ranks them')
+
+  await flag(1)
+  await waitFor(() => expect(warning()).toBeNull(), wait)
+  await flag(0)
+  await waitFor(() => expect(warning()).toBeTruthy(), wait)
+  // First the search needs gear at all.
+  await change(() => optConfigs.set(configId, { slot4: ['hp_'], levelLow: 15 }))
+  expect(button('Optimize').disabled).toBe(true)
+  expect(warning()).toBeNull()
+  await change(() => optConfigs.set(configId, { slot4: ['atk_'] }))
+  await waitFor(() => expect(warning()).toBeTruthy(), wait)
+  // The own target asks nothing like that.
+  await change(() => teams.setTargetAgent(geared, undefined))
+  expect(warning()).toBeNull()
+}, 60000)
+
+it('opens the set conditionals from the warning', async () => {
+  const { database } = setup({ chosen: true })
+  await change(() =>
+    database.teams.setConditional(
+      ...([dealer, geared, 'flyTheFlag', geared, null, 0] as const)
+    )
+  )
+  for (const slot of ['1', '2', '3', '5'] as const)
+    addDisc(database, slot, { setKey: 'AstralVoice', level: 15 })
+  await renderOptimize(database)
+  const text = await screen.findByText(/^No gear that this/, undefined, wait)
+  const alert = text.closest<HTMLElement>('[role="alert"]')!
+  fireEvent.click(
+    within(alert).getByRole('button', { name: 'Set conditionals' })
+  )
+  await screen.findByRole('dialog', { name: 'Set conditionals' })
+  await change(() =>
+    database.teams.setConditional(
+      ...([dealer, 'AstralVoice', 'astral', geared, null, 3] as const)
+    )
+  )
+  await waitFor(
+    () => expect(screen.queryByText(/^No gear that/)).toBeNull(),
+    wait
+  )
+}, 60000)
+
+it.each([
+  ['one hit', [{ ref: hit('2'), count: 1 }], /^This hit deals no/],
+  ['several hits', severalHits, /^These hits deal no/],
+])(
+  'leaves %s of 0 to the warning that there is already',
+  async (_, hits, text) => {
+    const { database } = setup({ chosen: true })
+    database.teams.setTargetHits(dealer, hits)
+    // Nothing gets through this much RES.
+    database.teams.setTargetSettings(dealer, {
+      enemyStats: [{ tag: { q: 'res_' }, value: 100 }],
+    })
+    await renderOptimize(database)
+    await screen.findByText(text, undefined, wait)
+    // Longer than the check waits
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)))
+    expect(screen.queryByText(/^No gear that this/)).toBeNull()
+  },
+  60000
+)
