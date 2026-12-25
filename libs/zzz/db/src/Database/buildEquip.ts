@@ -11,6 +11,7 @@ import type {
 } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import type { BeforeCopyChange, BuildGear } from './DataManagers'
+import { sameGroup } from './DataManagers/discMatching'
 
 type Equipment = ICachedDisc | ICachedWengine
 type Slot = DiscSlotKey | 'wengine'
@@ -89,6 +90,72 @@ export function planBuildEquip(
   }
   if (!items.length) return
   return { agent, build, allowEmptySlots, slots, items, kept, empty }
+}
+
+export type BuildSwap = {
+  /** The piece as it was when the plan was made. */
+  planned: Equipment
+  /** As it is now, or was last planned if it is gone. */
+  incoming: Equipment
+  displaced?: Equipment | undefined
+  state: 'left' | 'done' | 'gone'
+}
+
+// A new piece can get the ID of a removed one. As when Live Import matches
+// pieces, a level never goes down.
+function isSamePiece(old: Equipment, now: Equipment) {
+  if (now.level < old.level) return false
+  return 'slotKey' in old
+    ? 'slotKey' in now && sameGroup(old, now)
+    : 'key' in now && old.key === now.key
+}
+
+/**
+ * How far the player is with a plan that they carry out in the game. Unlike a
+ * new plan, this still works once a piece of the build is gone.
+ */
+export function buildSwaps(
+  db: ZzzDatabase,
+  { agent, items, slots, kept }: BuildEquipPlan
+): Pick<BuildEquipPlan, 'empty'> & { swaps: BuildSwap[] } {
+  const swaps: BuildSwap[] = []
+  const empty: BuildEquipPlan['empty'] = {}
+  const isEmpty = (owner: CharacterKey, slot: Slot) =>
+    !occupant(db.chars.get(owner), slot)
+  const leaveEmpty = (owner: CharacterKey, slot: Slot) => {
+    empty[owner] = [...(empty[owner] ?? []), slot]
+  }
+  for (const slot of kept) if (isEmpty(agent, slot)) leaveEmpty(agent, slot)
+  for (const planned of items) {
+    const manager = equipmentManager(db, planned)
+    const slot = 'slotKey' in planned ? planned.slotKey : 'wengine'
+    const found = manager.get(planned.id)
+    const now = found && isSamePiece(planned, found) ? found : undefined
+    const done = now?.location === agent
+    // The player can also take off a piece that was in place all along.
+    if (done && !slots.some(({ incoming }) => incoming === planned)) continue
+    swaps.push({
+      planned,
+      incoming: now ?? planned,
+      displaced:
+        now && !done
+          ? manager.get(occupant(db.chars.get(agent), slot))
+          : undefined,
+      state: !now ? 'gone' : done ? 'done' : 'left',
+    })
+    // Whoever wears the piece now gets the agent's own in return, if any. A
+    // piece that already left its first wearer leaves nothing.
+    const owners = new Set([planned.location, now?.location])
+    if (!now) owners.add(agent)
+    for (const owner of owners)
+      if (
+        owner &&
+        (owner !== agent || !now) &&
+        isEmpty(owner === now?.location ? agent : owner, slot)
+      )
+        leaveEmpty(owner, slot)
+  }
+  return { swaps, empty }
 }
 
 export function wornGear(character: ICachedCharacter): BuildGear {

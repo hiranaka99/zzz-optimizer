@@ -10,7 +10,7 @@ import {
   wenginePhaseIcon,
 } from '@genshin-optimizer/zzz/assets/wengines'
 import { rarityColor } from '@genshin-optimizer/zzz/consts'
-import { useWengine } from '@genshin-optimizer/zzz/db-ui'
+import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import {
   getWengineStat,
   getWengineStats,
@@ -25,10 +25,10 @@ import { WengineTooltip } from '../GameTooltip'
 import { COMPACT_CARD_HEIGHT_PX, EmptyCompactCard } from '../util'
 
 export function CompactWengineCard({
-  wengineId,
+  wengine,
   onClick,
 }: {
-  wengineId: string | undefined
+  wengine: ICachedWengine | undefined
   onClick?: () => void
 }) {
   const wrapperFunc = useCallback(
@@ -43,7 +43,6 @@ export function CompactWengineCard({
     (children: ReactNode) => <Box>{children}</Box>,
     []
   )
-  const wengine = useWengine(wengineId)
   const { t } = useTranslation(['page_wengine', 'wengineNames_gen'])
   if (!wengine) {
     return <EmptyCompactCard placeholder={t('notEquipped')} onClick={onClick} />
