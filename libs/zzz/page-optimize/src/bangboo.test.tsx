@@ -159,6 +159,7 @@ it('says who the squad lacks for a Bangboo, and counts it once they join', async
   join('Robin')
   await expectSlot(off)
   await screen.findByText('Independent DMG Bonus')
+  screen.getByText('Only for Robin.')
   screen.getByText('2%')
   expect(
     new ZzzDatabase(1, storage, validation).teams.get('Billy')!.bangboo

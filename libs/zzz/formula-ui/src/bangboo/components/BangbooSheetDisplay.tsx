@@ -11,9 +11,13 @@ import {
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { TeamBangboo } from '@genshin-optimizer/zzz/db'
 import { bangbooReach } from '@genshin-optimizer/zzz/formula'
-import { CharacterName } from '@genshin-optimizer/zzz/ui/character'
+import {
+  CharacterName,
+  useCharacterNames,
+} from '@genshin-optimizer/zzz/ui/character'
 import { Stack, Typography } from '@mui/material'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { agentTag } from '../../agentCalculator'
 import { bangbooUiSheets, readTeamSheets } from '../../teamSheets'
 
@@ -52,8 +56,11 @@ function BangbooSkill({
   ...settings
 }: Parameters<typeof BangbooSheetDisplay>[0] & { section: UISheetElement }) {
   // What has no setting is the same for everyone it reaches, so show it once.
-  const [reached] = bangbooReach(settings.bangboo, settings.members).agents
+  const { agents } = bangbooReach(settings.bangboo, settings.members)
+  const [reached] = agents
   const reachedTag = useMemo(() => reached && agentTag(reached), [reached])
+  const { t } = useTranslation('page_optimize')
+  const { names } = useCharacterNames()
   return (
     <Stack spacing={1}>
       <Typography variant="subtitle1" component="h4">
@@ -63,6 +70,13 @@ function BangbooSkill({
         document.type === 'fields' ? (
           reachedTag && (
             <TagContext.Provider key={i} value={reachedTag}>
+              {agents.length < settings.members.length && (
+                <Typography variant="body2">
+                  {t('bangboo.onlyFor', {
+                    names: agents.map((key) => names[key]),
+                  })}
+                </Typography>
+              )}
               <DocumentDisplay document={document} bgt="light" />
             </TagContext.Provider>
           )
@@ -111,10 +125,7 @@ function MemberConditional({
     }),
     [conditional, member]
   )
-  const tag = useMemo(
-    () => ({ src: member, dst: member, preset: 'preset0' as const }),
-    [member]
-  )
+  const tag = useMemo(() => agentTag(member), [member])
   const srcDstDisplay = useMemo(
     () => ({
       srcDisplay: { [member]: <CharacterName characterKey={member} /> },

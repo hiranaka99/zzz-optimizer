@@ -110,10 +110,11 @@ export async function calculatorForWengines(
 
 /** The same squad without the effect of its Bangboo */
 export function calculatorWithoutBangboo(calc: Calculator, key: BangbooKey) {
-  const { extras } = teams.get(calc.nodes)!
+  const team = teams.get(calc.nodes)
+  if (!team) throw new Error('Expected a ZZZ team calculator')
   return zzzCalculatorWithEntries(
     // Leaves out only the entry that adds its sheet to the squad's stats.
-    extras.filter(
+    team.extras.filter(
       ({ value }) => value.op !== 'reread' || value.tag['sheet'] !== key
     )
   ).withTag(calc.cache.tag)

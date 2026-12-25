@@ -1,5 +1,8 @@
 import { Calculator } from '@genshin-optimizer/game-opt/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  bangbooMaxLevels,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
   bangbooTagMapNodeEntries,
@@ -906,10 +909,9 @@ describe('stats in the formula panel', () => {
     const { sources } = openPanel('Anby', basicHit, {
       member: anbyGear,
       team: [
-        ...bangbooTagMapNodeEntries(
-          { key: 'Snap', level: 60, activeSkill: 10, additionalAbility: 5 },
-          ['Anby']
-        ),
+        ...bangbooTagMapNodeEntries({ key: 'Snap', ...bangbooMaxLevels }, [
+          'Anby',
+        ]),
         conditionalEntries('Snap', 'Anby', null)('superstar', 1),
       ],
     })
@@ -920,12 +922,11 @@ describe('stats in the formula panel', () => {
 
   // bangboo/54024.json and 54010.json in HakushinData c89ce79
   it('shows the bonus of Sleepwalkerboo as a factor of its own, with its source', () => {
-    const levels = { level: 60, activeSkill: 10, additionalAbility: 5 }
     const factor = /^Independent DMG/
     const hit = 'BasicAttackThornbreak_0:sharpDmg'
     const squad = (key: 'Sleepwalkerboo' | 'BiggestFan') => ({
       squad: ['Sunna' as const],
-      team: bangbooTagMapNodeEntries({ key, ...levels }, [
+      team: bangbooTagMapNodeEntries({ key, ...bangbooMaxLevels }, [
         'Sunbringer',
         'Sunna',
       ]),

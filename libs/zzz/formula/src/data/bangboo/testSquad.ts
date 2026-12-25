@@ -1,7 +1,8 @@
-import type {
-  BangbooKey,
-  BangbooLevelKey,
-  CharacterKey,
+import {
+  type BangbooKey,
+  type BangbooLevelKey,
+  bangbooMaxLevels,
+  type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
   bangbooTagMapNodeEntries,
@@ -24,12 +25,7 @@ export function bangbooSquad(
 ) {
   const calc = squadCalculator(members, [
     ...bangbooTagMapNodeEntries(
-      bangboo && {
-        level: 60,
-        activeSkill: 10,
-        additionalAbility: 5,
-        ...bangboo,
-      },
+      bangboo && { ...bangbooMaxLevels, ...bangboo },
       members.map(({ key }) => key)
     ),
     ...extra,

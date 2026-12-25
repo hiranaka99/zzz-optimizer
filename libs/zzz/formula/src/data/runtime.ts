@@ -30,9 +30,8 @@ type Catalog = {
   values: TagMapSubsetValues<TagMapNodeEntry['value']>
 }
 let current: Catalog | undefined
-// Match the generator's character / disc / W-Engine / Bangboo / common
-// order, even
-// when two different sheets contribute to the very same wildcard tag.
+// Match the generator's character / disc / W-Engine / Bangboo / common order,
+// even when two different sheets contribute to the very same wildcard tag.
 const engineStart = allCharacterKeys.length + 1
 const bangbooStart = engineStart + allWengineKeys.length
 const commonIndex = bangbooStart + allBangbooKeys.length

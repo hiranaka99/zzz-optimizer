@@ -472,6 +472,7 @@
     "listed": "Only Bangboo that raise an Agent’s DMG are listed.",
     "ownDmg": "The Bangboo’s own DMG isn’t included.",
     "notImported": "Live Import doesn’t import your Bangboo. Choose it here.",
+    "onlyFor": "Only for {{names, list(type: conjunction)}}.",
     "missing": {
       "specialty": "No effect: the squad has no {{specialty}} Agent.",
       "faction": {

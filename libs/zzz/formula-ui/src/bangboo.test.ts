@@ -40,7 +40,7 @@ function squad() {
   return { database, teams, result }
 }
 
-// The levels are from the examples in #774.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/bangboo/54015.json#L215
 it.each([
   [1, 0.028],
   [10, 0.1],
