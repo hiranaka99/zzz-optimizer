@@ -1,1 +1,4 @@
+# Check files out with LF on every OS, as the generators write them. Otherwise
+# Windows shows every regenerated file as modified, even when nothing changed.
+* text=auto eol=lf
 *_gen.json -diff -merge linguist-generated

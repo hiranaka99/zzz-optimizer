@@ -20,4 +20,12 @@ export {
 } from './liveImport/snapshot'
 export { loadLiveImport } from './liveImport/storage'
 export { followOutdated, isOutdated } from './outdated'
+export {
+  CopyNotSavedError,
+  CopyUnreadableError,
+  deleteSlotCopy,
+  followSlotCopies,
+  parseSlotCopyHeader,
+  slotCopyHeader,
+} from './slotCopy'
 export { getSlotSummary, type SlotSummary } from './slotSummary'

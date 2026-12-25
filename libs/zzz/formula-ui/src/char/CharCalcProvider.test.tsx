@@ -39,7 +39,7 @@ import {
   renderHook,
   waitFor,
 } from '@testing-library/react'
-import { Profiler, type ReactNode, Suspense } from 'react'
+import { Profiler, type ReactNode, Suspense, useEffect, useState } from 'react'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import anby from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import aria from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
@@ -1605,7 +1605,7 @@ it('highlights matching stats across gear and the stat list without a React comm
         <Profiler id="stats" onRender={onRender}>
           <div {...statHighlightScope}>
             <CompactDiscCard slotKey="2" disc={database.discs.get(id)!} />
-            <CompactWengineCard wengineId={wengineId} />
+            <CompactWengineCard wengine={database.wengines.get(wengineId)} />
             <CharStatsDisplay />
           </div>
         </Profiler>
@@ -2050,9 +2050,14 @@ function openSheet(
   function Comparison() {
     const team = useTeam(main)!
     const score = useEquippedOptTargetValue()
+    // Content that suspended shows before its effects subscribe to the squad, and
+    // a click in between is saved but not shown yet. Effects run together, so the
+    // score waits for its own: once it shows, the sheet follows the squad.
+    const [ready, setReady] = useState(false)
+    useEffect(() => setReady(true), [])
     return (
       <ThemeProvider theme={theme}>
-        <output>{score}</output>
+        {ready && <output>{score}</output>}
         {stats}
         <SrcDstDisplayContext.Provider
           value={{ srcDisplay, dstDisplay: {}, showSrcPicker: false }}

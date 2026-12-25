@@ -318,7 +318,7 @@ describe('App', () => {
       database.dbMeta.set({ name: 'Renamed' })
     })
     expect(header.textContent).toContain('Renamed')
-    act(() => database.clear())
+    act(() => database.dbMeta.clear())
     expect(header.textContent).toContain('Database 2')
   })
 

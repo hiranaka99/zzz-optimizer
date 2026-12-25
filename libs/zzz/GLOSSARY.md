@@ -177,3 +177,17 @@ _Avoid_: Search result, loadout
 **Before copy**:
 A Saved build that the app makes of the gear an Agent wears just before a Search result or Saved build is equipped on them. It is shown as "Before" with its date. Only the last few of each Agent are kept, until the player renames one, which makes it a normal Saved build.
 _Avoid_: Backup, snapshot, history
+
+**Swap**:
+Moving one piece of a build onto its Agent. Whoever wore the piece gets the one that the Agent wore in that slot, or is left with an empty slot. The app makes all swaps of a build at once, except while Live Import is on: then the player makes them in the game, and the app lists them and ticks off those that the game reports.
+_Avoid_: Transfer, change
+
+### Databases
+
+**Saved copy**:
+What a database held just before it was last replaced by an upload or a restore, or deleted. There is one for each database, made automatically, and its card in Settings offers Restore and Delete copy. A database that only has default entries is not copied, so an older copy stays.
+_Avoid_: Backup (the app's own stored form of a database, which follows every edit), undo
+
+**Pre-sync backup**:
+What a database held when the player linked it to Live Import to mirror the game's gear. Uploads and restores leave it alone, and the player can only download it. Deleting the database deletes it too.
+_Avoid_: Saved copy

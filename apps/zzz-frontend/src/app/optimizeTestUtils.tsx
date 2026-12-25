@@ -7,6 +7,7 @@ import {
 import {
   type ICachedDisc,
   initialWengine,
+  type LiveSnapshot,
   loadLiveImport,
   type OptConfig,
   ZzzDatabase,
@@ -15,9 +16,11 @@ import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-co
 import {
   DatabaseContext,
   LiveImportProvider,
+  loadLiveImportClient,
 } from '@genshin-optimizer/zzz/db-ui'
 import { i18n as formulaI18n } from '@genshin-optimizer/zzz/i18n'
 import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import {
@@ -157,6 +160,101 @@ export async function linkEmptyInventory(database: ZzzDatabase) {
   const review = database.liveImport.preview(empty)
   if (typeof review === 'string') throw Error(review)
   expect(database.liveImport.apply(empty, review)).toBe('applied')
+}
+
+/**
+ * Links the inventory to a game with the same gear, until the test ends. After
+ * `connect`, `sync` reports changes in the game the way ZZZ-Fetcher does.
+ */
+export async function linkGame(database: ZzzDatabase) {
+  let socket: { onmessage?: (event: { data: string }) => void } & Pick<
+    WebSocket,
+    'onclose'
+  >
+  vi.stubGlobal('origin', 'http://localhost:4200')
+  vi.stubGlobal(
+    'WebSocket',
+    class {
+      onclose = null
+      constructor() {
+        socket = this
+      }
+      close() {}
+    }
+  )
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  onTestFinished(() => localStorage.removeItem('zzzLiveImportEnabled'))
+  await loadLiveImportClient()
+  const login = initial.steps
+    .filter(({ direction }) => direction === 'server_to_client')
+    .map(({ message }) => message)
+  const { agents, ...header } = initial.steps.at(-1)!.message as LiveSnapshot
+  const rows = new Map<string, { id: string }>()
+  for (const [i, id] of database.discs.keys.entries())
+    rows.set(id, { ...database.discs.storedValue(id), id: `disc:${i + 1}` })
+  for (const [i, id] of database.wengines.keys.entries())
+    rows.set(id, {
+      ...database.wengines.storedValue(id),
+      id: `wengine:${i + 1}`,
+    })
+  const ofType = (type: string) =>
+    [...rows.values()].filter(({ id }) => id.startsWith(type))
+  const snapshot = {
+    ...header,
+    agents: database.chars.keys.map((key) => ({
+      ...agents[0],
+      id: key,
+      key,
+      specialty: getCharacterMeta(key).specialty,
+    })),
+    discs: ofType('disc:'),
+    wengines: ofType('wengine:'),
+  }
+  const review = database.liveImport.preview(snapshot, 'mirror')
+  if (typeof review === 'string') throw Error(review)
+  expect(database.liveImport.apply(snapshot, review)).toBe('applied')
+  let { seq } = snapshot
+  const emit = (...messages: unknown[]) =>
+    act(() => {
+      for (const message of messages)
+        socket.onmessage?.({ data: JSON.stringify(message) })
+    })
+  return {
+    connect: () => emit(...login.slice(0, -1), snapshot),
+    emit: (message: object) =>
+      emit({ protocolVersion: 1, runId: header.runId, ...message }),
+    disconnect: () =>
+      act(() => socket.onclose?.call(null!, { code: 1006 } as CloseEvent)),
+    /** Takes changes, or all of a new piece, by local ID. Null removes it. */
+    sync(
+      changes: Record<string, { id?: string; [field: string]: unknown } | null>
+    ) {
+      const { protocolVersion, runId, captureSession, account } = header
+      const delta = {
+        discs: { upsert: [] as object[], remove: [] as string[] },
+        wengines: { upsert: [] as object[], remove: [] as string[] },
+      }
+      for (const [local, change] of Object.entries(changes)) {
+        const row = { id: '', ...rows.get(local), ...change }
+        const { upsert, remove } =
+          delta[row.id.startsWith('disc:') ? 'discs' : 'wengines']
+        if (change) {
+          rows.set(local, row)
+          upsert.push(row)
+        } else {
+          rows.delete(local)
+          remove.push(row.id)
+        }
+      }
+      emit({
+        ...{ protocolVersion, runId, captureSession, account },
+        type: 'delta',
+        baseSeq: seq,
+        seq: ++seq,
+        ...delta,
+      })
+    },
+  }
 }
 
 /** The upgrade candidates are done. A busy machine can need more than the default second. */

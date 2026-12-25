@@ -240,7 +240,7 @@ it('fills in an enemy when the browser refuses the storage', async () => {
   view.unmount()
 }, 30000)
 
-it('keeps recent picks out of the database, and keeps them when it is cleared', async () => {
+it('keeps recent picks out of the database, and keeps them when it is deleted', async () => {
   const { database } = setupAnby({})
   await renderOptimize(database, false)
   await pickEnemy(thrall)
@@ -248,7 +248,7 @@ it('keeps recent picks out of the database, and keeps them when it is cleared', 
   // The squad only has its own enemy, and the file has nothing else.
   expect(JSON.stringify(database.exportZOOD())).not.toContain('31351')
   expect(localStorage.getItem(recentKey)).toContain('31351')
-  await act(async () => database.clear())
+  expect(await database.deleteData()).toBeTruthy()
   expect(localStorage.getItem(recentKey)).toContain('31351')
 }, 30000)
 
