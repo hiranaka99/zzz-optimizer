@@ -1256,16 +1256,19 @@ it.each([
     choose('Add enemy stat', `Enemy ${label}%`)
     // Lightning Bolt is Electric, so Fire RES leaves it alone.
     choose('No Attribute', 'Fire')
-    const field = () =>
-      enemy().getByPlaceholderText<HTMLInputElement>('Stat Value')
-    fireEvent.change(field(), { target: { value: '20' } })
-    fireEvent.blur(field())
+    const fireField = () =>
+      enemy().getByLabelText<HTMLInputElement>(`Fire ${label}%`)
+    fireEvent.change(fireField(), { target: { value: '20' } })
+    fireEvent.blur(fireField())
     expect(change()).toBeUndefined()
-    choose('Fire', 'Electric')
+    fireEvent.click(enemy().getByRole('button', { name: 'Remove Fire RES' }))
+    choose('Add enemy stat', `Enemy ${label}%`)
+    choose('No Attribute', 'Electric')
+    const electricField = () =>
+      enemy().getByLabelText<HTMLInputElement>(`Electric ${label}%`)
+    fireEvent.change(electricField(), { target: { value: '20' } })
+    fireEvent.blur(electricField())
     expect(change()).toMatch(/^-20(\.0)?%$/)
-    expect(
-      enemy().getByText(new RegExp(`^Electric Enemy ${label}`))
-    ).toBeTruthy()
     const rows = [{ tag: { q, attribute: 'electric' }, value: 20 }]
     view.unmount()
 
@@ -1283,9 +1286,15 @@ it.each([
       getTeamTarget(uploaded.teams.get('Anby')!).settings.enemyStats
     ).toEqual(rows)
     await renderOptimize(reopened, false)
-    expect(enemy().getByRole('button', { name: 'Electric' })).toBeTruthy()
-    expect(field().value).toBe('20')
-    choose('Electric', 'No Attribute')
+    expect(electricField().value).toBe('20')
+    fireEvent.click(
+      enemy().getByRole('button', { name: 'Remove Electric RES' })
+    )
+    choose('Add enemy stat', `Enemy ${label}%`)
+    const allAttrField =
+      enemy().getByPlaceholderText<HTMLInputElement>('Stat Value')
+    fireEvent.change(allAttrField, { target: { value: '20' } })
+    fireEvent.blur(allAttrField)
     expect(
       getTeamTarget(reopened.teams.get('Anby')!).settings.enemyStats
     ).toEqual([{ tag: { q }, value: 20 }])

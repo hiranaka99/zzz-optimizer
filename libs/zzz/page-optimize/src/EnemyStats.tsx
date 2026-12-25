@@ -35,9 +35,10 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EnemyPresetField } from './Enemy/EnemyPresetField'
+import { EnemyResTable, partitionEnemyStats } from './Enemy/EnemyResTable'
 
 const hasSeveralHits = (team: Team) => getTeamTarget(team).hits.length > 1
 
@@ -57,8 +58,26 @@ export function EnemyStatsSection() {
       database.teams.setEnemyStat(characterKey, tag, value, index),
     [database, characterKey]
   )
+  const removeStats = useCallback(
+    (indices: ReadonlySet<number>) => {
+      const team = database.teams.get(characterKey)
+      if (!team) return
+      const current = getTeamEnemy(team)
+      const nextStats = current.enemyStats.filter((_, i) => !indices.has(i))
+      if (nextStats.length === current.enemyStats.length) return
+      database.teams.setEnemy(characterKey, {
+        ...current,
+        enemyStats: nextStats,
+      })
+    },
+    [database, characterKey]
+  )
   const newTarget = (q: EnemyStatKey) =>
     database.teams.setEnemyStat(characterKey, newEnemyStatTag(q), 0)
+  const { resRows, otherStats } = useMemo(
+    () => partitionEnemyStats(enemyStats),
+    [enemyStats]
+  )
 
   return (
     <Stack spacing={1}>
@@ -90,14 +109,21 @@ export function EnemyStatsSection() {
           {t('stunnedFirstHit')}
         </Typography>
       )}
-      {enemyStats.map(({ tag, value }, i) => (
+      {resRows.length > 0 && (
+        <EnemyResTable
+          rows={resRows}
+          onSetStat={setStat}
+          onRemoveRow={removeStats}
+        />
+      )}
+      {otherStats.map(({ stat: { tag, value }, index }) => (
         <EnemyStatDisplay
-          key={`${tag.q}:${tag.attribute}:${i}`}
+          key={`${tag.q}:${tag.attribute}:${index}`}
           tag={tag}
           value={value}
-          setValue={(value) => setStat(tag, value, i)}
-          onDelete={() => setStat(tag, null, i)}
-          setTag={(tag) => setStat(tag, value, i)}
+          setValue={(value) => setStat(tag, value, index)}
+          onDelete={() => setStat(tag, null, index)}
+          setTag={(tag) => setStat(tag, value, index)}
         />
       ))}
       <InitialStatDropdown onSelect={newTarget} />

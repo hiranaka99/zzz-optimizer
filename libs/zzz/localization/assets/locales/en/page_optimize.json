@@ -588,6 +588,18 @@
     "undo": "Undo",
     "restored": "The previous enemy values are back."
   },
+  "enemyResTable": {
+    "label": "Enemy RES by Attribute",
+    "attribute": "Attribute",
+    "columns": {
+      "res_": "RES",
+      "dazeRes_": "Daze RES",
+      "anomBuildupRes_": "Buildup RES"
+    },
+    "actions": "Remove",
+    "cellLabel": "{{attribute}} {{stat}}%",
+    "removeRow": "Remove {{attribute}} RES"
+  },
   "anomaly": "Anomaly Conditionals",
   "emberburst": "Emberburst",
   "buildDropdownDesc": "Reducing generated builds shortens calculation time.",
