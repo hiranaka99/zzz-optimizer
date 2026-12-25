@@ -74,6 +74,11 @@ let ocrMode:
   | 'messageError' = 'ok'
 let ocrCreated = 0
 let ocrTerminated = 0
+let playedSounds: string[] = []
+const errorSounds = () =>
+  playedSounds.filter((src) => src.includes('scan-error'))
+const shutterSounds = () =>
+  playedSounds.filter((src) => src.includes('camera-shutter'))
 
 // Stands in for both workers of a scan: the image preprocessing worker and
 // the Tesseract worker, which get images and requests of their own.
@@ -158,6 +163,7 @@ beforeEach(() => {
   ocrMode = 'ok'
   ocrCreated = 0
   ocrTerminated = 0
+  playedSounds = []
   cardLines = upgradedCard
   cardSlot = '4'
   vi.stubGlobal('Worker', ScanWorker)
@@ -171,7 +177,12 @@ beforeEach(() => {
   )
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:scan')
   vi.spyOn(URL, 'revokeObjectURL').mockReturnValue()
-  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
+    this: HTMLMediaElement
+  ) {
+    if (this instanceof HTMLAudioElement) playedSounds.push(this.src)
+    return Promise.resolve()
+  })
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue()
 })
 afterEach(() => {
@@ -275,6 +286,7 @@ it('adds a scan without a known set only after the player chooses one', async ()
   upload()
   await screen.findByText(/Could not detect set key\. Choose/, {}, wait)
   await waitFor(() => expect(setPicker().value).toBe(''))
+  expect(errorSounds()).toHaveLength(0)
   const add = button('Add Disc')
   expect(add.disabled).toBe(true)
 
@@ -293,20 +305,24 @@ it('pauses automatic capture on a scan without a known set until the player choo
   await startCapture()
   await nextCapture()
   expect(screen.getByText(/Could not detect set key\. Choose/)).toBeTruthy()
+  expect(errorSounds()).toHaveLength(1)
 
   setName = 'Swing Jazz'
   await nextCapture()
   await nextCapture()
   expect(screen.getByText(disc.editor.capturePausedInvalid)).toBeTruthy()
+  expect(errorSounds()).toHaveLength(1)
   expect(database.discs.values).toEqual([])
 
-  // Starting the capture again doesn't replace the scan either.
+  // Starting the capture again doesn't replace the scan either, and alerts
+  // again when the restarted capture pauses on the unresolved disc.
   fireEvent.click(button('Stop Capture'))
   await startCapture()
   await nextCapture()
   await nextCapture()
   expect(setPicker().value).toBe('')
   expect(screen.getByText(disc.editor.capturePausedInvalid)).toBeTruthy()
+  expect(errorSounds()).toHaveLength(2)
   expect(database.discs.values).toEqual([])
 
   fireEvent.mouseDown(setPicker())
@@ -350,6 +366,8 @@ it('captures Lv. 0 discs one after another without pausing', async () => {
   expect(screen.queryByText(/Could not detect/)).toBeNull()
   await nextCapture()
   expect(paused()).toBeNull()
+  expect(shutterSounds()).toHaveLength(3)
+  expect(errorSounds()).toHaveLength(0)
 
   const lv0 = { slotKey: '4', level: 0, mainStatKey: 'crit_' }
   const atk = { key: 'atk_', upgrades: 1 }
@@ -409,8 +427,10 @@ it('pauses automatic capture on a Lv. 0 disc with too few substats', async () =>
   ]
   await startCapture()
   await nextCapture()
+  expect(errorSounds()).toHaveLength(1)
   await nextCapture()
   expect(screen.getByText(disc.editor.capturePausedInvalid)).toBeTruthy()
+  expect(errorSounds()).toHaveLength(1)
   expect(
     screen.getByText(
       'S-rank disc (level 0) should have at least 3 substats. It currently has 2 substats.'
@@ -420,6 +440,7 @@ it('pauses automatic capture on a Lv. 0 disc with too few substats', async () =>
   // It stays paused, and nothing is added.
   await nextCapture()
   expect(screen.getByText(disc.editor.capturePausedInvalid)).toBeTruthy()
+  expect(errorSounds()).toHaveLength(1)
   expect(database.discs.values).toEqual([])
 })
 
@@ -585,6 +606,63 @@ it('stops automatic screen capture and shows a reload message when the OCR worke
   expect(button('Capture Screen')).toBeTruthy()
   expect(screen.queryByText(/Clear file-queue/)).toBeNull()
   expect(reload).not.toHaveBeenCalled()
+  expect(errorSounds()).toHaveLength(1)
+})
+
+it('plays the error sound once when automatic capture pauses on an unreadable screenshot', async () => {
+  const { database, startCapture, nextCapture } = await openCapture()
+
+  cardLines = ['Not a disc']
+  await startCapture()
+  await nextCapture()
+  expect(
+    screen.getByText('Could not detect main stat, substats or set effect.')
+  ).toBeTruthy()
+  expect(errorSounds()).toHaveLength(1)
+
+  await nextCapture()
+  expect(screen.getByText(disc.editor.capturePausedInvalid)).toBeTruthy()
+  expect(errorSounds()).toHaveLength(1)
+  expect(database.discs.values).toEqual([])
+})
+
+it('plays the error sound when automatic capture stops on an OCR recognition error', async () => {
+  ocrMode = 'recognizeError'
+  setName = 'Swing Jazz'
+  const { startCapture, nextCapture } = await openCapture()
+
+  await startCapture()
+  await nextCapture()
+  const alert = screen.getByRole('alert')
+  expect(alert.textContent).toMatch(/could not scan/i)
+  expect(button('Capture Screen')).toBeTruthy()
+  expect(errorSounds()).toHaveLength(1)
+})
+
+it('plays the error sound when saving a captured disc fails and pauses capture', async () => {
+  const { database, startCapture, nextCapture } = await openCapture()
+  vi.spyOn(database.discs, 'new').mockReturnValue('')
+
+  setName = 'Swing Jazz'
+  await startCapture()
+  await nextCapture()
+  expect(errorSounds()).toHaveLength(0)
+
+  await nextCapture()
+  expect(errorSounds()).toHaveLength(1)
+  expect(database.discs.values).toEqual([])
+})
+
+it('plays the error sound on a manual upload that cannot be read as a disc', async () => {
+  await openEditor()
+  cardLines = ['Not a disc']
+  upload()
+  await screen.findByText(
+    'Could not detect main stat, substats or set effect.',
+    {},
+    wait
+  )
+  expect(errorSounds()).toHaveLength(1)
 })
 
 it.each(['recognizeError', 'messageError'] as const)(
