@@ -15,14 +15,16 @@ import type { BeforeCopyChange, BuildGear } from './DataManagers'
 export type Equipment = ICachedDisc | ICachedWengine
 type Slot = DiscSlotKey | 'wengine'
 
+export type { Slot as GearSlot }
+
 function equipmentManager(db: ZzzDatabase, item: Equipment) {
   return 'slotKey' in item ? db.discs : db.wengines
 }
 
-const slotOf = (item: Equipment): Slot =>
+export const slotOf = (item: Equipment): Slot =>
   'slotKey' in item ? item.slotKey : 'wengine'
 
-function occupant(character: ICachedCharacter | undefined, slot: Slot) {
+export function occupant(character: ICachedCharacter | undefined, slot: Slot) {
   return slot === 'wengine'
     ? character?.equippedWengine
     : character?.equippedDiscs[slot]

@@ -41,6 +41,7 @@ import {
   CharacterSingleSelectionModal,
 } from '@genshin-optimizer/zzz/ui/character'
 import { CommandBar } from '@genshin-optimizer/zzz/ui/command-bar'
+import { GearMoveProvider } from '@genshin-optimizer/zzz/ui/gear-move'
 import CheckIcon from '@mui/icons-material/Check'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import {
@@ -73,7 +74,11 @@ import { EnemyPickSession } from './Enemy/EnemyPickSession'
 import { EquipSession, UndoEquip } from './Optimize/EquipSession'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
-import { setupSectionId, setupSectionKeys } from './optimizeSections'
+import {
+  focusSelectedTab,
+  setupSectionId,
+  setupSectionKeys,
+} from './optimizeSections'
 import { activeColor, focusRing, optimizeTheme } from './optimizeTheme'
 import {
   ResultsTabLabel,
@@ -460,12 +465,14 @@ const teammateKeys = (team?: Team) =>
 
 export default function PageOptimize() {
   return (
-    // On the outside, to keep its list open while new data is checked.
-    <EquipSession>
-      <ValidatedTeams>
-        <OptimizeWorkspace />
-      </ValidatedTeams>
-    </EquipSession>
+    <GearMoveProvider agent={useShownAgent()} onFocusLost={focusSelectedTab}>
+      {/* On the outside, to keep its list open while new data is checked. */}
+      <EquipSession>
+        <ValidatedTeams>
+          <OptimizeWorkspace />
+        </ValidatedTeams>
+      </EquipSession>
+    </GearMoveProvider>
   )
 }
 

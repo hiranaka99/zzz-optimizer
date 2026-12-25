@@ -12,7 +12,7 @@ import {
 } from '@genshin-optimizer/zzz/assets/wengines'
 import type { PhaseKey } from '@genshin-optimizer/zzz/consts'
 import { type LocationKey, rarityColor } from '@genshin-optimizer/zzz/consts'
-import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
+import { useWengine } from '@genshin-optimizer/zzz/db-ui'
 import {
   getWengineStat,
   getWengineStats,
@@ -36,6 +36,7 @@ import { LocationName } from '../Character/LocationName'
 import { StatDisplay } from '../Character/StatDisplay'
 import { ZCard } from '../Components'
 import { WengineTooltip } from '../GameTooltip'
+import { useMoveWengine } from '../GearMove'
 import { WengineSubstatDisplay } from './WengineSubstatDisplay'
 
 const wenginePhaseIconsMap: Record<PhaseKey, WenginePhaseKey> = {
@@ -54,7 +55,7 @@ export const WengineCard = memo(function WengineCard({
   onEdit?: (id: string) => void
   onClick?: (id: string) => void
 }) {
-  const { database } = useDatabaseContext()
+  const moveWengine = useMoveWengine()
   const wengine = useWengine(wengineId)
   const onEditCB = useCallback(() => onEdit?.(wengineId), [wengineId, onEdit])
   const onClickCB = useCallback(
@@ -62,8 +63,8 @@ export const WengineCard = memo(function WengineCard({
     [wengineId, onClick]
   )
   const setLocation = useCallback(
-    (location: LocationKey) => database.wengines.set(wengineId, { location }),
-    [database.wengines, wengineId]
+    (location: LocationKey) => moveWengine(wengineId, location),
+    [moveWengine, wengineId]
   )
   if (!wengine) return null
   return (

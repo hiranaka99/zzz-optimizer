@@ -305,8 +305,14 @@ it.each([
     expect(db.discs.get(id)?.location).toBe('Anby')
     expect(db.discs.get('otherSet')?.location).toBe(from)
     const notice = screen.getByRole('alert')
-    expect(notice.textContent).toContain('moved to Anby')
-    expect(notice.textContent).toContain(`moved to ${from || 'Inventory'}`)
+    expect(notice.textContent).toContain(
+      from ? 'moved from Nicole to Anby.' : 'moved to Anby.'
+    )
+    expect(notice.textContent).toMatch(
+      from
+        ? /Nicole now has Swing Jazz · Slot 4 · Lv\. 0\./
+        : /Swing Jazz · Slot 4 · Lv\. 0 moved to Inventory\./
+    )
     fireEvent.click(within(notice).getByRole('button', { name: 'Undo' }))
     expect(db.discs.get(id)?.location).toBe(from)
     expect(db.discs.get('otherSet')?.location).toBe('Anby')
