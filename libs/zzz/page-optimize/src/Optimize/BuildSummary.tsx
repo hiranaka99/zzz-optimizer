@@ -130,9 +130,9 @@ const metricStats: Partial<
   dazeBuildup: ['impact'],
 }
 
-/** The key stats for the metric that the build is scored on. */
+/** The wearer's key stats for the metric that the build is scored on. */
 export function KeyStats({ dim = '' }: { dim?: string }) {
-  const equippedValue = useEquippedValue()
+  const equippedValue = useEquippedValue(useCharacterContext()!.key)
   const stats = metricStats[dim]
   if (!stats) return null
   return (

@@ -11,10 +11,12 @@ import {
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
+  SetupOwnerTag,
   TeamEntriesContext,
   targetFrames,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
+  useSetupOwner,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
@@ -86,8 +88,11 @@ function Candidates({ targetRef, openSetup }: Props) {
   const { t } = useTranslation('upgrades')
   const { key, equippedDiscs, equippedWengine } = useCharacterContext()!
   const resolved = useResolvedOptTarget()
-  const target = useMemo(() => targetFrames(resolved), [resolved])
-  const team = useTeam(key)
+  const target = useMemo(
+    () => targetFrames(resolved, undefined, key),
+    [resolved, key]
+  )
+  const team = useTeam(useSetupOwner())
   const calc = useZzzCalcContext()
   const current = useEquippedOptTargetValue()
   const equipped = useDiscs(equippedDiscs)
@@ -136,7 +141,11 @@ function Candidates({ targetRef, openSetup }: Props) {
     )
   return (
     <>
-      {team && <UpgradeBasis target={resolved} current={current} team={team} />}
+      {team && (
+        <SetupOwnerTag>
+          <UpgradeBasis target={resolved} current={current} team={team} />
+        </SetupOwnerTag>
+      )}
       <UpgradeMethod />
       <Results setup={setup} discs={build.discs} />
     </>

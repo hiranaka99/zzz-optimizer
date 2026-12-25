@@ -9,7 +9,10 @@ import {
   usePickedEnemy,
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
-import { useResolvedOptTarget } from '@genshin-optimizer/zzz/formula-ui'
+import {
+  useResolvedOptTarget,
+  useSetupOwner,
+} from '@genshin-optimizer/zzz/formula-ui'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Button, Typography } from '@mui/material'
 import { type ReactNode, type RefObject, useId } from 'react'
@@ -50,7 +53,7 @@ export function SearchAssumptions({
   const { hits } = useResolvedOptTarget()
   const counts = countConditionals(key, conditionals)
   const differ = stunnedStatesDiffer(hits)
-  const enemy = usePickedEnemy(useTeamSlice(key, getTeamEnemy))
+  const enemy = usePickedEnemy(useTeamSlice(useSetupOwner()!, getTeamEnemy))
   const titleId = useId()
   // A W-Engine that isn't searched has its conditionals on the Setup tab only.
   const openWengine = () =>

@@ -24,11 +24,13 @@ import {
   hitFrames,
   OrdinaryLuminizeEstimate,
   OrdinaryLuminizeStatus,
+  SetupOwnerTag,
   TeamEntriesContext,
   targetFrames,
   useEquippedOptTargetValue,
   useLuminizeTargetNotices,
   useResolvedOptTarget,
+  useSetupOwner,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
@@ -140,6 +142,7 @@ function OptimizeWrapper({
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
+  const owner = useSetupOwner()!
   const resolvedTarget = useResolvedOptTarget()
   const { ref, hits, several, available } = resolvedTarget
   const team = useContext(TeamEntriesContext)!
@@ -151,12 +154,9 @@ function OptimizeWrapper({
   const current = useSearchState((state) => state.current)
   const limits = useSearchState((state) => state.limits)
   const missingInput = useSearchState((state) => state.ready === false)
-  const hitMode = useTargetSetting(characterKey, 'critMode')
+  const hitMode = useTargetSetting(owner, 'critMode')
   const targetName = useTargetName()
-  const conditionals = useStableTeamSlice(
-    useTeam(characterKey),
-    assumedConditionals
-  )
+  const conditionals = useStableTeamSlice(useTeam(owner), assumedConditionals)
   const luminizeNotices = useLuminizeTargetNotices()
   const perfectPitch = hits.filter(
     ({ ref }) => ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
@@ -196,12 +196,12 @@ function OptimizeWrapper({
     ]
   )
   const target = useMemo(
-    () => targetFrames(resolvedTarget, filteredWengines),
-    [resolvedTarget, filteredWengines]
+    () => targetFrames(resolvedTarget, filteredWengines, characterKey),
+    [resolvedTarget, filteredWengines, characterKey]
   )
   const targetHitFrames = useMemo(
-    () => hitFrames(resolvedTarget, filteredWengines),
-    [resolvedTarget, filteredWengines]
+    () => hitFrames(resolvedTarget, filteredWengines, characterKey),
+    [resolvedTarget, filteredWengines, characterKey]
   )
   const wengineConditionals = useMemo(
     () => filteredWengines.some(({ key }) => hasConditionals(key)),
@@ -298,7 +298,9 @@ function OptimizeWrapper({
                 hits, and the requirements below that of a whole target. */}
             {!!perfectPitch.length &&
               perfectPitch.every(({ available }) => available) && (
-                <AriaAbloomStatus />
+                <SetupOwnerTag>
+                  <AriaAbloomStatus />
+                </SetupOwnerTag>
               )}
             {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
             {missingInput && (
@@ -306,9 +308,13 @@ function OptimizeWrapper({
                 targetRef={targetRef}
                 targetMessage={
                   !available && luminizeNotices.showSourceStatus ? (
-                    <OrdinaryLuminizeStatus />
+                    <SetupOwnerTag>
+                      <OrdinaryLuminizeStatus />
+                    </SetupOwnerTag>
                   ) : !available && perfectPitch.length ? (
-                    <AriaAbloomStatus />
+                    <SetupOwnerTag>
+                      <AriaAbloomStatus />
+                    </SetupOwnerTag>
                   ) : !available || !calc ? (
                     t(ref ? 'inactiveTarget' : 'missingTarget')
                   ) : null

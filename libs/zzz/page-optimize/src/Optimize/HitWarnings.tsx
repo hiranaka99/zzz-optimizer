@@ -2,6 +2,7 @@ import {
   AriaAbloomStatus,
   OptTargetLabel,
   OrdinaryLuminizeStatus,
+  SetupOwnerTag,
   useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { Alert, Button } from '@mui/material'
@@ -26,7 +27,7 @@ export function HitWarnings({
   const unavailable = available ? withIssue('unavailable') : []
   const zero = withIssue('zero')
   return (
-    <>
+    <SetupOwnerTag>
       {!!unavailable.length && (
         <Alert severity="warning">
           {t('unavailableHits', { count: unavailable.length })}
@@ -66,6 +67,6 @@ export function HitWarnings({
           {t('missingHits', { count: missing })}
         </Alert>
       )}
-    </>
+    </SetupOwnerTag>
   )
 }

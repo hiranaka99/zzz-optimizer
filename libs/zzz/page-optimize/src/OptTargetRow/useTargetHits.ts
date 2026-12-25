@@ -5,14 +5,11 @@ import {
   type TargetHit,
   type Team,
 } from '@genshin-optimizer/zzz/db'
-import {
-  useCharacterContext,
-  useDatabaseContext,
-  useTeamSlice,
-} from '@genshin-optimizer/zzz/db-ui'
+import { useDatabaseContext, useTeamSlice } from '@genshin-optimizer/zzz/db-ui'
 import {
   useEquippedHitValues,
   useResolvedOptTarget,
+  useSetupOwner,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { useCallback, useMemo } from 'react'
 
@@ -21,7 +18,7 @@ import { useCallback, useMemo } from 'react'
  * exist, or have no equivalent in this squad.
  */
 function useMissingHits() {
-  const { key } = useCharacterContext()!
+  const key = useSetupOwner()!
   const { list, recommended } = useResolvedOptTarget()
   const saved = useTeamSlice(key, savedCount)
   if (!saved || saved.hits + saved.missing <= 1) return 0
@@ -36,7 +33,7 @@ type HitsEdit = (hits: readonly TargetHit[]) => readonly TargetHit[] | false
 
 /** What the player calls the target. A single hit has no name. */
 export function useTargetName() {
-  const { key } = useCharacterContext()!
+  const key = useSetupOwner()!
   const { several } = useResolvedOptTarget()
   const name = useTeamSlice(key, savedName)
   return several ? name : undefined
@@ -55,7 +52,7 @@ export type ChangeHit = (
  */
 export function useEditHits() {
   const { database } = useDatabaseContext()
-  const { key } = useCharacterContext()!
+  const key = useSetupOwner()!
   const { list } = useResolvedOptTarget()
   const missing = useMissingHits()
   return useCallback(

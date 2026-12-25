@@ -1,10 +1,10 @@
 import { DropdownButton } from '@genshin-optimizer/common/ui'
 import { critModeKeys } from '@genshin-optimizer/zzz/db'
 import {
-  useCharacterContext,
   useDatabaseContext,
   useTargetSetting,
 } from '@genshin-optimizer/zzz/db-ui'
+import { useSetupOwner } from '@genshin-optimizer/zzz/formula-ui'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { Box, MenuItem } from '@mui/material'
 import { useTranslation } from 'react-i18next'
@@ -13,8 +13,8 @@ import { hitModeId } from '../optimizeSections'
 export function CritModeSelector() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
-  const character = useCharacterContext()!
-  const critMode = useTargetSetting(character.key, 'critMode')
+  const key = useSetupOwner()!
+  const critMode = useTargetSetting(key, 'critMode')
   return (
     <DropdownButton
       id={hitModeId}
@@ -28,7 +28,7 @@ export function CritModeSelector() {
     >
       {critModeKeys
         .filter((k) =>
-          getCharacterMeta(character.key).specialty === 'armorer'
+          getCharacterMeta(key).specialty === 'armorer'
             ? true
             : k !== 'doubleCrit'
         )
@@ -38,7 +38,7 @@ export function CritModeSelector() {
             selected={critMode === k}
             disabled={critMode === k}
             onClick={() =>
-              database.teams.setTargetSettings(character.key, { critMode: k })
+              database.teams.setTargetSettings(key, { critMode: k })
             }
           >
             {t(`hitModes.${k}`)}

@@ -4,6 +4,7 @@ import {
   BuildCalcProvider,
   BuildOptTargetProvider,
   OptTargetSelectedLabel,
+  SetupOwnerTag,
   targetMetricKey,
   targetUnit,
   useEquippedOptTargetValue,
@@ -108,7 +109,9 @@ function ScoreText({
         <Typography component="div">
           {show === 'now' && `${t('scoreNow')} `}
           {!several && ref?.sheet === 'stat' ? (
-            <OptTargetSelectedLabel formulaRef={ref} inline />
+            <SetupOwnerTag>
+              <OptTargetSelectedLabel formulaRef={ref} inline />
+            </SetupOwnerTag>
           ) : (
             t([targetMetricKey(target), 'unknownMetric'])
           )}{' '}

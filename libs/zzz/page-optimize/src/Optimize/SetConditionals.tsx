@@ -15,6 +15,7 @@ import {
   CharCalcMockCountProvider,
   DiscSheetDisplay,
   useSetConditionals,
+  useSetupOwner,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { Box, Button, Typography } from '@mui/material'
 import { memo, type RefObject, useMemo, useRef, useState } from 'react'
@@ -51,9 +52,10 @@ function SetSheets({
 }) {
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()!
-  const team = useTeam(character.key)!
-  const conditionals = useTargetSetting(character.key, 'conditionals')
-  const setConditionals = useSetConditionals(character.key)
+  const owner = useSetupOwner()!
+  const team = useTeam(owner)!
+  const conditionals = useTargetSetting(owner, 'conditionals')
+  const setConditionals = useSetConditionals(owner)
   const active = conditionals.filter(isActiveFor(character.key, 'disc'))
   const [showAll, setShowAll] = useState(false)
   const help = useRef<HTMLParagraphElement>(null)

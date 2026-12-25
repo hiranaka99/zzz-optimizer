@@ -1,45 +1,20 @@
 import { useBoolState } from '@genshin-optimizer/common/react-util'
 import { ImgIcon } from '@genshin-optimizer/common/ui'
-import {
-  objKeyMap,
-  shouldShowDevComponents,
-} from '@genshin-optimizer/common/util'
-import {
-  DebugReadProvider,
-  TagContext,
-} from '@genshin-optimizer/game-opt/formula-ui'
-import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-  SrcDstDisplayContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
+import { DebugReadProvider } from '@genshin-optimizer/game-opt/formula-ui'
 import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { Team } from '@genshin-optimizer/zzz/db'
 import {
-  CharacterContext,
   useCharacter,
   useDatabaseContext,
-  useStableTeamSlice,
-  useTargetSetting,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
-import {
-  CharCalcProvider,
-  ResolvedOptTargetProvider,
-  useSetConditionals,
-} from '@genshin-optimizer/zzz/formula-ui'
 import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
 import '@genshin-optimizer/zzz/i18n/routes'
 import { createBuildSolver } from '@genshin-optimizer/zzz/solver'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import {
-  CharacterName,
-  CharacterSingleSelectionModal,
-} from '@genshin-optimizer/zzz/ui/character'
+import { CharacterSingleSelectionModal } from '@genshin-optimizer/zzz/ui/character'
 import { CommandBar } from '@genshin-optimizer/zzz/ui/command-bar'
 import { NotFound } from '@genshin-optimizer/zzz/ui/not-found'
 import CheckIcon from '@mui/icons-material/Check'
@@ -83,6 +58,7 @@ import {
   SearchFinished,
   SearchStopped,
 } from './SearchControls'
+import { SetupProvider } from './SetupProvider'
 import { createSearch, type SearchSnapshot } from './search'
 import { SearchContext } from './useSearch'
 import { useShownAgent } from './useShownAgent'
@@ -457,9 +433,6 @@ function SetupSectionPicker({
   )
 }
 
-const teammateKeys = (team?: Team) =>
-  team?.teammates.map((t) => t.characterKey) ?? []
-
 export default function PageOptimize() {
   const { database } = useDatabaseContext()
   const shown = useShownAgent()
@@ -495,36 +468,6 @@ function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
     database.teams.getOrCreate(characterKey)
     setTab('setup')
   }, [characterKey, team, database.teams, setTab])
-  const charList = useStableTeamSlice(team, teammateKeys)
-  const srcDstDisplayContextValue = useMemo(() => {
-    const charDisplay = objKeyMap(charList, (ck) => (
-      <CharacterName characterKey={ck} />
-    ))
-    return {
-      srcDisplay: charDisplay,
-      dstDisplay: charDisplay,
-      // ZZZ: src is TagContext / teammate card; dst picker deferred (too confusing).
-      showSrcPicker: false,
-      showDstPicker: false,
-    }
-  }, [charList])
-
-  const setConditionals = useSetConditionals(characterKey)
-  const setConditional = useCallback<SetConditionalFunc>(
-    (sheet, condKey, src, dst, condValue) =>
-      setConditionals([{ sheet, condKey, src, dst, condValue }]),
-    [setConditionals]
-  )
-  const tag = useMemo<Tag>(
-    () => ({
-      src: characterKey,
-      dst: characterKey,
-      preset: 'preset0',
-    }),
-    [characterKey]
-  )
-
-  const conditionals = useTargetSetting(characterKey, 'conditionals')
   const content = (
     <OptimizePageContent
       characterKey={characterKey}
@@ -536,34 +479,15 @@ function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
   return (
     <Box>
       {character && team && (
-        <CharacterContext.Provider value={character}>
-          <TagContext.Provider value={tag}>
-            <CharCalcProvider
-              character={character}
-              team={team}
-              wengineId={character.equippedWengine}
-              discIds={character.equippedDiscs}
-            >
-              <ResolvedOptTargetProvider team={team}>
-                <SrcDstDisplayContext.Provider
-                  value={srcDstDisplayContextValue}
-                >
-                  <ConditionalValuesContext.Provider value={conditionals}>
-                    <SetConditionalContext.Provider value={setConditional}>
-                      <ThemeProvider theme={optimizeTheme}>
-                        {shouldShowDevComponents ? (
-                          <DebugReadProvider>{content}</DebugReadProvider>
-                        ) : (
-                          content
-                        )}
-                      </ThemeProvider>
-                    </SetConditionalContext.Provider>
-                  </ConditionalValuesContext.Provider>
-                </SrcDstDisplayContext.Provider>
-              </ResolvedOptTargetProvider>
-            </CharCalcProvider>
-          </TagContext.Provider>
-        </CharacterContext.Provider>
+        <SetupProvider character={character} team={team}>
+          <ThemeProvider theme={optimizeTheme}>
+            {shouldShowDevComponents ? (
+              <DebugReadProvider>{content}</DebugReadProvider>
+            ) : (
+              content
+            )}
+          </ThemeProvider>
+        </SetupProvider>
       )}
     </Box>
   )

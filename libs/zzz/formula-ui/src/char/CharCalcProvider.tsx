@@ -54,22 +54,30 @@ import {
 } from '@genshin-optimizer/zzz/formula'
 import type { ICharacter, IWengine } from '@genshin-optimizer/zzz/zood'
 import type { ReactNode } from 'react'
-import { createContext, useContext, useMemo, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import {
   agentCalculator,
   equippedEngines,
   memberEntries,
   type SquadMember,
+  squadInputs,
   squadSettings,
 } from '../agentCalculator'
 import { FullTagDisplay, StatSourceName, TagDisplay } from '../components'
 import { formulaText } from '../formulaText'
+import { type TeamEntries, TeamEntriesContext } from '../hooks/useSetupOwner'
 import { nestedStats } from '../nestedStats'
 import { readTeamSheets } from '../teamSheets'
 
 const EMPTY_WENGINES: readonly WengineKey[] = []
 const EMPTY_DISC_IDS: DiscIds = objKeyMap(allDiscSlotKeys, () => undefined)
 
+/**
+ * Calculates a squad with the given gear of one member.
+ * @param character The Agent whose gear changes
+ * @param team The setup that is used, which can be that of another Agent with
+ * `character` in their squad. The other members have their own gear on.
+ */
 export function CharCalcProvider({
   character,
   team,
@@ -99,9 +107,7 @@ export function CharCalcProvider({
   )
 }
 
-// Everything but the main Agent's equipment, which is all that differs between
-// the equipped calculation and each expanded build.
-function useTeamInputs(agent: ICachedCharacter, team: Team) {
+function useTeamInputs(agent: ICachedCharacter, team: Team): TeamEntries {
   const character = useStableValue(characterStats(agent))
   const teammates = useTeammates(team, character.key)
   const members = useStableTeamSlice(team, teamCharacterKeys)
@@ -111,10 +117,6 @@ function useTeamInputs(agent: ICachedCharacter, team: Team) {
     [character, members, teammates, squad]
   )
 }
-
-export const TeamEntriesContext = createContext<ReturnType<
-  typeof useTeamInputs
-> | null>(null)
 
 export function BuildCalcProvider({
   discIds,
@@ -136,11 +138,7 @@ export function BuildCalcProvider({
   readSheets(shared.members, equippedEngines([agent, ...shared.teammates]))
   const calc = useMemo(
     () =>
-      agentCalculator({
-        agent,
-        teammates: shared.teammates,
-        squad: shared.squad,
-      }),
+      agentCalculator(squadInputs([agent, ...shared.teammates], shared.squad)),
     [agent, shared]
   )
   // ZZZ conditional labels depend on their selected value or Mindscape.
@@ -164,11 +162,19 @@ export function BuildCalcProvider({
   )
 }
 
-function useTeammates(team: Team, mainCharacterKey: CharacterKey) {
-  // Optimize page teammate slots are indexed 1 and 2 in team.teammates.
-  const slot1 = useTeammate(team.teammates[1]?.characterKey, mainCharacterKey)
-  const slot2 = useTeammate(team.teammates[2]?.characterKey, mainCharacterKey)
-  return useMemo(() => [slot1, slot2].filter(notEmpty), [slot1, slot2])
+/** The squad members other than `agent`, who can have any of the three slots. */
+function useTeammates({ teammates }: Team, agent: CharacterKey) {
+  const other = (slot: number) => {
+    const key = teammates[slot]?.characterKey
+    return key === agent ? undefined : key
+  }
+  const slot0 = useTeammate(other(0))
+  const slot1 = useTeammate(other(1))
+  const slot2 = useTeammate(other(2))
+  return useMemo(
+    () => [slot0, slot1, slot2].filter(notEmpty),
+    [slot0, slot1, slot2]
+  )
 }
 
 /** How ZZZ prints tags, formulas and their sources in the shared sheet UI. */
@@ -199,16 +205,11 @@ export function ZzzSheetUiProviders({
 }
 
 function useTeammate(
-  teammateKey: CharacterKey | undefined,
-  mainCharacterKey: CharacterKey
+  teammateKey: CharacterKey | undefined
 ): SquadMember | undefined {
   // Load teammate build so team-buff formulas can resolve with src = teammateKey.
   const character = useCharacter(teammateKey)
-  const stats = useStableValue(
-    character && character.key !== mainCharacterKey
-      ? characterStats(character)
-      : undefined
-  )
+  const stats = useStableValue(character && characterStats(character))
   const gear = useGear(
     character?.equippedWengine,
     character?.equippedDiscs ?? EMPTY_DISC_IDS
@@ -295,7 +296,7 @@ const previewConditionals = (team: Team) =>
 
 /**
  * Previews every Drive Disc set and the given W-Engines as if the Agent had them
- * equipped, in their squad. The other squad members keep their own gear.
+ * equipped, in the squad of `team`. The other squad members keep their own gear.
  */
 export function CharCalcMockCountProvider({
   character,
@@ -317,11 +318,11 @@ export function CharCalcMockCountProvider({
       zzzCalculatorWithEntries([
         // Of several wearers of an effect that doesn't stack, the last one gives
         // it. Put the Agent there, so that a preview shows it even if a teammate
-        // wears the same gear. The Agent is always first in a team, so this only
-        // rotates it, and everyone keeps the same previous and next member.
+        // wears the same gear. This only rotates the squad, so that everyone
+        // keeps the same previous and next member.
         ...teamData([
-          ...members.filter((key) => key !== character.key),
-          character.key,
+          ...members.slice(members.indexOf(character.key) + 1),
+          ...members.slice(0, members.indexOf(character.key) + 1),
         ]),
         // Add actual member data
         ...withMember(

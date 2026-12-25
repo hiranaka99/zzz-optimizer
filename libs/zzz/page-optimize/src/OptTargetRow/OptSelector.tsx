@@ -1,12 +1,10 @@
-import {
-  useCharacterContext,
-  useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
+import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import {
   HitStunned,
   OptTargetDebugHelp,
   TargetHitLabel,
   useResolvedOptTarget,
+  useSetupOwner,
 } from '@genshin-optimizer/zzz/formula-ui'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
@@ -52,7 +50,7 @@ export function OptSelector({
 }) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
-  const { key } = useCharacterContext()!
+  const key = useSetupOwner()!
   const target = useResolvedOptTarget()
   const { ref: currentRef, recommended, hits, several, available } = target
   const issues = useHitIssues()

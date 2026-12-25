@@ -16,6 +16,7 @@ import {
   useDatabaseContext,
   useTargetSetting,
 } from '@genshin-optimizer/zzz/db-ui'
+import { useSetupOwner } from '@genshin-optimizer/zzz/formula-ui'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import CloseIcon from '@mui/icons-material/Close'
@@ -82,7 +83,7 @@ export function isActiveFor(agent: CharacterKey, kind: FilterKind) {
 function ActiveConditionals({ kind }: { kind: FilterKind }) {
   const { t } = useTranslation('page_optimize')
   const key = useCharacterContext()!.key
-  const conditionals = useTargetSetting(key, 'conditionals')
+  const conditionals = useTargetSetting(useSetupOwner()!, 'conditionals')
   const count = conditionals.filter(isActiveFor(key, kind)).length
   return !!count && <> · {t('conditionalsOn', { count })}</>
 }

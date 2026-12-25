@@ -10,6 +10,7 @@ import {
 import {
   HitStunned,
   type ResolvedTargetHit,
+  SetupOwnerTag,
   shareTexts,
   TargetHitLabel,
   useEquippedHitTotals,
@@ -105,7 +106,9 @@ function HitShares({
               }}
             >
               {hit.ref ? (
-                <TargetHitLabel hit={hit} inline />
+                <SetupOwnerTag>
+                  <TargetHitLabel hit={hit} inline />
+                </SetupOwnerTag>
               ) : (
                 t('hitShares.unknownHit')
               )}

@@ -1,14 +1,20 @@
 import type { Read } from '@genshin-optimizer/game-opt/engine'
-import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { useCallback, useMemo } from 'react'
 import { agentValue, targetValue } from '../agentCalculator'
 import { useResolvedOptTarget } from './useResolvedOptTarget'
+import { useSetupOwner } from './useSetupOwner'
 import { useZzzCalcContext } from './useZzzCalcContext'
 
-/** Evaluates listing reads for the currently equipped build. */
-export function useEquippedValue() {
-  const key = useCharacterContext()?.key
+/**
+ * Evaluates listing reads for the currently equipped build.
+ * @param agent Whose numbers they read, by default those of the Agent whose
+ * target is used
+ */
+export function useEquippedValue(agent?: CharacterKey) {
+  const owner = useSetupOwner()
+  const key = agent ?? owner
   const calc = useZzzCalcContext()
   return useCallback(
     (read: Read<Tag>): number | undefined =>
@@ -49,7 +55,7 @@ export function useEquippedHitTotals(): number[] | undefined {
 
 /** Optimization-target value for the currently equipped build. */
 export function useEquippedOptTargetValue(): number | undefined {
-  const key = useCharacterContext()?.key
+  const key = useSetupOwner()
   const calc = useZzzCalcContext()
   const target = useResolvedOptTarget()
   return useMemo(

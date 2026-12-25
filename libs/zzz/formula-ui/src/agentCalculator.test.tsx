@@ -1,6 +1,8 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
+  allDiscSlotKeys,
   type CharacterKey,
   type DiscMainStatKey,
   type DiscSetKey,
@@ -20,11 +22,19 @@ import {
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
-import { enemy, Read, recommendedTarget } from '@genshin-optimizer/zzz/formula'
+import {
+  enemy,
+  nextMember,
+  own,
+  prevMember,
+  Read,
+  recommendedTarget,
+} from '@genshin-optimizer/zzz/formula'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
+import { findUpgrades } from '@genshin-optimizer/zzz/solver'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { type ReactNode, Suspense } from 'react'
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   calculateAgent,
   calculateSetup,
@@ -33,13 +43,21 @@ import {
   readAgentSetup,
   targetFrames,
 } from './agentCalculator'
-import { CharCalcProvider } from './char/CharCalcProvider'
 import {
+  BuildCalcProvider,
+  CharCalcMockCountProvider,
+  CharCalcProvider,
+} from './char/CharCalcProvider'
+import {
+  BuildOptTargetProvider,
   ResolvedOptTargetProvider,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
+  useSetupOwner,
   useZzzCalcContext,
 } from './hooks'
+
+const EMPTY_DISC_IDS = objKeyMap(allDiscSlotKeys, () => undefined)
 
 function newDatabase() {
   const storage = new SandboxStorage()
@@ -75,12 +93,19 @@ function equipDisc(
   })
 }
 
-/** Mounts the providers of the Optimize page for an Agent */
-function pageWrapper(database: ZzzDatabase, key: CharacterKey) {
+/**
+ * Mounts the providers of the Optimize page for an Agent
+ * @param owner Whose squad and target it uses
+ */
+function pageWrapper(
+  database: ZzzDatabase,
+  key: CharacterKey,
+  owner: CharacterKey = key
+) {
   const tag = { src: key, dst: key, preset: 'preset0' } as const
   function Agent({ children }: { children: ReactNode }) {
     const character = useCharacter(key)!
-    const team = useTeam(key)!
+    const team = useTeam(owner)!
     return (
       <CharacterContext.Provider value={character}>
         <CharCalcProvider
@@ -732,4 +757,205 @@ it('keeps the calculator when a disc or W-Engine is locked', async () => {
     discs.set(chars.get('Nicole')!.equippedDiscs['4']!, { level: 12 })
   })
   expect(result.current === calc).toBe(false)
+})
+
+describe('another squad member’s setup', () => {
+  /** Ellen's squad, whose damage depends on the ATK of both supports */
+  function squad(hits: TargetHit[]) {
+    const { database } = newDatabase()
+    const { chars, teams } = database
+    for (const key of ['Ellen', 'Soukaku', 'AstraYao'] as const)
+      chars.getOrCreate(key)
+    equipWengine(database, 'Ellen', 'DeepSeaVisitor')
+    equipWengine(database, 'Soukaku', 'BashfulDemon')
+    for (const key of ['Ellen', 'Soukaku', 'AstraYao'] as const)
+      equipDisc(database, key, '5', 'FreedomBlues', 'atk_')
+    teams.getOrCreate('Ellen')
+    teams.setTeammate('Ellen', 'Soukaku', 0)
+    teams.setTeammate('Ellen', 'AstraYao', 1)
+    teams.setTargetHits('Ellen', hits)
+    teams.setBonusStat('Ellen', { q: 'dmg_', qt: 'combat' }, 20, false)
+    teams.setConditional('Ellen', 'enemy', 'isStunned', 'Ellen', null, 1)
+    for (const [key, name] of [
+      ['Soukaku', 'flyTheFlag'],
+      ['AstraYao', 'graceful_andante'],
+    ] as const)
+      teams.setConditional('Ellen', key, name, key, null, 1)
+    // Soukaku has a setup of her own, which doesn't count here.
+    teams.getOrCreate('Soukaku')
+    teams.setTargetHit('Soukaku', { sheet: 'stat', name: 'hp', dim: 'final' })
+    // Better gear that nobody wears
+    const wengineId = database.wengines.new({
+      ...initialWengine('KaboomTheCannon'),
+      level: 60,
+    })
+    const [four, six] = (['4', '6'] as const).map((slotKey) => {
+      const id = equipDisc(database, 'Soukaku', slotKey, 'SwingJazz', 'atk_')
+      database.discs.set(id, { location: '' })
+      return id
+    })
+    return { database, build: { wengineId, discIds: { '4': four, '6': six } } }
+  }
+  const basic = (name: string): FormulaRef => ({
+    sheet: 'Ellen',
+    name,
+    dim: 'standardDmg',
+  })
+  const targets: [string, TargetHit[]][] = [
+    ['one hit', [{ ref: basic('BasicAttackFlashFreezeTrimming_2'), count: 1 }]],
+    [
+      'several hits',
+      [
+        {
+          ref: basic('BasicAttackFlashFreezeTrimming_2'),
+          count: 3,
+          stunned: true,
+        },
+        {
+          ref: basic('BasicAttackFlashFreezeTrimming_0'),
+          count: 2,
+          stunned: false,
+        },
+      ],
+    ],
+  ]
+
+  it.each(targets)(
+    'values a member’s builds by %s of the Agent whose setup is used',
+    async (_, hits) => {
+      const { database, build } = squad(hits)
+      const { chars, discs, wengines } = database
+      const discIds = { ...EMPTY_DISC_IDS, ...build.discIds }
+      const stat = (key: CharacterKey) =>
+        new Read({ ...own.final.atk.tag, src: key, dst: key }, undefined)
+      const useShown = () => {
+        const calc = useZzzCalcContext()!
+        const target = useResolvedOptTarget()
+        return {
+          owner: useSetupOwner(),
+          value: useEquippedOptTargetValue(),
+          target,
+          calc,
+          atk: calc.compute(own.final.atk).val,
+          others: [
+            calc.compute(own.initial.atk.withTag({ src: 'Ellen' })).val,
+            calc.compute(own.initial.atk.withTag({ src: 'AstraYao' })).val,
+          ],
+        }
+      }
+      const Page = pageWrapper(database, 'Soukaku', 'Ellen')
+      const equipped = renderHook(useShown, { wrapper: Page })
+      await waitFor(() => expect(equipped.result.current).toBeTruthy())
+      const preview = renderHook(useShown, {
+        wrapper: ({ children }) => (
+          <Page>
+            <BuildCalcProvider wengineId={build.wengineId} discIds={discIds}>
+              <BuildOptTargetProvider>{children}</BuildOptTargetProvider>
+            </BuildCalcProvider>
+          </Page>
+        ),
+      })
+      await waitFor(() => expect(preview.result.current).toBeTruthy())
+      const before = equipped.result.current
+      const after = preview.result.current
+      expect(before.owner).toBe('Ellen')
+      expect(before.target.agent).toBe('Ellen')
+      expect(before.value).toBe(
+        (await calculateAgent(database, 'Ellen'))!.value
+      )
+      expect(after.value).toBeGreaterThan(before.value!)
+      // Only the gear of the open Agent differs.
+      expect(after.others).toEqual(before.others)
+      expect(after.atk).not.toBe(before.atk)
+
+      // The same after equipping it
+      for (const { id, location } of discs.values)
+        if (location === 'Soukaku') discs.set(id, { location: '' })
+      for (const id of Object.values(build.discIds))
+        discs.set(id, { location: 'Soukaku' })
+      wengines.set(build.wengineId, { location: 'Soukaku' })
+      expect(chars.get('Soukaku')!.equippedWengine).toBe(build.wengineId)
+      const worn = (await calculateAgent(database, 'Ellen'))!
+      expect(after.value).toBe(worn.value)
+      expect(after.atk).toBe(worn.calc.compute(stat('Soukaku')).val)
+    },
+    20000
+  )
+
+  it('previews gear without changing who is next to whom in the squad', async () => {
+    const { database } = squad(targets[0][1])
+    const Page = pageWrapper(database, 'Soukaku', 'Ellen')
+    function Preview({ children }: { children: ReactNode }) {
+      return (
+        <CharCalcMockCountProvider
+          character={useCharacter('Soukaku')!}
+          team={useTeam('Ellen')!}
+        >
+          {children}
+        </CharCalcMockCountProvider>
+      )
+    }
+    const { result } = renderHook(useZzzCalcContext, {
+      wrapper: ({ children }) => (
+        <Page>
+          <Preview>{children}</Preview>
+        </Page>
+      ),
+    })
+    await waitFor(() => expect(result.current).toBeTruthy())
+    const next = (dst: CharacterKey) =>
+      [prevMember, nextMember].map(
+        ({ char }) => result.current!.compute(char.key.withTag({ dst })).val
+      )
+    expect(next('Ellen')).toEqual(['AstraYao', 'Soukaku'])
+    expect(next('Soukaku')).toEqual(['Ellen', 'AstraYao'])
+    expect(next('AstraYao')).toEqual(['Soukaku', 'Ellen'])
+  })
+
+  it.each(targets)(
+    'judges a member’s upgrades by %s of the Agent whose setup is used',
+    async (_, hits) => {
+      const { database, build } = squad(hits)
+      const { chars, discs, wengines } = database
+      const { calc, target, value } = (await calculateAgent(database, 'Ellen'))!
+      const { equippedWengine, equippedDiscs } = chars.get('Soukaku')!
+      const work = findUpgrades(
+        {
+          characterKey: 'Soukaku',
+          calc,
+          target: targetFrames(target, [], 'Soukaku')!,
+          wengine: wengines.get(equippedWengine),
+          equipped: { '5': discs.get(equippedDiscs['5']) },
+        },
+        [discs.get(build.discIds['6'])!],
+        new AbortController().signal
+      )
+      const { value: found } = await work.next()
+      const [upgrade] = found!
+      expect(upgrade.current / value!).toBeCloseTo(1, 10)
+      discs.set(build.discIds['6'], { location: 'Soukaku' })
+      const worn = (await calculateAgent(database, 'Ellen'))!
+      expect(worn.value).toBeGreaterThan(value!)
+      expect(upgrade).toMatchObject({ kind: 'exact' })
+      if (upgrade.kind === 'exact')
+        expect(upgrade.value / worn.value!).toBeCloseTo(1, 10)
+    }
+  )
+
+  it('names the Agent of a hit in a search for a member’s gear', async () => {
+    const { database } = squad(targets[1][1])
+    const { target } = (await calculateAgent(database, 'Ellen'))!
+    const engines = [{ key: 'KaboomTheCannon' as const }]
+    const ellen = { src: 'Ellen', dst: 'Ellen' }
+    const frames = targetFrames(target, engines)!
+    const named = (frames: ReturnType<typeof hitFrames>) =>
+      frames!.map((frame) => ({ ...frame, tag: { ...frame!.tag, ...ellen } }))
+    expect(targetFrames(target, engines, 'Soukaku')).toEqual(named(frames))
+    expect(hitFrames(target, engines, 'Soukaku')).toEqual(
+      named(hitFrames(target, engines))
+    )
+    // The solver already fills in its own Agent.
+    expect(frames.every(({ tag }) => !('src' in tag))).toBe(true)
+    expect(targetFrames(target, engines, 'Ellen')).toEqual(frames)
+  })
 })

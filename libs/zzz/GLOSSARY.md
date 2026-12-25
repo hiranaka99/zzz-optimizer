@@ -177,6 +177,14 @@ _Avoid_: Boss (some enemies in Shiyu Defense aren't bosses)
 One attempt to find the best builds for an Agent's optimization target, from its start until its results are stored, or it is stopped or fails.
 _Avoid_: Run, optimization, session
 
+**Geared Agent**:
+The Agent whose gear a Search changes. The filters, stat limits and Search results belong to them, and a result is equipped on them. A stat limit uses their stat within the squad of the **Setup owner**.
+_Avoid_: Main Agent (they can be a teammate in the squad that is used)
+
+**Setup owner**:
+The Agent whose setup a Search uses: their squad, target, hit mode, conditionals, bonus stats and enemy. It is the **Geared Agent** unless the gear is for another squad member's target.
+_Avoid_: Damage dealer (their target can be anything)
+
 **Upgrade candidate**:
 A Drive Disc that could replace the one an Agent wears in the same slot, judged by what it does for their optimization target at its maximum level. Candidates follow the disc filters and gear rules of the Agent's Search, except for its level range. A disc the Agent already wears is one too until it is at its maximum level.
 _Avoid_: Better disc (it may turn out worse), recommendation
