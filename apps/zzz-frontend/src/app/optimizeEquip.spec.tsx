@@ -1,6 +1,7 @@
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   allDiscSlotKeys,
+  type CharacterKey,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import {
@@ -9,9 +10,10 @@ import {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
+import { loadedSheetEntries } from '@genshin-optimizer/zzz/formula'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 
 import { rejectStorageWrite } from '../../../../tools/testing/rejectStorageWrite'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -1327,6 +1329,328 @@ it.each(['Agent', 'database slot', 'lock'] as const)(
   },
   30000
 )
+
+/** Everything the open review says about an Agent's own target */
+const targetChange = (agent: string) =>
+  within(screen.getByRole('dialog')).getByRole('group', { name: agent })
+    .textContent!
+/** The values in it, once they are there */
+async function targetValues(agent: string) {
+  const values = /Before([\d.]+)After([\d.]+)Change(.*)$/
+  await waitFor(() => expect(targetChange(agent)).toMatch(values), {
+    timeout: 10000,
+  })
+  const [, before, after, change] = targetChange(agent).match(values)!
+  expect(change).toMatch(/^([+-][\d.]+|0)%$/)
+  expect(change[0]).toBe(+after > +before ? '+' : +after < +before ? '-' : '0')
+  return { before, after }
+}
+/** What the Agent's own Optimize page shows for their target */
+async function ownPage(database: ZzzDatabase, key: CharacterKey) {
+  const open = (key: CharacterKey, tab: string) => {
+    fireEvent.click(screen.getByRole('tab', { name: tab }))
+    act(() => {
+      database.dbMeta.set({ optCharKey: key })
+    })
+  }
+  open(key, 'Setup')
+  // The sheets of an Agent who is open for the first time hide the page.
+  const value = await waitFor(
+    () => {
+      expect(screen.getByRole('button', { name: key })).toBeTruthy()
+      return within(
+        screen.getByRole('group', { name: 'Target with equipped gear' })
+      ).getByText(/^[\d.]+$/, { selector: 'strong' }).textContent!
+    },
+    { timeout: 10000 }
+  )
+  open('Anby', 'Optimize & Builds')
+  await screen.findByRole('group', { name: 'Build 1' })
+  return value
+}
+const statTarget = (name: 'atk' | 'def' | 'hp') =>
+  ({ sheet: 'stat', name, dim: 'final' }) as const
+
+/** An older result, so no search has to run and every equip has a review. */
+function saveResult({
+  database,
+  discIds,
+  wengineId,
+}: ReturnType<typeof setupBuild>) {
+  database.optConfigs.newOrSetGeneratedBuildList(database.optConfigs.keys[0], {
+    buildDate: 1,
+    builds: [{ discIds, wengineId, value: 42 }],
+  })
+}
+const review = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
+
+it('compares the targets of everyone whose gear changes, as their own pages show them', async () => {
+  const setup = setupBuild(true)
+  const { database } = setup
+  saveResult(setup)
+  for (const key of ['Billy', 'Jane'] as const) {
+    database.teams.getOrCreate(key)
+    database.teams.setTargetHit(key, statTarget('atk'))
+  }
+  await renderOptimize(database)
+  const agents = ['Anby', 'Billy', 'Jane'] as const
+  const shown: Record<string, string> = {}
+  for (const key of agents) shown[key] = await ownPage(database, key)
+  const saved = database.exportZOOD()
+  review()
+  const groups = within(screen.getByRole('dialog')).getAllByRole('group')
+  expect(groups).toHaveLength(3)
+  const after: Record<string, string> = {}
+  for (const key of agents) {
+    const values = await targetValues(key)
+    expect(values.before).toBe(shown[key])
+    expect(values.after).not.toBe(values.before)
+    after[key] = values.after
+  }
+  expect(targetChange('Anby')).toMatch(/^Anby.*DMG.*Turbo Volt/)
+  expect(targetChange('Billy')).toMatch(/^Billy.*ATK/)
+  expect(database.exportZOOD()).toEqual(saved)
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  await screen.findByText(/Equipped build 1 on Anby/)
+  for (const key of agents)
+    expect(await ownPage(database, key)).toBe(after[key])
+}, 60000)
+
+it('includes the changes of everyone in the same squad', async () => {
+  const setup = setupBuild(true)
+  const { database } = setup
+  // Its buff counts for the whole squad while a Support Agent wears it.
+  const wengineId = database.wengines.new({
+    ...initialWengine('UnfetteredGameBall'),
+    location: 'Nicole',
+  })
+  saveResult({ ...setup, wengineId })
+  const { teams } = database
+  teams.getOrCreate('Billy')
+  teams.setTeammate('Billy', 'Nicole', 0)
+  teams.setTeammate('Billy', 'Anby', 1)
+  const hit = (name: string, dim: string, count: number) => ({
+    ref: { sheet: 'Billy' as const, name, dim },
+    count,
+  })
+  teams.setTargetHits('Billy', [
+    hit('standardDmgInst', 'standardDmg', 3),
+    hit('anomalyDmgInst', 'anomalyDmg', 2),
+  ])
+  const buff = ['UnfetteredGameBall', 'anomaly_counter', 'Nicole', null, 1]
+  teams.setConditional('Billy', ...(buff as [never, string, never, null, 1]))
+  teams.getOrCreate('Nicole')
+  teams.setTeammate('Nicole', 'Billy', 0)
+  teams.setTargetHit('Nicole', statTarget('atk'))
+  await renderOptimize(database)
+  const shown = await ownPage(database, 'Billy')
+  review()
+  const billy = await targetValues('Billy')
+  const nicole = await targetValues('Nicole')
+  expect(billy.before).toBe(shown)
+  expect(targetChange('Billy')).toMatch(/Total DMG/)
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  await screen.findByText(/Equipped build 1 on Anby/)
+  expect(await ownPage(database, 'Billy')).toBe(billy.after)
+  expect(await ownPage(database, 'Nicole')).toBe(nicole.after)
+}, 60000)
+
+it('compares only the Agent if the build takes nothing from others', async () => {
+  const setup = setupBuild()
+  saveResult(setup)
+  setup.database.discs.set(setup.discIds[2], { location: 'Anby' })
+  await renderOptimize(setup.database)
+  review()
+  expect(within(screen.getByRole('dialog')).getAllByRole('group')).toHaveLength(
+    1
+  )
+  await targetValues('Anby')
+}, 30000)
+
+it('has no number for an Agent whose player chose no target', async () => {
+  const setup = setupBuild(true)
+  setup.database.wengines.set(setup.wengineId, { location: '' })
+  // The squad is saved, but not a target.
+  setup.database.teams.getOrCreate('Billy')
+  saveResult(setup)
+  await renderOptimize(setup.database)
+  review()
+  expect(within(screen.getByRole('dialog')).getAllByRole('group')).toHaveLength(
+    2
+  )
+  expect(targetChange('Billy')).toMatch(/^BillyNo target chosen/)
+  await targetValues('Anby')
+  expect(targetChange('Billy')).not.toMatch(/\d/)
+  expect(reviewRows()[0]).toMatch(/Worn by Billy/)
+}, 30000)
+
+it('has a value for the recommended target of the Agent on the page', async () => {
+  const setup = setupBuild(true)
+  saveResult(setup)
+  setup.database.teams.setTargetHits('Anby', [])
+  await renderOptimize(setup.database)
+  const shown = await ownPage(setup.database, 'Anby')
+  review()
+  expect((await targetValues('Anby')).before).toBe(shown)
+}, 30000)
+
+it('says in words that a target is lost with its W-Engine, or never worked', async () => {
+  const setup = setupBuild(true)
+  const { database } = setup
+  const wengineId = database.wengines.new({
+    ...initialWengine('CannonRotor'),
+    location: 'Billy',
+  })
+  saveResult({ ...setup, wengineId })
+  database.discs.set(setup.discIds[2], { location: 'Jane' })
+  for (const key of ['Billy', 'Jane'] as const) {
+    database.teams.getOrCreate(key)
+    database.teams.setTargetHit(key, {
+      sheet: 'CannonRotor',
+      name: 'damage',
+      dim: 'standardDmg',
+    })
+  }
+  await renderOptimize(database)
+  review()
+  await waitFor(
+    () => {
+      expect(targetChange('Billy')).toMatch(/no longer works after the swaps/)
+      expect(targetChange('Jane')).toMatch(/didn’t work before the swaps/)
+    },
+    { timeout: 10000 }
+  )
+  expect(targetChange('Jane')).not.toMatch(/no longer/)
+  for (const key of ['Billy', 'Jane'])
+    expect(targetChange(key)).not.toMatch(/BeforeAfter|%/)
+}, 30000)
+
+it('has no number for a side without gear', async () => {
+  const setup = setupBuild()
+  const { database, discIds } = setup
+  database.discs.set(discIds[1], { location: 'Billy' })
+  database.teams.getOrCreate('Billy')
+  database.teams.setTargetHit('Billy', statTarget('hp'))
+  saveResult(setup)
+  await renderOptimize(database)
+  review()
+  await waitFor(
+    () => {
+      expect(targetChange('Anby')).toMatch(/BeforeNo gearAfter[\d.]+$/)
+      expect(targetChange('Billy')).toMatch(/Before[\d.]+AfterNo gear$/)
+    },
+    { timeout: 10000 }
+  )
+}, 30000)
+
+/** Anby's result takes a disc from this Agent, whose sheet nothing else loads. */
+function takeFrom(key: CharacterKey) {
+  const setup = setupBuild(true)
+  setup.database.discs.set(setup.discIds[1], { location: key })
+  setup.database.teams.getOrCreate(key)
+  setup.database.teams.setTargetHit(key, statTarget('atk'))
+  saveResult(setup)
+  return setup
+}
+const settle = () =>
+  act(async () => {
+    await vi.dynamicImportSettled()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+  })
+
+it('calculates nothing before a review opens or after it closes', async () => {
+  const { database } = takeFrom('Lucy')
+  // The first sheet of the review is the one of the Agent on the page.
+  await renderOptimize(database)
+  await settle()
+  expect(loadedSheetEntries('Lucy')).toBeUndefined()
+  review()
+  expect(targetChange('Lucy')).toMatch(/Before…After…$/)
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await settle()
+  expect(loadedSheetEntries('Lucy')).toBeUndefined()
+
+  review()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  expect(await screen.findByText(/Equipped build 1 on Anby/)).toBeTruthy()
+  await settle()
+  expect(loadedSheetEntries('Lucy')).toBeUndefined()
+  expect(screen.queryByRole('dialog')).toBeNull()
+}, 30000)
+
+it('announces the values once and leaves the focus where it is', async () => {
+  const { database } = takeFrom('Koleda')
+  await renderOptimize(database)
+  const saved = database.storage.entries
+  review()
+  const cancel = screen.getByRole('button', { name: 'Cancel' })
+  expect(document.activeElement).toBe(cancel)
+  const live = screen
+    .getByRole('dialog')
+    .querySelector<HTMLElement>('[aria-live="polite"]')!
+  expect(live.textContent).toBe('')
+  const announced: (string | null)[] = []
+  const observer = new MutationObserver(() => announced.push(live.textContent))
+  observer.observe(live, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  })
+  onTestFinished(() => observer.disconnect())
+  await targetValues('Koleda')
+  await settle()
+  expect(announced).toEqual(['The values before and after are ready.'])
+  expect(document.activeElement).toBe(cancel)
+  expect(database.storage.entries).toEqual(saved)
+}, 30000)
+
+it('says that values could not be calculated, and still equips the build', async () => {
+  vi.doMock(
+    '../../../../libs/zzz/formula/src/data/char/sheets/Piper.ts',
+    () => {
+      throw new Error('Failed to fetch')
+    }
+  )
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+  onTestFinished(() => logged.mockRestore())
+  const { database, discIds } = takeFrom('Piper')
+  await renderOptimize(database)
+  review()
+  await waitFor(
+    () => expect(targetChange('Piper')).toMatch(/could not be calculated/),
+    { timeout: 10000 }
+  )
+  await targetValues('Anby')
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  expect(await screen.findByText(/Equipped build 1 on Anby/)).toBeTruthy()
+  expect(database.chars.get('Anby')?.equippedDiscs).toEqual(discIds)
+}, 30000)
+
+it('keeps the values from when the list opened while swaps are made in the game', async () => {
+  const { database, discIds, oldDisc, game } = await openLocked({
+    prepare: ({ database }) => {
+      database.teams.getOrCreate('Billy')
+      database.teams.setTargetHit('Billy', statTarget('atk'))
+    },
+  })
+  const saved = database.storage.entries
+  showSwaps()
+  const billy = await targetValues('Billy')
+  const anby = await targetValues('Anby')
+  expect(targetChange('Jane')).toMatch(/No target chosen/)
+  expect(database.storage.entries).toEqual(saved)
+  game.sync({
+    [discIds[1]]: { location: 'Anby' },
+    [oldDisc]: { location: 'Billy' },
+  })
+  game.sync({ [discIds[6]]: { location: 'Anby' } })
+  expect(swapStatus()).toEqual(['2 of 7 swaps made.'])
+  await settle()
+  expect(await targetValues('Billy')).toEqual(billy)
+  expect(await targetValues('Anby')).toEqual(anby)
+}, 30000)
 
 // Tests that use this file's own modules go above, as this makes them outdated.
 it('says that progress may be out of date in an outdated tab', async () => {

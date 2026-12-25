@@ -18,6 +18,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import { EquipReview, type PreviousSearch, SwapRows } from './EquipReview'
 import { EquipActionsContext, EquipContext } from './EquipSession'
+import { TargetChanges } from './TargetChanges'
 
 // Changing W-Engines can make the selected target and its entire list disappear.
 export function EquipConfirmation({
@@ -187,6 +188,7 @@ export function EquipBuild({
               {t('reviewPrevious', { search: previous })}
             </Typography>
           )}
+          <TargetChanges plan={preview} />
           <SwapRows {...preview} />
         </EquipReview>
       )}

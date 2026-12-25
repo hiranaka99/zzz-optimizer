@@ -4,8 +4,20 @@ import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import { isMember } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { agentTag } from '../agentCalculator'
-import { readRosterSheets } from '../teamSheets'
-import type { AgentUpgrades } from './agentChecks'
+import { loadRosterSheets } from '../teamSheets'
+import type { AgentCheck, AgentUpgrades } from './agentChecks'
+
+/**
+ * Loads the sheets with the names of a target's hits.
+ * @returns undefined if all of them are loaded
+ */
+export function loadTargetNames({
+  hits,
+}: Pick<AgentUpgrades['target'], 'hits'>): Promise<unknown> | undefined {
+  const sheets = hits.map(({ ref }) => ref?.sheet).filter(notEmpty)
+  const members = [...new Set(sheets.filter(isMember))]
+  return members.length ? loadRosterSheets(members, []) : undefined
+}
 
 /**
  * Lets the name of an Agent's target render outside of that Agent's pages.
@@ -15,12 +27,13 @@ export function AgentTargetProvider({
   agent: { check, target, calc },
   children,
 }: {
-  agent: AgentUpgrades
+  agent: Pick<AgentUpgrades, 'target' | 'calc'> & {
+    check: Pick<AgentCheck, 'key'>
+  }
   children: ReactNode
 }) {
-  const sheets = target.hits.map(({ ref }) => ref?.sheet).filter(notEmpty)
-  const members = [...new Set(sheets.filter(isMember))]
-  if (members.length) readRosterSheets(members, [])
+  const pending = loadTargetNames(target)
+  if (pending) throw pending
   return (
     <TagContext.Provider value={agentTag(check.key)}>
       <CalcContext.Provider value={(calc ?? null) as Calculator | null}>
