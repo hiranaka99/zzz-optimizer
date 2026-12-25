@@ -263,6 +263,117 @@ it('shows the value of builds that enable a target the equipped gear lacks', asy
   expect(value('Weak')).toBe(weak)
 }, 60000)
 
+it('shows key stats when a saved build enables a target, and marks builds that lack an equipped target as unavailable', async () => {
+  const { database, worn, better, wengineId } = setup()
+  const key = 'Billy'
+  database.dbMeta.set({ optCharKey: key })
+  database.chars.getOrCreate(key)
+  database.teams.getOrCreate(key)
+  for (const id of Object.values(worn))
+    database.discs.set(id, { location: key })
+  database.wengines.set(wengineId, { location: key })
+  const cannonRef = {
+    sheet: 'CannonRotor',
+    name: 'damage',
+    dim: 'standardDmg',
+  } as const
+  database.teams.setTargetHit(key, cannonRef)
+  const cannon = database.wengines.new(initialWengine('CannonRotor'))
+  for (const [name, discIds, wengine] of [
+    ['Weak', worn, cannon],
+    ['Strong', better, cannon],
+    ['Unable', better, wengineId],
+    ['NoEngine', better, undefined],
+  ] as const)
+    database.generatedBuildList.saveBuild({
+      agent: key,
+      name,
+      gear: { discIds, wengineId: wengine },
+    })
+  await renderOptimize(database)
+  const value = (name: string) => Number(score(name).match(/DMG ([\d.]+)/)?.[1])
+  await waitFor(() => expect(value('Weak')).toBeGreaterThan(0))
+
+  // Case 1: equipped gear can't do the target, saved builds with Cannon Rotor can.
+  for (const name of ['Weak', 'Strong']) {
+    expect(score(name)).toMatch(/CRIT Rate/)
+    expect(score(name)).toMatch(/CRIT DMG/)
+    expect(score(name)).toMatch(/ATK/)
+    expect(score(name)).not.toMatch(/vs |unavailable/i)
+  }
+  for (const name of ['Unable', 'NoEngine']) {
+    expect(score(name)).not.toMatch(/DMG|vs |CRIT Rate|unavailable/i)
+  }
+
+  // Comparing with a build that can do the target flags builds that can't.
+  click('Compare the other builds with Weak')
+  await waitFor(() => expect(score('Strong')).toMatch(/\+[\d.]+% vs Weak/))
+  for (const name of ['Unable', 'NoEngine']) {
+    expect(score(name)).toContain('Target unavailable with this build')
+    expect(score(name)).not.toMatch(/DMG|-100%|vs Weak|CRIT Rate/)
+  }
+
+  // Case 2: equipped gear can do the target, saved builds without Cannon Rotor can't.
+  act(() => {
+    database.wengines.set(cannon, { location: key })
+  })
+  click('Compare with equipped')
+  await waitFor(() => expect(score('Strong')).toMatch(/vs equipped/))
+  for (const name of ['Weak', 'Strong']) {
+    expect(score(name)).toMatch(/CRIT Rate/)
+    expect(score(name)).not.toMatch(/unavailable/i)
+  }
+  for (const name of ['Unable', 'NoEngine']) {
+    expect(score(name)).toContain('Target unavailable with this build')
+    expect(score(name)).not.toMatch(/DMG|-100%|vs equipped|CRIT Rate/)
+  }
+  expect(score('NoEngine')).toContain('Empty: W-Engine')
+
+  // Pinning a build that can't do the target doesn't compare other builds with 0.
+  click('Compare the other builds with Unable')
+  await waitFor(() => expect(score('Strong')).not.toMatch(/vs /))
+  expect(score('Strong')).toMatch(/DMG [\d.]+/)
+  expect(score('Strong')).toMatch(/CRIT Rate/)
+  expect(score('Unable')).toContain('Target unavailable with this build')
+  click('Compare with equipped')
+
+  // Multi-hit target made only of W-Engine hits behaves the same way.
+  act(() => {
+    database.teams.setTargetHits(key, [
+      { ref: cannonRef, count: 1, stunned: true },
+      { ref: cannonRef, count: 1, stunned: false },
+    ])
+  })
+  await waitFor(() => expect(score('Strong')).toMatch(/Total DMG [\d.]+/))
+  expect(score('Strong')).toMatch(/CRIT Rate/)
+  expect(score('Unable')).toContain('Target unavailable with this build')
+  expect(score('Unable')).not.toMatch(/Total DMG|-100%|vs equipped|CRIT Rate/)
+  expect(
+    within(row('Unable').closest('[class*="MuiCard-root"]')!).queryByRole(
+      'list',
+      { name: /Share of each hit/ }
+    )
+  ).toBeNull()
+}, 60000)
+
+it('still shows DMG 0 and key stats when an available target genuinely deals 0 DMG', async () => {
+  const { database, better, wengineId } = setup()
+  targetTurboVolt(database)
+  database.teams.setTargetSettings('Anby', {
+    enemyStats: [{ tag: { q: 'res_' }, value: 100 }],
+  })
+  database.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'Zero',
+    gear: { discIds: better, wengineId },
+  })
+  await renderOptimize(database)
+  expect(score('Zero')).toMatch(/DMG 0/)
+  expect(score('Zero')).toContain('vs equipped (0)')
+  expect(score('Zero')).toMatch(/CRIT Rate/)
+  expect(score('Zero')).not.toMatch(/unavailable/i)
+}, 60000)
+
 it('renames and deletes one build, and empties the slot of a deleted disc', async () => {
   const { database, better, wengineId } = setup()
   targetTurboVolt(database)

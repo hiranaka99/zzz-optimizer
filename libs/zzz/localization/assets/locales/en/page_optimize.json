@@ -342,6 +342,7 @@
   "vsBuild": "vs {{name}}",
   "vsBuildScore": "vs {{name}} ({{score}})",
   "scoreNow": "Now:",
+  "buildTargetUnavailable": "Target unavailable with this build",
   "pinBuild": "Compare the other builds with {{name}}",
   "unpinBuild": "Stop comparing with {{name}}",
   "comparingWith": "Comparing with {{name}}.",

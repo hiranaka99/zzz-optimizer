@@ -14,7 +14,11 @@ import { Typography } from '@mui/material'
 import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAgentMetric, useTargetAgent } from '../targetChoice'
-import { Comparison, type PinnedBuild } from './BuildSummary'
+import {
+  Comparison,
+  type PinnedBuild,
+  useTargetDependsOnGear,
+} from './BuildSummary'
 import { EquippedSecondStat } from './SecondStat'
 
 type ScoreProps = {
@@ -26,8 +30,8 @@ type ScoreProps = {
 
 type CalcProps = {
   build: BuildGear
-  /** The equipped gear can't do one of the target's hits. */
-  inactive: boolean
+  /** A build's own gear can enable or disable one of the target's hits. */
+  resolveForBuild: boolean
 }
 
 /** Scores a build and what it is compared with, both for the current target. */
@@ -40,34 +44,41 @@ export function CurrentScore({
   /** Compare with the equipped gear, which has this value. */
   equippedValue?: number
 }) {
-  const inactive = useHasInactiveHit()
+  const { available: equippedAvailable } = useResolvedOptTarget()
+  const resolveForBuild = useTargetDependsOnGear()
   // A new W-Engine loads its sheet first
   return (
     <Suspense fallback={null}>
       {pinned ? (
-        <BuildCalc build={pinned.build} inactive={inactive}>
-          <ScoreVsPinned {...props} inactive={inactive} name={pinned.name} />
+        <BuildCalc build={pinned.build} resolveForBuild={resolveForBuild}>
+          <ScoreVsPinned
+            {...props}
+            resolveForBuild={resolveForBuild}
+            equippedAvailable={equippedAvailable}
+            name={pinned.name}
+          />
         </BuildCalc>
       ) : (
-        <Score {...props} inactive={inactive} base={equippedValue} />
+        <Score
+          {...props}
+          resolveForBuild={resolveForBuild}
+          equippedAvailable={equippedAvailable}
+          base={equippedValue}
+        />
       )}
     </Suspense>
   )
 }
 
-/** Whether the equipped gear can't do one of the target's hits. */
-export const useHasInactiveHit = () =>
-  useResolvedOptTarget().hits.some(({ ref, available }) => ref && !available)
-
 /** Calculates the target for a build, instead of for what is around it. */
 export function BuildCalc({
   build,
-  inactive,
+  resolveForBuild,
   children,
 }: CalcProps & { children: ReactNode }) {
   return (
     <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
-      {inactive ? (
+      {resolveForBuild ? (
         <BuildOptTargetProvider>{children}</BuildOptTargetProvider>
       ) : (
         children
@@ -77,17 +88,24 @@ export function BuildCalc({
 }
 
 /** The calculator around it has the pinned gear. */
-function ScoreVsPinned(props: ScoreProps & CalcProps & { name: string }) {
+function ScoreVsPinned(
+  props: ScoreProps & CalcProps & { equippedAvailable: boolean; name: string }
+) {
   return <Score {...props} base={useEquippedOptTargetValue()} />
 }
 
 function Score({
   build,
-  inactive,
+  resolveForBuild,
   ...props
-}: ScoreProps & CalcProps & { base: number | undefined; name?: string }) {
+}: ScoreProps &
+  CalcProps & {
+    equippedAvailable: boolean
+    base: number | undefined
+    name?: string
+  }) {
   return (
-    <BuildCalc build={build} inactive={inactive}>
+    <BuildCalc build={build} resolveForBuild={resolveForBuild}>
       <ScoreText {...props} />
     </BuildCalc>
   )
@@ -97,13 +115,31 @@ function ScoreText({
   show = 'value',
   base,
   name,
-}: Omit<ScoreProps, 'build'> & { base: number | undefined; name?: string }) {
+  equippedAvailable,
+}: Omit<ScoreProps, 'build'> & {
+  equippedAvailable: boolean
+  base: number | undefined
+  name?: string
+}) {
   const { t } = useTranslation('page_optimize')
   const target = useResolvedOptTarget()
   const agent = useTargetAgent()
   const agentMetric = useAgentMetric()
   const value = useEquippedOptTargetValue()
-  if (value === undefined || !Number.isFinite(value)) return null
+  if (value === undefined || !Number.isFinite(value)) {
+    if (
+      !target.available &&
+      target.hits.some(({ ref }) => ref) &&
+      (equippedAvailable || (base !== undefined && Number.isFinite(base)))
+    )
+      return (
+        <Typography variant="body2" color="textSecondary">
+          {show === 'now' && `${t('scoreNow')} `}
+          {t('buildTargetUnavailable')}
+        </Typography>
+      )
+    return null
+  }
   const { ref, several } = target
   const unit = targetUnit(target)
   const score = base !== undefined && valueString(base, unit)
