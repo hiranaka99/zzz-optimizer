@@ -285,7 +285,10 @@ describe.each([
         gear: builds[2],
       })
     })
-    expect(row('Mine').textContent).toContain(valueString(scores[2]))
+    // Its W-Engine's sheet may still be loading.
+    await waitFor(() =>
+      expect(row('Mine').textContent).toContain(valueString(scores[2]))
+    )
     click('Compare the other builds with Mine')
     await waitFor(() =>
       expect(row('Build 1').textContent).toContain(
