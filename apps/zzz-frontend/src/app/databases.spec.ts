@@ -352,6 +352,7 @@ it('retains per-slot filters through a swap and reload without recompressing inv
   const { database, databases, setDatabase } = app.result.current
   const encode = vi.spyOn(window, 'btoa')
   database.displayWengine.set({ showInventory: false })
+  database.dbMeta.set({ optCharKey: 'Billy' })
   act(() => {
     databases[1].swapStorage(database)
     setDatabase(1, databases[1])
@@ -361,7 +362,46 @@ it('retains per-slot filters through a swap and reload without recompressing inv
   const { databases: saved } = reload.result.current
   expect(saved[1].displayWengine.get().showInventory).toBe(true)
   expect(saved[0].displayWengine.get().showInventory).toBe(false)
+  expect(saved[0].dbMeta.get().optCharKey).toBe('Billy')
   reload.unmount()
+  expect(encode).not.toHaveBeenCalled()
+})
+
+it('syncs the last-used Agent across tabs without bumping the revision or reloading the database', async () => {
+  await populate(1)
+  const first = openApp()
+  const before = first.result.current.database
+  const revisionBefore = localStorage.getItem('zzz_databaseRevision')
+  const encode = vi.spyOn(window, 'btoa')
+
+  const second = openApp()
+  second.result.current.database.dbMeta.set({ optCharKey: 'Billy' })
+  expect(localStorage.getItem('zzz_databaseRevision')).toBe(revisionBefore)
+  expect(localStorage.getItem('zzz_backupPending_1')).toBeNull()
+  expect(before.isCurrent()).toBe(true)
+
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key: 'zzz_dbMeta' }))
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  expect(first.result.current.database).toBe(before)
+  expect(first.result.current.database.dbMeta.get().optCharKey).toBe('Billy')
+  expect(before.isCurrent()).toBe(true)
+
+  // Real metadata edits still bump the revision and reload the other tab.
+  second.result.current.database.dbMeta.set({ name: 'Renamed' })
+  expect(localStorage.getItem('zzz_databaseRevision')).not.toBe(revisionBefore)
+  expect(before.isCurrent()).toBe(false)
+  act(() => {
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'zzz_databaseRevision' })
+    )
+  })
+  expect(first.result.current.database).not.toBe(before)
+  expect(first.result.current.database.dbMeta.get().name).toBe('Renamed')
+
+  first.unmount()
+  second.unmount()
   expect(encode).not.toHaveBeenCalled()
 })
 

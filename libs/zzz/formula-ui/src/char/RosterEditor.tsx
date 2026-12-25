@@ -1,12 +1,9 @@
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import {
-  useCharacter,
-  useDatabaseContext,
-  useTeam,
-} from '@genshin-optimizer/zzz/db-ui'
+import { defaultTeam } from '@genshin-optimizer/zzz/db'
+import { useCharacter, useTeam } from '@genshin-optimizer/zzz/db-ui'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { ResolvedOptTargetProvider } from '../hooks/useResolvedOptTarget'
 import { readRosterSheets } from '../teamSheets'
 import { CharacterEditorContent } from './CharacterEditor'
@@ -19,17 +16,13 @@ export function RosterEditor({
   characterKey: CharacterKey
   onClose: () => void
 }) {
-  const { database } = useDatabaseContext()
   const character = useCharacter(characterKey)
-  const team = useTeam(characterKey)
-  useEffect(() => {
-    if (character && !team) database.teams.getOrCreate(characterKey)
-  }, [character, team, database, characterKey])
+  const team = useTeam(characterKey) ?? defaultTeam(characterKey)
   const tag = useMemo<Tag>(
     () => ({ src: characterKey, dst: characterKey, preset: 'preset0' }),
     [characterKey]
   )
-  if (!character || !team) return null
+  if (!character) return null
   return (
     <TagContext.Provider value={tag}>
       <CharCalcProvider

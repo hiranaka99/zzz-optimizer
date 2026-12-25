@@ -1129,4 +1129,19 @@ describe('Bangboo of a squad', () => {
     expect(database.enableFormulaValidation(validation)).toBe(true)
     expect(database.teams.get(key)!.bangboo).toEqual(snap)
   })
+
+  it('creates an unsaved squad on its first real edit and ignores no-ops', () => {
+    const storage = createTestSandboxStorage()
+    const database = new ZzzDatabase(1, storage, validation)
+    expect(database.teams.setBangboo('Billy', null)).toBe(false)
+    expect(database.teams.get('Billy')).toBeUndefined()
+    expect(storage.getString('zzz_team_Billy')).toBeUndefined()
+
+    expect(database.teams.set('Billy', { enemyDef: 700 })).toBe(true)
+    expect(database.teams.get('Billy')).toMatchObject({
+      teammates: [{ characterKey: 'Billy' }],
+      enemyDef: 700,
+    })
+    expect(storage.getString('zzz_team_Billy')).toContain('"enemyDef":700')
+  })
 })

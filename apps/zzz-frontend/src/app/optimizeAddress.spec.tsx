@@ -2,8 +2,12 @@ import {
   createTestSandboxStorage,
   DBLocalStorage,
 } from '@genshin-optimizer/common/database'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  allDiscSlotKeys,
+  type CharacterKey,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
+import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
   type DatabaseContextObj,
   DatabaseProvider,
@@ -11,6 +15,8 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
+import { theme } from '@genshin-optimizer/zzz/theme'
+import { ThemeProvider } from '@mui/material'
 import {
   act,
   cleanup,
@@ -21,6 +27,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import App from './App'
@@ -647,4 +654,148 @@ it('keeps the previous page in the history when Optimize has no Agent to open', 
   await heading('Choose an Agent to optimize')
   await travel(-1)
   expect(address()).toBe('/characters')
+}, 60000)
+
+it('keeps a running search and Undo when another tab opens a teammate in Optimize, while real edits still reload', async () => {
+  save(['Anby', 'Billy'], 'Anby')
+  const db = stored()
+  db.teams.getOrCreate('Anby')
+  db.teams.setTeammate('Anby', 'Billy', 0)
+  const wengineId = db.wengines.new(initialWengine('DemaraBatteryMarkII'))
+  const discIds = Object.fromEntries(
+    allDiscSlotKeys.map((slotKey) => [
+      slotKey,
+      db.discs.new({
+        slotKey,
+        setKey: 'AstralVoice',
+        rarity: 'S',
+        level: 15,
+        mainStatKey: discSlotToMainStatKeys[slotKey][0],
+        substats: [],
+        location: '',
+        lock: false,
+        trash: false,
+      }),
+    ])
+  ) as Record<(typeof allDiscSlotKeys)[number], string>
+  const target = { sheet: 'stat', name: 'atk', dim: 'final' } as const
+  db.teams.setTargetHit('Anby', target)
+  const configId = db.optConfigs.new({
+    wEngineTypes: ['stun'],
+    optWengine: true,
+    useEquipped: true,
+    useEquippedWengine: true,
+  })
+  db.teams.setTeammateOptConfigId('Anby', 'Anby', configId)
+  db.optConfigs.newOrSetGeneratedBuildList(configId, {
+    buildDate: 1,
+    target,
+    builds: [{ value: 100, wengineId, discIds }],
+  })
+  // Billy has never been opened in Optimize yet (no saved team).
+  expect(db.teams.get('Billy')).toBeUndefined()
+
+  const workers: {
+    terminate: ReturnType<typeof vi.fn>
+    onmessage?: (e: MessageEvent) => void
+  }[] = []
+  vi.stubGlobal(
+    'Worker',
+    class {
+      terminate = vi.fn()
+      onmessage?: (e: MessageEvent) => void
+      constructor() {
+        workers.push(this)
+      }
+      postMessage() {}
+    }
+  )
+
+  await open('/optimize/Anby')
+  await shows('Anby')
+  await openBuildsTab(
+    await screen.findByRole('tab', { name: 'Optimize & Builds' }, slow)
+  )
+
+  // Equip the saved build so Undo is available, then start a search.
+  fireEvent.click(
+    await screen.findByRole('button', { name: /Review build 1/i }, slow)
+  )
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Confirm equip' }, slow)
+  )
+  await settle()
+  const undoButton = { name: /undo.*build 1.*Anby/i }
+  expect(await screen.findByRole('button', undoButton, slow)).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+  await settle()
+  await waitFor(() => expect(workers).toHaveLength(1), slow)
+  const [worker] = workers
+  act(() => {
+    worker.onmessage?.(
+      new MessageEvent('message', {
+        data: {
+          ty: 'progress',
+          total: 100,
+          computed: 10,
+          remaining: 90,
+          skipped: 0,
+          failed: 0,
+          best: 100,
+        },
+      })
+    )
+  })
+  expect(
+    screen.getByRole('progressbar', { name: 'Search progress' })
+  ).toBeTruthy()
+
+  // Simulate another tab opening Billy's Optimize page from the teammate link.
+  const otherContainer = document.createElement('div')
+  document.body.appendChild(otherContainer)
+  const otherTab = render(
+    <ThemeProvider theme={theme}>
+      <DatabaseProvider>
+        <MemoryRouter initialEntries={['/optimize/Billy']}>
+          <Routes>
+            <Route path="/optimize/*" element={<PageOptimize />} />
+          </Routes>
+        </MemoryRouter>
+      </DatabaseProvider>
+    </ThemeProvider>,
+    { container: otherContainer }
+  )
+  await within(otherContainer).findByRole('button', { name: 'Billy' }, slow)
+  otherTab.unmount()
+  otherContainer.remove()
+
+  expect(lastUsed()).toBe('Billy')
+  expect(stored().teams.get('Billy')).toBeUndefined()
+
+  // Return to the first tab.
+  await act(async () => {
+    window.dispatchEvent(new StorageEvent('storage', { key: 'zzz_dbMeta' }))
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+
+  // The search keeps running and Undo stays.
+  expect(worker.terminate).not.toHaveBeenCalled()
+  expect(
+    screen.getByRole('progressbar', { name: 'Search progress' })
+  ).toBeTruthy()
+  expect(screen.getByRole('button', undoButton)).toBeTruthy()
+
+  // A real edit in another tab still reloads the first tab, stopping the search and clearing Undo.
+  await inOtherTab(({ database }) =>
+    database.discs.set(discIds['1'], { lock: true })
+  )
+  await waitFor(() => expect(worker.terminate).toHaveBeenCalledOnce(), slow)
+  expect(screen.queryByRole('button', undoButton)).toBeNull()
+
+  // Opening /optimize without an Agent still restores the Agent used last.
+  cleanup()
+  await open('/optimize')
+  await shows('Billy')
+  expect(address()).toBe('/optimize/Billy')
 }, 60000)
