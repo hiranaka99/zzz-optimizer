@@ -41,7 +41,7 @@ export function TrialSheetProvider({
   const { agent, teammates, squad } = trial
   readTeamSheets(squad.members, equippedEngines([agent, ...teammates]))
   const calc = useMemo(() => agentCalculator(trial) as Calculator, [trial])
-  // biome-ignore lint/correctness/useExhaustiveDependencies: formula texts belong to one calculator.
+  // Formula texts belong to one calculator.
   const formulaTextCache = useMemo(() => new Map(), [calc])
   const { conditionals } = squad.settings
   const trialConditionals = useMemo(
