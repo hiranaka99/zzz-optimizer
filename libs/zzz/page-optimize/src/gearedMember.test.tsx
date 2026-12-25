@@ -27,6 +27,7 @@ import { calculateAgent } from '@genshin-optimizer/zzz/formula-ui'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { createBuildSolver } from '@genshin-optimizer/zzz/solver'
 import { theme } from '@genshin-optimizer/zzz/theme'
+import { GearMoveProvider } from '@genshin-optimizer/zzz/ui/gear-move'
 import type { ISubstat } from '@genshin-optimizer/zzz/zood'
 import { ThemeProvider } from '@mui/material'
 import {
@@ -180,20 +181,22 @@ function Page({ database }: { database: ZzzDatabase }) {
   )
   const targetRef = useRef<OptTargetHandle>(null)
   return (
-    <EquipSession agent={geared}>
-      <SetupProvider character={character} team={team}>
-        <SearchContext.Provider value={search}>
-          <OptTargetRow targetRef={targetRef} />
-          <SearchButton tab="optimize" onStart={search.start} />
-          <Optimize
-            active
-            buildsHeading={null}
-            targetRef={targetRef}
-            openSetup={() => {}}
-          />
-        </SearchContext.Provider>
-      </SetupProvider>
-    </EquipSession>
+    <GearMoveProvider agent={geared}>
+      <EquipSession agent={geared}>
+        <SetupProvider character={character} team={team}>
+          <SearchContext.Provider value={search}>
+            <OptTargetRow targetRef={targetRef} />
+            <SearchButton tab="optimize" onStart={search.start} />
+            <Optimize
+              active
+              buildsHeading={null}
+              targetRef={targetRef}
+              openSetup={() => {}}
+            />
+          </SearchContext.Provider>
+        </SetupProvider>
+      </EquipSession>
+    </GearMoveProvider>
   )
 }
 
