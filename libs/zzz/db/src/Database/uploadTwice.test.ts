@@ -123,7 +123,7 @@ describe('discs whose substats are the start of those of another one', () => {
       }
   })
 
-  it('do not take the disc of an Agent that is in the file itself', () => {
+  it('leave the disc of an Agent to its identical row, even if that is no longer theirs', () => {
     const db = store({ discs: [{ ...long, location: 'Anby' }] })
     const file = upload(
       { discs: [{ ...short, location: 'Anby' }, long] },

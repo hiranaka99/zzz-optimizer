@@ -21,12 +21,13 @@ export function resolveOwners<T extends Gear>(
   }
 }
 
+type Fits = (row: UploadedGear<Gear>, copy: Gear) => boolean
+
 /**
- * How well a stored copy has the lock and trash mark of a row, best first.
- * A row without a lock fits any, so it waits for the rows that name theirs.
- * Otherwise identical copies would swap theirs each time a file is uploaded.
+ * How well a copy has the lock and trash mark of a row, best first. A row
+ * without a lock fits any, so it comes after the rows that name theirs.
  */
-const flagMatches: ((row: UploadedGear<Gear>, copy: Gear) => boolean)[] = [
+const flagRanks: Fits[] = [
   ({ gear, hasLock }, { lock, trash }) =>
     hasLock && lock === gear.lock && trash === gear.trash,
   ({ gear, hasLock }, { trash }) => !hasLock && trash === gear.trash,
@@ -34,11 +35,32 @@ const flagMatches: ((row: UploadedGear<Gear>, copy: Gear) => boolean)[] = [
   () => true,
 ]
 
+/** Which of several identical copies suits a row, best first. */
+export function copyRanks(hasOwners: boolean, keepNotInImport: boolean) {
+  const isWorn: Fits = (_, { location }) => !!location
+  const isSpare: Fits = (_, { location }) => !location
+  const all = (first: Fits[], second: Fits[]) =>
+    first.flatMap((a) =>
+      second.map(
+        (b): Fits =>
+          (row, copy) =>
+            a(row, copy) && b(row, copy)
+      )
+    )
+  // While there are spares, no Agent loses theirs.
+  if (hasOwners) return all([isSpare, isWorn], flagRanks)
+  // A file without owners doesn't say which copies the Agents wear. If the
+  // others can be deleted, theirs go first. If not, only their flags matter.
+  const uses = [isWorn, isSpare]
+  return keepNotInImport ? all(flagRanks, uses) : all(uses, flagRanks)
+}
+
 /**
  * Gives each row an identical stored copy, as long as there are any. All rows
  * get their best choice before one gets a worse one. `copies` are the unmatched
  * ones in the order of the inventory, and `keyOf` is the same for identical
- * gear, whoever wears it and whatever its lock.
+ * gear, whoever wears it and whatever its lock. Without the ranks, copies would
+ * swap their locks each time the same file is uploaded.
  */
 export function matchIdentical<
   T extends Gear,
@@ -47,7 +69,7 @@ export function matchIdentical<
 >(
   rows: readonly Row[],
   copies: readonly Copy[],
-  hasOwners: boolean,
+  ranks: Fits[],
   keyOf: (gear: T) => string,
   take: (row: Row, copy: Copy) => void
 ) {
@@ -70,55 +92,47 @@ export function matchIdentical<
     else pools.set(flags, [copy])
   }
 
-  // Spare copies go first, so that no other Agent loses theirs. But a file
-  // without owners says nothing about who wears a copy. There the Agents'
-  // copies go first, so that they are never the ones missing from the file.
-  const uses = hasOwners ? [false, true] : [true, false]
   for (const { rows, pools } of groups.values()) {
     let open = rows
-    for (const worn of uses)
-      for (const fits of flagMatches)
-        open = open.filter((row) => {
-          // The newest spare copy, but the oldest one for or from an Agent.
-          const newest = !worn && !row.gear.location
-          let best: { pool: Copy[]; position: number } | undefined
-          for (const pool of pools.values()) {
-            const copy = newest ? pool[pool.length - 1] : pool[0]
-            if (!copy || !copy.location === worn || !fits(row, copy)) continue
-            const position = positions.get(copy)!
-            if (!best || position > best.position === newest)
-              best = { pool, position }
-          }
-          const copy = newest ? best?.pool.pop() : best?.pool.shift()
-          if (copy) take(row, copy)
-          return !copy
-        })
+    for (const fits of ranks)
+      open = open.filter((row) => {
+        let best: { pool: Copy[]; copy: Copy } | undefined
+        for (const pool of pools.values()) {
+          const copy = nextCopy(row, pool)
+          if (!copy || !fits(row, copy)) continue
+          const isNewer =
+            !best || positions.get(copy)! > positions.get(best.copy)!
+          if (!best || isNewer === takesNewest(row, copy)) best = { pool, copy }
+        }
+        if (!best) return true
+        best.pool.splice(best.pool.indexOf(best.copy), 1)
+        take(row, best.copy)
+        return false
+      })
   }
 }
 
-/**
- * The first candidate, or an identical one that has the lock and trash mark of
- * the row. In a file without owners, the first one that an Agent wears.
- */
+/** A row that nobody wears takes the newest spare. Otherwise the oldest copy. */
+const takesNewest = ({ gear }: UploadedGear<Gear>, { location }: Gear) =>
+  !gear.location && !location
+/** The copies of a pool have the same flags, and are all worn or all spare. */
+const nextCopy = <Copy extends Gear>(
+  row: UploadedGear<Gear>,
+  pool: Copy[]
+): Copy | undefined =>
+  pool[0] && takesNewest(row, pool[0]) ? pool[pool.length - 1] : pool[0]
+
+/** The first candidate, or an identical one that suits the row better. */
 export function preferredCopy<Copy extends Gear>(
   row: UploadedGear<Gear>,
-  hasOwners: boolean,
   candidates: readonly Copy[],
+  ranks: Fits[],
   isIdentical: (a: Copy, b: Copy) => boolean
 ): Copy | undefined {
-  const worn = hasOwners
-    ? undefined
-    : candidates.find(({ location }) => location)
-  const first = worn ?? candidates[0]
-  const copies = candidates.filter(
-    (copy) => sameUse(copy, first) && isIdentical(copy, first)
-  )
-  for (const fits of flagMatches) {
+  const copies = candidates.filter((copy) => isIdentical(copy, candidates[0]))
+  for (const fits of ranks) {
     const copy = copies.find((copy) => fits(row, copy))
     if (copy) return copy
   }
   return undefined
 }
-
-/** Whether both are worn, or both are free. */
-const sameUse = (a: Gear, b: Gear) => !a.location === !b.location

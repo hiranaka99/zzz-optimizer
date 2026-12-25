@@ -228,6 +228,18 @@ describe('the Agents that hold W-Engines', () => {
     expect(db.chars.get('Anby')?.equippedWengine).toBe(id(1))
   })
 
+  it('keep the lock of theirs if a file without owners has the one of a spare', () => {
+    for (const phase of [1, 2]) {
+      const db = withEngines({ location: 'Anby' }, { lock: true })
+      const file = fileOf([{ ...engine, phase, lock: true }])
+      importEngines(db, file, { keep: true })
+      expect(db.wengines.values).toEqual([
+        { ...engine, location: 'Anby', id: id(0) },
+        { ...engine, phase, lock: true, id: id(1) },
+      ])
+    }
+  })
+
   it.each(['Nicole', 'NewAgent'])(
     'follow the file if one has an owner, here %s',
     (location) => {

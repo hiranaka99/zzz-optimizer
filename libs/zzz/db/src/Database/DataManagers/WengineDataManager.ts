@@ -15,7 +15,12 @@ import {
   takeKnownRows,
   type UploadedGear,
 } from '../exim'
-import { matchIdentical, resolveOwners } from './matchCopies'
+import {
+  copyRanks,
+  matchIdentical,
+  preferredCopy,
+  resolveOwners,
+} from './matchCopies'
 import { prioritizeLocation } from './prioritizeLocation'
 
 export function wengineStatsChanged(old: IWengine, wengine: IWengine) {
@@ -73,7 +78,7 @@ export class WengineDataManager extends EquipmentDataManager<
     counts.beforeMerge = this.size
     const matches = result.ignoreDups
       ? new Map<UploadedWengine, ICachedWengine>()
-      : this.matchUpload(rows, hasEquipment)
+      : this.matchUpload(rows, hasEquipment, result.keepNotInImport)
     const matchedIds = new Set([...matches.values()].map(({ id }) => id))
     const unmatched = this.keys.filter((id) => !matchedIds.has(id))
     // Only a file with valid W-Engines can be a full inventory.
@@ -119,7 +124,12 @@ export class WengineDataManager extends EquipmentDataManager<
     }
   }
   /** The stored copy that each W-Engine updates. Each copy is used once. */
-  private matchUpload(rows: UploadedWengine[], hasEquipment: boolean) {
+  private matchUpload(
+    rows: UploadedWengine[],
+    hasEquipment: boolean,
+    keepNotInImport: boolean
+  ) {
+    const ranks = copyRanks(hasEquipment, keepNotInImport)
     const matches = new Map<UploadedWengine, ICachedWengine>()
     const unmatched = new Map<WengineKey, Set<string>>()
     for (const { id, key } of this.values) {
@@ -133,19 +143,6 @@ export class WengineDataManager extends EquipmentDataManager<
     }
     const copiesOf = ({ gear }: UploadedWengine) =>
       this.findDups(gear, [...(unmatched.get(gear.key) ?? [])])
-    // The smallest upgrade wins, then a free copy. A file without owners says
-    // nothing about free copies, so there an Agent's copy wins instead. Last,
-    // the lock decides.
-    const isBetter = (
-      a: ICachedWengine,
-      b: ICachedWengine,
-      { gear: { lock }, hasLock }: UploadedWengine
-    ) =>
-      (a.level - b.level ||
-        a.modification - b.modification ||
-        a.phase - b.phase ||
-        (Number(!a.location) - Number(!b.location)) * (hasEquipment ? 1 : -1) ||
-        (hasLock ? Number(a.lock === lock) - Number(b.lock === lock) : 0)) > 0
     // Better matches of the whole file go first, so that the order of the
     // file can't give a copy to the wrong W-Engine.
     const pass = (
@@ -154,12 +151,21 @@ export class WengineDataManager extends EquipmentDataManager<
       for (const row of rows) {
         if (matches.has(row)) continue
         const { duplicated, upgraded } = copiesOf(row)
-        const match = [...duplicated, ...upgraded]
+        // The smallest upgrade goes first.
+        const candidates = [...duplicated, ...upgraded]
           .filter((copy) => accepts(copy, row))
-          .reduce<ICachedWengine | undefined>(
-            (best, copy) => (best && !isBetter(copy, best, row) ? best : copy),
-            undefined
+          .sort(
+            (a, b) =>
+              b.level - a.level ||
+              b.modification - a.modification ||
+              b.phase - a.phase
           )
+        const match = preferredCopy(
+          row,
+          candidates,
+          ranks,
+          (a, b) => !wengineStatsChanged(a, b)
+        )
         if (match) take(row, match)
       }
     }
@@ -171,7 +177,7 @@ export class WengineDataManager extends EquipmentDataManager<
     matchIdentical(
       rows.filter((row) => !matches.has(row)),
       this.values.filter(({ key, id }) => unmatched.get(key)?.has(id)),
-      hasEquipment,
+      ranks,
       ({ key, level, modification, phase }: IWengine) =>
         `${key}:${level}:${modification}:${phase}`,
       take

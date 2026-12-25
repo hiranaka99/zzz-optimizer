@@ -135,6 +135,23 @@ describe('a file without owners', () => {
     expect(discs.remove).toMatchObject([{ location: '' }])
   })
 
+  it.each<[string, Partial<IDisc>]>([
+    ['locked', { lock: true }],
+    ['marked as trash', { trash: true }],
+  ])('means the %s spare if nothing is deleted', (_, flags) => {
+    for (const row of [
+      { ...disc, ...flags },
+      { ...levelled, ...flags },
+    ]) {
+      const db = withDiscs({ ...disc, ...flags }, worn)
+      const before = db.discs.get('zzz_disc_1')
+      importFile(db, upload({ discs: [row] }, 'Scanner'), { keep: true })
+      expect(db.discs.values).toHaveLength(2)
+      expect(db.discs.get('zzz_disc_0')).toMatchObject(row)
+      expect(db.discs.get('zzz_disc_1')).toEqual(before)
+    }
+  })
+
   it('leaves the locks alone if it lists every copy', () => {
     const db = withDiscs(worn, locked, disc)
     const before = byId(db)

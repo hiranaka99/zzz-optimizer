@@ -23,7 +23,12 @@ import {
   sameGroup,
   statMask,
 } from './discMatching'
-import { matchIdentical, preferredCopy, resolveOwners } from './matchCopies'
+import {
+  copyRanks,
+  matchIdentical,
+  preferredCopy,
+  resolveOwners,
+} from './matchCopies'
 import { prioritizeLocation } from './prioritizeLocation'
 
 export { discGroup } from './discMatching'
@@ -323,12 +328,13 @@ export class DiscDataManager extends EquipmentDataManager<
 
     const takenIds = new Set(this.keys)
     for (const { id } of valid) if (id) takenIds.add(id)
-    const matches = result.ignoreDups
+    const matchedIds = result.ignoreDups
       ? new Map<UploadedDisc, string>()
-      : this.matchUpload(valid, hasEquipment)
-    const waiting = new Map([...matches].map(([row, id]) => [id, row]))
+      : this.matchUpload(valid, hasEquipment, result.keepNotInImport)
+    // The rows by the stored disc that they still have to update.
+    const waiting = new Map([...matchedIds].map(([row, id]) => [id, row]))
     const unmatched = new Set(this.keys.filter((id) => !waiting.has(id)))
-    // A collision can move a copy before or after it is matched. Track
+    // A collision can move a copy before or after its row is imported. Track
     // saved builds by original ID, independently of remaining candidates.
     const originals = new Map<string, string>()
     if (this.database.generatedBuildList.size)
@@ -351,7 +357,7 @@ export class DiscDataManager extends EquipmentDataManager<
       const { gear: disc, hasLock, id, fileId } = row
       let importDisc = disc
       let importId = id
-      const matchedId = matches.get(row)
+      const matchedId = matchedIds.get(row)
       const match = this.get(matchedId)
       if (match) {
         const isUpgrade = match.level < disc.level
@@ -409,7 +415,7 @@ export class DiscDataManager extends EquipmentDataManager<
           if (matchedRow) {
             waiting.delete(importId)
             waiting.set(newId, matchedRow)
-            matches.set(matchedRow, newId)
+            matchedIds.set(matchedRow, newId)
           }
         }
       }
@@ -480,7 +486,12 @@ export class DiscDataManager extends EquipmentDataManager<
   }
 
   /** The stored copy that each disc updates, by ID. Each copy is used once. */
-  private matchUpload(rows: UploadedDisc[], hasEquipment: boolean) {
+  private matchUpload(
+    rows: UploadedDisc[],
+    hasEquipment: boolean,
+    keepNotInImport: boolean
+  ) {
+    const ranks = copyRanks(hasEquipment, keepNotInImport)
     const matched = new Map<UploadedDisc, string>()
     const unmatched = new Set(this.keys)
     const take = (row: UploadedDisc, copy: ICachedDisc | undefined) => {
@@ -501,7 +512,7 @@ export class DiscDataManager extends EquipmentDataManager<
         ? copy
         : undefined
     }
-    /** What the Agent of the row wears in this slot. */
+    /** What the Agent of the row wears, if the row can still be the same disc. */
     const worn = (row: UploadedDisc) =>
       candidate(
         row,
@@ -509,11 +520,11 @@ export class DiscDataManager extends EquipmentDataManager<
           row.gear.slotKey
         ]
       )
-    const takeIdentical = (rows: UploadedDisc[]) =>
+    const takeIdentical = (discs: UploadedDisc[]) =>
       matchIdentical(
-        rows,
+        discs,
         this.values.filter(({ id }) => unmatched.has(id)),
-        hasEquipment,
+        ranks,
         discKey,
         take
       )
@@ -528,8 +539,7 @@ export class DiscDataManager extends EquipmentDataManager<
     }
     // What the Agent wears goes before an identical disc elsewhere, unless
     // another row is identical to it.
-    const elsewhere = open().filter((row) => !worn(row))
-    takeIdentical(elsewhere)
+    takeIdentical(open().filter((row) => !worn(row)))
     for (const row of open()) take(row, worn(row))
     takeIdentical(open())
     for (const kind of ['duplicated', 'upgraded'] as const)
@@ -543,12 +553,14 @@ export class DiscDataManager extends EquipmentDataManager<
           bucket.copies(gear),
           unmatched
         )[kind]
+        // Without owners in the file, the Agents' discs go before the others.
+        const isFirst = ({ location }: ICachedDisc) => hasEquipment || location
         take(
           row,
           preferredCopy(
             row,
-            hasEquipment,
-            copies,
+            [...copies.filter(isFirst), ...copies.filter((c) => !isFirst(c))],
+            ranks,
             (a, b) => !discStatsChanged(a, b)
           )
         )
