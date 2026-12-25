@@ -234,8 +234,8 @@ const memberWithoutStats = (member: Member): TagMapNodeEntries =>
 /**
  * @param members The whole squad, in order
  * @param roster The members in the roster, for whom the calculator also gets
- * their stats. The others only count for who is in the squad: nothing scales
- * with them, and they can't have built an Anomaly.
+ * their stats. The others keep their place in the squad, but no hit scales with
+ * them, so they can't have built the Anomaly that it needs.
  */
 export function teamData(
   members: readonly Member[],

@@ -39,8 +39,8 @@ export function anomalyBuilders(
 /**
  * Finds who built the Anomaly on the enemy (`enemyAnomaly`) for hits that each
  * member triggers: the player's choice if they build that Anomaly, or the
- * likeliest member. If nobody in the squad builds it, the trigger's stats stand
- * in. A member outside the `roster` has no stats, so they can't be the builder.
+ * likeliest member. If nobody builds it, the trigger's stats stand in. Only the
+ * squad members in the `roster` can be the builder, as the others have no stats.
  *
  * One member is taken to have built all of it. In game, each attack's stats
  * count by its share of the buildup (Anomaly Effect Strength, 3.4

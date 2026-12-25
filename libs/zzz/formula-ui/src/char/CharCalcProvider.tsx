@@ -330,7 +330,7 @@ export function CharCalcMockCountProvider({
             ...members.slice(members.indexOf(character.key) + 1),
             ...members.slice(0, members.indexOf(character.key) + 1),
           ],
-          [character.key, ...teammates.map(({ character }) => character.key)]
+          [character.key, ...teammates.map((mate) => mate.character.key)]
         ),
         // Add actual member data
         ...withMember(

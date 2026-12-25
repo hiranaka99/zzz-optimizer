@@ -29,6 +29,11 @@ beforeAll(async () => {
 })
 afterAll(() => setDebugMode(false))
 
+type Mates = {
+  inRoster?: readonly CharacterKey[]
+  outside?: readonly CharacterKey[]
+}
+
 /**
  * An Agent's calculator, in a squad where `outside` have no stats
  * @param edit Changes the squad before it is read
@@ -39,11 +44,7 @@ function squad(
     inRoster = [],
     outside = [],
     edit,
-  }: {
-    inRoster?: readonly CharacterKey[]
-    outside?: readonly CharacterKey[]
-    edit?: (teams: ZzzDatabase['teams']) => void
-  }
+  }: Mates & { edit?: (teams: ZzzDatabase['teams']) => void }
 ) {
   const database = new ZzzDatabase(1, new SandboxStorage(), validation)
   const { chars, teams } = database
@@ -127,7 +128,7 @@ describe('a teammate who isn’t in the roster', () => {
   it('doesn’t change how long Windswept lasts', () => {
     const { calc } = squad('Sunbringer', { outside: ['Lucy'] })
     expect(calc.compute(squadWindsweptDuration).val).toBe(30)
-    const roxy = (where: object) =>
+    const roxy = (where: Mates) =>
       squad('Billy', where).calc.compute(squadWindsweptDuration).val
     expect(roxy({ inRoster: ['Roxy'] })).toBeGreaterThan(30)
     expect(roxy({ outside: ['Roxy'] })).toBe(30)
@@ -165,13 +166,15 @@ describe('a teammate who isn’t in the roster', () => {
     )
 
     it('for a Vortex with two Wind Agents', () => {
-      const vortex = (where: Parameters<typeof squad>[1]) =>
-        squad('Lucy', where).hit(burn)
+      const vortex = (where: Mates) => squad('Lucy', where).hit(burn)
       const velina = vortex({ inRoster: ['Velina'] })
       expect(velina).toBeGreaterThan(0)
       expect(vortex({ inRoster: ['Velina'], outside: ['Roxy'] })).toBe(velina)
-      // Lucy's stats are enough for a Vortex. It just lacks Velina's bonuses.
-      expect(vortex({ outside: ['Velina'] })).toBeGreaterThan(0)
+      // Lucy's stats are enough for a Vortex. It just lacks the owner's bonuses.
+      const alone = vortex({ outside: ['Velina'] })
+      expect(alone).toBeGreaterThan(0)
+      expect(vortex({ outside: ['Roxy'] })).toBe(alone)
+      expect(vortex({ outside: ['Velina', 'Roxy'] })).toBe(alone)
     })
 
     // Burnice unlocks it. Only Anby builds Shock, the default Anomaly on the enemy.
@@ -192,13 +195,48 @@ describe('a teammate who isn’t in the roster', () => {
     })
   })
 
+  // Their settings stay saved when they leave the roster.
+  describe('gives nothing from a saved setting', () => {
+    const on =
+      (main: CharacterKey, ...toggles: [CharacterKey, string][]) =>
+      (teams: ZzzDatabase['teams']) => {
+        for (const [key, name] of toggles)
+          teams.setConditional(main, key, name, key, null, 1)
+      }
+
+    it('for a Vortex, if they are Velina', () => {
+      const vortex = (mates: Mates, ...toggles: [CharacterKey, string][]) =>
+        squad('Lucy', { ...mates, edit: on('Lucy', ...toggles) }).hit(
+          'vortexDmgInst_fire'
+        )!
+      const windbite = ['Velina', 'spendWindbite'] as const
+      const outside = { outside: ['Velina'] } as const
+      const inRoster = { inRoster: ['Velina'] } as const
+      expect(vortex(outside, [...windbite])).toBe(vortex(outside))
+      expect(vortex(inRoster, [...windbite])).toBeGreaterThan(vortex(inRoster))
+    })
+
+    // Aria would be the one who gives the ATK of the Veil they share.
+    it('for the Ether Veil that Sunna has on', () => {
+      const atk = (...toggles: [CharacterKey, string][]) =>
+        squad('Sunna', {
+          outside: ['Aria'],
+          edit: on('Sunna', ...toggles),
+        }).calc.compute(own.final.atk).val
+      const veil = atk(['Sunna', 'etherVeil'])
+      expect(veil).toBeGreaterThan(atk())
+      expect(atk(['Sunna', 'etherVeil'], ['Aria', 'etherVeil'])).toBe(veil)
+      expect(atk(['Aria', 'etherVeil'])).toBe(atk())
+    })
+  })
+
   it('gives Remielle’s hits their attribute', () => {
     const ref: FormulaRef = {
       sheet: 'Remielle',
       name: 'BasicAttackLeap_0',
       dim: 'standardDmg',
     }
-    const dmg = (where: object, res: number) =>
+    const dmg = (where: Mates, res: number) =>
       squad('Remielle', {
         ...where,
         edit: (teams) =>
@@ -211,13 +249,13 @@ describe('a teammate who isn’t in the roster', () => {
             ],
           }),
       }).hit(ref.name)!
-    const outside = { outside: ['ZhuYuan'] }
+    const outside: Mates = { outside: ['ZhuYuan'] }
     expect(dmg(outside, -20) / dmg(outside, 0)).toBeCloseTo(1.2)
     expect(dmg(outside, -20)).toBe(dmg({ inRoster: ['ZhuYuan'] }, -20))
   })
 
   it('gives Dialyn nothing of their ATK', () => {
-    const bonus = (where: object) => {
+    const bonus = (where: Mates) => {
       const { calc } = squad('Dialyn', where)
       const read = calc
         .listFormulas(ownBuff.listing.buffs)

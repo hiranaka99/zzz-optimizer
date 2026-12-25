@@ -133,8 +133,8 @@ export function vortexTeamData(
     return []
   const { owners: known, contributors } = vortexChoices(roster)
   // Without a Wind Agent in the roster, one outside it can still own the Vortex.
-  // They just add no bonuses to it.
-  const owners = known.length ? known : squad.owners
+  // They add no bonuses, so it doesn't matter which one.
+  const owners = known.length ? known : squad.owners.slice(0, 1)
   const entries: TagMapNodeEntries = [vortexSquad.add(1)]
   if (owners.length === 1) entries.push(inferredOwner.add(owners[0].id))
   if (contributors.length === 1)
