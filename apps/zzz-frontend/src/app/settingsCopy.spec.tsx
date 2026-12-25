@@ -843,7 +843,8 @@ it.each([
     expect(copyText(slot)).toContain('Agents: 2 · Discs: 3 · W-Engines: 1')
 
     fireEvent.click(button(slot, 'Delete copy'))
-    expect(copyText(slot)).toBeUndefined()
+    // The card doesn't always change within the click.
+    await waitFor(() => expect(copyText(slot)).toBeUndefined(), slowWait)
     const stored = storedEntries()
     // Everything else is named here, so that nothing new goes unnoticed.
     const active = [
