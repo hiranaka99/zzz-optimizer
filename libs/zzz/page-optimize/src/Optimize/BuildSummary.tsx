@@ -6,6 +6,8 @@ import {
   allDiscSlotKeys,
   type CharacterKey,
   type DiscSetKey,
+  isDiscSetKey,
+  isWengineKey,
   statKeyTextMap,
 } from '@genshin-optimizer/zzz/consts'
 import type { BuildEquipPlan, BuildGear } from '@genshin-optimizer/zzz/db'
@@ -30,6 +32,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Typography } from '@mui/material'
 import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useTargetAgent } from '../targetChoice'
 import { TakenGear } from './TakenGear'
 
 /** The build that the other rows are compared with, instead of equipped gear. */
@@ -179,17 +182,36 @@ export function KeyStats({ dim = '' }: { dim?: string }) {
   )
 }
 
+/** Whether a build's own gear can enable or disable one of the target's hits. */
+export function useTargetDependsOnGear() {
+  const { hits } = useResolvedOptTarget()
+  const targetAgent = useTargetAgent()
+  return (
+    !targetAgent &&
+    hits.some(
+      ({ ref, available }) =>
+        ref &&
+        (!available || isWengineKey(ref.sheet) || isDiscSetKey(ref.sheet))
+    )
+  )
+}
+
 /** The key stats for the target of now. */
 export function CurrentKeyStats() {
-  const { hits, several } = useResolvedOptTarget()
-  if (!several)
-    return <KeyStats dim={hits.find(({ available }) => available)?.ref?.dim} />
-  // The build's gear can enable a hit that the equipped gear doesn't have.
+  const { several } = useResolvedOptTarget()
+  const dependsOnGear = useTargetDependsOnGear()
+  if (!several && !dependsOnGear) return <SingleHitKeyStats />
+  // The build's gear can enable or disable a hit of the target.
   return (
     <BuildOptTargetProvider>
-      <LargestHitKeyStats />
+      {several ? <LargestHitKeyStats /> : <SingleHitKeyStats />}
     </BuildOptTargetProvider>
   )
+}
+
+function SingleHitKeyStats() {
+  const { hits } = useResolvedOptTarget()
+  return <KeyStats dim={hits.find(({ available }) => available)?.ref?.dim} />
 }
 
 /** Those of the hit that adds the most to the build. */

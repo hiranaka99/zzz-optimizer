@@ -21,8 +21,12 @@ import { AgentTargetProvider } from '@genshin-optimizer/zzz/formula-ui/upgrades'
 import { Box, Typography } from '@mui/material'
 import { Suspense, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { changeText, type PinnedBuild } from './BuildSummary'
-import { BuildCalc, useHasInactiveHit } from './CurrentScore'
+import {
+  changeText,
+  type PinnedBuild,
+  useTargetDependsOnGear,
+} from './BuildSummary'
+import { BuildCalc } from './CurrentScore'
 
 /** What the hits of a build are compared with. */
 type Baseline = {
@@ -284,17 +288,21 @@ export function CurrentHits({
   equipped?: readonly number[]
 }) {
   const { several } = useResolvedOptTarget()
-  const inactive = useHasInactiveHit()
+  const resolveForBuild = useTargetDependsOnGear()
   if (!several) return null
   // A new W-Engine loads its sheet first
   return (
     <Suspense fallback={null}>
       {pinned ? (
-        <BuildCalc build={pinned.build} inactive={inactive}>
-          <HitsVsPinned {...props} inactive={inactive} name={pinned.name} />
+        <BuildCalc build={pinned.build} resolveForBuild={resolveForBuild}>
+          <HitsVsPinned
+            {...props}
+            resolveForBuild={resolveForBuild}
+            name={pinned.name}
+          />
         </BuildCalc>
       ) : (
-        <BuildCalc build={props.build} inactive={inactive}>
+        <BuildCalc build={props.build} resolveForBuild={resolveForBuild}>
           <CalculatedHits
             now={props.now}
             base={equipped && { values: equipped }}
@@ -308,13 +316,13 @@ export function CurrentHits({
 /** The calculator around it has the pinned gear. */
 function HitsVsPinned({
   build,
-  inactive,
+  resolveForBuild,
   name,
   now,
-}: CurrentHitsProps & { inactive: boolean; name: string }) {
+}: CurrentHitsProps & { resolveForBuild: boolean; name: string }) {
   const values = useEquippedHitTotals()
   return (
-    <BuildCalc build={build} inactive={inactive}>
+    <BuildCalc build={build} resolveForBuild={resolveForBuild}>
       <CalculatedHits now={now} base={values && { values, name }} />
     </BuildCalc>
   )
