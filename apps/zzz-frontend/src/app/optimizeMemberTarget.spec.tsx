@@ -21,6 +21,8 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   addDisc,
+  changeRows,
+  clickWhatWouldHelp,
   linkGame,
   renderOptimize,
   upgradeRows,
@@ -689,6 +691,28 @@ it('compares upgrade candidates by Ellen’s hit', async () => {
   expect(rows).toHaveLength(database.discs.keys.length - squads.length)
   const shown = rows.map((row) => row.match(/Gain([+-]?[\d.]+)%/)?.[1])
   expect(shown[0]).toBe(`+${valueString(gains[0], '%', 1).replace('%', '')}`)
+}, 60000)
+
+it('says what changes to Soukaku’s build would do for Ellen’s hit', async () => {
+  const { database, worn } = setup({ chosen: true })
+  await renderOptimize(database)
+  await clickWhatWouldHelp()
+  await screen.findByText(/^\d+ changes calculated/, undefined, wait)
+  const now = await dealt(database)
+  const basis = screen.getByLabelText('What the numbers use').textContent
+  expect(basis).toMatch(/TargetEllen.*Flash Freeze Trimming/)
+  expect(basis).toContain(`now ${valueString(now)}`)
+
+  // What the hit gains if a disc that Soukaku wears had ATK% as its main stat
+  const other = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  other.storage.copyFrom(database.storage)
+  const copy = reload(other)
+  expect(copy.discs.get(worn['6'])!.mainStatKey).not.toBe('atk_')
+  copy.discs.set(worn['6'], { mainStatKey: 'atk_' })
+  const gain = (await dealt(copy)) / now - 1
+  expect(gain).toBeGreaterThan(0)
+  const row = changeRows('Slot 6 main stat').find((row) => /^ATK%/.test(row))
+  expect(row).toBe(`ATK%+${valueString(gain, '%', 1)}`)
 }, 60000)
 
 it('still names the hits of Ellen’s target in results from before the own one is used', async () => {
