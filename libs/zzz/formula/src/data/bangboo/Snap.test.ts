@@ -36,12 +36,10 @@ it.each([
       ...members.flatMap((key) =>
         withMember(key, ...charTagMapNodeEntries({ ...agent, key }))
       ),
-      ...bangbooTagMapNodeEntries({
-        key: 'Snap',
-        level: 60,
-        activeSkill,
-        additionalAbility: 5,
-      }),
+      ...bangbooTagMapNodeEntries(
+        { key: 'Snap', level: 60, activeSkill, additionalAbility: 5 },
+        members
+      ),
       conditionalEntries('Snap', 'Anby', null)('superstar', 1),
     ])
     const bonusOf = (src: (typeof members)[number]) =>

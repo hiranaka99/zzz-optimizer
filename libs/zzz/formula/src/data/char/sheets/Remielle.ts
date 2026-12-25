@@ -10,6 +10,7 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Remielle'
+import { independentDmgMult } from '../../common/dmg'
 import {
   allBoolConditionals,
   allListConditionals,
@@ -219,6 +220,7 @@ function specialLuminizeDmg(
       luminizeMult(skillLevel, skillMult),
       own.dmg.anomaly_crit_mult_,
       own.dmg.buff_mult_,
+      independentDmgMult,
       // Only resolve RES against the Flux attribute, Lumiflux while solo.
       // Physical Luminize remains distinct from Assault, including Jane's
       // Gnawed bonuses. M1 item ② identifies Attribute Flux specifically for

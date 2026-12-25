@@ -1,3 +1,7 @@
+import { conditionals as BiggestFan } from './bangboo/BiggestFan/conditionals'
+import { conditionals as Knightboo } from './bangboo/Knightboo/conditionals'
+import { conditionals as PomPom } from './bangboo/PomPom/conditionals'
+import { conditionals as Sleepwalkerboo } from './bangboo/Sleepwalkerboo/conditionals'
 import { conditionals as Snap } from './bangboo/Snap/conditionals'
 // WARNING: Generated file, do not modify
 import { conditionals as Alice } from './char/Alice/conditionals'
@@ -411,6 +415,10 @@ export const conditionals = {
   YesterdayCalls,
   ZanshinHerbCase,
   Snap,
+  Knightboo,
+  BiggestFan,
+  Sleepwalkerboo,
+  PomPom,
   enemy,
   anomaly,
 }

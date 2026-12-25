@@ -15,6 +15,7 @@ import {
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import { bangbooReach } from './bangbooReach'
 import type { Calculator } from './calculator'
 import { abloomSourceTeamData } from './data/char/abloomSource'
 import { ariaAbloomTeamData } from './data/char/ariaAbloom'
@@ -140,18 +141,25 @@ export function wengineTagMapNodeEntries(
 
 type BangbooConfig = { key: BangbooKey } & Record<BangbooLevelKey, number>
 
-/** A squad has one Bangboo. Every member reads its sheet as their own, so what
- * it does for one Agent depends on that Agent's conditionals and stats. */
+/**
+ * A squad has one Bangboo. Every member reads its sheet as their own, so what
+ * it does for one Agent depends on that Agent's conditionals and stats.
+ * @param members The whole squad, for the condition of the Bangboo
+ */
 export function bangbooTagMapNodeEntries(
-  bangboo: BangbooConfig | undefined
+  bangboo: BangbooConfig | undefined,
+  members: readonly CharacterKey[]
 ): TagMapNodeEntries {
   if (!bangboo) return []
-  const { lvl, activeSkill, additionalAbility } = own.bangboo
+  const { lvl, activeSkill, additionalAbility, reached } = own.bangboo
   return [
     reader.sheet('agg').reread(reader.sheet(bangboo.key)),
     lvl.add(bangboo.level),
     activeSkill.add(bangboo.activeSkill),
     additionalAbility.add(bangboo.additionalAbility),
+    ...bangbooReach(bangboo, members).agents.flatMap((member) =>
+      withMember(member, reached.add(1))
+    ),
   ]
 }
 

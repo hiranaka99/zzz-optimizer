@@ -110,6 +110,7 @@ const stats: Record<Stat, Desc> = {
   dmg_: agg,
   common_dmg_: agg,
   buff_: agg,
+  indep_dmg_: agg,
   resIgn_: agg,
   defIgn_: agg,
   shield_: agg,
@@ -172,7 +173,13 @@ export const ownTag = {
   },
   wengine: { lvl: iso, modification: iso, phase: isoSum },
   /** The squad's Bangboo. Every member reads the same levels. */
-  bangboo: { lvl: isoSum, activeSkill: isoSum, additionalAbility: isoSum },
+  bangboo: {
+    lvl: isoSum,
+    activeSkill: isoSum,
+    additionalAbility: isoSum,
+    /** 1 for each Agent whom its effect can reach, see `bangbooReach` */
+    reached: isoSum,
+  },
   common: {
     count: isoSum,
     critMode: fixed,
@@ -186,6 +193,7 @@ export const ownTag = {
     laceration_mult_: fixed,
     dmg_mult_: fixed,
     buff_mult_: fixed,
+    indep_dmg_mult_: fixed,
     def_mult_: fixed,
     direct_def_mult_: fixed,
     sharp_def_mult_: fixed,

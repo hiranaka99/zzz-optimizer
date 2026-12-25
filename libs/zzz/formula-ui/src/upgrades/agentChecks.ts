@@ -111,7 +111,7 @@ export async function* findAgentUpgrades(
   const agent = {
     check,
     target,
-    bangboo: bangbooEffect(calc, check.setup.squad, check.key),
+    bangboo: bangbooEffect(calc, check.setup.squad, check.key, target),
     calc: target.hits.some(({ tag }) => tag && hasDynamicAttribute(tag))
       ? calc
       : undefined,

@@ -41,6 +41,9 @@ export const stats = [
   'dmg_',
   'common_dmg_',
   'buff_',
+  // Multiplies all DMG apart from the other bonuses, see `independentDmgMult`.
+  // Only certain Bangboo give it
+  'indep_dmg_',
   'defIgn_',
   'resIgn_',
   'shield_',

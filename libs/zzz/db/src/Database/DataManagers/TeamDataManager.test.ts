@@ -321,26 +321,29 @@ describe('TeamDataManager', () => {
     expect(result?.frames[0]?.ref).toBeUndefined()
   })
 
-  // Only a stat to look at (#773)
-  it('doesn’t load Energy Generation Rate as a target or a bonus stat', () => {
-    const storage = createTestSandboxStorage()
-    const bonus = (q: string) => ({ tag: { q, qt: 'combat' }, value: 0.2 })
-    const target = (name: string) => ({ sheet: 'stat', name, dim: 'final' })
-    storage.set(`zzz_team_${mainKey}`, {
-      teammates: [{ characterKey: mainKey }],
-      frames: ['enerRegen', 'enerGenRate_'].map((name) => ({
-        ref: target(name),
-        bonusStats: [bonus('enerRegen_'), bonus('enerGenRate_')],
-      })),
-    })
-    const team = new ZzzDatabase(1, storage, validation).teams.get(mainKey)
-    expect(team?.frames.map(({ ref }) => ref)).toEqual([
-      target('enerRegen'),
-      undefined,
-    ])
-    for (const { bonusStats } of team!.frames)
-      expect(bonusStats.map(({ tag }) => tag.q)).toEqual(['enerRegen_'])
-  })
+  // Only stats to look at (#773, #775)
+  it.each(['enerGenRate_', 'indep_dmg_'])(
+    'doesn’t load %s as a target or a bonus stat',
+    (stat) => {
+      const storage = createTestSandboxStorage()
+      const bonus = (q: string) => ({ tag: { q, qt: 'combat' }, value: 0.2 })
+      const target = (name: string) => ({ sheet: 'stat', name, dim: 'final' })
+      storage.set(`zzz_team_${mainKey}`, {
+        teammates: [{ characterKey: mainKey }],
+        frames: ['enerRegen', stat].map((name) => ({
+          ref: target(name),
+          bonusStats: [bonus('enerRegen_'), bonus(stat)],
+        })),
+      })
+      const team = new ZzzDatabase(1, storage, validation).teams.get(mainKey)
+      expect(team?.frames.map(({ ref }) => ref)).toEqual([
+        target('enerRegen'),
+        undefined,
+      ])
+      for (const { bonusStats } of team!.frames)
+        expect(bonusStats.map(({ tag }) => tag.q)).toEqual(['enerRegen_'])
+    }
+  )
 
   it('keeps valid config references and normalizes mixed frame data on reload', () => {
     const storage = createTestSandboxStorage()
@@ -952,6 +955,27 @@ describe('Bangboo of a squad', () => {
 
     teams.setBangboo(key, null)
     expect(teams.get(key)).not.toHaveProperty('bangboo')
+  })
+
+  it('keeps nothing of a Bangboo when another one replaces it', () => {
+    const { storage, teams } = setup(snap)
+    teams.setBangboo(key, 'Knightboo')
+    const knightboo = {
+      key: 'Knightboo',
+      level: 60,
+      activeSkill: 10,
+      additionalAbility: 5,
+      conditionals: [],
+    }
+    expect(teams.get(key)!.bangboo).toEqual(knightboo)
+    // A setting of the first one is unknown to the second.
+    teams.setBangbooConditional(key, 'Anby', 'superstar', 1)
+    teams.setBangbooConditional(key, 'Anby', 'knightsStar', 1)
+    const reopened = new ZzzDatabase(1, storage, validation)
+    expect(reopened.teams.get(key)!.bangboo).toEqual({
+      ...knightboo,
+      conditionals: [{ src: 'Anby', condKey: 'knightsStar', condValue: 1 }],
+    })
   })
 
   it('writes nothing for a value that is already set', () => {

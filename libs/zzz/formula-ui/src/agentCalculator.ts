@@ -35,6 +35,7 @@ import type {
 } from '@genshin-optimizer/zzz/formula'
 import {
   bangbooTagMapNodeEntries,
+  calculatorWithoutBangboo,
   charTagMapNodeEntries,
   conditionalEntries,
   discsToTagMapNodeEntries,
@@ -186,7 +187,7 @@ export function agentCalculator({
     ...teamData(squad.members),
     ...memberEntries(agent),
     ...teammates.flatMap(memberEntries),
-    ...bangbooEntries(squad.bangboo),
+    ...bangbooEntries(squad),
     enemy.common.def.add(squad.enemyDef),
     enemy.common.stun_.add(squad.enemyStunMultiplier / 100),
     enemy.common.unstun_.add(1),
@@ -198,11 +199,14 @@ export function agentCalculator({
 }
 
 /** Its settings are the same for every hit, whether the enemy is Stunned or not. */
-function bangbooEntries(bangboo: SquadSettings['bangboo']): TagMapNodeEntries {
+function bangbooEntries({
+  bangboo,
+  members,
+}: SquadSettings): TagMapNodeEntries {
   if (!bangboo) return []
   const { key, conditionals } = bangboo
   return [
-    ...bangbooTagMapNodeEntries(bangboo),
+    ...bangbooTagMapNodeEntries(bangboo, members),
     ...conditionals.map(({ src, condKey, condValue }) =>
       conditionalEntries(key, src, null)(condKey, condValue)
     ),
@@ -260,18 +264,30 @@ function settingsEntries(
 export const agentTag = (key: CharacterKey) =>
   ({ src: key, dst: key, preset: 'preset0' }) as const satisfies Tag
 
-/** Whether the Bangboo of a squad changes anything for one of its Agents */
+/**
+ * Whether the Bangboo of a squad changes anything for one of its Agents: their
+ * own stats, or their target through a teammate. A Vortex from Kafka's Anomaly
+ * has her bonus from Pom-Pom, for example.
+ */
 export function bangbooEffect(
   calc: Calculator,
-  { bangboo }: Pick<SquadSettings, 'bangboo'>,
-  agent: CharacterKey
+  { bangboo, members }: Pick<SquadSettings, 'bangboo' | 'members'>,
+  agent: CharacterKey,
+  target: Pick<ResolvedOptTarget, 'hits'>
 ): BangbooEffect | undefined {
   if (!bangboo) return undefined
   const { key } = bangboo
-  const own = calc.withTag(agentTag(agent))
-  const on = own
-    .listFormulas(ownBuff.listing.buffs)
-    .some((buff) => buff.tag.sheet === key && own.compute(buff).val !== 0)
+  const raises = (member: CharacterKey) => {
+    const own = calc.withTag(agentTag(member))
+    return own
+      .listFormulas(ownBuff.listing.buffs)
+      .some((buff) => buff.tag.sheet === key && own.compute(buff).val !== 0)
+  }
+  const on =
+    raises(agent) ||
+    (members.some(raises) &&
+      targetValue(calc, agent, target) !==
+        targetValue(calculatorWithoutBangboo(calc, key), agent, target))
   return { key, on }
 }
 

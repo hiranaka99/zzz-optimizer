@@ -194,6 +194,7 @@ export const conditionalCatalog = {
   KaboomTheCannon: { allyHitsEnemy: 5 },
   Kafka: { hunters_overture: 0, m6_after_ult: 0, no_electric_anomaly: 0 },
   KingOfTheSummit: { launchExSpecialOrChain: 0 },
+  Knightboo: { knightsStar: 0 },
   KnightsExtolment: { battleEdge: 3 },
   Koleda: { charge: 3, exSpecial_debuff: 3, furnaceFire: 3, quick_use: 0 },
   KrakensCradle: { hpBelow50: 0, hpDecreased: 4 },

@@ -45,17 +45,18 @@ describe('OptConfigDataManager', () => {
     expect(result?.statFilters[0]?.tag.attribute).toBeUndefined()
   })
 
-  // Only a stat to look at (#773)
-  it('doesn’t offer or load Energy Generation Rate as a stat limit', () => {
-    expect(statFilterStatKeys).toContain('enerRegen')
-    expect(statFilterStatKeys).not.toContain('enerGenRate_')
-    const result = optConfigs['validate']({
-      statFilters: [{ tag: { q: 'enerGenRate_', qt: 'final' }, value: 0.1 }],
-    })
-    expect(result?.statFilters.map(({ tag }) => tag.q)).not.toContain(
-      'enerGenRate_'
-    )
-  })
+  // Only stats to look at (#773, #775)
+  it.each(['enerGenRate_', 'indep_dmg_'])(
+    'doesn’t offer or load %s as a stat limit',
+    (stat) => {
+      expect(statFilterStatKeys).toContain('enerRegen')
+      expect(statFilterStatKeys).not.toContain(stat)
+      const result = optConfigs['validate']({
+        statFilters: [{ tag: { q: stat, qt: 'final' }, value: 0.1 }],
+      })
+      expect(result?.statFilters.map(({ tag }) => tag.q)).not.toContain(stat)
+    }
+  )
 
   it('should remove invalid generatedBuildListId', () => {
     const invalid = {
