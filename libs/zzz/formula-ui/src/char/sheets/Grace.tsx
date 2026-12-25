@@ -103,7 +103,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: st('uponLaunch.1', { val1: '$t(skills.exSpecial)' }),
         metadata: cond.chargeConsumed,
-        fields: [fieldForBuff(buff.m4_enerGenRate_)],
+        fields: [buffField('m4_enerGenRate_')],
       },
     },
   ],

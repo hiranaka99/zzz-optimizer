@@ -86,8 +86,8 @@ export function buffFieldFor<Buffs extends Record<string, { tag: Tag }>>(
 ) {
   const [, ch] = trans('char', key)
   return (name: keyof Buffs & string) => ({
+    ...tagToTagField(buffs[name].tag),
     title: ch(name),
-    fieldRef: buffs[name].tag,
   })
 }
 
