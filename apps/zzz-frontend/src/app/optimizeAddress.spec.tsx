@@ -296,6 +296,135 @@ it('still leads from the Characters address of an Agent who isn’t in the roste
   expect(storedAgents()).toEqual(['Anby'])
 }, 60000)
 
+/** The link to the Optimize page of an Agent, which is a real one of its own. */
+async function optimizeLink(agent: string) {
+  const link = await screen.findByRole<HTMLAnchorElement>(
+    'link',
+    { name: `Open ${agent} in Optimize` },
+    slow
+  )
+  expect(link.textContent).toBe('Optimize')
+  expect(link.parentElement!.closest('a, button, [role=button]')).toBeNull()
+  expect(link.tabIndex).toBe(0)
+  return link
+}
+const follow = async (link: HTMLElement) => {
+  await act(async () => {
+    fireEvent.click(link)
+  })
+  await settle()
+}
+const editor = (agent: string) =>
+  screen.findByRole('dialog', { name: `Edit ${agent}` }, slow)
+
+it('opens the Optimize page of an Agent from their roster card, which still opens the editor', async () => {
+  save(['Anby', 'Billy'], 'Anby')
+  await open('/characters')
+  const link = await optimizeLink('Billy')
+  expect(link.getAttribute('href')).toBe('#/optimize/Billy')
+  await follow(link)
+  await shows('Billy')
+  expect(address()).toBe('/optimize/Billy')
+  await travel(-1)
+  expect(address()).toBe('/characters')
+  await act(async () => {
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Edit Billy' }, slow)
+    )
+  })
+  await editor('Billy')
+  expect(address()).toBe('/characters/Billy')
+}, 60000)
+
+it('opens the Optimize page of a newly added Agent from the editor', async () => {
+  save(['Anby'], 'Anby')
+  await open('/characters')
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Add Character' }, slow)
+  )
+  await pick('Billy')
+  await editor('Billy')
+  const link = await optimizeLink('Billy')
+  expect(link.getAttribute('href')).toBe('#/optimize/Billy')
+  // Typed but not confirmed. Leaving the field saves it, as Done does.
+  const level = screen.getByRole<HTMLInputElement>('spinbutton', {
+    name: 'Level',
+  })
+  act(() => level.focus())
+  fireEvent.change(level, { target: { value: '42' } })
+  act(() => link.focus())
+  await follow(link)
+  await shows('Billy')
+  expect(address()).toBe('/optimize/Billy')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(document.body.style.overflow).toBe('')
+  expect(stored().chars.get('Billy')?.level).toBe(42)
+  await travel(-1)
+  await editor('Billy')
+  expect(address()).toBe('/characters/Billy')
+}, 60000)
+
+it('opens the Optimize page of a teammate from their card, and goes back to the Agent', async () => {
+  save(['Anby', 'Billy'], 'Anby')
+  const { teams } = stored()
+  teams.getOrCreate('Anby')
+  teams.setTeammate('Anby', 'Billy', 0)
+  await open('/optimize/Anby')
+  const link = await optimizeLink('Billy')
+  expect(link.getAttribute('href')).toBe('#/optimize/Billy')
+  await follow(link)
+  await waitFor(
+    () => expect(screen.queryByRole('button', { name: 'Anby' })).toBeNull(),
+    slow
+  )
+  await shows('Billy')
+  expect(address()).toBe('/optimize/Billy')
+  await travel(-1)
+  await optimizeLink('Billy')
+  await shows('Anby')
+  expect(address()).toBe('/optimize/Anby')
+}, 60000)
+
+it('keeps the links while Live Import locks the inventory', async () => {
+  save(['Anby', 'Billy'], 'Anby')
+  const database = stored()
+  database.teams.getOrCreate('Anby')
+  database.teams.setTeammate('Anby', 'Billy', 0)
+  await linkEmptyInventory(database)
+  await open('/characters')
+  const button = (name: string) =>
+    screen.findByRole<HTMLButtonElement>('button', { name }, slow)
+  expect((await button('Add Character')).disabled).toBe(true)
+  await follow(await optimizeLink('Billy'))
+  await shows('Billy')
+  expect(address()).toBe('/optimize/Billy')
+  await openFromHeader('/characters')
+  fireEvent.click(await button('Edit Anby'))
+  expect((await button('Delete Character')).disabled).toBe(true)
+  const link = await optimizeLink('Anby')
+  expect(link.getAttribute('aria-disabled')).toBeNull()
+  await follow(link)
+  await shows('Anby')
+  expect(address()).toBe('/optimize/Anby')
+  await follow(await optimizeLink('Billy'))
+  await waitFor(() => expect(address()).toBe('/optimize/Billy'))
+}, 60000)
+
+it('leaves the link out of the editor on the Optimize page', async () => {
+  save(['Anby'], 'Anby')
+  await open('/optimize/Anby')
+  await shows('Anby')
+  const card = await screen.findByRole(
+    'button',
+    { name: /^Anby.*Lv\. 60/ },
+    slow
+  )
+  fireEvent.click(card)
+  const dialog = within(await editor('Anby'))
+  await dialog.findByRole('button', { name: 'Delete Character' }, slow)
+  expect(dialog.queryByRole('link')).toBeNull()
+}, 60000)
+
 /** Works on the databases in another tab, which this one then hears about. */
 async function inOtherTab(work: (tab: DatabaseContextObj) => void) {
   const tab = renderHook(useDatabaseContext, { wrapper: DatabaseProvider })

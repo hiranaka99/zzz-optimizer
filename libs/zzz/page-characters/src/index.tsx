@@ -407,6 +407,7 @@ function Roster({ requestedKey }: { requestedKey: string | undefined }) {
                     : undefined
               }
               onClick={editCharacter}
+              optimizeLink
             />
           ))}
         </Box>
