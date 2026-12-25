@@ -1,20 +1,26 @@
-import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
+import type {
+  BangbooKey,
+  CharacterKey,
+  WengineKey,
+} from '@genshin-optimizer/zzz/consts'
 
 type Pending = Promise<unknown> | undefined
 type TeamLoader = (
   characters: readonly CharacterKey[],
-  engines: readonly WengineKey[]
+  engines: readonly WengineKey[],
+  bangboos?: readonly BangbooKey[]
 ) => Pending
 
 /** Leave warm reads synchronous so they never suspend a render. */
 export function teamSheetLoader(
   character: (key: CharacterKey) => Pending,
   engine: (key: WengineKey) => Pending,
+  bangboo: (key: BangbooKey) => Pending,
   prerequisite?: TeamLoader
 ): TeamLoader {
-  return (characters, engines) => {
+  return (characters, engines, bangboos = []) => {
     const pending = new Set<Promise<unknown>>()
-    const base = prerequisite?.(characters, engines)
+    const base = prerequisite?.(characters, engines, bangboos)
     if (base) pending.add(base)
     for (const key of characters) {
       const request = character(key)
@@ -22,6 +28,10 @@ export function teamSheetLoader(
     }
     for (const key of engines) {
       const request = engine(key)
+      if (request) pending.add(request)
+    }
+    for (const key of bangboos) {
+      const request = bangboo(key)
       if (request) pending.add(request)
     }
     return pending.size > 1

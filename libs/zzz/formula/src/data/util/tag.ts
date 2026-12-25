@@ -171,6 +171,8 @@ export const ownTag = {
     core: agg,
   },
   wengine: { lvl: iso, modification: iso, phase: isoSum },
+  /** The squad's Bangboo. Every member reads the same levels. */
+  bangboo: { lvl: isoSum, activeSkill: isoSum, additionalAbility: isoSum },
   common: {
     count: isoSum,
     critMode: fixed,
@@ -280,6 +282,7 @@ function staticReads(group: Record<string, Read>) {
 staticReads(own.base)
 staticReads(own.char)
 staticReads(own.wengine)
+staticReads(own.bangboo)
 staticReads(own.initial)
 own.common.count = own.common.count.withTag(noMove)
 own.common.critMode = own.common.critMode.withTag(noHit)

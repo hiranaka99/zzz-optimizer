@@ -1,6 +1,7 @@
 import { entryTypes as baseEt } from '@genshin-optimizer/game-opt/engine'
 import {
   allAttributeKeys,
+  allBangbooKeys,
   allCharacterKeys,
   allDiscSetKeys,
   allFactionKeys,
@@ -123,6 +124,7 @@ export const sheets = [
   ...allCharacterKeys,
   ...allWengineKeys,
   ...allDiscSetKeys,
+  ...allBangbooKeys,
   'char',
   'wengine',
   'disc',

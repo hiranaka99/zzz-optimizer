@@ -1,3 +1,4 @@
+import { conditionals as Snap } from './bangboo/Snap/conditionals'
 // WARNING: Generated file, do not modify
 import { conditionals as Alice } from './char/Alice/conditionals'
 import { conditionals as Anby } from './char/Anby/conditionals'
@@ -409,6 +410,7 @@ export const conditionals = {
   WrathfulVajra,
   YesterdayCalls,
   ZanshinHerbCase,
+  Snap,
   enemy,
   anomaly,
 }

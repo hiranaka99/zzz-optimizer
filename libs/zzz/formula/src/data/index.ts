@@ -2,6 +2,7 @@ import {
   compileTagMapValues,
   setDebugMode,
 } from '@genshin-optimizer/pando/engine'
+import bangboo from './bangboo'
 import charData from './char'
 import common from './common'
 import { compileData } from './compile'
@@ -13,6 +14,7 @@ export const data: TagMapNodeEntries = [
   ...charData,
   ...disc,
   ...wengine,
+  ...bangboo,
   ...common,
 ]
 export const { keys, values } = compileData(data)

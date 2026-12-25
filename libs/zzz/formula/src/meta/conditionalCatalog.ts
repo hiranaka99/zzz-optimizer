@@ -352,6 +352,7 @@ export const conditionalCatalog = {
     tempered: 0,
   },
   SixShooter: { charge: 1 },
+  Snap: { superstar: 0 },
   SolExuvia: { eclipse: 0 },
   Soldier0Anby: { markedWithSilverStar: 0 },
   Soldier11: {

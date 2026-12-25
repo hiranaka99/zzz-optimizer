@@ -2,6 +2,8 @@ import type { Preset, Read } from '@genshin-optimizer/game-opt/engine'
 import { nonStackingTeamDataEntries } from '@genshin-optimizer/game-opt/engine'
 import {
   allDiscSetKeys,
+  type BangbooKey,
+  type BangbooLevelKey,
   type CharacterKey,
   type DiscMainStatKey,
   type DiscSetKey,
@@ -133,6 +135,23 @@ export function wengineTagMapNodeEntries(
     own.wengine.lvl.add(wengInfo.level),
     own.wengine.modification.add(wengInfo.modification),
     own.wengine.phase.add(wengInfo.phase),
+  ]
+}
+
+type BangbooConfig = { key: BangbooKey } & Record<BangbooLevelKey, number>
+
+/** A squad has one Bangboo. Every member reads its sheet as their own, so what
+ * it does for one Agent depends on that Agent's conditionals and stats. */
+export function bangbooTagMapNodeEntries(
+  bangboo: BangbooConfig | undefined
+): TagMapNodeEntries {
+  if (!bangboo) return []
+  const { lvl, activeSkill, additionalAbility } = own.bangboo
+  return [
+    reader.sheet('agg').reread(reader.sheet(bangboo.key)),
+    lvl.add(bangboo.level),
+    activeSkill.add(bangboo.activeSkill),
+    additionalAbility.add(bangboo.additionalAbility),
   ]
 }
 
