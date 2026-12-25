@@ -13,6 +13,18 @@ another preset. `hitFrames` can list frames of the target again, to get what
 each adds to the builds found. They are only evaluated for those builds, after
 the search.
 
+With a `secondStat`, `findBuilds` searches twice (`secondStat.ts`). The first
+search finds the best score, as always. The second one looks for the most of
+the stat among the builds that reach that score, with the score as another
+limit. The page sees one search, with one progress and one end. Scores count
+as equal if they are within `scoreTolerance`, which only covers rounding. If
+the first search already lists every build with the best score, there is no
+second one. When there are fewer of them than requested, the next best builds
+of the first search fill the list.
+
+`gearCanChange` says whether any choice between the eligible gear changes the
+score at all. It compares bounds, so it needs no search.
+
 The ZZZ solver supplies the legal Drive Disc groups to the shared Game-opt solver.
 Grouped searches fold branches over the union of eligible items, share formula
 graphs across allocations with the same set bonuses, and dispatch groups in

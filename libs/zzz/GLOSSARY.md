@@ -188,6 +188,10 @@ _Avoid_: Damage dealer (their target can be anything)
 **Teammate's target**:
 Another squad member's **Target**, exactly as saved in that member's own setup, used for the **Geared Agent**'s Search. The member is then the **Setup owner**. The choice is saved with the Geared Agent's squad and stays saved while it can't be used, for example because the member left the squad. The Geared Agent's own target is kept and never replaces it silently.
 
+**Second stat**:
+The stat of the **Geared Agent** that decides between builds that are equally good for a **Teammate's target**, with more of it first. It never costs any of the target. The player chooses it with the filters of the Geared Agent, or chooses none, and it is Energy Regen by default. A Search for the own target has none.
+_Avoid_: Secondary target, tiebreaker, second target
+
 **Upgrade candidate**:
 A Drive Disc that could replace the one an Agent wears in the same slot, judged by what it does for their optimization target at its maximum level. Candidates follow the disc filters and gear rules of the Agent's Search, except for its level range. A disc the Agent already wears is one too until it is at its maximum level.
 _Avoid_: Better disc (it may turn out worse), recommendation
