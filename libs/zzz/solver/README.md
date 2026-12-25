@@ -157,7 +157,8 @@ times, manual worker selection and completion with real browser workers.
 
 `searchBenchmark.ts` runs complete searches with the real coordinator and
 eight workers, in Node threads. Run it from the repository root. The optional
-arguments are the number of runs and the inventory sizes.
+arguments are the number of runs, the inventory sizes, and a part of the names
+of the targets to run, such as `support`.
 
 ```sh
 node_modules/.bin/esbuild libs/zzz/solver/searchBenchmark.ts --bundle --platform=node --format=esm --outfile=tmp/solver-search.mjs
@@ -196,3 +197,36 @@ processes, each the median of five runs:
 |   500 |   0.09 |  0.07 |
 | 1,000 |   0.31 |  0.30 |
 | 2,000 |   0.89 |  0.87 |
+
+### Gear for a teammate's target (#755)
+
+The `support` cases search Soukaku's gear for Ellen's hits, once by the hits
+alone and once with Energy Regen as the second stat. The conditionals of
+Soukaku's buffs are on.
+
+```sh
+node tmp/solver-search.mjs 2 500,1000,2000 support
+```
+
+Same computer and Node version, in seconds. Each is the fastest of four runs, in
+two processes. Other work kept the CPU 60 to 90% busy, so compare the columns
+rather than the times:
+
+| Discs | 1 hit | With second stat | 3 hits | With second stat |
+| ----: | ----: | ---------------: | -----: | ---------------: |
+|   500 |  0.03 |             0.05 |   0.04 |             0.06 |
+| 1,000 |  0.14 |             0.32 |   0.20 |             0.31 |
+| 2,000 |  1.43 |             2.02 |   1.88 |             2.80 |
+
+The second search computes few builds of its own, at 2,000 discs 0.4 of 43.9
+million. The best hit was the same with and without it.
+
+Searches for the own target don't take this path. In the same runs, alternating
+with a build from before the second stat, they gave the same best scores. The
+times were faster in some cases and slower in others, which the load explains:
+
+| Discs |       1 hit |        3 hits | 3 hits, mixed |        5 hits |
+| ----: | ----------: | ------------: | ------------: | ------------: |
+|   500 | 0.07 → 0.07 |   0.16 → 0.15 |   0.18 → 0.15 |   0.40 → 0.35 |
+| 1,000 | 0.58 → 0.44 |   2.35 → 1.57 |   1.99 → 1.49 |   5.28 → 4.48 |
+| 2,000 | 1.84 → 2.14 |  8.49 → 11.39 |   9.13 → 7.55 | 22.12 → 17.85 |
