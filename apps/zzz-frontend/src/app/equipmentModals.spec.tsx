@@ -39,6 +39,10 @@ vi.setConfig({ testTimeout: 20_000 })
 beforeAll(async () => {
   await i18n.init({
     lng: 'en',
+    interpolation: {
+      escapeValue: false,
+      skipOnVariables: false,
+    },
     resources: {
       en: {
         disc,
@@ -533,6 +537,100 @@ it('sorts the discs to swap in the order of the Discs page, after the equipped o
     'Puffer Electro',
     'Swing Jazz',
   ])
+})
+
+it('shows the full count in both swap dialogs, including totals and filtered totals', async () => {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  // Add 8 slot-4 discs (6 AstralVoice, 2 SwingJazz) and 1 slot-1 disc so the
+  // dialog paginates at the default xs breakpoint (6 per page) and ignores other slots.
+  for (let i = 0; i < 6; i++)
+    db.discs.new({
+      setKey: 'AstralVoice',
+      rarity: 'S',
+      slotKey: '4',
+      mainStatKey: 'hp_',
+      level: 15 - i,
+      substats: [],
+      location: '',
+      lock: false,
+      trash: false,
+    })
+  for (let i = 0; i < 2; i++)
+    db.discs.new({
+      setKey: 'SwingJazz',
+      rarity: 'A',
+      slotKey: '4',
+      mainStatKey: 'hp_',
+      level: 3 - i,
+      substats: [],
+      location: '',
+      lock: false,
+      trash: false,
+    })
+  db.discs.new({
+    setKey: 'AstralVoice',
+    rarity: 'S',
+    slotKey: '1',
+    mainStatKey: 'hp',
+    level: 15,
+    substats: [],
+    location: '',
+    lock: false,
+    trash: false,
+  })
+
+  const discView = render(
+    page(
+      db,
+      <DiscSwapModal
+        show
+        disc={undefined}
+        slotKey="4"
+        onChangeId={vi.fn()}
+        onClose={vi.fn()}
+      />
+    )
+  )
+  const discDialog = screen.getByRole('dialog', {
+    name: 'Choose a Drive Disc for slot 4',
+  })
+  await within(discDialog).findAllByAltText('Disc Piece Image')
+  expect(discDialog.textContent).toContain('Showing 6 out of 8 Discs')
+
+  // Filtering to rank A leaves 2 of 8 slot-4 discs and exercises a "/" total.
+  fireEvent.click(within(discDialog).getByRole('button', { name: /^A\b/ }))
+  expect(discDialog.textContent).toContain('Showing 2 out of 2/8 Discs')
+  discView.unmount()
+
+  for (let i = 0; i < 8; i++)
+    db.wengines.new({
+      ...initialWengine('TheBrimstone'),
+      level: 60 - i,
+    })
+  render(
+    page(
+      db,
+      <WengineSwapModal
+        show
+        onChangeId={vi.fn()}
+        onClose={vi.fn()}
+        wengineId=""
+        wengineTypeKey="attack"
+      />
+    )
+  )
+  const wengineDialog = screen.getByRole('dialog', { name: 'Swap W-Engine' })
+  expect(wengineDialog.textContent).toContain('Showing 6 out of 8 W-Engines')
 })
 
 it('finds a swap candidate by display name and by the previous compact key', () => {
