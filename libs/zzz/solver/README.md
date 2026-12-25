@@ -153,17 +153,21 @@ node tmp/solver-search.mjs 2 500,1000,2000
 It searches the best five 4+2 builds for Ellen with one W-Engine, no set
 preferences and no stat limits, in the same seeded inventories as above. The
 targets are one direct hit, three direct hits, and those three with an
-Attribute Anomaly and a Disorder, each with its own count. Each time is that
+Attribute Anomaly and a Disorder, each with its own count. In the mixed case,
+the enemy isn't Stunned for one of the three. Each time is that
 of the fastest run, after a warm-up. Other work on the computer slows searches
 down several times over, so measure on an idle one.
 
 Windows 11 Pro, Ryzen 7 9800X3D, Node 26.15.1, in seconds:
 
-| Discs | 1 hit | 3 hits | 5 hits |
-| ----: | ----: | -----: | -----: |
-|   500 |  0.07 |   0.25 |   0.43 |
-| 1,000 |  0.38 |   1.63 |   3.55 |
-| 2,000 |  0.94 |   4.13 |  12.71 |
+| Discs | 1 hit | 3 hits | 3 hits, mixed | 5 hits |
+| ----: | ----: | -----: | ------------: | -----: |
+|   500 |  0.07 |   0.25 |          0.21 |   0.43 |
+| 1,000 |  0.38 |   1.63 |          1.38 |   3.55 |
+| 2,000 |  0.94 |   4.13 |          4.54 |  12.71 |
+
+The mixed case was added later (#758), on a computer that wasn't idle. In those
+runs, three hits in the same state took 0.18, 1.66 and 4.35 seconds.
 
 Several hits take longer because their sum has looser bounds, so more builds
 have to be computed: at 2,000 discs about 0.5, 2.1 and 5.6 million of 18.9
