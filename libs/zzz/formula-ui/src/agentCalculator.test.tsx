@@ -29,6 +29,7 @@ import {
   prevMember,
   Read,
   recommendedTarget,
+  remielleFluxAttribute,
 } from '@genshin-optimizer/zzz/formula'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { findUpgrades } from '@genshin-optimizer/zzz/solver'
@@ -910,6 +911,33 @@ describe('another squad member’s setup', () => {
     expect(next('Ellen')).toEqual(['AstraYao', 'Soukaku'])
     expect(next('Soukaku')).toEqual(['Ellen', 'AstraYao'])
     expect(next('AstraYao')).toEqual(['Soukaku', 'Ellen'])
+  })
+
+  it('previews gear for a squad with a member outside the roster', async () => {
+    const { database } = newDatabase()
+    database.chars.getOrCreate('Remielle')
+    database.teams.getOrCreate('Remielle')
+    database.teams.setTeammate('Remielle', 'ZhuYuan', 0)
+    const Page = pageWrapper(database, 'Remielle')
+    function Preview({ children }: { children: ReactNode }) {
+      return (
+        <CharCalcMockCountProvider
+          character={useCharacter('Remielle')!}
+          team={useTeam('Remielle')!}
+        >
+          {children}
+        </CharCalcMockCountProvider>
+      )
+    }
+    const { result } = renderHook(useZzzCalcContext, {
+      wrapper: ({ children }) => (
+        <Page>
+          <Preview>{children}</Preview>
+        </Page>
+      ),
+    })
+    await waitFor(() => expect(result.current).toBeTruthy())
+    expect(result.current!.compute(remielleFluxAttribute).val).toBe('ether')
   })
 
   it.each(targets)(
