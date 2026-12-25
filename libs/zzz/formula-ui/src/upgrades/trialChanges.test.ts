@@ -158,6 +158,31 @@ it('gives a roll its S-Rank value on a B-Rank disc, whose own stats and set stay
   }
 })
 
+// One roll of ATK (12103) in ZZZ 3.4: 6 on a B-Rank disc (library 2000), 13 on an
+// A-Rank one (3000) and 19 on an S-Rank one (4000).
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L453-L633
+it.each([
+  ['B', 9, 6],
+  ['A', 12, 13],
+] as const)(
+  'compares an S-Rank ATK roll with the rolls of a worn %s-Rank disc',
+  async (rarity, level, atk) => {
+    const { database, discs } = ben()
+    for (const id of Object.values(discs)) database.discs.remove(id)
+    const id = equip(database, 'Ben', '1', ['atk'], { rarity, level })
+    const setup = readAgentSetup(database, 'Ben')!
+    const { change } = discChanges(setup.agent).rolls.find(
+      ({ stat }) => stat === 'atk'
+    )!
+    const [withRoll] = targetsAfter(setup, [change])
+    const now = await valueNow(database, 'Ben')
+    database.discs.set(id, { substats: [{ key: 'atk', upgrades: 2 }] })
+    const ownRoll = (await valueNow(database, 'Ben')) - now
+    // The hit's damage is linear in flat ATK.
+    expect((withRoll! - now) / ownRoll).toBeCloseTo(19 / atk, 6)
+  }
+)
+
 it('replaces each main stat in slots 4, 5 and 6 at the same level and rank', async () => {
   const { database, discs } = ben()
   const setup = readAgentSetup(database, 'Ben')!
