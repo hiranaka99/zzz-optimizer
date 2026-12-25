@@ -4,6 +4,7 @@ export {
   createBuildSolver,
   type LimitCheck,
 } from './buildSolver'
+export type { TargetFrame } from './config'
 export { isBetter, isMaxLevel } from './discRolls'
 export {
   countWenginesBySpecialty,

@@ -137,7 +137,7 @@ export function migrateZOOD(
   migrateVersion(6, () => {
     const { teams, generatedBuildList: lists } = zood
     if (Array.isArray(teams)) for (const team of teams) moveTeamHits(team)
-    if (Array.isArray(lists)) for (const list of lists) moveHit(list?.target)
+    if (Array.isArray(lists)) for (const list of lists) moveSearchedHits(list)
   })
 
   zood.dbVersion = currentDBVersion
@@ -299,7 +299,7 @@ export function migrateStorage(storage: DBStorage) {
         if (moveTeamHits(team)) storage.set(key, team)
       } else if (key.startsWith('zzz_generatedBuildList_')) {
         const list = storage.get(key)
-        if (moveHit(list?.target)) storage.set(key, list)
+        if (moveSearchedHits(list)) storage.set(key, list)
       }
     }
   })
@@ -321,6 +321,12 @@ function moveHit(ref: { sheet?: unknown; name?: unknown } | undefined) {
 function moveTeamHits(team: { frames?: any[] } | undefined) {
   if (!Array.isArray(team?.frames)) return false
   return team.frames.filter((frame) => moveHit(frame?.ref)).length > 0
+}
+
+function moveSearchedHits(list: any) {
+  const hits = Array.isArray(list?.hits) ? list.hits : []
+  const refs = [list?.target, ...hits.map((hit: any) => hit?.ref)]
+  return refs.filter(moveHit).length > 0
 }
 
 /** Through v4 one count applied to both stores, including explicit zero. */

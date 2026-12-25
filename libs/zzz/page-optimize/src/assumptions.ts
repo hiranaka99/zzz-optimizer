@@ -6,21 +6,24 @@ import {
   isWengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
+  countStunned,
   type GeneratedBuildList,
-  getTeamFrame0,
+  getTeamTarget,
   type ICachedDisc,
+  isStunnedConditional,
+  type TargetHit,
   type Team,
   type TeamConditional,
 } from '@genshin-optimizer/zzz/db'
 import { hasConditionals } from '@genshin-optimizer/zzz/formula'
-import * as enemyMeta from '@genshin-optimizer/zzz/formula/meta/common/enemy'
+import type { TFunction } from 'i18next'
 
 /** Those that are on and still belong to someone in the squad. */
 export function activeConditionals(team: Team): TeamConditional[] {
   const members = new Set<string>(
     team.teammates.map(({ characterKey }) => characterKey)
   )
-  return getTeamFrame0(team).conditionals.filter(
+  return getTeamTarget(team).settings.conditionals.filter(
     ({ condValue, src }) => condValue && members.has(src)
   )
 }
@@ -36,16 +39,30 @@ export function countConditionals(
   agent: CharacterKey,
   conditionals: readonly TeamConditional[]
 ) {
-  const { isStunned } = enemyMeta.conditionals
   const counts = { stunned: false, setup: 0, wengine: 0, disc: 0 }
-  for (const { sheet, condKey, src } of conditionals) {
-    if (sheet === isStunned.sheet && condKey === isStunned.name)
-      counts.stunned = true
+  for (const conditional of conditionals) {
+    const { sheet, src } = conditional
+    if (isStunnedConditional(conditional)) counts.stunned = true
     else if (src === agent && isDiscSheet(sheet)) counts.disc++
     else if (src === agent && isWengineKey(sheet)) counts.wengine++
     else counts.setup++
   }
   return counts
+}
+
+/**
+ * Whether the enemy is Stunned, or for how many of the hits if they differ
+ * @param shared The state of the hits that don't say so themselves
+ */
+export function stunnedText(
+  t: TFunction<'page_optimize'>,
+  hits: readonly Pick<TargetHit, 'stunned'>[],
+  shared: boolean
+) {
+  const stunned = countStunned(hits, shared)
+  if (stunned && stunned < hits.length)
+    return t('assumptions.stunnedForSome', { stunned, total: hits.length })
+  return t(stunned ? 'assumptions.stunned' : 'assumptions.notStunned')
 }
 
 /** The build's 4p set, if its conditional effects were all off in the search. */

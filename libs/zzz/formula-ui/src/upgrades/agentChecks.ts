@@ -22,6 +22,7 @@ import {
   calculateSetup,
   loadCalculatorSheets,
   readAgentSetup,
+  targetFrames,
 } from '../agentCalculator'
 import { hasDynamicAttribute } from '../hooks/useDynamicAttribute'
 
@@ -83,7 +84,7 @@ export const hasGear = ({
 
 export type AgentUpgrades = {
   check: AgentCheck
-  /** Inactive if the Agent's build can't calculate it */
+  /** Not `available` if the Agent's build can't calculate any of its hits */
   target: AgentCalculation['target']
   /** Only for a target whose name depends on the squad */
   calc: AgentCalculation['calc'] | undefined
@@ -107,12 +108,15 @@ export async function* findAgentUpgrades(
   const agent = {
     check,
     target,
-    calc: target.tag && hasDynamicAttribute(target.tag) ? calc : undefined,
+    calc: target.hits.some(({ tag }) => tag && hasDynamicAttribute(tag))
+      ? calc
+      : undefined,
   }
   yield [{ ...agent, upgrades: [] }]
-  if (!target.tag) return
+  const frames = targetFrames(target)
+  if (!frames) return
   const { key: characterKey, wengine, equipped, discs } = check
-  const setup = { characterKey, calc, target: target.tag, wengine, equipped }
+  const setup = { characterKey, calc, target: frames, wengine, equipped }
   for await (const upgrades of findUpgrades(setup, discs, signal))
     yield [{ ...agent, upgrades }]
 }

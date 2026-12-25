@@ -4,21 +4,23 @@ import {
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
+  countedHits,
   type critModeKey,
   discStatsChanged,
   type FilterGroup,
-  type FormulaRef,
   filterFields,
   type OptConfig,
+  type TargetHit,
   type TeamConditional,
   wengineStatsChanged,
   type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
-import type { Calculator, Tag } from '@genshin-optimizer/zzz/formula'
+import type { Calculator } from '@genshin-optimizer/zzz/formula'
 import type {
   BuildSolver,
   BuildSolverArgs,
   LimitCheck,
+  TargetFrame,
 } from '@genshin-optimizer/zzz/solver'
 
 /**
@@ -42,8 +44,8 @@ export type StopReason = (typeof stopReasons)[number]
 
 export type SearchInputs = {
   hitMode: critModeKey | undefined
-  /** The hit the player chose. */
-  targetRef: FormulaRef | undefined
+  /** The hits of the target, chosen or recommended. */
+  hits: readonly TargetHit[]
   optConfigId: string
   filters: OptConfig
   /**
@@ -60,9 +62,13 @@ export type SearchInputs = {
   protectedAgents: readonly CharacterKey[]
   numWorkers: number
   calc: Calculator | null | undefined
-  /** What `targetRef` stands for in `calc`. Missing while it is inactive. */
-  target: Tag | undefined
+  /** What `hits` stand for in `calc`. Missing while none is available. */
+  target: readonly TargetFrame[] | undefined
   targetLabel: () => string | undefined
+  /** One of `target` for each of several `hits`, to save what each adds. */
+  hitFrames?: BuildSolverArgs['hitFrames']
+  /** What the player calls several `hits`. */
+  targetName?: string | undefined
 }
 
 type InputRule<T> = { reason: StopReason; same: (old: T, next: T) => boolean }
@@ -72,7 +78,15 @@ type InputKey = Exclude<keyof SearchInputs, 'filters'>
 const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
   {
     hitMode: { reason: 'hitMode', same: Object.is },
-    targetRef: { reason: 'target', same: sameJson },
+    // The order doesn't matter, nor does the count of a single hit. But another
+    // Stunned state of the first hit outdates results on purpose, even without
+    // stat limits: those limits and the stats shown follow that state.
+    hits: {
+      reason: 'target',
+      same: (old, next) =>
+        old[0]?.stunned === next[0]?.stunned &&
+        sameJson(countedHits(old), countedHits(next)),
+    },
     optConfigId: { reason: 'setup', same: Object.is },
     team: { reason: 'setup', same: Object.is },
     // `team` holds them.
@@ -93,11 +107,15 @@ const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
     numWorkers: { reason: 'workers', same: Object.is },
     // `team` stands for it, without the Agent's own gear.
     calc: undefined,
-    // `targetRef` and `team` decide it. The Agent's own gear can only make it
-    // inactive, such as by swapping out the W-Engine that deals the hit.
+    // `hits` and `team` decide it. The Agent's own gear can only make a hit
+    // inactive, such as by swapping out the W-Engine that deals it. A search
+    // has that hit anyway, if it can choose the W-Engine.
     target: undefined,
-    // It only names `targetRef`.
+    // They only name `hits`.
     targetLabel: undefined,
+    targetName: undefined,
+    // Like `target`, `hits` and `team` decide them.
+    hitFrames: undefined,
   }
 
 const filterReasons: Record<FilterGroup, StopReason> = {
@@ -219,6 +237,7 @@ export function createSearch({
       characterKey,
       calc,
       target,
+      hitFrames: used.hitFrames,
       statFilters: filters.statFilters,
       setFilter2: filters.setFilter2,
       setFilter4: filters.setFilter4,
@@ -257,8 +276,13 @@ export function createSearch({
       saved = database.optConfigs.newOrSetGeneratedBuildList(optConfigId, {
         builds,
         buildDate: Date.now(),
-        target: used.targetRef,
+        target: used.hits[0]?.ref,
         targetLabel,
+        ...(used.hits.length > 1 && {
+          hits: [...used.hits],
+          // The player can name the target during the search.
+          targetName: (inputs ?? used).targetName,
+        }),
         critMode: used.hitMode,
         conditionals: used.conditionals,
         partial,

@@ -110,7 +110,7 @@ const equippedValue = (equipped: Equipped) =>
 const setup = (equipped: Equipped): UpgradeSetup => ({
   characterKey: key,
   calc: calculator(equipped),
-  target,
+  target: [{ tag: target, multiplier: 1 }],
   wengine: engine,
   equipped,
 })

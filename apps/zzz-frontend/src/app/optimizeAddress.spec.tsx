@@ -422,7 +422,7 @@ it('keeps the open tab while it checks what another tab saved', async () => {
   const { teams } = stored()
   teams.getOrCreate('Anby')
   // The page waits until a squad with a target has been checked.
-  teams.setFrame0('Anby', { ref: { sheet: 'stat', name: 'atk', dim: 'final' } })
+  teams.setTargetHit('Anby', { sheet: 'stat', name: 'atk', dim: 'final' })
   await open('/optimize/Anby')
   await openBuildsTab(
     await screen.findByRole('tab', { name: 'Optimize & Builds' }, slow)

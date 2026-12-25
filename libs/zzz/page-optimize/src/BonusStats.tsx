@@ -6,14 +6,9 @@ import {
   NumberInputLazy,
   TextFieldLazy,
 } from '@genshin-optimizer/common/ui'
-import { stableArr } from '@genshin-optimizer/common/util'
 import type { StatKey } from '@genshin-optimizer/zzz/consts'
 import { allAttributeAnomalyKeys } from '@genshin-optimizer/zzz/consts'
-import type {
-  BonusStatKey,
-  BonusStatTag,
-  TeamBonusStat,
-} from '@genshin-optimizer/zzz/db'
+import type { BonusStatKey, BonusStatTag } from '@genshin-optimizer/zzz/db'
 import {
   bonusStatDamageTypes,
   bonusStatDmgTypeIncStats,
@@ -24,7 +19,7 @@ import {
 import {
   useCharacterContext,
   useDatabaseContext,
-  useTeamSlice,
+  useTargetSetting,
 } from '@genshin-optimizer/zzz/db-ui'
 import type { Attribute, Tag } from '@genshin-optimizer/zzz/formula'
 import { qtMap, TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
@@ -49,9 +44,7 @@ export function BonusStatsSection() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const { key: characterKey } = useCharacterContext()!
-  const bonusStats =
-    useTeamSlice(characterKey, (team) => team.frames[0]?.bonusStats) ??
-    stableArr<TeamBonusStat>()
+  const bonusStats = useTargetSetting(characterKey, 'bonusStats')
   const charMetaDesc = useDataManagerBase(
     database.charMeta,
     characterKey
@@ -63,24 +56,11 @@ export function BonusStatsSection() {
       isEnabled: boolean,
       index?: number
     ) =>
-      database.teams.setFrameBonusStat(
-        characterKey,
-        0,
-        tag,
-        value,
-        isEnabled,
-        index
-      ),
+      database.teams.setBonusStat(characterKey, tag, value, isEnabled, index),
     [database.teams, characterKey]
   )
   const newTarget = (q: BonusStatKey) =>
-    database.teams.setFrameBonusStat(
-      characterKey,
-      0,
-      newBonusStatTag(q),
-      0,
-      false
-    )
+    database.teams.setBonusStat(characterKey, newBonusStatTag(q), 0, false)
   const setDescription = useCallback(
     (description: string | undefined) => {
       database.charMeta.set(characterKey, { description })

@@ -16,6 +16,7 @@ import {
   CharCalcProvider,
   ResolvedOptTargetProvider,
   useEquippedOptTargetValue,
+  useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -37,7 +38,7 @@ import labels from '../../../localization/assets/locales/en/char_Sunna.json'
 import vivianLabels from '../../../localization/assets/locales/en/char_Vivian.json'
 import optimize from '../../../localization/assets/locales/en/page_optimize.json'
 import sheet from '../../../localization/assets/locales/en/sheet.json'
-import { DimensionSelector } from './DimensionSelector'
+import { HitOptions } from './HitOptions'
 import { OptSelector } from './OptSelector'
 
 beforeAll(() => {
@@ -61,6 +62,10 @@ function Score() {
   return <output>{useEquippedOptTargetValue()}</output>
 }
 
+const Options = () => (
+  <HitOptions hit={useResolvedOptTarget().hits[0]} index={0} />
+)
+
 function Team() {
   const character = useCharacterContext()!
   const team = useTeam(character.key)!
@@ -71,8 +76,8 @@ function Team() {
       discIds={character.equippedDiscs}
     >
       <ResolvedOptTargetProvider team={team}>
-        <OptSelector />
-        <DimensionSelector />
+        <OptSelector onEditHits={() => {}} />
+        <Options />
         <Score />
       </ResolvedOptTargetProvider>
     </CharCalcProvider>
@@ -195,7 +200,7 @@ it('saves the recommended metric from search too, and keeps a chosen one', async
 
   // Reopening and pressing Enter changes nothing
   const chosen = { sheet: key, name, dim: 'standardDmg' } as const
-  act(() => database.teams.setFrame0(key, { ref: chosen }))
+  act(() => database.teams.setTargetHit(key, chosen))
   fireEvent.click(screen.getByRole('button', { name: /^Target / }))
   const [pinned] = targets()
   expect(pinned.textContent).toContain(optimize.recommendedReason.Anby)
@@ -247,16 +252,8 @@ it.each([
     teams.set(key, { enemyDef: 0 })
     teams.setTeammate(key, first, 0)
     teams.setTeammate(key, second, 1)
-    teams.setFrame0(key, { critMode: 'nonCrit' })
-    teams.setFrameConditional(
-      key,
-      0,
-      'Sunna',
-      'focusedCreation',
-      'Sunna',
-      null,
-      1
-    )
+    teams.setTargetSettings(key, { critMode: 'nonCrit' })
+    teams.setConditional(key, 'Sunna', 'focusedCreation', 'Sunna', null, 1)
 
     const view = open(database, key)
     const search = await openPicker()
@@ -405,9 +402,9 @@ it.each([
     teams.getOrCreate(key)
     teams.set(key, { enemyDef: 0 })
     teams.setTeammate(key, mate, 0)
-    teams.setFrame0(key, { critMode: 'nonCrit' })
+    teams.setTargetSettings(key, { critMode: 'nonCrit' })
     const set = (setting: string, value: number) =>
-      teams.setFrameConditional(key, 0, owner, setting, owner, null, value)
+      teams.setConditional(key, owner, setting, owner, null, value)
     for (const setting of settings) set(setting, 1)
 
     const view = open(database, key)
@@ -437,15 +434,7 @@ it.each([
 
     // Without the trigger the target stays saved, but there is nothing to score
     act(() =>
-      saved.teams.setFrameConditional(
-        key,
-        0,
-        owner,
-        settings[0],
-        owner,
-        null,
-        0
-      )
+      saved.teams.setConditional(key, owner, settings[0], owner, null, 0)
     )
     expect(
       screen.getByRole('button', { name: new RegExp(`Unavailable.*${name}`) })
@@ -470,7 +459,7 @@ it('picks Nangong Yu’s Polarity Disorder and keeps it after a reload', async (
   teams.getOrCreate(key)
   teams.set(key, { enemyDef: 0 })
   teams.setTeammate(key, 'Piper', 0)
-  teams.setFrame0(key, { critMode: 'nonCrit' })
+  teams.setTargetSettings(key, { critMode: 'nonCrit' })
 
   const view = open(database, key)
   await openPicker()

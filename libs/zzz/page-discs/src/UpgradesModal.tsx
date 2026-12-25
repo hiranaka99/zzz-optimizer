@@ -2,7 +2,7 @@ import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import { initialTeam } from '@genshin-optimizer/zzz/db'
 import { useTeam } from '@genshin-optimizer/zzz/db-ui'
 import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
-import { OptTargetSelectedLabel } from '@genshin-optimizer/zzz/formula-ui'
+import { OptTargetLabel } from '@genshin-optimizer/zzz/formula-ui'
 import {
   type AgentCheck,
   AgentTargetProvider,
@@ -130,7 +130,7 @@ function Results({ discIds }: { discIds: readonly string[] }) {
   )
   const inactive = finished.filter((check) => {
     const [agent] = results.get(check)?.found ?? []
-    return agent && !agent.target.tag
+    return agent && !agent.target.available
   })
   const compared = finished.filter(
     (check) =>
@@ -236,8 +236,7 @@ const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
   const [open, setOpen] = useState(false)
   const basisId = useId()
   const { key } = agent.check
-  const { ref, tag } = agent.target
-  if (!ref || !tag) return null
+  if (!agent.target.available) return null
   return (
     <UpgradeRow
       upgrade={upgrade}
@@ -249,15 +248,11 @@ const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
           </Box>
           <Suspense fallback="…">
             <AgentTargetProvider agent={agent}>
-              <OptTargetSelectedLabel
-                formulaRef={ref}
-                attribute={tag.attribute}
-                inline
-              />
+              <OptTargetLabel target={agent.target} inline />
             </AgentTargetProvider>
           </Suspense>
           {' · '}
-          <TargetMetric dim={ref.dim} />
+          <TargetMetric target={agent.target} />
         </Box>
       }
       action={
@@ -314,11 +309,5 @@ function Basis({ agent, current }: { agent: AgentUpgrades; current: number }) {
   const { key } = agent.check
   const saved = useTeam(key)
   const team = useMemo(() => saved ?? initialTeam(key), [saved, key])
-  const { ref, tag } = agent.target
-  return (
-    ref &&
-    tag && (
-      <UpgradeBasis formulaRef={ref} tag={tag} current={current} team={team} />
-    )
-  )
+  return <UpgradeBasis target={agent.target} current={current} team={team} />
 }

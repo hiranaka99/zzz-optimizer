@@ -11,6 +11,7 @@ import {
   initialWengine,
   type OptConfig,
   type StatFilter,
+  type TargetHit,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import type { Calculator } from '@genshin-optimizer/zzz/formula'
@@ -38,6 +39,17 @@ const hit = {
   name: 'BasicAttackTurboVolt_0',
   dim: 'standardDmg',
 } as const
+const other = { ...hit, name: 'ChainAttackElectroEngine_0' } as const
+const several = [
+  { ref: hit, count: 12 },
+  { ref: other, count: 1.5 },
+]
+/** Two entries of the same hit, and one more */
+const mixed: TargetHit[] = [
+  { ref: hit, count: 2, stunned: true },
+  { ref: hit, count: 2, stunned: false },
+  { ref: other, count: 1, stunned: true },
+]
 const limit = (change: Partial<StatFilter> = {}): StatFilter => ({
   tag: { q: 'hp', qt: 'final' },
   value: 1000,
@@ -129,11 +141,11 @@ function setup(filters: Partial<OptConfig> = {}) {
   const given: Partial<SearchInputs> = {
     hitMode: 'avg',
     conditionals: [],
-    target: { sheet: 'Anby', name: 'hit' },
+    target: [{ tag: { sheet: 'Anby', name: 'hit' }, multiplier: 1 }],
     team: 'team',
     numWorkers: 1,
     calc: {} as Calculator,
-    targetRef: hit,
+    hits: [{ ref: hit, count: 1 }],
     targetLabel: () => 'Hit',
   }
   /** Reads the inputs again, like a render of the panel. */
@@ -228,13 +240,10 @@ const counted: [string, StopReason, (test: Setup) => void][] = [
   [
     'target',
     'target',
-    ({ render }) => render({ targetRef: { ...hit, dim: 'dazeBuildup' } }),
+    ({ render }) =>
+      render({ hits: [{ ref: { ...hit, dim: 'dazeBuildup' }, count: 1 }] }),
   ],
-  [
-    'target taken away',
-    'target',
-    ({ render }) => render({ targetRef: undefined }),
-  ],
+  ['target taken away', 'target', ({ render }) => render({ hits: [] })],
   ['team', 'setup', ({ render }) => render({ team: 'other team' })],
   [
     'config',
@@ -351,8 +360,8 @@ const ignored: [string, (test: Setup) => void][] = [
       // The equipped calculator and its target tag are built again.
       render({
         calc: {} as Calculator,
-        targetRef: { ...hit },
-        target: { sheet: 'Anby', name: 'hit' },
+        hits: [{ ref: { ...hit }, count: 1 }],
+        target: [{ tag: { sheet: 'Anby', name: 'hit' }, multiplier: 1 }],
       })
     },
   ],
@@ -360,6 +369,20 @@ const ignored: [string, (test: Setup) => void][] = [
     'W-Engine that dealt the target hit',
     ({ render }) => render({ calc: {} as Calculator, target: undefined }),
   ],
+  [
+    // One hit is searched and shown without its count.
+    'count of a single hit',
+    ({ render }) => render({ hits: [{ ref: hit, count: 12 }] }),
+  ],
+]
+
+/** What an edit of several hits does. Only a change of their total matters. */
+const listEdits: [string, boolean, SearchInputs['hits']][] = [
+  ['count', true, [several[0], { ref: other, count: 2 }]],
+  ['hit', true, [several[0], { ref: { ...other, dim: 'x' }, count: 1.5 }]],
+  ['added hit', true, [...several, { ref: hit, count: 1 }]],
+  ['removed hit', true, [several[0]]],
+  ['order', false, [several[1], several[0]]],
 ]
 
 const withLimit = { statFilters: [limit()] }
@@ -644,6 +667,101 @@ it.each([
   await start()
   expect(search.get().status).toBe('idle')
   expect(searches).toEqual([])
+})
+
+it.each(listEdits)(
+  'with several hits, a changed %s counts: %s',
+  async (_, counts, hits) => {
+    const running = setup()
+    running.render({ hits: several })
+    await running.start()
+    running.render({ hits })
+    expect(running.search.get()).toMatchObject(
+      counts ? { status: 'stopped', stopped: 'target' } : { status: 'running' }
+    )
+
+    const finished = setup()
+    finished.render({ hits: several })
+    await finished.start()
+    await finished.finish()
+    finished.render({ hits })
+    expect(finished.search.get().current).toBe(!counts)
+  }
+)
+
+it.each<[string, boolean, TargetHit[]]>([
+  [
+    'another hit with the same state first',
+    false,
+    [mixed[2], mixed[1], mixed[0]],
+  ],
+  // Stat limits then use the other state.
+  ['a hit with the other state first', true, [mixed[1], mixed[0], mixed[2]]],
+  [
+    'another state for one hit',
+    true,
+    [mixed[0], mixed[1], { ...mixed[2], stunned: false }],
+  ],
+  [
+    'the states of two hits swapped',
+    true,
+    mixed.map((hit) => ({ ...hit, stunned: !hit.stunned })),
+  ],
+])(
+  'follows %s of hits with a Stunned enemy and without (outdated: %s)',
+  async (_, outdated, hits) => {
+    const running = setup()
+    running.render({ hits: mixed })
+    await running.start()
+    running.render({ hits })
+    expect(running.search.get()).toMatchObject(
+      outdated
+        ? { status: 'stopped', stopped: 'target' }
+        : { status: 'running' }
+    )
+    const finished = setup()
+    finished.render({ hits: mixed })
+    await finished.start()
+    await finished.finish()
+    expect(finished.saved()).toMatchObject([{ hits: mixed }])
+    finished.render({ hits })
+    expect(finished.search.get().current).toBe(!outdated)
+  }
+)
+
+it('saves every hit of a search for several, and only then', async () => {
+  const { render, start, finish, saved } = setup()
+  render({ hits: [{ ref: hit, count: 12 }] })
+  await start()
+  await finish()
+  expect(saved()).toMatchObject([{ target: hit, targetLabel: 'Hit' }])
+  expect(saved()[0]).not.toHaveProperty('hits')
+  render({ hits: several, targetLabel: () => 'Two hits' })
+  await start()
+  await finish()
+  expect(saved()).toMatchObject([
+    { target: hit, targetLabel: 'Two hits', hits: several },
+  ])
+})
+
+it('saves what each of several hits adds, under the latest name of the target', async () => {
+  const { search, searches, start, render, build, finish, saved } = setup()
+  const tag = { sheet: 'Anby', name: 'hit' } as const
+  const hitFrames = [{ tag, multiplier: 12 }, undefined]
+  render({ hits: several, hitFrames, targetName: 'Burst' })
+  await start()
+  expect(searches[0].args.hitFrames).toEqual(hitFrames)
+  render({ targetName: 'Stun window' })
+  expect(search.get().status).toBe('running')
+  await finish([{ ...build, hitValues: [42, 0] }])
+  expect(saved()).toMatchObject([
+    { targetName: 'Stun window', builds: [{ value: 42, hitValues: [42, 0] }] },
+  ])
+
+  // Only the results still have the old name.
+  render({ targetName: 'Opener' })
+  expect(search.get()).toMatchObject({ status: 'finished', current: true })
+  expect(saved()).toMatchObject([{ targetName: 'Stun window' }])
 })
 
 it('does not reach the solver when cancelled before the page paints', async () => {

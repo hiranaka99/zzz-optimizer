@@ -111,9 +111,9 @@ function renderSheet(
 ) {
   const database = new ZzzDatabase(1, new SandboxStorage())
   database.teams.getOrCreate(key)
-  if (target) database.teams.setFrame0(key, { ref: target })
+  if (target) database.teams.setTargetHit(key, target)
   for (const condKey of saved)
-    database.teams.setFrameConditional(key, 0, key, condKey, key, null, 1)
+    database.teams.setConditional(key, key, condKey, key, null, 1)
 
   const onChange = vi.fn<SetConditionalFunc>()
   function Sheet({
@@ -134,15 +134,7 @@ function renderSheet(
     ) => {
       onChange(sheet, condKey, src, dst, value)
       if (isSheet(sheet) && isMember(src) && (dst === null || isMember(dst)))
-        database.teams.setFrameConditional(
-          agent,
-          0,
-          sheet,
-          condKey,
-          src,
-          dst,
-          value
-        )
+        database.teams.setConditional(agent, sheet, condKey, src, dst, value)
     }
     const character: ICachedCharacter = {
       ...initialCharacterData(agent),

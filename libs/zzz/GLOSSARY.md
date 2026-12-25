@@ -134,6 +134,29 @@ How much an Anomaly's damage grows with the attacker's level, from 1 at level 1 
 
 ### Optimize
 
+**Target**:
+What an Agent's Search maximizes: a stat, one hit, or the total of up to 10 hits. A total only adds up DMG, so it can't include stats, Daze or Anomaly Buildup. A squad saves the target as a list of hits.
+_Avoid_: Frame (an entry of the saved list)
+
+**Count**:
+How often a hit is added to the total of a target with several hits. It can be a fraction. A target with one hit ignores its count and shows what the hit deals once.
+_Avoid_: Weight, multiplier (a hit has its own **DMG Multiplier**)
+
+**Shared settings**:
+What every hit of a target is calculated with: the hit mode, conditionals, bonus stats and enemy values. They belong to the target, not to its first hit, so they stay when the hits change. With several hits, whether the enemy is Stunned isn't one of them, as each hit has its own **Stunned state**.
+
+**Stunned state**:
+Whether the enemy is Stunned for one hit of a target, so that a total can add up DMG in and out of the Stun window. The same hit can be in a target once for each state. The first hit's state is **Enemy is Stunned** in the enemy settings, which stats and stat limits also use. When another hit becomes the first one, the enemy settings take its state. For a target with one hit, only the enemy settings decide.
+_Avoid_: Stunned hit (the enemy is Stunned, not the hit)
+
+**Target name**:
+What the player calls a target with several hits, if they name it. It says what the total stands for and changes nothing about it. Search results keep the name that their Search was saved with. A target with one hit goes by its hit and doesn't show the name, which returns when the player adds another hit. Choosing another hit for it removes the name.
+_Avoid_: Description, rotation name
+
+**Share**:
+How much of a target's total one of its several hits adds, count included, as a percentage. All shares of a build add up to 100% apart from rounding. A total of zero has none. The hit with the largest share decides which key stats a build shows.
+_Avoid_: Weight, contribution
+
 **Recommended target**:
 The one optimization target the optimizer suggests for an Agent. It stands for what the Agent brings to the squad: their most representative hit if they deal damage, or whatever drives their contribution if they mainly buff, stun or shield. It is the same at every Mindscape and in every squad.
 _Avoid_: Default target, best target

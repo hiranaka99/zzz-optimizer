@@ -284,8 +284,10 @@ it('does not attach a newer search target to an imported legacy list with the sa
 it('shows the swaps of a previous result, blocks a missing piece on confirm and returns to search controls', async () => {
   const { database, discIds, oldEngine } = await openBuild(true)
   act(() => {
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'stat', name: 'pen', dim: 'final' },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'stat',
+      name: 'pen',
+      dim: 'final',
     })
   })
   fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
@@ -323,8 +325,10 @@ it('confirms equip even when swapping out the W-Engine supplying the current hit
   database.wengines.new({ ...initialWengine('CannonRotor'), location: key })
   const configId = database.optConfigs.new()
   database.teams.setTeammateOptConfigId(key, key, configId)
-  database.teams.setFrame0(key, {
-    ref: { sheet: 'CannonRotor', name: 'damage', dim: 'standardDmg' },
+  database.teams.setTargetHit(key, {
+    sheet: 'CannonRotor',
+    name: 'damage',
+    dim: 'standardDmg',
   })
   database.optConfigs.newOrSetGeneratedBuildList(configId, {
     buildDate: 1,
@@ -1046,8 +1050,10 @@ it('keeps the list open when the new W-Engine takes away the target and its resu
   })
   const configId = database.optConfigs.new()
   database.teams.setTeammateOptConfigId(key, key, configId)
-  database.teams.setFrame0(key, {
-    ref: { sheet: 'CannonRotor', name: 'damage', dim: 'standardDmg' },
+  database.teams.setTargetHit(key, {
+    sheet: 'CannonRotor',
+    name: 'damage',
+    dim: 'standardDmg',
   })
   database.optConfigs.newOrSetGeneratedBuildList(configId, {
     buildDate: 1,

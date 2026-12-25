@@ -1,11 +1,12 @@
 import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
 import { isSkillKey } from '@genshin-optimizer/zzz/consts'
 import type { FormulaRef } from '@genshin-optimizer/zzz/db'
+import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
 import {
-  useCharacterContext,
-  useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import { recommendedTarget, sameFormula } from '@genshin-optimizer/zzz/formula'
+  isDamageRef,
+  recommendedTarget,
+  sameFormula,
+} from '@genshin-optimizer/zzz/formula'
 import {
   AriaAbloomStatus,
   OrdinaryLuminizeStatus,
@@ -41,16 +42,22 @@ const RECOMMENDED = 'recommended'
 
 export function TargetPicker({
   currentRef,
+  damageOnly = false,
   onSelect,
 }: {
   currentRef?: FormulaRef
-  onSelect: () => void
+  /** Lists only what several hits can add up. */
+  damageOnly?: boolean
+  onSelect: (ref: FormulaRef) => void
 }) {
   const { t } = useTranslation(['page_optimize', 'sheet'])
-  const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
   const calc = useZzzCalcContext()
-  const catalog = useCharCatalogRows(key, calc)
+  const allRows = useCharCatalogRows(key, calc)
+  const catalog = useMemo(
+    () => (damageOnly ? damageRows(allRows) : allRows),
+    [damageOnly, allRows]
+  )
   const labelFor = useTargetOptionLabel(key, calc)
   const equippedValue = useEquippedValue()
   const [category, setCategory] = useState('')
@@ -95,7 +102,10 @@ export function TargetPicker({
     }
     const pinned =
       !group &&
-      catalog.rows.find(({ entry }) => sameFormula(entry, recommended))
+      catalog.rows.find(
+        ({ entry, reads }) =>
+          sameFormula(entry, recommended) && reads.has(recommended.dim)
+      )
     return [
       // Also stays in its own category
       ...(pinned
@@ -203,14 +213,6 @@ export function TargetPicker({
     return () => cancelAnimationFrame(frame)
   }, [active, activeOption, matches, needsIndex])
 
-  const choose = useCallback(
-    (ref: FormulaRef) => {
-      database.teams.setFrame0(key, { ref })
-      onSelect()
-    },
-    [database.teams, key, onSelect]
-  )
-
   return (
     <>
       <Box
@@ -262,7 +264,7 @@ export function TargetPicker({
               return
             if (event.key === 'Enter') {
               event.preventDefault()
-              choose(activeOption.ref)
+              onSelect(activeOption.ref)
             } else if (event.key === 'Home' || event.key === 'End') {
               event.preventDefault()
               setCursor(event.key === 'Home' ? 0 : matches.length - 1)
@@ -398,7 +400,7 @@ export function TargetPicker({
                   option={option}
                   selected={selected === index}
                   active={active === index}
-                  choose={choose}
+                  choose={onSelect}
                 />
               )
             })}
@@ -407,6 +409,30 @@ export function TargetPicker({
       </Box>
     </>
   )
+}
+
+type CatalogRows = ReturnType<typeof useCharCatalogRows>
+
+/** Without the metrics that aren't DMG, and without rows that have no other. */
+function damageRows(catalog: CatalogRows): CatalogRows {
+  const only = (rows: CatalogRows['rows']) =>
+    rows.flatMap((row) => {
+      const { sheet } = row.entry
+      const reads = new Map(
+        [...row.reads].filter(([dim]) => isDamageRef({ sheet, dim }))
+      )
+      return reads.size ? [{ ...row, reads }] : []
+    })
+  return {
+    ...catalog,
+    rows: only(catalog.rows),
+    statRows: only(catalog.statRows),
+    otherRows: only(catalog.otherRows),
+    categorySections: catalog.categorySections.map(({ category, rows }) => ({
+      category,
+      rows: only(rows),
+    })),
+  }
 }
 
 const TargetOption = memo(function TargetOption({

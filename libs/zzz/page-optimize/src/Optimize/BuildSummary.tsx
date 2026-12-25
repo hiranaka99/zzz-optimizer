@@ -16,7 +16,11 @@ import {
 import { own } from '@genshin-optimizer/zzz/formula'
 import {
   BuildCalcProvider,
+  BuildOptTargetProvider,
+  largestHit,
+  useEquippedHitTotals,
   useEquippedValue,
+  useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
@@ -34,6 +38,8 @@ export type PinnedBuild = {
   name: string
   /** What a result scored in its search. Saved builds have no such score. */
   value?: number
+  /** What each of several hits added to that. */
+  hitValues?: number[]
 }
 
 export type BuildSummaryProps = BuildEquipment & {
@@ -44,8 +50,8 @@ export type BuildSummaryProps = BuildEquipment & {
   /** Shows the slots of each set, to tell equal scores apart. */
   tied?: boolean
   pinned?: PinnedBuild
-  /** The metric that the build is scored on. */
-  dim?: string
+  /** `KeyStats` or `CurrentKeyStats`, which read the build's calculator. */
+  keyStats: ReactNode
   idleSet?: DiscSetKey
 }
 
@@ -84,7 +90,7 @@ export function BuildSummary({
   score,
   tied,
   pinned,
-  dim,
+  keyStats,
   idleSet,
 }: BuildSummaryProps) {
   return (
@@ -101,7 +107,7 @@ export function BuildSummary({
       {/* A new W-Engine loads its sheet first */}
       <Suspense fallback={<div />}>
         <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
-          <KeyStats dim={dim} />
+          {keyStats}
         </BuildCalcProvider>
       </Suspense>
     </Box>
@@ -113,7 +119,9 @@ export function BuildSummary({
  * `prep.ts`, `dmg.ts`, `daze.ts` and `anomalyBuildup.ts` in zzz-formula. Other
  * metrics scale with a stat that depends on the agent, so they list none.
  */
-const keyStats: Partial<Record<string, readonly (keyof typeof own.final)[]>> = {
+const metricStats: Partial<
+  Record<string, readonly (keyof typeof own.final)[]>
+> = {
   standardDmg: ['crit_', 'crit_dmg_', 'atk'],
   sheerDmg: ['crit_', 'crit_dmg_', 'sheerForce'],
   sharpDmg: ['crit_', 'laceration_dmg_', 'def'],
@@ -122,9 +130,10 @@ const keyStats: Partial<Record<string, readonly (keyof typeof own.final)[]>> = {
   dazeBuildup: ['impact'],
 }
 
-function KeyStats({ dim = '' }: { dim?: string }) {
+/** The key stats for the metric that the build is scored on. */
+export function KeyStats({ dim = '' }: { dim?: string }) {
   const equippedValue = useEquippedValue()
-  const stats = keyStats[dim]
+  const stats = metricStats[dim]
   if (!stats) return null
   return (
     <Box
@@ -158,6 +167,28 @@ function KeyStats({ dim = '' }: { dim?: string }) {
       ))}
     </Box>
   )
+}
+
+/** The key stats for the target of now. */
+export function CurrentKeyStats() {
+  const { hits, several } = useResolvedOptTarget()
+  if (!several)
+    return <KeyStats dim={hits.find(({ available }) => available)?.ref?.dim} />
+  // The build's gear can enable a hit that the equipped gear doesn't have.
+  return (
+    <BuildOptTargetProvider>
+      <LargestHitKeyStats />
+    </BuildOptTargetProvider>
+  )
+}
+
+/** Those of the hit that adds the most to the build. */
+function LargestHitKeyStats() {
+  const { hits } = useResolvedOptTarget()
+  const values = useEquippedHitTotals()
+  if (!values) return null
+  const largest = largestHit(values, (i) => hits[i].available)
+  return <KeyStats dim={hits[largest]?.ref?.dim} />
 }
 
 /** "+12.3%", or nothing if the change rounds to zero. */

@@ -19,7 +19,7 @@ it('names the Agent and trigger of teammates’ Abloom hits in a fresh session',
     ['Phoenix', 'ultAbloom'],
     ['Vivian', 'abloom'],
   ] as const)
-    database.teams.setFrameConditional('Piper', 0, key, setting, key, null, 1)
+    database.teams.setConditional('Piper', key, setting, key, null, 1)
 
   // The app's own i18n, which gets each Agent's labels with their sheet. It
   // requests the generated texts over HTTP, and this test needs none of them.

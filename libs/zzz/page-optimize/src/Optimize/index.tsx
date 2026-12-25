@@ -5,7 +5,7 @@ import {
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { valueString } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { getTeamFrame0, type Team } from '@genshin-optimizer/zzz/db'
+import type { Team } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
@@ -14,15 +14,18 @@ import {
   useOutdated,
   useProtectedAgents,
   useStableTeamSlice,
+  useTargetSetting,
   useTeam,
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import { hasConditionals } from '@genshin-optimizer/zzz/formula'
 import {
   AriaAbloomStatus,
+  hitFrames,
   OrdinaryLuminizeEstimate,
   OrdinaryLuminizeStatus,
   TeamEntriesContext,
+  targetFrames,
   useEquippedOptTargetValue,
   useLuminizeTargetNotices,
   useResolvedOptTarget,
@@ -62,6 +65,7 @@ import {
 import { Trans, useTranslation } from 'react-i18next'
 import { activeConditionals, canUseSetConditionals } from '../assumptions'
 import type { OptTargetHandle } from '../OptTargetRow'
+import { useTargetName } from '../OptTargetRow/useTargetHits'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import type { SearchSnapshot } from '../search'
 import { TabContent } from '../TabContent'
@@ -69,6 +73,7 @@ import { useSearch, useSearchState } from '../useSearch'
 import { BuildLists } from './BuildLists'
 import { DiscFilter } from './DiscFilter'
 import { EquipConfirmation } from './EquipBuild'
+import { HitWarnings } from './HitWarnings'
 import { SearchAssumptions } from './SearchAssumptions'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { compactCount, LongSearchWarning } from './SearchSize'
@@ -135,7 +140,8 @@ function OptimizeWrapper({
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
-  const { ref, tag: target } = useResolvedOptTarget()
+  const resolvedTarget = useResolvedOptTarget()
+  const { ref, hits, several, available } = resolvedTarget
   const team = useContext(TeamEntriesContext)!
   const search = useSearch()
   const status = useSearchState((state) => state.status)
@@ -145,17 +151,16 @@ function OptimizeWrapper({
   const current = useSearchState((state) => state.current)
   const limits = useSearchState((state) => state.limits)
   const missingInput = useSearchState((state) => state.ready === false)
-  const hitMode = useTeamSlice(
-    characterKey,
-    (team) => getTeamFrame0(team).critMode
-  )
+  const hitMode = useTargetSetting(characterKey, 'critMode')
+  const targetName = useTargetName()
   const conditionals = useStableTeamSlice(
     useTeam(characterKey),
     assumedConditionals
   )
   const luminizeNotices = useLuminizeTargetNotices()
-  const perfectPitch =
-    ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
+  const perfectPitch = hits.filter(
+    ({ ref }) => ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
+  )
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
   const discFilters = useRef<HTMLButtonElement>(null)
   const discConditionals = useRef<HTMLButtonElement>(null)
@@ -190,6 +195,14 @@ function OptimizeWrapper({
       wengines,
     ]
   )
+  const target = useMemo(
+    () => targetFrames(resolvedTarget, filteredWengines),
+    [resolvedTarget, filteredWengines]
+  )
+  const targetHitFrames = useMemo(
+    () => hitFrames(resolvedTarget, filteredWengines),
+    [resolvedTarget, filteredWengines]
+  )
   const wengineConditionals = useMemo(
     () => filteredWengines.some(({ key }) => hasConditionals(key)),
     [filteredWengines]
@@ -204,7 +217,8 @@ function OptimizeWrapper({
   // Usually a hit without this multiplier, which scores 0 with any gear. Only
   // warn: other gear can raise the rest, such as RES Ignore on an immune enemy.
   const equippedValue = useEquippedOptTargetValue()
-  const zeroTarget = !!ref && hitDims.has(ref.dim) && equippedValue === 0
+  const zeroTarget =
+    !several && !!ref && hitDims.has(ref.dim) && equippedValue === 0
 
   // Before paint, so an edit never shows a search or results it has outdated.
   useLayoutEffect(() => {
@@ -220,14 +234,16 @@ function OptimizeWrapper({
       protectedAgents,
       numWorkers,
       calc,
-      targetRef: ref,
+      hits: resolvedTarget.list,
+      hitFrames: targetHitFrames,
+      targetName,
       targetLabel: () => targetRef.current?.getLabel(),
     })
   })
   // Hidden behind the Setup tab, this no longer hears about edits.
   useLayoutEffect(() => () => search.setInputs(undefined), [search])
 
-  const showResults = (!ref || target) && !!generatedBuildList?.builds.length
+  const showResults = (!ref || available) && !!generatedBuildList?.builds.length
 
   // Phones put the results below the filters, out of sight.
   const summary = useRef<HTMLDivElement>(null)
@@ -278,17 +294,22 @@ function OptimizeWrapper({
               />
             </Box>
 
-            {target && perfectPitch && <AriaAbloomStatus />}
+            {/* `HitWarnings` has the source of an unavailable one of several
+                hits, and the requirements below that of a whole target. */}
+            {!!perfectPitch.length &&
+              perfectPitch.every(({ available }) => available) && (
+                <AriaAbloomStatus />
+              )}
             {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
             {missingInput && (
               <SearchRequirements
                 targetRef={targetRef}
                 targetMessage={
-                  luminizeNotices.showSourceStatus ? (
+                  !available && luminizeNotices.showSourceStatus ? (
                     <OrdinaryLuminizeStatus />
-                  ) : !target && perfectPitch ? (
+                  ) : !available && perfectPitch.length ? (
                     <AriaAbloomStatus />
-                  ) : !target || !calc ? (
+                  ) : !available || !calc ? (
                     t(ref ? 'inactiveTarget' : 'missingTarget')
                   ) : null
                 }
@@ -305,6 +326,12 @@ function OptimizeWrapper({
               <Alert severity="warning">
                 {t('zeroTarget', { metric: t(`metric.${ref.dim}`) })}
               </Alert>
+            )}
+            <HitWarnings sourceStatus={luminizeNotices.showSourceStatus} />
+            {status !== 'running' && several && (
+              <Typography variant="body2" color="text.secondary">
+                {t('severalHitsSlower')}
+              </Typography>
             )}
             {status !== 'running' && (
               <LongSearchWarning
@@ -326,11 +353,12 @@ function OptimizeWrapper({
               }}
             >
               <SearchAssumptions
-                critMode={hitMode ?? 'avg'}
+                critMode={hitMode}
                 conditionals={conditionals}
                 wengineConditionals={wengineConditionals}
                 setConditionals={setConditionals}
                 openSetup={openSetup}
+                openHits={() => targetRef.current?.click()}
                 wengineOpener={wengineFilters}
                 discOpener={discConditionals}
               />
@@ -362,7 +390,7 @@ function OptimizeWrapper({
         current={current}
         results={showResults ? generatedBuildList : undefined}
       >
-        {(!ref || target) &&
+        {(!ref || available) &&
           (current ? (
             <NoMatchingBuilds discFilters={discFilters} limits={limits} />
           ) : (

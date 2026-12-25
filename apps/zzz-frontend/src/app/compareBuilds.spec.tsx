@@ -126,8 +126,10 @@ it('compares older results and saved builds both ways, with the target of now', 
   // Results of one search still compare the scores of that search.
   expect(text('Build 2')).toMatch(/-14.3% vs build 1/)
   act(() => {
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'stat', name: 'hp', dim: 'final' },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'stat',
+      name: 'hp',
+      dim: 'final',
     })
   })
   expect(check().value).not.toBe(damage.value)

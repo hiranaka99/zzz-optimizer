@@ -1,20 +1,28 @@
+import { useResolvedOptTarget } from '@genshin-optimizer/zzz/formula-ui'
+import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd'
 import TuneIcon from '@mui/icons-material/Tune'
-import { Box, IconButton, useMediaQuery, useTheme } from '@mui/material'
+import {
+  Box,
+  Button,
+  IconButton,
+  Tooltip,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material'
 import { memo, type Ref, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { targetOptionsId } from '../optimizeSections'
-import { AfterShockOverlayToggle } from './AfterShockOverlayToggle'
-import { AttributeOverlaySelector } from './AttributeOverlaySelector'
 import { CritModeSelector } from './CritModeSelector'
-import { DimensionSelector } from './DimensionSelector'
+import { HitList } from './HitList'
+import { HitOptions } from './HitOptions'
 import { OptSelector, type OptTargetHandle } from './OptSelector'
-import { SpecificDmgTypeSelector } from './SpecificDmgTypeSelector'
 
 export type { OptTargetHandle } from './OptSelector'
 
 /**
  * Optimization target controls; lives in the page context bar. Phones fold the
  * metric and hit mode away, so that the sticky bar leaves room for the page.
+ * The options of several hits are in the list of hits.
  */
 export const OptTargetRow = memo(function OptTargetRow({
   targetRef,
@@ -24,7 +32,10 @@ export const OptTargetRow = memo(function OptTargetRow({
   const { t } = useTranslation('page_optimize')
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const { hits, several } = useResolvedOptTarget()
   const id = useId()
+  const editHits = t(several ? 'hitList.edit' : 'hitList.add')
   return (
     <Box
       sx={{
@@ -37,7 +48,7 @@ export const OptTargetRow = memo(function OptTargetRow({
         minWidth: 0,
       }}
     >
-      <OptSelector ref={targetRef} />
+      <OptSelector ref={targetRef} onEditHits={() => setEditing(true)} />
       {compact && (
         <IconButton
           id={targetOptionsId}
@@ -62,13 +73,31 @@ export const OptTargetRow = memo(function OptTargetRow({
             gap: 1,
           }}
         >
-          <DimensionSelector />
-          <SpecificDmgTypeSelector />
-          <AttributeOverlaySelector />
-          <AfterShockOverlayToggle />
+          {!several && <HitOptions hit={hits[0]} index={0} />}
           <CritModeSelector />
+          {compact ? (
+            <Button
+              variant="outlined"
+              color="inherit"
+              startIcon={<PlaylistAddIcon />}
+              onClick={() => setEditing(true)}
+              sx={{ minHeight: 44 }}
+            >
+              {editHits}
+            </Button>
+          ) : (
+            <Tooltip title={editHits}>
+              <IconButton
+                onClick={() => setEditing(true)}
+                sx={{ width: 44, height: 44, flexShrink: 0 }}
+              >
+                <PlaylistAddIcon />
+              </IconButton>
+            </Tooltip>
+          )}
         </Box>
       )}
+      <HitList open={editing} onClose={() => setEditing(false)} />
     </Box>
   )
 })

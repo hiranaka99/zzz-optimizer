@@ -125,15 +125,19 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
   expect(renderRow.mock.calls.length).toBeGreaterThan(10)
   renderRow.mockClear()
   act(() => {
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'stat', name: 'pen', dim: 'final' },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'stat',
+      name: 'pen',
+      dim: 'final',
     })
   })
   expect(rings().map((row) => row.dataset['stat'])).toEqual(['pen'])
   expect(renderRow.mock.calls.length).toBeLessThanOrEqual(2)
   act(() => {
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'Anby', name: 'standardDmgInst', dim: 'standardDmg' },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'Anby',
+      name: 'standardDmgInst',
+      dim: 'standardDmg',
     })
   })
   const damage = rings()
@@ -183,15 +187,7 @@ it('keeps the enemy editor stable across unrelated conditional edits', async () 
   expect(renderEnemy).toHaveBeenCalled()
   renderEnemy.mockClear()
   act(() => {
-    database.teams.setFrameConditional(
-      'Anby',
-      0,
-      'enemy',
-      'isStunned',
-      'Anby',
-      null,
-      1
-    )
+    database.teams.setConditional('Anby', 'enemy', 'isStunned', 'Anby', null, 1)
   })
   expect(renderEnemy).not.toHaveBeenCalled()
   act(() => {
@@ -239,15 +235,7 @@ it('holds Setup fields and draft notes while conditionals change on Optimize', a
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   renderRow.mockClear()
   act(() => {
-    database.teams.setFrameConditional(
-      'Anby',
-      0,
-      'enemy',
-      'isStunned',
-      'Anby',
-      null,
-      1
-    )
+    database.teams.setConditional('Anby', 'enemy', 'isStunned', 'Anby', null, 1)
   })
   expect(renderRow).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))

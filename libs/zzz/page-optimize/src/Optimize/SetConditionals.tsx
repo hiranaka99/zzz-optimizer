@@ -7,23 +7,19 @@ import {
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
-  useStableTeamSlice,
+  useTargetSetting,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import { hasConditionals } from '@genshin-optimizer/zzz/formula'
 import {
   CharCalcMockCountProvider,
   DiscSheetDisplay,
-  useSetFrameConditionals,
+  useSetConditionals,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { Box, Button, Typography } from '@mui/material'
 import { memo, type RefObject, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  EquipmentFilterDialog,
-  filterConditionals,
-  isActiveFor,
-} from './EquipmentFilterControls'
+import { EquipmentFilterDialog, isActiveFor } from './EquipmentFilterControls'
 
 /** Which set effects the search counts on, apart from which sets it allows. */
 export function SetConditionals({
@@ -56,8 +52,8 @@ function SetSheets({
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()!
   const team = useTeam(character.key)!
-  const conditionals = useStableTeamSlice(team, filterConditionals)
-  const setConditionals = useSetFrameConditionals(character.key)
+  const conditionals = useTargetSetting(character.key, 'conditionals')
+  const setConditionals = useSetConditionals(character.key)
   const active = conditionals.filter(isActiveFor(character.key, 'disc'))
   const [showAll, setShowAll] = useState(false)
   const help = useRef<HTMLParagraphElement>(null)
