@@ -1,0 +1,74 @@
+{
+  "name": "Pom-Pom",
+  "desc": "A mysterious, fluffy being.",
+  "activeSkill": {
+    "name": "Leave No Corner Untouched",
+    "descs": [
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Charges toward enemies. Upon successfully hitting a target, an explosion is triggered that deals <ct color=#F0D12B>Physical DMG</ct> to enemies in the area and inflicts <ct color=#F0D12B>Physical Anomaly Buildup</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Charges toward enemies. Upon successfully hitting a target, an explosion is triggered that deals <ct color=#F0D12B>Physical DMG</ct> to enemies in the area and inflicts <ct color=#F0D12B>Physical Anomaly Buildup</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Charges toward enemies. Upon successfully hitting a target, an explosion is triggered that deals <ct color=#F0D12B>Physical DMG</ct> to enemies in the area and inflicts <ct color=#F0D12B>Physical Anomaly Buildup</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Charges toward enemies. Upon successfully hitting a target, an explosion is triggered that deals <ct color=#F0D12B>Physical DMG</ct> to enemies in the area and inflicts <ct color=#F0D12B>Physical Anomaly Buildup</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Charges toward enemies. Upon successfully hitting a target, an explosion is triggered that deals <ct color=#F0D12B>Physical DMG</ct> to enemies in the area and inflicts <ct color=#F0D12B>Physical Anomaly Buildup</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Charges toward enemies. Upon successfully hitting a target, an explosion is triggered that deals <ct color=#F0D12B>Physical DMG</ct> to enemies in the area and inflicts <ct color=#F0D12B>Physical Anomaly Buildup</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Charges toward enemies. Upon successfully hitting a target, an explosion is triggered that deals <ct color=#F0D12B>Physical DMG</ct> to enemies in the area and inflicts <ct color=#F0D12B>Physical Anomaly Buildup</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Charges toward enemies. Upon successfully hitting a target, an explosion is triggered that deals <ct color=#F0D12B>Physical DMG</ct> to enemies in the area and inflicts <ct color=#F0D12B>Physical Anomaly Buildup</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Charges toward enemies. Upon successfully hitting a target, an explosion is triggered that deals <ct color=#F0D12B>Physical DMG</ct> to enemies in the area and inflicts <ct color=#F0D12B>Physical Anomaly Buildup</ct>."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Charges toward enemies. Upon successfully hitting a target, an explosion is triggered that deals <ct color=#F0D12B>Physical DMG</ct> to enemies in the area and inflicts <ct color=#F0D12B>Physical Anomaly Buildup</ct>."
+      }
+    ]
+  },
+  "additionalAbility": {
+    "name": "Master Analyst",
+    "descs": [
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When <ct color=#FFFFFF>Kafka</ct> or <ct color=#FFFFFF>Robin</ct> is in your squad: Pom-Pom applies the <ct color=#FFFFFF>Boo-sted Power</ct> state to <ct color=#FFFFFF>Kafka</ct> and <ct color=#FFFFFF>Robin</ct>. While in the <ct color=#FFFFFF>Boo-sted Power</ct> state, all DMG dealt by the character is increased by 1% (this DMG Bonus is calculated independently). Anomaly Buildup from <ct color=#FFFFFF>Active Skills</ct> is increased by 40%."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When <ct color=#FFFFFF>Kafka</ct> or <ct color=#FFFFFF>Robin</ct> is in your squad: Pom-Pom applies the <ct color=#FFFFFF>Boo-sted Power</ct> state to <ct color=#FFFFFF>Kafka</ct> and <ct color=#FFFFFF>Robin</ct>. While in the <ct color=#FFFFFF>Boo-sted Power</ct> state, all DMG dealt by the character is increased by 1.2% (this DMG Bonus is calculated independently). Anomaly Buildup from <ct color=#FFFFFF>Active Skills</ct> is increased by 50%."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When <ct color=#FFFFFF>Kafka</ct> or <ct color=#FFFFFF>Robin</ct> is in your squad: Pom-Pom applies the <ct color=#FFFFFF>Boo-sted Power</ct> state to <ct color=#FFFFFF>Kafka</ct> and <ct color=#FFFFFF>Robin</ct>. While in the <ct color=#FFFFFF>Boo-sted Power</ct> state, all DMG dealt by the character is increased by 1.4% (this DMG Bonus is calculated independently). Anomaly Buildup from <ct color=#FFFFFF>Active Skills</ct> is increased by 60%."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When <ct color=#FFFFFF>Kafka</ct> or <ct color=#FFFFFF>Robin</ct> is in your squad: Pom-Pom applies the <ct color=#FFFFFF>Boo-sted Power</ct> state to <ct color=#FFFFFF>Kafka</ct> and <ct color=#FFFFFF>Robin</ct>. While in the <ct color=#FFFFFF>Boo-sted Power</ct> state, all DMG dealt by the character is increased by 1.6% (this DMG Bonus is calculated independently). Anomaly Buildup from <ct color=#FFFFFF>Active Skills</ct> is increased by 70%."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When <ct color=#FFFFFF>Kafka</ct> or <ct color=#FFFFFF>Robin</ct> is in your squad: Pom-Pom applies the <ct color=#FFFFFF>Boo-sted Power</ct> state to <ct color=#FFFFFF>Kafka</ct> and <ct color=#FFFFFF>Robin</ct>. While in the <ct color=#FFFFFF>Boo-sted Power</ct> state, all DMG dealt by the character is increased by 2% (this DMG Bonus is calculated independently). Anomaly Buildup from <ct color=#FFFFFF>Active Skills</ct> is increased by 80%."
+      }
+    ]
+  }
+}

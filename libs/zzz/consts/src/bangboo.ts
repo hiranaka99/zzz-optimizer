@@ -1,5 +1,11 @@
 /** The Bangboo that raise the values of an Agent. */
-export const allBangbooKeys = ['Snap'] as const
+export const allBangbooKeys = [
+  'Snap',
+  'Knightboo',
+  'BiggestFan',
+  'Sleepwalkerboo',
+  'PomPom',
+] as const
 export type BangbooKey = (typeof allBangbooKeys)[number]
 export const isBangbooKey = (key: unknown): key is BangbooKey =>
   allBangbooKeys.includes(key as BangbooKey)
