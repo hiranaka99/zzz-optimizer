@@ -144,7 +144,10 @@ function Review({
     review: LiveImportPreview
     choices: LiveImportChoices
   }>()
-  const [error, setError] = useState<ReviewError>()
+  const [error, setError] = useState<{
+    kind: ReviewError
+    snapshot: LiveSnapshot
+  }>()
   const [mirror, setMirror] = useState(true)
   const current =
     pending?.snapshot === snapshot && pending.database === database
@@ -153,7 +156,7 @@ function Review({
     const plan = database.liveImport.preview(snapshot, choices)
     if (typeof plan === 'string') {
       cancel()
-      return setError(reviewError(plan))
+      return setError({ kind: reviewError(plan), snapshot })
     }
     setError(undefined)
     setPending({ snapshot, database, review: plan, choices })
@@ -166,7 +169,7 @@ function Review({
     const result = confirm(review)
     if (result !== 'applied') {
       cancel()
-      setError(result)
+      setError({ kind: result, snapshot })
     }
   }
   function sync() {
@@ -175,18 +178,25 @@ function Review({
       mirror ? 'mirror' : 'auto'
     )
     if (typeof plan === 'string') {
-      setError(reviewError(plan))
+      cancel()
+      setError({ kind: reviewError(plan), snapshot })
       return
     }
     link(plan)
   }
   function errorMessage() {
-    if (error !== 'unknownItems')
-      return (pending || error) && t(`liveImport.${error ?? 'changed'}`)
+    if (!error) return pending && t('liveImport.changed')
+    if (error.kind !== 'unknownItems' && error.kind !== 'invalidMessage')
+      return t(`liveImport.${error.kind}`)
     // A later inventory can be broken, or have other unknown items or none.
     const unknown = database.liveImport.unknownItems(snapshot)
     if (!unknown) return t('liveImport.invalidMessage')
-    return unknown.length > 0 && unknownMessage(t, unknown)
+    if (unknown.length > 0) return unknownMessage(t, unknown)
+    return (
+      error.kind === 'invalidMessage' &&
+      error.snapshot === snapshot &&
+      t('liveImport.invalidMessage')
+    )
   }
   if (!current) {
     const message = errorMessage()

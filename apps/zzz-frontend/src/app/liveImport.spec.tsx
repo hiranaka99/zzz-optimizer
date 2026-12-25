@@ -1605,6 +1605,28 @@ describe('with items that this version does not know', () => {
       3
     )
     expect(screen.getByRole('alert').textContent).toContain('invalid data')
+    send({}, 4)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('replaces an invalid data alert with unknown items when a later inventory has them', () => {
+    startImport()
+    send({
+      agents: [
+        { ...nekomata, specialty: 'stun' },
+        ...inventory.agents.slice(1),
+      ],
+    })
+    click('Review inventory')
+    expect(screen.getByRole('alert').textContent).toContain('invalid data')
+
+    send({ agents: [...inventory.agents, unknownAgent] }, 3)
+    expect(screen.getByRole('alert').textContent).toBe(
+      doesNotKnow('Made Up Agent 12')
+    )
+
+    send({}, 4)
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   describe.each([
@@ -1724,6 +1746,52 @@ describe('with items that this version does not know', () => {
       doesNotKnow(`${key}, Bb, Cc, Dd, Ee and 1 more`)
     )
   })
+})
+
+it.each(['Review inventory', 'Back up, link and mirror'])(
+  'clears an invalid data alert from "%s" when a valid inventory arrives',
+  (button) => {
+    startImport()
+    const broken = [
+      { ...nekomata, specialty: 'stun' as const },
+      ...inventory.agents.slice(1),
+    ]
+    send({ agents: broken })
+    click(button)
+    expect(screen.getByRole('alert').textContent).toContain('invalid data')
+
+    send({}, 3)
+    expect(screen.queryByRole('alert')).toBeNull()
+    click(button)
+    if (button === 'Review inventory') click('Link and import')
+    expect(screen.getByRole('status').textContent).toContain('Live.')
+  }
+)
+
+it('keeps a storage failure alert when a newer valid inventory arrives', () => {
+  startImport()
+  const write = Storage.prototype.setItem
+  const writes = vi
+    .spyOn(Storage.prototype, 'setItem')
+    .mockImplementation(function (this: Storage, key, value) {
+      if (key.startsWith('zzzLiveImportBackup_')) throw Error('Storage full')
+      write.call(this, key, value)
+    })
+  try {
+    click('Back up, link and mirror')
+  } finally {
+    writes.mockRestore()
+  }
+  expect(screen.getByRole('alert').textContent).toContain(
+    'Could not save this inventory'
+  )
+
+  send({}, 3)
+  expect(screen.getByRole('alert').textContent).toContain(
+    'Could not save this inventory'
+  )
+  click('Back up, link and mirror')
+  expect(screen.getByRole('status').textContent).toContain('Live.')
 })
 
 it('protects linked inventory and progression before storage events, including queued saves and deletes, but accepts flags', () => {
