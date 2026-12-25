@@ -27,6 +27,7 @@ import { memo, useCallback, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ZCard } from '../Components'
 import { CoreTooltip, SkillTooltip } from '../GameTooltip'
+import { OptimizeLink } from './OptimizeLink'
 
 export type CharCardConfigProps = {
   cardWidth: string
@@ -52,10 +53,12 @@ export const CharacterCard = memo(function CharacterCard({
   characterKey,
   imagePriority,
   onClick,
+  optimizeLink = false,
   charCardConfig: config = defaultCardConfig,
 }: {
   characterKey: CharacterKey
   onClick?: (characterKey: CharacterKey) => void
+  optimizeLink?: boolean
   charCardConfig?: CharCardConfigProps
   imagePriority?: 'high' | 'auto'
 }) {
@@ -83,7 +86,7 @@ export const CharacterCard = memo(function CharacterCard({
   )
 
   return (
-    <ZCard>
+    <ZCard sx={{ position: 'relative' }}>
       <ConditionalWrapper condition={!!onClick} wrapper={actionWrapperFunc}>
         <Box
           sx={{
@@ -126,6 +129,22 @@ export const CharacterCard = memo(function CharacterCard({
           />
         </Box>
       </ConditionalWrapper>
+      {/* Over the art, next to the button that the rest of the card is. */}
+      {optimizeLink && (
+        <OptimizeLink
+          characterKey={characterKey}
+          sx={{
+            position: 'absolute',
+            top: 8,
+            left: 8,
+            zIndex: 3,
+            minHeight: { xs: 44, md: 32 },
+            bgcolor: 'contentLight.main',
+            // Stay legible on the art, where the usual hover is see-through.
+            '&:hover': { bgcolor: 'contentLight.light' },
+          }}
+        />
+      )}
     </ZCard>
   )
 })

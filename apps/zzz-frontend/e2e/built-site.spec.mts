@@ -14,6 +14,32 @@ test('Every page opens from the header', async ({ site }) => {
   for (const name of pageNames) await site.openFromHeader(name)
 })
 
+test('Optimize goes on to the address of the Agent used last', async ({
+  site,
+}) => {
+  await site.open('Home')
+  await site.openFromHeader('Optimize')
+  await expect(site.page).toHaveURL(`${site.url}#/optimize/Anby`)
+  await site.page.goBack()
+  await expect(site.page).toHaveURL(`${site.url}#/`)
+})
+
+test('The Optimize page of an Agent opens by its address', async ({ site }) => {
+  await site.open('Optimize', '/optimize/Anby')
+  await site.page.reload()
+  await expect(pages.Optimize.shows(site.page)).toBeVisible()
+  await site.settle()
+})
+
+test('An unknown address says so', async ({ site }) => {
+  const { page } = site
+  await page.goto(`${site.url}#/unknown`)
+  await expect(
+    page.getByRole('heading', { name: 'Page not found' })
+  ).toBeVisible()
+  await site.settle()
+})
+
 test('A search finds a build', async ({ site }) => {
   await site.open('Optimize')
   await site.search()
@@ -22,7 +48,7 @@ test('A search finds a build', async ({ site }) => {
 test('Selected discs are compared for each agent', async ({ site }) => {
   const { page } = site
   await site.open('Discs')
-  // The links below have to replace the Agent that Optimize showed last.
+  // The links below have to open their Agent, whichever was used last.
   await page.evaluate(() => {
     const meta = JSON.parse(localStorage.getItem('zzz_dbMeta')!)
     meta.optCharKey = 'Billy'

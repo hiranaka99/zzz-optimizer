@@ -28,7 +28,7 @@
     "combatFlat": "Combat flat {{stat}}",
     "from": "From {{stat}}"
   },
-  "pageTitle": "Zenless Zone Zero Optimizer",
+  "pageTitle": "Zenless Optimizer",
   "locked": "Locked",
   "gearMove": {
     "moved": "{{piece}} moved to {{owner}}.",
@@ -46,6 +46,13 @@
     "outdatedTab": "Zenless Optimizer was updated in another tab. Changes in this tab are no longer saved.",
     "reload": "Reload",
     "download": "Download database"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "address": "There is nothing at this address.",
+    "agent": "There is no Agent with the name in this address.",
+    "characters": "Open Characters",
+    "optimize": "Open Optimize"
   },
   "unlocked": "Unlocked",
   "reset": "Reset",

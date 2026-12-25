@@ -629,10 +629,7 @@ it.each(['Agent', 'editor', 'database slot', 'lock', 'piece'] as const)(
       await linkGame(database)
       localStorage.removeItem('zzzLiveImportEnabled')
     })
-    if (change === 'Agent')
-      act(() => {
-        database.dbMeta.set({ optCharKey: 'Billy' })
-      })
+    if (change === 'Agent') await testUtils.switchAgent('Anby', 'Billy')
     if (change === 'database slot') view.switchDatabase(setupAnby({}).database)
     if (change === 'lock') {
       localStorage.setItem('zzzLiveImportEnabled', 'true')
@@ -834,6 +831,18 @@ it('keeps Undo through a new search, cancellation and failure, then replaces it 
   expect(screen.queryByRole('button', { name: /undo/i })).toBeNull()
   expect(screen.queryByText(/Equipped build .* on Anby/)).toBeNull()
   expect(screen.queryByRole('alert')).toBeNull()
+}, 30000)
+
+it('undoes the equip after a switch to another Agent', async () => {
+  const { database, oldEngine } = await openBuild(true)
+  equip()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  const undo = { name: /undo.*build 1.*Anby/i }
+  expect(await screen.findByRole('button', undo)).toBeTruthy()
+  await testUtils.switchAgent('Anby', 'Billy')
+  fireEvent.click(await screen.findByRole('button', undo))
+  await screen.findByText(/restored.*Anby/i)
+  expect(database.chars.get('Anby')?.equippedWengine).toBe(oldEngine)
 }, 30000)
 
 it.each(['switch', 'reload'])(
@@ -1322,12 +1331,9 @@ it('keeps the list open when the new W-Engine takes away the target and its resu
 it.each(['Agent', 'database slot', 'lock'] as const)(
   'closes the list with a change of the %s',
   async (change) => {
-    const { database, view } = await openLocked()
+    const { view } = await openLocked()
     showSwaps()
-    if (change === 'Agent')
-      act(() => {
-        database.dbMeta.set({ optCharKey: 'Billy' })
-      })
+    if (change === 'Agent') await testUtils.switchAgent('Anby', 'Billy')
     if (change === 'database slot') view.switchDatabase(setupAnby({}).database)
     if (change === 'lock') {
       localStorage.removeItem('zzzLiveImportEnabled')
@@ -1360,14 +1366,9 @@ async function targetValues(agent: string) {
   return { before, after }
 }
 /** What the Agent's own Optimize page shows for their target */
-async function ownPage(database: ZzzDatabase, key: CharacterKey) {
-  const open = (key: CharacterKey, tab: string) => {
-    fireEvent.click(screen.getByRole('tab', { name: tab }))
-    act(() => {
-      database.dbMeta.set({ optCharKey: key })
-    })
-  }
-  open(key, 'Setup')
+async function ownPage(key: CharacterKey) {
+  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  if (key !== 'Anby') await testUtils.switchAgent('Anby', key)
   // The sheets of an Agent who is open for the first time hide the page.
   const value = await waitFor(
     () => {
@@ -1378,7 +1379,8 @@ async function ownPage(database: ZzzDatabase, key: CharacterKey) {
     },
     { timeout: 10000 }
   )
-  open('Anby', 'Optimize & Builds')
+  if (key !== 'Anby') await testUtils.switchAgent(key, 'Anby')
+  fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   await screen.findByRole('group', { name: 'Build 1' })
   return value
 }
@@ -1515,7 +1517,7 @@ it('compares the targets of everyone whose gear changes, as their own pages show
   await renderOptimize(database)
   const agents = ['Anby', 'Billy', 'Jane'] as const
   const shown: Record<string, string> = {}
-  for (const key of agents) shown[key] = await ownPage(database, key)
+  for (const key of agents) shown[key] = await ownPage(key)
   const saved = database.exportZOOD()
   review()
   const groups = within(screen.getByRole('dialog')).getAllByRole('group')
@@ -1532,8 +1534,7 @@ it('compares the targets of everyone whose gear changes, as their own pages show
   expect(database.exportZOOD()).toEqual(saved)
   fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
   await screen.findByText(/Equipped build 1 on Anby/)
-  for (const key of agents)
-    expect(await ownPage(database, key)).toBe(after[key])
+  for (const key of agents) expect(await ownPage(key)).toBe(after[key])
 }, 60000)
 
 it('includes the changes of everyone in the same squad', async () => {
@@ -1563,7 +1564,7 @@ it('includes the changes of everyone in the same squad', async () => {
   teams.setTeammate('Nicole', 'Billy', 0)
   teams.setTargetHit('Nicole', statTarget('atk'))
   await renderOptimize(database)
-  const shown = await ownPage(database, 'Billy')
+  const shown = await ownPage('Billy')
   review()
   const billy = await targetValues('Billy')
   const nicole = await targetValues('Nicole')
@@ -1571,8 +1572,8 @@ it('includes the changes of everyone in the same squad', async () => {
   expect(targetChange('Billy')).toMatch(/Total DMG/)
   fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
   await screen.findByText(/Equipped build 1 on Anby/)
-  expect(await ownPage(database, 'Billy')).toBe(billy.after)
-  expect(await ownPage(database, 'Nicole')).toBe(nicole.after)
+  expect(await ownPage('Billy')).toBe(billy.after)
+  expect(await ownPage('Nicole')).toBe(nicole.after)
 }, 60000)
 
 it('compares only the Agent if the build takes nothing from others', async () => {
@@ -1609,7 +1610,7 @@ it('has a value for the recommended target of the Agent on the page', async () =
   saveResult(setup)
   setup.database.teams.setTargetHits('Anby', [])
   await renderOptimize(setup.database)
-  const shown = await ownPage(setup.database, 'Anby')
+  const shown = await ownPage('Anby')
   review()
   expect((await targetValues('Anby')).before).toBe(shown)
 }, 30000)

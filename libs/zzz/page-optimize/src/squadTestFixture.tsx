@@ -25,6 +25,7 @@ import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { render, screen } from '@testing-library/react'
 import { Suspense, useEffect, useState } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { TeammatesSection } from './Teammates'
 
 // Content that suspended shows before its effects subscribe to the squad, and a
@@ -90,9 +91,11 @@ export function open(database: ZzzDatabase, main: CharacterKey) {
       <DatabaseContext.Provider
         value={{ database, databases: [database], setDatabase: () => {} }}
       >
-        <Suspense fallback={null}>
-          <Squad main={main} />
-        </Suspense>
+        <MemoryRouter>
+          <Suspense fallback={null}>
+            <Squad main={main} />
+          </Suspense>
+        </MemoryRouter>
       </DatabaseContext.Provider>
     </ThemeProvider>
   )

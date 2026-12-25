@@ -331,6 +331,14 @@
   "buildCalculationSheet": "Full calculation sheet for {{name}}",
   "setup": "Setup",
   "sections": "Sections",
+  "agentChoice": {
+    "title": "Choose an Agent to optimize",
+    "open": "Choose Agent",
+    "addTitle": "Add {{agent}} to your roster?",
+    "addText": "This Agent isn’t in your roster yet. Add them to open their Optimize page.",
+    "add": "Add {{agent}}",
+    "other": "Choose another Agent"
+  },
   "showStats": "Show stats",
   "hideStats": "Hide stats",
   "enable": "Enable",

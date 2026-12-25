@@ -1,5 +1,5 @@
 import { useBoolState } from '@genshin-optimizer/common/react-util'
-import { ImgIcon, useTitle } from '@genshin-optimizer/common/ui'
+import { ImgIcon } from '@genshin-optimizer/common/ui'
 import {
   objKeyMap,
   shouldShowDevComponents,
@@ -42,6 +42,7 @@ import {
 } from '@genshin-optimizer/zzz/ui/character'
 import { CommandBar } from '@genshin-optimizer/zzz/ui/command-bar'
 import { GearMoveProvider } from '@genshin-optimizer/zzz/ui/gear-move'
+import { NotFound } from '@genshin-optimizer/zzz/ui/not-found'
 import CheckIcon from '@mui/icons-material/Check'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import {
@@ -69,6 +70,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
+import { AddAgent, AgentChoice, useChooseAgent } from './AgentChoice'
 import { CharacterOptDisplay } from './CharacterOptDisplay'
 import { EnemyPickSession } from './Enemy/EnemyPickSession'
 import { EquipSession, UndoEquip } from './Optimize/EquipSession'
@@ -98,14 +100,9 @@ const SwitchCharacter = memo(function SwitchCharacter({
   characterKey: CharacterKey
 }) {
   const { t } = useTranslation('charNames_gen')
-  const { database } = useDatabaseContext()
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
   const [show, onShow, onHide] = useBoolState()
-  const setCharacterKey = useCallback(
-    (ck: CharacterKey | null) =>
-      database.dbMeta.set({ optCharKey: ck ?? undefined }),
-    [database.dbMeta]
-  )
+  const chooseAgent = useChooseAgent()
   return (
     <>
       <Button
@@ -136,20 +133,25 @@ const SwitchCharacter = memo(function SwitchCharacter({
         <CharacterSingleSelectionModal
           show={show}
           onHide={onHide}
-          onSelect={setCharacterKey}
+          onSelect={(key) => key !== characterKey && chooseAgent(key)}
         />
       </Suspense>
     </>
   )
 })
 
+type OpenAgent = {
+  characterKey: CharacterKey
+  tab: OptimizeTab
+  setTab: (tab: OptimizeTab) => void
+}
+
 const OptimizePageContent = memo(function OptimizePageContent({
   characterKey,
-}: {
-  characterKey: CharacterKey
-}) {
+  tab,
+  setTab,
+}: OpenAgent) {
   const { t } = useTranslation('page_optimize')
-  const [tab, setTab] = useState<OptimizeTab>('setup')
   const { database } = useDatabaseContext()
   const search = useMemo(
     () => createSearch({ database, characterKey, solver: createBuildSolver() }),
@@ -165,12 +167,12 @@ const OptimizePageContent = memo(function OptimizePageContent({
       setSeen(search.get().results)
       startTransition(() => setTab(tab))
     },
-    [search]
+    [search, setTab]
   )
   const startSearch = useCallback(() => {
     search.start()
     setTab('optimize')
-  }, [search])
+  }, [search, setTab])
   const destination = useRef<string>(undefined)
   const openSetup = useCallback(
     (section: string) => {
@@ -464,37 +466,42 @@ const teammateKeys = (team?: Team) =>
   team?.teammates.map((t) => t.characterKey) ?? []
 
 export default function PageOptimize() {
+  const { database } = useDatabaseContext()
+  const shown = useShownAgent()
+  return <OptimizeSession key={database.dbIndex} {...shown} />
+}
+
+function OptimizeSession({ agent, owned }: ReturnType<typeof useShownAgent>) {
+  const [tab, setTab] = useState<OptimizeTab>('setup')
   return (
-    <GearMoveProvider agent={useShownAgent()} onFocusLost={focusSelectedTab}>
-      {/* On the outside, to keep its list open while new data is checked. */}
-      <EquipSession>
-        <ValidatedTeams>
-          <OptimizeWorkspace />
-        </ValidatedTeams>
+    <GearMoveProvider agent={agent ?? undefined} onFocusLost={focusSelectedTab}>
+      {/* Like the open tab, on the outside to stay while new data is checked. */}
+      <EquipSession agent={agent ?? undefined}>
+        {agent === null ? (
+          <NotFound agent />
+        ) : !agent ? (
+          <AgentChoice />
+        ) : owned ? (
+          <ValidatedTeams>
+            <OptimizeWorkspace characterKey={agent} tab={tab} setTab={setTab} />
+          </ValidatedTeams>
+        ) : (
+          <AddAgent characterKey={agent} />
+        )}
       </EquipSession>
     </GearMoveProvider>
   )
 }
 
-function OptimizeWorkspace() {
+function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
   const { database } = useDatabaseContext()
-  const characterKey = useShownAgent()
-
-  const { t } = useTranslation(['charNames_gen', 'page_optimize', 'sheet'])
   const character = useCharacter(characterKey)
-  useEffect(() => {
-    if (characterKey && !character) database.chars.getOrCreate(characterKey)
-  }, [characterKey, character, database.chars])
   const team = useTeam(characterKey)
   useEffect(() => {
-    if (characterKey && !team) database.teams.getOrCreate(characterKey)
-  }, [characterKey, team, database.teams])
-  useTitle(
-    useMemo(() => {
-      const charName = characterKey && t(`charNames_gen:${characterKey}`)
-      return charName ? `Optimize - ${charName}` : 'Optimize'
-    }, [characterKey, t])
-  )
+    if (team) return
+    database.teams.getOrCreate(characterKey)
+    setTab('setup')
+  }, [characterKey, team, database.teams, setTab])
   const charList = useStableTeamSlice(team, teammateKeys)
   const srcDstDisplayContextValue = useMemo(() => {
     const charDisplay = objKeyMap(charList, (ck) => (
@@ -525,6 +532,13 @@ function OptimizeWorkspace() {
   )
 
   const conditionals = useTargetSetting(characterKey, 'conditionals')
+  const content = (
+    <OptimizePageContent
+      characterKey={characterKey}
+      tab={tab}
+      setTab={setTab}
+    />
+  )
 
   return (
     <Box>
@@ -545,11 +559,9 @@ function OptimizeWorkspace() {
                     <SetConditionalContext.Provider value={setConditional}>
                       <ThemeProvider theme={optimizeTheme}>
                         {shouldShowDevComponents ? (
-                          <DebugReadProvider>
-                            <OptimizePageContent characterKey={characterKey} />
-                          </DebugReadProvider>
+                          <DebugReadProvider>{content}</DebugReadProvider>
                         ) : (
-                          <OptimizePageContent characterKey={characterKey} />
+                          content
                         )}
                       </ThemeProvider>
                     </SetConditionalContext.Provider>
