@@ -43,7 +43,7 @@ import {
   CharacterSingleSelectionModal,
   OptimizeLink,
 } from '@genshin-optimizer/zzz/ui/character'
-import { Box, Button, Grid, Stack } from '@mui/material'
+import { Box, Button, Grid, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import {
   memo,
@@ -53,6 +53,7 @@ import {
   useMemo,
   useState,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BangbooSlot } from './Bangboo'
 
 const EXTRA_TEAMMATE_SLOTS = [1, 2] as const
@@ -246,14 +247,20 @@ function TeammateBuffsContent({
   sets: Partial<Record<DiscSetKey, number>>
   wengine: ReturnType<typeof useWengine>
 }) {
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   // Filtered kit / wengine / disc documents for teammate team buffs.
-  const { kitDocuments, wengineDocuments, discDisplays, listingOnlyReads } =
-    useTeammateBuffDisplayData({
-      teammateKey,
-      mindscape,
-      sets,
-      wengine,
-    })
+  const {
+    kitDocuments,
+    wengineDocuments,
+    discDisplays,
+    listingOnlyReads,
+    hiddenOutsideRoster,
+  } = useTeammateBuffDisplayData({
+    teammateKey,
+    mindscape,
+    sets,
+    wengine,
+  })
 
   if (
     !hasAnyContent(
@@ -271,6 +278,13 @@ function TeammateBuffsContent({
         {kitDocuments.map((document, index) => (
           <DocumentDisplay key={index} document={document} bgt="light" />
         ))}
+        {hiddenOutsideRoster && (
+          <Typography variant="body2" color="textSecondary" sx={{ px: 1 }}>
+            {t('teammateOutsideRoster', {
+              agent: t(`charNames_gen:${teammateKey}`),
+            })}
+          </Typography>
+        )}
         {wengine && !!wengineDocuments.length && (
           <TeammateWengineSheetDisplay
             wengine={wengine}

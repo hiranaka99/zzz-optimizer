@@ -107,14 +107,17 @@ const sheet = createBaseSheet(key, dm, {
     { type: 'text', text: ch('contributionNote') },
     windAbloomDocument,
     sharedTargetDocument(vortexAttributionDocument),
-    sharedTargetDocument({
-      type: 'conditional',
-      conditional: {
-        label: ch('spendWindbite'),
-        metadata: cond.spendWindbite,
-        fields: [buffField('core_windbiteMult_')],
+    sharedTargetDocument(
+      {
+        type: 'conditional',
+        conditional: {
+          label: ch('spendWindbite'),
+          metadata: cond.spendWindbite,
+          fields: [buffField('core_windbiteMult_')],
+        },
       },
-    }),
+      { needsStats: true }
+    ),
     { type: 'text', text: ch('eyeOfTheStormNote') },
     ...allAttributeAnomalyKeys.map((attribute) => {
       const label = `$t(sheet:attributes.${attribute})`
@@ -149,19 +152,25 @@ const sheet = createBaseSheet(key, dm, {
         buffField('ability_sweeping_anomBuildup_'),
       ],
     },
-    sharedTargetDocument({
-      type: 'fields',
-      fields: [buffField('ability_vortex_buff_')],
-    }),
+    sharedTargetDocument(
+      {
+        type: 'fields',
+        fields: [buffField('ability_vortex_buff_')],
+      },
+      { needsStats: true }
+    ),
   ],
   m1: [
-    sharedTargetDocument({
-      type: 'fields',
-      fields: [
-        buffField('m1_windAnomaly_resIgn_'),
-        buffField('m1_vortex_resIgn_'),
-      ],
-    }),
+    sharedTargetDocument(
+      {
+        type: 'fields',
+        fields: [
+          buffField('m1_windAnomaly_resIgn_'),
+          buffField('m1_vortex_resIgn_'),
+        ],
+      },
+      { needsStats: true }
+    ),
   ],
   m4: [
     {

@@ -4,6 +4,7 @@ import {
   filterDocumentsForTeamBuffs,
   isKitSheetSectionUnlocked,
   mergeConditionalDocumentsByKey,
+  sharedTargetDocument,
 } from './teamBuffDocuments'
 
 const etherVeilMeta = {
@@ -117,5 +118,38 @@ describe('filterDocumentsForTeamBuffs', () => {
     expect(field && 'fieldRef' in field ? field.fieldRef.name : undefined).toBe(
       'core_hp_'
     )
+  })
+
+  it('hides stats-dependent shared-target documents while the teammate is outside the roster', () => {
+    const attribution = sharedTargetDocument({
+      type: 'fields',
+      fields: [],
+    })
+    const windbite = sharedTargetDocument(
+      condDoc('Spend Windbite', [
+        {
+          title: 'Mult',
+          fieldRef: { sheet: 'Velina', name: 'core_windbiteMult_' },
+        },
+      ]),
+      { needsStats: true }
+    )
+    const inRoster = filterDocumentsForTeamBuffs(
+      [attribution, windbite],
+      new Set(),
+      new Set(),
+      0,
+      true
+    )
+    expect(inRoster).toEqual([attribution, windbite])
+
+    const outsideRoster = filterDocumentsForTeamBuffs(
+      [attribution, windbite],
+      new Set(),
+      new Set(),
+      0,
+      false
+    )
+    expect(outsideRoster).toEqual([attribution])
   })
 })
