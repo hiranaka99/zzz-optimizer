@@ -11,100 +11,45 @@ on:
     branches:
       - master
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  lint:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'yarn'
-      - name: Yarn Install
+      - uses: ./.github/actions/setup-workspace
+      - name: Lint and check formatting
         run: |
-          yarn install --immutable
-      - name: Run lint
-        run: |
-          yarn run nx run-many -t lint --args=""
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v6
-      - name: Get Cache Key
-        id: get-cache-key
-        run: |
-          echo "baseKey=$(cat .gitmodules | sha256sum | cut -d " " -f 1)" >> $GITHUB_OUTPUT
-          echo "key=$(git ls-tree -r HEAD | grep '^160000' | sha256sum | cut -d " " -f 1)" >> $GITHUB_OUTPUT
-      - uses: actions/cache/restore@v5
-        with:
-          path: .git/modules
-          key: submodule-${{steps.get-cache-key.outputs.baseKey}}-${{ steps.get-cache-key.outputs.key }}
-          restore-keys: |
-            submodule-${{steps.get-cache-key.outputs.baseKey}}
-      - uses: actions/checkout@v6
-        with:
-          submodules: true
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'yarn'
-      - name: Yarn Install
-        run: |
-          yarn install --immutable
-      - name: Run Tests
-        run: |
-          yarn run nx run-many --target=test
-  format:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ github.sha }} # Force checking of the whole repo when running on pushes to master
-          fetch-depth: 0
-      - name: Fetch master
-        if: ${{ github.event_name == 'pull_request' }}
-        run: |
-          git fetch --no-tags --no-recurse-submodules --filter=blob:none origin +master:refs/heads/master
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'yarn'
-      - name: Yarn Install
-        run: |
-          yarn install --immutable
-      - name: Check Formatting
-        run: |
-          yarn run nx run-many -t format --args=""
+          mapfile -t projects < <(find apps libs plugin -name project.json -exec dirname {} \; | sort)
+          yarn biome lint --diagnostic-level=warn "${projects[@]}"
+          yarn biome format "${projects[@]}"
+
   typecheck:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: ./.github/actions/setup-workspace
+      - uses: actions/cache@v5
         with:
-          node-version-file: '.nvmrc'
-          cache: 'yarn'
-      - name: Yarn Install
-        run: |
-          yarn install --immutable
+          path: dist/out-tsc
+          key: tsc-${{ runner.os }}-${{ hashFiles('.nvmrc', 'yarn.lock') }}-${{ github.sha }}
+          restore-keys: |
+            tsc-${{ runner.os }}-${{ hashFiles('.nvmrc', 'yarn.lock') }}-
       - name: Check types
         run: |
           yarn run nx run-many --target=typecheck
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'yarn'
-      - name: Yarn Install
-        run: |
-          yarn install --immutable
+      - uses: ./.github/actions/setup-workspace
       - name: Build site
         run: |
           yarn run nx run zzz-frontend:build:production
@@ -112,6 +57,7 @@ jobs:
           NX_DAEMON: false
       - name: Test the built site
         uses: ./.github/actions/test-built-site
+
   gen-file:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -122,23 +68,73 @@ jobs:
         run: |
           echo "baseKey=$(cat .gitmodules | sha256sum | cut -d " " -f 1)" >> $GITHUB_OUTPUT
           echo "key=$(git ls-tree -r HEAD | grep '^160000' | sha256sum | cut -d " " -f 1)" >> $GITHUB_OUTPUT
-      - uses: actions/cache@v5
+      - uses: actions/cache/restore@v5
         with:
           path: .git/modules
-          key: submodule-${{steps.get-cache-key.outputs.baseKey}}-${{ steps.get-cache-key.outputs.key }}
+          key: submodule-${{ steps.get-cache-key.outputs.baseKey }}-${{ steps.get-cache-key.outputs.key }}
           restore-keys: |
-            submodule-${{steps.get-cache-key.outputs.baseKey}}
+            submodule-${{ steps.get-cache-key.outputs.baseKey }}
       - uses: actions/checkout@v6
         with:
           submodules: true
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'yarn'
-      - name: Yarn Install
-        run: |
-          yarn install --immutable
+      - uses: ./.github/actions/setup-workspace
       - name: Check Gen File
         run: |
           yarn run nx run-many -t gen-file
           test -z "$(git status --porcelain | tee /dev/stderr)"
+
+  test-formula-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-workspace
+      - name: Run zzz-formula-ui tests
+        run: yarn vitest run --config libs/zzz/formula-ui/vitest.config.mts
+
+  test-formula:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-workspace
+      - name: Run zzz-formula tests
+        run: yarn vitest run --config libs/zzz/formula/vitest.config.mts
+
+  test-frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [ '1/2', '2/2' ]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-workspace
+      - name: Run zzz-frontend tests (${{ matrix.shard }})
+        working-directory: apps/zzz-frontend
+        run: ../../node_modules/.bin/vitest run --shard=${{ matrix.shard }}
+
+  test-other:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Get Cache Key
+        id: get-cache-key
+        run: |
+          echo "baseKey=$(cat .gitmodules | sha256sum | cut -d " " -f 1)" >> $GITHUB_OUTPUT
+          echo "key=$(git ls-tree -r HEAD | grep '^160000' | sha256sum | cut -d " " -f 1)" >> $GITHUB_OUTPUT
+      - uses: actions/cache/restore@v5
+        with:
+          path: .git/modules
+          key: submodule-${{ steps.get-cache-key.outputs.baseKey }}-${{ steps.get-cache-key.outputs.key }}
+          restore-keys: |
+            submodule-${{ steps.get-cache-key.outputs.baseKey }}
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - uses: ./.github/actions/setup-workspace
+      - name: Run remaining tests
+        run: |
+          yarn run nx run-many --target=test --exclude=zzz-formula-ui,zzz-frontend,zzz-formula
