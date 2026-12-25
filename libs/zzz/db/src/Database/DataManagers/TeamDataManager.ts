@@ -1,5 +1,7 @@
 import {
   zodBoolean,
+  zodClampedNumber,
+  zodEnum,
   zodEnumWithDefault,
 } from '@genshin-optimizer/common/database'
 import {
@@ -11,7 +13,11 @@ import { correctConditionalValue } from '@genshin-optimizer/game-opt/engine/cond
 import {
   type AttributeKey,
   allAttributeKeys,
+  allBangbooKeys,
   allCharacterKeys,
+  type BangbooKey,
+  type BangbooLevelKey,
+  bangbooMaxLevels,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import type {
@@ -259,12 +265,37 @@ export const enemyPresetSchema = z.object({
  */
 export type EnemyPreset = z.infer<typeof enemyPresetSchema>
 
+const bangbooLevel = (key: BangbooLevelKey) => {
+  const max = bangbooMaxLevels[key]
+  return zodClampedNumber(1, max, max).transform(Math.floor)
+}
+
+const bangbooSchema = z.object({
+  key: zodEnum(allBangbooKeys),
+  level: bangbooLevel('level'),
+  activeSkill: bangbooLevel('activeSkill'),
+  additionalAbility: bangbooLevel('additionalAbility'),
+  /**
+   * The settings of its sheet for each Agent. Those of an Agent who left the
+   * squad stay, in case they come back.
+   */
+  conditionals: z
+    .array(
+      conditionalSchema.pick({ src: true, condKey: true, condValue: true })
+    )
+    .catch([]),
+})
+
+/** The Bangboo of a squad. It belongs to the squad and not to an Agent. */
+export type TeamBangboo = z.infer<typeof bangbooSchema>
+
 const teamSchema = z.object({
   teammates: z.array(teammateDatumSchema).catch([]),
   frames: z.array(optFrameSchema).catch([]),
   enemyDef: z.number().catch(953),
   enemyStunMultiplier: z.number().catch(150),
   enemyPreset: enemyPresetSchema.optional().catch(undefined),
+  bangboo: bangbooSchema.optional().catch(undefined),
 })
 
 export type Team = Omit<z.infer<typeof teamSchema>, 'frames'> & {
@@ -298,6 +329,7 @@ export class TeamDataManager extends DataManager<
       enemyDef,
       enemyStunMultiplier,
       enemyPreset,
+      bangboo,
     } = result.data
 
     const teammates = this.validateTeammates(rawTeammates, key)
@@ -313,6 +345,7 @@ export class TeamDataManager extends DataManager<
       enemyDef,
       enemyStunMultiplier,
       ...(enemyPreset && { enemyPreset }),
+      ...(bangboo && { bangboo: this.validateBangboo(bangboo) }),
     }
   }
 
@@ -394,6 +427,28 @@ export class TeamDataManager extends DataManager<
       enemyStats,
       description: correctTargetName(description),
       ...(stunned !== undefined && { stunned }),
+    }
+  }
+
+  private validateBangboo({
+    conditionals,
+    ...bangboo
+  }: TeamBangboo): TeamBangboo {
+    const getConditional = this.database.conditionalLookup
+    const seen = new Set<string>()
+    return {
+      ...bangboo,
+      conditionals: conditionals.flatMap(({ src, condKey, condValue }) => {
+        if (!condValue || !isMember(src)) return []
+        // Until the catalog is there, only the shape can be checked.
+        if (!getConditional) return [{ src, condKey, condValue }]
+        const cond = getConditional(bangboo.key, condKey)
+        const id = `${src}:${condKey}`
+        if (!cond || seen.has(id)) return []
+        seen.add(id)
+        condValue = correctConditionalValue(cond, condValue)
+        return condValue ? [{ src, condKey, condValue }] : []
+      }),
     }
   }
 
@@ -650,6 +705,50 @@ export class TeamDataManager extends DataManager<
       enemyPreset,
       frames: patchFrame0(team, { enemyStats }),
     }))
+  }
+
+  /** Another Bangboo starts at its highest levels, without any settings. */
+  setBangboo(teamKey: CharacterKey, key: BangbooKey | null) {
+    return this.set(
+      teamKey,
+      ({ bangboo }) =>
+        key !== (bangboo?.key ?? null) && {
+          bangboo: key
+            ? { key, ...bangbooMaxLevels, conditionals: [] }
+            : undefined,
+        }
+    )
+  }
+
+  setBangbooLevels(
+    teamKey: CharacterKey,
+    levels: Partial<Record<BangbooLevelKey, number>>
+  ) {
+    return this.set(
+      teamKey,
+      ({ bangboo }) => !!bangboo && { bangboo: { ...bangboo, ...levels } }
+    )
+  }
+
+  /** Changes a setting of the Bangboo's sheet for one Agent. 0 removes it. */
+  setBangbooConditional(
+    teamKey: CharacterKey,
+    src: CharacterKey,
+    condKey: string,
+    condValue: number
+  ) {
+    return this.set(teamKey, ({ bangboo }) => {
+      if (!bangboo) return false
+      const conditionals = [...bangboo.conditionals]
+      const index = conditionals.findIndex(
+        (row) => row.src === src && row.condKey === condKey
+      )
+      if ((conditionals[index]?.condValue ?? 0) === condValue) return false
+      const row = { src, condKey, condValue }
+      if (index < 0) conditionals.push(row)
+      else conditionals[index] = row
+      return { bangboo: { ...bangboo, conditionals } }
+    })
   }
 
   /**
