@@ -39,6 +39,16 @@
   "liveImport": {
     "lockedInventory": "Live Import manages this inventory. Turn off Live Import in Settings to edit equipment or upload a file. You can still plan and save builds."
   },
+  "unknownGear": {
+    "notice_one": "{{items}} from a newer version of Zenless Optimizer is hidden here and kept unchanged in storage. Reload to get the new version.",
+    "notice_other": "{{items}} from a newer version of Zenless Optimizer are hidden here and kept unchanged in storage. Reload to get the new version.",
+    "discs_one": "{{count}} Drive Disc",
+    "discs_other": "{{count}} Drive Discs",
+    "wengines_one": "{{count}} W-Engine",
+    "wengines_other": "{{count}} W-Engines",
+    "characters_one": "{{count}} Agent",
+    "characters_other": "{{count}} Agents"
+  },
   "error": {
     "load": "This page could not be loaded. Zenless Optimizer may have been updated, or you may be offline. Reload to try again.",
     "unexpected": "An unexpected error occurred. Reload to try again.",

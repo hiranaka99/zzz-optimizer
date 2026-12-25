@@ -123,11 +123,14 @@ describe('DiscDataManager', () => {
       expect(parseDisc(row)).toStrictEqual(parsed.data)
       const raw = JSON.stringify(row)
       if (raw !== undefined) {
-        // Storage sees JSON's normalization of -0 and non-finite numbers.
+        // Storage sees JSON's normalization of -0 and non-finite numbers,
+        // and leaves entries with unknown keys or mismatched main stats untouched.
         const stored = discSchema.safeParse(JSON.parse(raw))
-        expect(parseStoredDisc(raw)?.disc).toStrictEqual(
-          stored.success ? applyDiscRules(stored.data) : undefined
-        )
+        const storedResult = parseStoredDisc(raw)
+        if (!storedResult?.unknown)
+          expect(storedResult?.disc).toStrictEqual(
+            stored.success ? applyDiscRules(stored.data) : undefined
+          )
       }
       for (const allowZero of [false, true]) {
         expect(validateDisc(row, allowZero)).toStrictEqual(

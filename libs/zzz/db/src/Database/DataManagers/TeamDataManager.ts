@@ -303,6 +303,28 @@ const teamSchema = z.object({
   bangboo: bangbooSchema.optional().catch(undefined),
 })
 
+const characterKeySet = new Set<string>(allCharacterKeys)
+
+const knownTeamKeys = new Set([
+  ...Object.keys(teamSchema.shape),
+  'id',
+  // Removed in #728; older squads should still drop it when loaded.
+  'enemyLvl',
+  '__proto__',
+  'constructor',
+  'prototype',
+])
+
+function unknownTeamFields(obj: unknown): Record<string, unknown> | undefined {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return undefined
+  let extra: Record<string, unknown> | undefined
+  for (const [field, value] of Object.entries(obj)) {
+    if (knownTeamKeys.has(field) || value === undefined) continue
+    ;(extra ??= {})[field] = value
+  }
+  return extra
+}
+
 export type Team = Omit<z.infer<typeof teamSchema>, 'frames' | 'teammates'> & {
   teammates: TeammateDatum[]
   frames: OptFrame[]
@@ -364,6 +386,20 @@ export class TeamDataManager extends DataManager<
     super(database, 'teams')
   }
 
+  protected override isUnknownStored(value: unknown, id: CharacterKey) {
+    if (!value || typeof value !== 'object' || Array.isArray(value))
+      return false
+    if (characterKeySet.has(id) || !id.trim()) return false
+    const teammates = (value as { teammates?: unknown }).teammates
+    return (
+      Array.isArray(teammates) &&
+      teammates.length > 0 &&
+      typeof teammates[0] === 'object' &&
+      teammates[0] !== null &&
+      (teammates[0] as { characterKey?: unknown }).characterKey === id
+    )
+  }
+
   override validate(obj: unknown, key: CharacterKey): Team | undefined {
     return this.read(obj, key, (id) => !!this.database.optConfigs.get(id))?.team
   }
@@ -401,6 +437,7 @@ export class TeamDataManager extends DataManager<
     const valid = rawFrames.map((frame) => this.validateOptFrame(frame, key))
     // The first entry isn't always the first hit, which brings its own state.
     const frames = withStunnedStates(valid, stunnedStates(valid, key), key)
+    const extra = unknownTeamFields(obj)
 
     return {
       team: {
@@ -411,6 +448,7 @@ export class TeamDataManager extends DataManager<
         ...(enemyPreset && { enemyPreset }),
         ...(targetAgent && targetAgent !== key && { targetAgent }),
         ...(bangboo && { bangboo: this.validateBangboo(bangboo) }),
+        ...extra,
       },
       omittedTeammates: parsed.omittedTeammates,
     }

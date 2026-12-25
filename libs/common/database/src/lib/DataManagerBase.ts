@@ -245,6 +245,9 @@ export class DataManagerBase<
     if (this.dataKey.endsWith('s')) return this.dataKey.slice(0, -1)
     return this.dataKey
   }
+  protected isReservedKey(_key: string) {
+    return false
+  }
   generateKey(keys?: Set<string>): string {
     let index = keys
       ? Math.max(keys.size, this.reservedIndices.get(keys) ?? 0)
@@ -252,7 +255,10 @@ export class DataManagerBase<
     const prefix = this.goKeySingle
     while (true) {
       const key = `${prefix}_${index}`
-      if (keys ? !keys.has(key) : !this.data[key as CacheKey]) {
+      if (
+        !this.isReservedKey(key) &&
+        (keys ? !keys.has(key) : !this.data[key as CacheKey])
+      ) {
         if (keys) this.reservedIndices.set(keys, index)
         else this.nextIndex = index
         return key

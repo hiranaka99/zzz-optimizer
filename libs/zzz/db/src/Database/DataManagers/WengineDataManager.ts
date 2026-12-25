@@ -1,6 +1,9 @@
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
-import { parseWengine } from '@genshin-optimizer/zzz/zood'
+import {
+  isUnknownStoredWengine,
+  parseWengine,
+} from '@genshin-optimizer/zzz/zood'
 import type { ICachedWengine } from '../../Interfaces/IDbWengine'
 import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
@@ -24,6 +27,9 @@ export class WengineDataManager extends EquipmentDataManager<
     super(database, 'wengines')
   }
 
+  protected override isUnknownStored(value: unknown) {
+    return isUnknownStoredWengine(value)
+  }
   override validate(obj: unknown): IWengine | undefined {
     return parseWengine(obj)
   }

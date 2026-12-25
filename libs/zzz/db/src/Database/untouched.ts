@@ -17,6 +17,7 @@ function isUntouchedAgent({ chars }: ZzzDatabase, key: CharacterKey) {
  * kind always count as the player's.
  */
 export function isUntouched(db: ZzzDatabase) {
+  if (db.dataManagers.some((manager) => manager.skippedCount > 0)) return false
   const { chars, teams, optConfigs } = db
   const squads = teams.entries.filter(([key]) => isUntouchedSquad(db, key))
   const untouched = new Map<unknown, ReadonlySet<string>>([

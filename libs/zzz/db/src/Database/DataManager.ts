@@ -1,7 +1,4 @@
-import {
-  DataManagerBase,
-  hydrateRecord,
-} from '@genshin-optimizer/common/database'
+import { DataManagerBase } from '@genshin-optimizer/common/database'
 import type { IZenlessObjectDescription, IZZZDatabase, ZzzDatabase } from '..'
 import { isOutdated } from './outdated'
 export class DataManager<
@@ -16,6 +13,37 @@ export class DataManager<
   StorageValue,
   ZzzDatabase
 > {
+  /** Raw storage strings for entries this version doesn't know, kept untouched. */
+  protected skipped = new Map<string, string>()
+  get skippedCount() {
+    return this.skipped.size
+  }
+  get skippedKeys() {
+    return this.skipped.keys()
+  }
+  isSkipped(key: CacheKey | string) {
+    return this.skipped.has(this.toStorageKey(key as CacheKey))
+  }
+  protected override isReservedKey(key: string) {
+    return this.isSkipped(key)
+  }
+  override copyFrom(source: this) {
+    super.copyFrom(source)
+    this.skipped = new Map(source.skipped)
+  }
+  override stageFrom(source: this) {
+    super.stageFrom(source)
+    this.skipped = new Map(source.skipped)
+  }
+  protected saveSkippedStorage() {
+    if (this.database.isStaging) return
+    for (const [storageKey, raw] of this.skipped)
+      this.database.storage.setString(storageKey, raw)
+  }
+  override saveStorage() {
+    super.saveStorage()
+    this.saveSkippedStorage()
+  }
   get storageKeys() {
     return this.keys.map((key) => this.toStorageKey(key))
   }
@@ -30,6 +58,7 @@ export class DataManager<
     value: StorageValue,
     reason: 'new' | 'update'
   ) {
+    if (this.isSkipped(key)) return false
     // Before toCache, which can already change other records.
     return this.database.isCurrent() && super.setValidated(key, value, reason)
   }
@@ -73,21 +102,38 @@ export class DataManager<
   canReload(id: string) {
     return id.startsWith(`${this.goKeySingle}_`)
   }
+  protected isUnknownStored(_value: unknown, _id: CacheKey) {
+    return false
+  }
   hydrate(keys: readonly string[]) {
+    const { storage } = this.database
     for (const key of keys) {
       const id = this.toCacheKey(key)
-      hydrateRecord(
-        this.database.storage,
-        key,
-        (value) => {
-          const valid = this.validate(value, id)
-          const cached = valid && this.toCache(valid, id)
-          if (!cached) return undefined
-          this.cache(id, cached)
-          return cached
-        },
-        (cached) => this.serialize(cached)
-      )
+      const raw = storage.getString(key)
+      let value: unknown
+      if (raw) {
+        try {
+          value = JSON.parse(raw)
+        } catch {
+          // Missing and malformed entries both need to be rebuilt or removed.
+        }
+      }
+      if (
+        raw !== undefined &&
+        value !== undefined &&
+        this.isUnknownStored(value, id)
+      ) {
+        this.skipped.set(key, raw)
+        continue
+      }
+      const valid = this.validate(value, id)
+      const cached = valid && this.toCache(valid, id)
+      if (cached) this.cache(id, cached)
+      const canonical =
+        cached === undefined ? undefined : this.serialize(cached)
+      if (canonical === raw) continue
+      if (canonical === undefined) storage.remove(key)
+      else storage.setString(key, canonical)
     }
   }
   exportZOOD(zood: Partial<IZenlessObjectDescription & IZZZDatabase>) {
@@ -139,6 +185,7 @@ export class EquipmentDataManager<
   }
   override saveStorage() {
     for (const id of this.keys) this.saveStorageEntry(id, this.get(id)!)
+    this.saveSkippedStorage()
   }
 
   saveImported(id: string, value: StorageValue, reason: 'new' | 'update') {

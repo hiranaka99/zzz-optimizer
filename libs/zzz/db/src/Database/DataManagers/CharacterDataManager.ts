@@ -3,7 +3,10 @@ import { deepFreeze, objKeyMap } from '@genshin-optimizer/common/util'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { ICharacter } from '@genshin-optimizer/zzz/zood'
-import { parseCharacter } from '@genshin-optimizer/zzz/zood'
+import {
+  isUnknownStoredCharacter,
+  parseCharacter,
+} from '@genshin-optimizer/zzz/zood'
 import type { ICachedCharacter } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataManager } from '../DataManager'
@@ -31,6 +34,9 @@ export class CharacterDataManager extends DataManager<
   }
   protected override cache(key: CharacterKey, character: ICachedCharacter) {
     super.cache(key, character, this.attaching ? 0 : 6)
+  }
+  protected override isUnknownStored(value: unknown) {
+    return isUnknownStoredCharacter(value)
   }
   override validate(obj: unknown) {
     return parseCharacter(obj)

@@ -3,7 +3,7 @@ import {
   DBLocalStorage,
 } from '@genshin-optimizer/common/database'
 import { ModalWrapper } from '@genshin-optimizer/common/ui'
-import { ZzzDatabase, importZOOD } from '@genshin-optimizer/zzz/db'
+import { importZOOD, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
@@ -1172,6 +1172,93 @@ describe('App', () => {
       expect(
         screen.getAllByRole('alert').map((alert) => alert.textContent)
       ).toContainEqual(expect.stringContaining(text))
+    })
+  })
+
+  describe('when storage holds gear or Agents this version does not know', () => {
+    const rawDisc = JSON.stringify({
+      setKey: 'FutureSet',
+      rarity: 'S',
+      level: 15,
+      slotKey: '4',
+      mainStatKey: 'hp_',
+      substats: [{ key: 'crit_', upgrades: 2 }],
+      location: '',
+      lock: false,
+      trash: false,
+    })
+    const rawWengine = JSON.stringify({
+      key: 'FutureWengine',
+      level: 60,
+      phase: 1,
+      modification: 5,
+      location: '',
+      lock: false,
+    })
+    const rawChar = JSON.stringify({
+      key: 'FutureAgent',
+      level: 60,
+      promotion: 5,
+      mindscape: 0,
+      core: 6,
+      dodge: 12,
+      basic: 12,
+      chain: 12,
+      special: 12,
+      assist: 12,
+      potential: 0,
+    })
+
+    beforeEach(() => {
+      window.dispatchEvent(new Event('pagehide'))
+      localStorage.clear()
+      onTestFinished(() => {
+        vi.restoreAllMocks()
+        localStorage.clear()
+        location.hash = ''
+      })
+    })
+
+    it('shows a warning with the skipped counts and a reload button, and keeps storage untouched', async () => {
+      const reload = stubReload()
+      localStorage.setItem('zzz_disc_0', rawDisc)
+      localStorage.setItem('zzz_disc_1', rawDisc)
+      localStorage.setItem('zzz_wengine_0', rawWengine)
+      localStorage.setItem('zzz_character_FutureAgent', rawChar)
+
+      const app = await openApp('discs', (name) => () => `The ${name} page`)
+      await screen.findByText('The discs page')
+
+      const alert = screen.getByRole('alert')
+      expect(alert.textContent).toContain('2 Drive Discs')
+      expect(alert.textContent).toContain('1 W-Engine')
+      expect(alert.textContent).toContain('1 Agent')
+      expect(localStorage.getItem('zzz_disc_0')).toBe(rawDisc)
+      expect(localStorage.getItem('zzz_wengine_0')).toBe(rawWengine)
+      expect(localStorage.getItem('zzz_character_FutureAgent')).toBe(rawChar)
+
+      fireEvent.click(within(alert).getByRole('button', { name: 'Reload' }))
+      expect(reload).toHaveBeenCalledOnce()
+      closeApp(app)
+    })
+
+    it('hides the notice when the outdated-tab banner takes over', async () => {
+      localStorage.setItem('zzz_disc_0', rawDisc)
+      const app = await openApp('discs', (name) => () => `The ${name} page`)
+      await screen.findByText('The discs page')
+      expect(screen.getAllByRole('alert')).toHaveLength(1)
+      expect(screen.getByRole('alert').textContent).toContain('1 Drive Disc')
+
+      await act(async () => {
+        localStorage.setItem('zzz_db_ver', '10')
+        window.dispatchEvent(new StorageEvent('storage', { key: 'zzz_db_ver' }))
+      })
+      const alerts = screen.getAllByRole('alert')
+      expect(alerts).toHaveLength(1)
+      expect(alerts[0].textContent).toContain(
+        'Zenless Optimizer was updated in another tab.'
+      )
+      closeApp(app)
     })
   })
 })

@@ -313,7 +313,9 @@ function assignIds<T>(
   for (const id of records.keys()) {
     if (!needed.has(id)) continue
     const isFree =
-      manager.canReload(id) && (!manager.get(id) || replaced.has(id))
+      manager.canReload(id) &&
+      !manager.isSkipped(id) &&
+      (!manager.get(id) || replaced.has(id))
     const storedId = isFree ? id : manager.generateKey(taken)
     taken.add(storedId)
     ids.set(id, storedId)

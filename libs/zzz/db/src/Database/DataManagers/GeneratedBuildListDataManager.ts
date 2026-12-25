@@ -190,6 +190,8 @@ const savedNow = ({
   savedDate: Date.now(),
 })
 
+const characterKeySet = new Set<unknown>(allCharacterKeys)
+
 export class GeneratedBuildListDataManager extends DataManager<
   string,
   'generatedBuildList',
@@ -198,6 +200,16 @@ export class GeneratedBuildListDataManager extends DataManager<
 > {
   constructor(database: ZzzDatabase) {
     super(database, 'generatedBuildList')
+  }
+  protected override isUnknownStored(value: unknown) {
+    if (!value || typeof value !== 'object' || Array.isArray(value))
+      return false
+    const agent = (value as { agent?: unknown }).agent
+    return (
+      typeof agent === 'string' &&
+      agent.trim().length > 0 &&
+      !characterKeySet.has(agent)
+    )
   }
   override validate(obj: unknown): GeneratedBuildList | undefined {
     return this.read(obj, (id) => id)
