@@ -15,6 +15,7 @@ export {
   type CatalogOverlays,
   type FormulaRef,
   type FormulaSheet,
+  isDamageRef,
   isFormulaSheet,
   type SpecificDmgTypeKey,
   STAT_SHEET,

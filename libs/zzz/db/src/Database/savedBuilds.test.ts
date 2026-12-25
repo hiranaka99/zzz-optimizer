@@ -62,6 +62,29 @@ describe('saved builds', () => {
     }
   })
 
+  it('know every hit that their search was for', () => {
+    const { db, gear } = setup()
+    const hit = (name: string) =>
+      ({ sheet: 'Anby', name, dim: 'standardDmg' }) as const
+    const search = {
+      target: hit('BasicAttackTurboVolt_0'),
+      targetLabel: 'Two hits',
+      targetName: 'Stun window',
+      buildDate: 5,
+      hits: [
+        { ref: hit('BasicAttackTurboVolt_0'), count: 12 },
+        { ref: hit('ChainAttackElectroEngine_0'), count: 1.5 },
+      ],
+    }
+    db.generatedBuildList.saveBuild({ agent: 'Anby', name: '', gear, search })
+    const other = newDatabase()
+    importFile(other, content(db))
+    for (const current of [db, reload(db), other])
+      expect(current.generatedBuildList.savedBuilds('Anby')[0].search).toEqual(
+        search
+      )
+  })
+
   it('can hold gear with empty slots, or nothing about a search', () => {
     const { db } = setup()
     db.generatedBuildList.saveBuild({

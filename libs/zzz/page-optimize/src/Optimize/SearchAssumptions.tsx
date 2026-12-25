@@ -1,6 +1,7 @@
 import {
   type critModeKey,
   getTeamEnemy,
+  stunnedStatesDiffer,
   type TeamConditional,
 } from '@genshin-optimizer/zzz/db'
 import {
@@ -8,11 +9,12 @@ import {
   usePickedEnemy,
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
+import { useResolvedOptTarget } from '@genshin-optimizer/zzz/formula-ui'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Button, Typography } from '@mui/material'
 import { type ReactNode, type RefObject, useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { countConditionals } from '../assumptions'
+import { countConditionals, stunnedText } from '../assumptions'
 import { openHitMode } from '../optimizeSections'
 
 type Opener = RefObject<HTMLButtonElement | null>
@@ -27,6 +29,7 @@ export function SearchAssumptions({
   wengineConditionals,
   setConditionals,
   openSetup,
+  openHits,
   wengineOpener,
   discOpener,
 }: {
@@ -37,12 +40,16 @@ export function SearchAssumptions({
   /** Whether the eligible discs can complete a 4p set with some. */
   setConditionals: boolean
   openSetup: (section: string) => void
+  /** Opens the list of several hits, where each one has its Stunned state. */
+  openHits: () => void
   wengineOpener: Opener
   discOpener: Opener
 }) {
   const { t } = useTranslation('page_optimize')
   const { key } = useCharacterContext()!
+  const { hits } = useResolvedOptTarget()
   const counts = countConditionals(key, conditionals)
+  const differ = stunnedStatesDiffer(hits)
   const enemy = usePickedEnemy(useTeamSlice(key, getTeamEnemy))
   const titleId = useId()
   // A W-Engine that isn't searched has its conditionals on the Setup tab only.
@@ -76,8 +83,8 @@ export function SearchAssumptions({
           })}
         </Part>
       )}
-      <Part onClick={() => openSetup('enemyStats')}>
-        {t(counts.stunned ? 'assumptions.stunned' : 'assumptions.notStunned')}
+      <Part onClick={differ ? openHits : () => openSetup('enemyStats')}>
+        {stunnedText(t, hits, counts.stunned)}
       </Part>
       <Part onClick={() => openSetup('Conditionals')}>
         {t('assumptions.setup', { count: counts.setup })}

@@ -31,7 +31,7 @@ import {
 import type { DiscIds, ICachedCharacter, Team } from '@genshin-optimizer/zzz/db'
 import {
   discStatsChanged,
-  getTeamFrame0,
+  getTeamTarget,
   teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
 import {
@@ -290,7 +290,8 @@ function useGear(
   )
 }
 
-const previewConditionals = (team: Team) => getTeamFrame0(team).conditionals
+const previewConditionals = (team: Team) =>
+  getTeamTarget(team).settings.conditionals
 
 /**
  * Previews every Drive Disc set and the given W-Engines as if the Agent had them

@@ -1,7 +1,7 @@
 import type { Tag } from '@genshin-optimizer/game-opt/engine'
 import { TagRowIdContext } from '@genshin-optimizer/game-opt/sheet-ui'
 import { isFormulaSheet, STAT_SHEET } from '@genshin-optimizer/zzz/formula'
-import { Box } from '@mui/material'
+import { Box, type SxProps } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useResolvedOptTarget } from './hooks'
 
@@ -24,19 +24,14 @@ export function OptTargetTagRowSxProvider({
 }: {
   children: ReactNode
 }) {
-  const { ref } = useResolvedOptTarget()
+  const { hits } = useResolvedOptTarget()
+  const sx: Record<string, SxProps> = {}
+  for (const { ref } of hits)
+    if (ref) sx[`& [data-tag-row="${ref.sheet}:${ref.name}"]`] = optTargetRowSx
 
   return (
     <TagRowIdContext.Provider value={getTagRowId}>
-      <Box
-        sx={
-          ref && {
-            [`& [data-tag-row="${ref.sheet}:${ref.name}"]`]: optTargetRowSx,
-          }
-        }
-      >
-        {children}
-      </Box>
+      <Box sx={sx as SxProps}>{children}</Box>
     </TagRowIdContext.Provider>
   )
 }

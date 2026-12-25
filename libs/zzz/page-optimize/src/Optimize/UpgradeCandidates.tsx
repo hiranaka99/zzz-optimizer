@@ -12,6 +12,7 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import {
   TeamEntriesContext,
+  targetFrames,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
   useZzzCalcContext,
@@ -84,7 +85,8 @@ export function UpgradeCandidates(props: Props) {
 function Candidates({ targetRef, openSetup }: Props) {
   const { t } = useTranslation('upgrades')
   const { key, equippedDiscs, equippedWengine } = useCharacterContext()!
-  const { ref, tag } = useResolvedOptTarget()
+  const resolved = useResolvedOptTarget()
+  const target = useMemo(() => targetFrames(resolved), [resolved])
   const team = useTeam(key)
   const calc = useZzzCalcContext()
   const current = useEquippedOptTargetValue()
@@ -101,21 +103,21 @@ function Candidates({ targetRef, openSetup }: Props) {
   const setup = useMemo<UpgradeSetup | undefined>(
     () =>
       calc &&
-      tag && {
+      target && {
         characterKey: build.key,
         calc,
-        target: tag,
+        target,
         wengine: build.wengine,
         equipped: build.equipped,
       },
-    [build, calc, tag]
+    [build, calc, target]
   )
   if (!setup || !hasGear(build))
     return (
       <Stack role="status" spacing={1} sx={{ alignItems: 'flex-start' }}>
         {!setup && (
           <Missing
-            message={t(ref ? 'inactiveTarget' : 'missingTarget')}
+            message={t(resolved.ref ? 'inactiveTarget' : 'missingTarget')}
             action={t('chooseTarget')}
             onClick={() => {
               targetRef.current?.focus()
@@ -134,14 +136,7 @@ function Candidates({ targetRef, openSetup }: Props) {
     )
   return (
     <>
-      {ref && team && (
-        <UpgradeBasis
-          formulaRef={ref}
-          tag={setup.target}
-          current={current}
-          team={team}
-        />
-      )}
+      {team && <UpgradeBasis target={resolved} current={current} team={team} />}
       <UpgradeMethod />
       <Results setup={setup} discs={build.discs} />
     </>

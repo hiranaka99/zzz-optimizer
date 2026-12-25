@@ -16,6 +16,7 @@ import {
 } from '@mui/material'
 import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { freeBuildName, maxBuildNameLength } from './savedBuildName'
 
 /** `onSave` says whether it saved the name. It throws if the storage is full. */
 export function BuildNameDialog({
@@ -69,7 +70,9 @@ export function BuildNameDialog({
             value={name}
             onChange={(event) => setName(event.target.value)}
             onFocus={(event) => event.target.select()}
-            slotProps={{ htmlInput: { maxLength: 100, autoComplete: 'off' } }}
+            slotProps={{
+              htmlInput: { maxLength: maxBuildNameLength, autoComplete: 'off' },
+            }}
           />
           {/* The app already shows why an outdated tab doesn't save. */}
           {failed && !outdated && (
@@ -112,7 +115,7 @@ export function SaveBuild({
       {button(() => {
         const used = database.generatedBuildList.savedBuilds(agent)
         setSuggested(
-          freeName(
+          freeBuildName(
             suggestion,
             used.map(({ name }) => name)
           )
@@ -144,11 +147,4 @@ export function SaveBuild({
       />
     </>
   )
-}
-
-/** The name, with a number if another build already has it. */
-function freeName(name: string, used: string[]) {
-  let free = name
-  for (let i = 2; used.includes(free); i++) free = `${name} (${i})`
-  return free
 }

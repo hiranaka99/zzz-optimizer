@@ -145,7 +145,7 @@ it('recalculates with the target, enemy, squad and gear of now', async () => {
   await change(() => database.teams.set('Anby', { enemyDef: 2000 }))
   await change(() => {
     database.teams.setTeammate('Anby', 'Caesar', 0)
-    database.teams.setFrame0('Anby', {
+    database.teams.setTargetSettings('Anby', {
       conditionals: [
         {
           sheet: 'Caesar',
@@ -161,19 +161,19 @@ it('recalculates with the target, enemy, squad and gear of now', async () => {
     database.discs.set(better[2], { level: 12 })
   })
   await change(() => {
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'stat', name: 'hp', dim: 'final' },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'stat',
+      name: 'hp',
+      dim: 'final',
     })
   })
   expect(score('Mine')).toMatch(/HP [\d.]+\+[\d.]+% vs equipped/)
   act(() => targetTurboVolt(database))
   await change(() => {
-    database.teams.setFrame0('Anby', {
-      ref: {
-        sheet: 'Anby',
-        name: 'BasicAttackTurboVolt_0',
-        dim: 'dazeBuildup',
-      },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'Anby',
+      name: 'BasicAttackTurboVolt_0',
+      dim: 'dazeBuildup',
     })
   })
   expect(score('Mine')).toMatch(/Daze [\d.]+/)
@@ -183,8 +183,10 @@ it('saves the equipped gear with empty slots, and shows it without a value if th
   const { database, worn, wengineId } = setup()
   database.discs.set(worn[3], { location: '' })
   // Only Cannon Rotor deals this hit.
-  database.teams.setFrame0('Anby', {
-    ref: { sheet: 'CannonRotor', name: 'damage', dim: 'standardDmg' },
+  database.teams.setTargetHit('Anby', {
+    sheet: 'CannonRotor',
+    name: 'damage',
+    dim: 'standardDmg',
   })
   const view = await renderOptimize(database)
   expect(names()).toEqual([])
@@ -217,8 +219,10 @@ it('shows the value of builds that enable a target the equipped gear lacks', asy
     database.discs.set(id, { location: key })
   database.wengines.set(wengineId, { location: key })
   // Only an Attack Agent with Cannon Rotor deals this hit.
-  database.teams.setFrame0(key, {
-    ref: { sheet: 'CannonRotor', name: 'damage', dim: 'standardDmg' },
+  database.teams.setTargetHit(key, {
+    sheet: 'CannonRotor',
+    name: 'damage',
+    dim: 'standardDmg',
   })
   const cannon = database.wengines.new(initialWengine('CannonRotor'))
   for (const [name, discIds, wengine] of [

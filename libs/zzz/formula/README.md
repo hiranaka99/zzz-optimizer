@@ -18,7 +18,7 @@ Cold database hydration uses `@genshin-optimizer/zzz/formula/persistence` to che
 
 The roster checks names, dimensions and allowed overrides against the generated target index. The calculator shares that index and loads the corresponding combat tags when needed. The conditional catalog stores each distinct rule once. Run the formula generator after changing listings or conditionals to keep these files in sync.
 
-Import `teamToSolverFrames` from `@genshin-optimizer/zzz/db/solver-frames` when converting validated frames to solver tags. This helper needs the full catalog.
+Read a squad's target with `getTeamTarget` from `@genshin-optimizer/zzz/db`: its hits, and the settings they share. `resolveOptTarget` in `@genshin-optimizer/zzz/formula-ui` adds the calculator tag of each hit that is available. This needs the full catalog.
 
 Run `node tools/scripts/measure-startup.mjs --check` from the repository root to verify the production graph. The script follows static imports and counts each JavaScript chunk once. To compare with an earlier revision, run the same script there without `--check`.
 

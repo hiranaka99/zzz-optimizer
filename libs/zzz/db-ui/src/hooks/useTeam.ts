@@ -1,6 +1,11 @@
 import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { Team } from '@genshin-optimizer/zzz/db'
+import {
+  defaultTargetSettings,
+  getTeamTarget,
+  type TargetSettings,
+  type Team,
+} from '@genshin-optimizer/zzz/db'
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useDatabaseContext } from '../context'
 
@@ -42,6 +47,18 @@ export function useTeamSlice<Value>(
     useCallback((notify) => teams.follow(key, notify), [teams, key]),
     snapshot
   )
+}
+
+/** A setting that every hit of the squad's target shares. */
+export function useTargetSetting<Field extends keyof TargetSettings>(
+  key: CharacterKey,
+  field: Field
+): TargetSettings[Field] {
+  const select = useCallback(
+    (team: Team) => getTeamTarget(team).settings[field],
+    [field]
+  )
+  return useTeamSlice(key, select) ?? defaultTargetSettings[field]
 }
 
 /** Validation recreates nested arrays on every team edit. Compare only the

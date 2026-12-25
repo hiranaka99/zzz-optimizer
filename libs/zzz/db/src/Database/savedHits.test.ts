@@ -109,3 +109,124 @@ it.each<[string, string, number[]]>([
     database.teams.get(sheet as 'Lycaon')!.frames.map((frame) => frame.ref)
   ).toEqual(rows.map(ref))
 })
+
+describe('the hits that search results and saved builds are for', () => {
+  const hit = (name: string, dim = 'standardDmg') => ({
+    sheet: 'Claret',
+    name,
+    dim,
+  })
+  const generic = hit('standardDmgInst')
+  const sharp = hit('sharpDmgInst', 'sharpDmg')
+  const gone = hit('NotARealFormula_0')
+  const list = {
+    builds: [],
+    buildDate: 1,
+    target: generic,
+    targetLabel: 'Two hits',
+    hits: [
+      { ref: generic, count: 4 },
+      { ref: generic, count: 1.5 },
+    ],
+  }
+  function load(row: object) {
+    const storage = createTestSandboxStorage()
+    storage.set('zzz_generatedBuildList_run', row)
+    const database = new ZzzDatabase(1, storage)
+    expect(database.needsFormulaValidation).toBe(true)
+    database.enableFormulaValidation(validation)
+    const read = (db: ZzzDatabase) =>
+      db.generatedBuildList.get('zzz_generatedBuildList_run')!
+    // The corrected refs are saved too.
+    expect(read(new ZzzDatabase(1, storage))).toEqual(read(database))
+    return read(database)
+  }
+
+  it('are corrected like a single target', () => {
+    expect(load(list)).toMatchObject({
+      target: sharp,
+      targetLabel: 'Two hits',
+      hits: [
+        { ref: sharp, count: 4 },
+        { ref: sharp, count: 1.5 },
+      ],
+    })
+  })
+
+  it('keep the place and count of a hit that no longer exists', () => {
+    const [first, second] = list.hits
+    expect(
+      load({ ...list, target: gone, hits: [{ ...first, ref: gone }, second] })
+    ).toMatchObject({
+      target: undefined,
+      targetLabel: 'Two hits',
+      hits: [{ count: 4 }, { ref: sharp, count: 1.5 }],
+    })
+  })
+
+  it('keep whether the enemy was Stunned for each of them', () => {
+    const states = (...stunned: unknown[]) =>
+      load({
+        ...list,
+        hits: list.hits.map((hit, i) => ({ ...hit, stunned: stunned[i] })),
+      }).hits
+    expect(states(true, false)).toMatchObject([
+      { ref: sharp, count: 4, stunned: true },
+      { ref: sharp, count: 1.5, stunned: false },
+    ])
+    for (const hit of states('yes', undefined)!)
+      expect(hit).not.toHaveProperty('stunned')
+  })
+
+  describe('with what each hit added to a build', () => {
+    const build = { discIds: {}, value: 30 }
+    const read = (row: object) =>
+      load({ ...list, ...row }).builds.map(({ hitValues }) => hitValues)
+
+    it('keep it, also for a hit that no longer exists', () => {
+      const [first, second] = list.hits
+      expect(
+        read({
+          hits: [{ ...first, ref: gone }, second],
+          builds: [{ ...build, hitValues: [30, 0] }],
+        })
+      ).toEqual([[30, 0]])
+    })
+
+    it.each<[string, unknown]>([
+      ['is missing', undefined],
+      ['doesn’t have one value for each hit', [10, 10, 10]],
+      ['has something else than numbers', [10, null]],
+      ['isn’t a list', 'broken'],
+    ])('drop only that if it %s', (_, hitValues) => {
+      const loaded = load({ ...list, builds: [{ ...build, hitValues }] })
+      expect(loaded.builds).toMatchObject([{ value: 30 }])
+      expect(loaded.builds[0]).not.toHaveProperty('hitValues')
+      expect(loaded.hits).toHaveLength(2)
+    })
+
+    it('drop it for a single hit', () => {
+      const { hits: _, ...single } = list
+      const builds = [{ ...build, hitValues: [30, 0] }]
+      expect(load({ ...single, builds }).builds[0]).not.toHaveProperty(
+        'hitValues'
+      )
+    })
+  })
+
+  it('keep the name of their target, unless it is broken', () => {
+    expect(load({ ...list, targetName: ' Stun window ' })).toMatchObject({
+      targetName: 'Stun window',
+      targetLabel: 'Two hits',
+    })
+    for (const targetName of ['  ', 5])
+      expect(load({ ...list, targetName })).not.toHaveProperty('targetName')
+  })
+
+  it('are left out of a list for one hit, as before', () => {
+    const { hits: _, ...single } = list
+    expect(load(single)).not.toHaveProperty('hits')
+    expect(load({ ...list, hits: 'broken' })).not.toHaveProperty('hits')
+    expect(load({ ...list, hits: [list.hits[0]] })).not.toHaveProperty('hits')
+  })
+})

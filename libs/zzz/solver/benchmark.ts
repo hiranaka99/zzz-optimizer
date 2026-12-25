@@ -1,14 +1,9 @@
 import { strict as assert } from 'node:assert'
 import { createHash } from 'node:crypto'
-import { objKeyMap } from '@genshin-optimizer/common/util'
 import { buildCount, Solver } from '@genshin-optimizer/game-opt/solver'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import {
-  maxedDevWengine,
-  randomDevDisc,
-} from '@genshin-optimizer/zzz/db/devData'
+import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
 import { zzzCalculatorWithValues } from '@genshin-optimizer/zzz/formula'
+import { inventory } from './benchmarkInventory'
 import {
   type CreateSolverConfigArgs,
   createOptimizeConfig,
@@ -21,23 +16,6 @@ globalThis.Worker = class {
   postMessage() {}
   terminate() {}
 } as unknown as typeof Worker
-
-function inventory(size: number) {
-  const slots = objKeyMap(allDiscSlotKeys, (): ICachedDisc[] => [])
-  const random = Math.random
-  let seed = 42
-  try {
-    Math.random = () =>
-      (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32
-    for (let i = 0; i < size; i++) {
-      const disc = randomDevDisc()
-      slots[disc.slotKey].push({ ...disc, id: `disc_${i}` })
-    }
-  } finally {
-    Math.random = random
-  }
-  return slots
-}
 
 function median(samples: number[]) {
   return samples.sort((a, b) => a - b)[3].toFixed(3)

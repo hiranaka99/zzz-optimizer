@@ -9,8 +9,8 @@ import type {
   ICachedWengine,
   OptConfig,
 } from '@genshin-optimizer/zzz/db'
-import type { Calculator, Tag } from '@genshin-optimizer/zzz/formula'
-import { buildDetachedSolverBase } from './config'
+import type { Calculator } from '@genshin-optimizer/zzz/formula'
+import { buildDetachedSolverBase, type TargetFrame } from './config'
 import {
   type DiscStats,
   isBetter,
@@ -63,7 +63,8 @@ export type UpgradeSetup = {
   characterKey: CharacterKey
   /** For the equipped build, with the sheets of its W-Engine loaded. */
   calc: Calculator
-  target: Tag
+  /** The hits whose total by their counts is compared, as for a search */
+  target: readonly TargetFrame[]
   wengine: ICachedWengine | undefined
   equipped: Partial<Record<DiscSlotKey, ICachedDisc>>
 }
@@ -92,7 +93,7 @@ export function createDiscScorer({
     {
       characterKey,
       calc,
-      frames: [{ tag: target, multiplier: 1 }],
+      frames: target,
       statFilters: [],
       setFilter2: [],
       setFilter4: [],

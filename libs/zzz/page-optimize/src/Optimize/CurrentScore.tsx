@@ -1,9 +1,11 @@
-import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
+import { valueString } from '@genshin-optimizer/common/util'
 import type { BuildGear } from '@genshin-optimizer/zzz/db'
 import {
   BuildCalcProvider,
   BuildOptTargetProvider,
   OptTargetSelectedLabel,
+  targetMetricKey,
+  targetUnit,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -21,7 +23,7 @@ type ScoreProps = {
 
 type CalcProps = {
   build: BuildGear
-  /** The equipped gear can't do the target's hit. */
+  /** The equipped gear can't do one of the target's hits. */
   inactive: boolean
 }
 
@@ -35,8 +37,7 @@ export function CurrentScore({
   /** Compare with the equipped gear, which has this value. */
   equippedValue?: number
 }) {
-  const { ref, tag } = useResolvedOptTarget()
-  const inactive = !!ref && !tag
+  const inactive = useHasInactiveHit()
   // A new W-Engine loads its sheet first
   return (
     <Suspense fallback={null}>
@@ -51,7 +52,12 @@ export function CurrentScore({
   )
 }
 
-function BuildCalc({
+/** Whether the equipped gear can't do one of the target's hits. */
+export const useHasInactiveHit = () =>
+  useResolvedOptTarget().hits.some(({ ref, available }) => ref && !available)
+
+/** Calculates the target for a build, instead of for what is around it. */
+export function BuildCalc({
   build,
   inactive,
   children,
@@ -90,21 +96,21 @@ function ScoreText({
   name,
 }: Omit<ScoreProps, 'build'> & { base: number | undefined; name?: string }) {
   const { t } = useTranslation('page_optimize')
-  const { ref, tag } = useResolvedOptTarget()
+  const target = useResolvedOptTarget()
   const value = useEquippedOptTargetValue()
-  if (!ref || !tag || value === undefined || !Number.isFinite(value))
-    return null
-  const unit = getUnitStr(tag.q ?? '')
+  if (value === undefined || !Number.isFinite(value)) return null
+  const { ref, several } = target
+  const unit = targetUnit(target)
   const score = base !== undefined && valueString(base, unit)
   return (
     <>
       {show !== 'change' && (
         <Typography component="div">
           {show === 'now' && `${t('scoreNow')} `}
-          {ref.sheet === 'stat' ? (
+          {!several && ref?.sheet === 'stat' ? (
             <OptTargetSelectedLabel formulaRef={ref} inline />
           ) : (
-            t([`metric.${ref.dim}`, 'unknownMetric'])
+            t([targetMetricKey(target), 'unknownMetric'])
           )}{' '}
           <strong>{valueString(value, unit)}</strong>
         </Typography>

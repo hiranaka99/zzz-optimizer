@@ -1,7 +1,12 @@
 import { CardThemed } from '@genshin-optimizer/common/ui'
-import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
+import { valueString } from '@genshin-optimizer/common/util'
+import { countedHits } from '@genshin-optimizer/zzz/db'
 import {
-  OptTargetSelectedLabel,
+  OptTargetLabel,
+  shareTexts,
+  targetMetricKey,
+  targetUnit,
+  useEquippedHitTotals,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -9,21 +14,27 @@ import { Box, CardContent, Typography } from '@mui/material'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changeText } from './Optimize/BuildSummary'
+import { useTargetName } from './OptTargetRow/useTargetHits'
 
 /** The target's value with equipped gear, to see what each edit does to it. */
 export function TargetTile() {
   const { t } = useTranslation('page_optimize')
-  const { ref, tag } = useResolvedOptTarget()
+  const resolved = useResolvedOptTarget()
   const value = useEquippedOptTargetValue()
+  const hitTotals = useEquippedHitTotals()
+  const name = useTargetName()
   const titleId = useId()
-  const target = JSON.stringify(ref)
+  // Whether the enemy is Stunned is a setting, whose effect the player can see.
+  const target = JSON.stringify(
+    countedHits(resolved.list.map(({ ref, count }) => ({ ref, count })))
+  )
   const [seen, setSeen] = useState<{
     target?: string
     value?: number
     /** The value before the last edit that changed it. */
     before?: number
   }>({ target, value })
-  // While a sheet loads or the hit is inactive, keep the last value to compare.
+  // While a sheet loads or no hit is available, keep the last value to compare.
   if (
     target !== seen.target ||
     (value !== undefined && !Object.is(value, seen.value))
@@ -33,7 +44,7 @@ export function TargetTile() {
       value,
       before: target === seen.target ? seen.value : undefined,
     })
-  if (!ref || !tag || value === undefined) return null
+  if (value === undefined) return null
   const { before } = seen
   const change = before === undefined ? undefined : changeText(value, before)
   return (
@@ -43,7 +54,11 @@ export function TargetTile() {
           {t('targetNow')}
         </Typography>
         <Box sx={{ typography: 'body2', overflowWrap: 'anywhere' }}>
-          <OptTargetSelectedLabel formulaRef={ref} attribute={tag.attribute} />
+          {name && <strong>{name}</strong>}
+          <OptTargetLabel
+            target={resolved}
+            shares={hitTotals && shareTexts(hitTotals)}
+          />
         </Box>
         <Box
           sx={{
@@ -58,10 +73,10 @@ export function TargetTile() {
             component="strong"
             sx={{ fontSize: '1.5rem', fontWeight: 700, lineHeight: 1.25 }}
           >
-            {valueString(value, getUnitStr(tag.q ?? ''))}
+            {valueString(value, targetUnit(resolved))}
           </Typography>
           <Typography variant="body2" component="span">
-            {t([`metric.${ref.dim}`, 'unknownMetric'])}
+            {t([targetMetricKey(resolved), 'unknownMetric'])}
           </Typography>
           {change && (
             <Typography

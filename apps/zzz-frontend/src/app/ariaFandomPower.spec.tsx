@@ -17,7 +17,7 @@ it('updates Perfect Pitch on the Optimize sheet and reloads the saved Fandom Pow
   database.chars.getOrCreate(key)
   database.chars.set(key, { core: 0, mindscape: 1 })
   database.teams.getOrCreate(key)
-  database.teams.setFrame0(key, {
+  database.teams.setTargetSettings(key, {
     enemyStats: [
       { tag: { q: 'anomBuildupRes_', attribute: 'ether' }, value: 30 },
     ],
