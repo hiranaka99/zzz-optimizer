@@ -1,6 +1,10 @@
 import { valueString } from '@genshin-optimizer/common/util'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { BuildEquipPlan, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  type BuildEquipPlan,
+  takenPieces,
+  type ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import {
   type AgentCalculation,
@@ -32,9 +36,8 @@ function readChanges(
   database: ZzzDatabase,
   plan: BuildEquipPlan
 ): AgentChange[] {
-  const owners = plan.slots.map(({ incoming }) => incoming.location)
-  return [...new Set([plan.agent, ...owners])].flatMap((key) => {
-    const before = key && readAgentSetup(database, key)
+  return [plan.agent, ...takenPieces(plan).keys()].flatMap((key) => {
+    const before = readAgentSetup(database, key)
     return before
       ? [{ key, setup: { before, after: setupAfterEquip(before, plan) } }]
       : []

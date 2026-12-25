@@ -1151,6 +1151,111 @@ function saveResult({
 const review = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
 
+/** What the row of a build says it takes from other Agents, if anything */
+const taken = (name = 'Build 1') =>
+  within(screen.getByRole('group', { name })).queryByText(/^Takes/)?.textContent
+
+it('says how many pieces a result takes from another Agent', async () => {
+  const setup = setupBuild()
+  const { database, discIds } = setup
+  saveResult(setup)
+  for (const slot of ['1', '2', '5'] as const)
+    database.discs.set(discIds[slot], { location: 'Billy' })
+  await renderOptimize(database)
+  expect(taken()).toBe('Takes 3 from Billy')
+}, 30000)
+
+it('names every Agent a result takes from, and counts a W-Engine', async () => {
+  const setup = setupBuild(true)
+  const { database, discIds } = setup
+  saveResult(setup)
+  await renderOptimize(database)
+  expect(taken()).toBe('Takes 2 from Billy and 1 from Jane')
+  act(() => {
+    database.discs.set(discIds[3], { location: 'Lucy' })
+  })
+  expect(taken()).toBe('Takes 2 from Billy, 1 from Lucy, and 1 from Jane')
+}, 30000)
+
+it('has no such label on a result with only free gear and the gear of its Agent', async () => {
+  const setup = setupBuild()
+  const { database, discIds, wengineId } = setup
+  saveResult(setup)
+  database.discs.set(discIds[2], { location: 'Anby' })
+  database.wengines.set(wengineId, { location: 'Anby' })
+  await renderOptimize(database)
+  expect(taken()).toBeUndefined()
+}, 30000)
+
+it('follows a piece to another Agent and back to the inventory without a new search', async () => {
+  const setup = setupBuild()
+  const { database, discIds, wengineId } = setup
+  saveResult(setup)
+  await renderOptimize(database)
+  const results = database.generatedBuildList.values[0]
+  expect(taken()).toBeUndefined()
+  const move = (location: CharacterKey | '') =>
+    act(() => {
+      database.discs.set(discIds[1], { location })
+    })
+  move('Billy')
+  expect(taken()).toBe('Takes 1 from Billy')
+  move('Jane')
+  expect(taken()).toBe('Takes 1 from Jane')
+  act(() => {
+    database.wengines.set(wengineId, { location: 'Billy' })
+  })
+  expect(taken()).toBe('Takes 1 from Jane and 1 from Billy')
+  move('Anby')
+  expect(taken()).toBe('Takes 1 from Billy')
+  act(() => {
+    database.wengines.set(wengineId, { location: '' })
+  })
+  expect(taken()).toBeUndefined()
+  expect(database.generatedBuildList.values[0]).toBe(results)
+}, 30000)
+
+it('takes nothing any more once the build is equipped, until that is undone', async () => {
+  const setup = setupBuild(true)
+  saveResult(setup)
+  await renderOptimize(setup.database)
+  expect(taken()).toBe('Takes 2 from Billy and 1 from Jane')
+  review()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  await screen.findByText(/Equipped build 1 on Anby/)
+  expect(taken()).toBeUndefined()
+  fireEvent.click(screen.getByRole('button', { name: /undo.*build 1/i }))
+  await waitFor(() =>
+    expect(taken()).toBe('Takes 2 from Billy and 1 from Jane')
+  )
+}, 30000)
+
+it('follows the game while the inventory is locked', async () => {
+  const { database, discIds, oldDisc, game } = await openLocked()
+  expect(database.canEditInventory()).toBe(false)
+  expect(taken()).toBe('Takes 2 from Billy and 1 from Jane')
+  game.sync({
+    [discIds[1]]: { location: 'Anby' },
+    [oldDisc]: { location: 'Billy' },
+  })
+  expect(taken()).toBe('Takes 1 from Billy and 1 from Jane')
+}, 30000)
+
+it('says what a saved build takes, also if it has empty slots', async () => {
+  const { database, discIds } = setupBuild(true)
+  database.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'Mine',
+    gear: { discIds: { ...discIds, 6: undefined }, wengineId: undefined },
+  })
+  await renderOptimize(database)
+  expect(taken('Mine')).toBe('Takes 1 from Billy')
+  act(() => {
+    database.discs.remove(discIds[1])
+  })
+  expect(taken('Mine')).toBeUndefined()
+}, 30000)
+
 it('compares the targets of everyone whose gear changes, as their own pages show them', async () => {
   const setup = setupBuild(true)
   const { database } = setup

@@ -99,6 +99,21 @@ export function planBuildEquip(
   return { agent, build, allowEmptySlots, slots, items, kept, empty }
 }
 
+/**
+ * How many pieces a plan takes from each other Agent, in the order of its slots.
+ * Free pieces don't count. The plan's own Agent never gives any, as their worn
+ * pieces need no swap.
+ */
+export function takenPieces({
+  slots,
+}: BuildEquipPlan): ReadonlyMap<CharacterKey, number> {
+  const taken = new Map<CharacterKey, number>()
+  for (const { incoming } of slots)
+    if (incoming.location)
+      taken.set(incoming.location, (taken.get(incoming.location) ?? 0) + 1)
+  return taken
+}
+
 export type SwapProgress = {
   /** The piece as it was when the plan was made. */
   planned: Equipment
