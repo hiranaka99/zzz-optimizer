@@ -153,6 +153,15 @@ it('gives a disc to an Agent from the spare copies, not from another Agent', () 
   }
 })
 
+it('keeps identical discs in the same order on each upload', () => {
+  const db = store({})
+  const file = upload({ discs: [long, short, long] }, 'Scanner')
+  importFile(db, file)
+  const once = content(db)
+  importFile(db, file)
+  expect(content(db)).toEqual(once)
+})
+
 it('keeps the last disc that a file gives to an Agent for one slot, on each upload', () => {
   const db = store({})
   const worn = { ...long, location: 'Anby' }
@@ -174,9 +183,9 @@ describe.each(files)(
         const db = store(randomGear(random))
         const file = scan(randomGear(random), change)
         db.importZOOD(file, keep, false)
-        const once = unordered(db)
+        const once = content(db)
         const { discs, wengines } = db.importZOOD(file, keep, false)
-        expect(unordered(db), `seed ${seed}`).toEqual(once)
+        expect(content(db), `seed ${seed}`).toEqual(once)
         for (const counts of [discs, wengines])
           expect(counts.unchanged, `seed ${seed}`).toHaveLength(counts.import)
       }

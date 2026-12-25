@@ -1013,7 +1013,7 @@ describe('Drive Disc import previews', () => {
     expect(importResult.discs.unchanged).toHaveLength(2)
     expect(importResult.discs.new).toHaveLength(1)
     // Both unlocked rows are the stored copies, so the locked one is new.
-    expect(importedDatabase.discs.keys).toEqual(['zzz_disc_2', second, first])
+    expect(importedDatabase.discs.keys).toEqual(['zzz_disc_2', first, second])
     expect(importedDatabase.discs.get('zzz_disc_2')?.lock).toBe(true)
     expect(importedDatabase.discs.get(second)?.lock).toBe(false)
     expect(importedDatabase.discs.get(first)?.lock).toBe(false)

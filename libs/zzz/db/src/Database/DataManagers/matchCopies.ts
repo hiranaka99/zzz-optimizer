@@ -73,7 +73,9 @@ export function matchIdentical<
   keyOf: (gear: T) => string,
   take: (row: Row, copy: Copy) => void
 ) {
-  const groups = new Map<string, { rows: Row[]; pools: Map<string, Copy[]> }>()
+  /** Copies that are the same for every row, and the rows that take them. */
+  type Pool = { copies: Copy[]; rows: Row[] }
+  const groups = new Map<string, { rows: Row[]; pools: Map<string, Pool> }>()
   for (const row of rows) {
     const key = keyOf(row.gear)
     const group = groups.get(key)
@@ -88,39 +90,50 @@ export function matchIdentical<
     const { location, lock, trash } = copy
     const flags = `${!location}:${lock}:${trash}`
     const pool = pools.get(flags)
-    if (pool) pool.push(copy)
-    else pools.set(flags, [copy])
+    if (pool) pool.copies.push(copy)
+    else pools.set(flags, { copies: [copy], rows: [] })
   }
 
+  const rankOf = (row: Row, copy: Copy) =>
+    ranks.findIndex((fits) => fits(row, copy))
   for (const { rows, pools } of groups.values()) {
     let open = rows
     for (const fits of ranks)
       open = open.filter((row) => {
-        let best: { pool: Copy[]; copy: Copy } | undefined
+        // The newest copy goes first.
+        let best: { pool: Pool; position: number } | undefined
         for (const pool of pools.values()) {
-          const copy = nextCopy(row, pool)
+          const copy = pool.copies[pool.copies.length - pool.rows.length - 1]
           if (!copy || !fits(row, copy)) continue
-          const isNewer =
-            !best || positions.get(copy)! > positions.get(best.copy)!
-          if (!best || isNewer === takesNewest(row, copy)) best = { pool, copy }
+          const position = positions.get(copy)!
+          if (!best || position > best.position) best = { pool, position }
         }
-        if (!best) return true
-        best.pool.splice(best.pool.indexOf(best.copy), 1)
-        take(row, best.copy)
-        return false
+        best?.pool.rows.push(row)
+        return !best
       })
+    // Imported discs move to the end in the order of the file. Where it makes no
+    // difference, use the copies in that order too. Otherwise they would trade
+    // places on each upload.
+    const position = new Map<Row, number>(rows.map((row, i) => [row, i]))
+    const pairs = [...pools.values()]
+      .flatMap(({ copies, rows }) => {
+        rows.sort((a, b) => position.get(a)! - position.get(b)!)
+        const taken = copies.slice(copies.length - rows.length)
+        return rows.map((row, i) => ({ row, copy: taken[i] }))
+      })
+      .sort((a, b) => position.get(a.row)! - position.get(b.row)!)
+    pairs.forEach((b, i) => {
+      for (const a of pairs.slice(0, i)) {
+        if (positions.get(a.copy)! < positions.get(b.copy)!) continue
+        const now = [rankOf(a.row, a.copy), rankOf(b.row, b.copy)]
+        const swapped = [rankOf(a.row, b.copy), rankOf(b.row, a.copy)]
+        if (`${now.sort()}` === `${swapped.sort()}`)
+          [a.copy, b.copy] = [b.copy, a.copy]
+      }
+    })
+    for (const { row, copy } of pairs) take(row, copy)
   }
 }
-
-/** A row that nobody wears takes the newest spare. Otherwise the oldest copy. */
-const takesNewest = ({ gear }: UploadedGear<Gear>, { location }: Gear) =>
-  !gear.location && !location
-/** The copies of a pool have the same flags, and are all worn or all spare. */
-const nextCopy = <Copy extends Gear>(
-  row: UploadedGear<Gear>,
-  pool: Copy[]
-): Copy | undefined =>
-  pool[0] && takesNewest(row, pool[0]) ? pool[pool.length - 1] : pool[0]
 
 /** The first candidate, or an identical one that suits the row better. */
 export function preferredCopy<Copy extends Gear>(
