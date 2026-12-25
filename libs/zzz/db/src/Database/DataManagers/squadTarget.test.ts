@@ -174,7 +174,7 @@ describe('writing the target of a squad', () => {
     teams.setTargetSettings('Anby', { critMode: 'avg' })
     teams.setConditional('Anby', 'enemy', 'isStunned', 'Anby', null, 0)
     teams.setBonusStat('Anby', { q: 'atk', qt: 'combat' }, 100, true, 0)
-    teams.setEnemyStat('Anby', { q: 'resRed_' }, 30)
+    teams.setEnemyStat('Anby', { q: 'resRed_' }, 30, 0)
     expect(saved()).toEqual([
       {
         ref: turboVolt,

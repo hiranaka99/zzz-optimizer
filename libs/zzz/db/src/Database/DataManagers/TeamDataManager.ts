@@ -4,11 +4,7 @@ import {
   zodEnum,
   zodEnumWithDefault,
 } from '@genshin-optimizer/common/database'
-import {
-  notEmpty,
-  removeUndefinedFields,
-  shallowCompareObj,
-} from '@genshin-optimizer/common/util'
+import { notEmpty, removeUndefinedFields } from '@genshin-optimizer/common/util'
 import { correctConditionalValue } from '@genshin-optimizer/game-opt/engine/conditional-value'
 import {
   type AttributeKey,
@@ -687,6 +683,8 @@ export class TeamDataManager extends DataManager<
         bonusStats.splice(index, 1)
       } else if (value !== null && index >= 0 && index < bonusStats.length) {
         bonusStats[index] = { tag, value, disabled }
+      } else {
+        return false
       }
       return { bonusStats }
     })
@@ -696,26 +694,18 @@ export class TeamDataManager extends DataManager<
     teamKey: CharacterKey,
     tag: EnemyStatsTag,
     value: number | null,
-    index?: number
+    index = -1
   ) {
     return this.setTargetSettings(teamKey, (settings) => {
       const enemyStats = [...settings.enemyStats]
-      const statIndex =
-        index ?? enemyStats.findIndex((s) => shallowCompareObj(s.tag, tag))
-      if (statIndex === -1 && value !== null) {
+      if (index === -1 && value !== null) {
         enemyStats.push({ tag, value })
-      } else if (
-        value === null &&
-        statIndex >= 0 &&
-        statIndex < enemyStats.length
-      ) {
-        enemyStats.splice(statIndex, 1)
-      } else if (
-        value !== null &&
-        statIndex >= 0 &&
-        statIndex < enemyStats.length
-      ) {
-        enemyStats[statIndex] = { tag, value }
+      } else if (value === null && index >= 0 && index < enemyStats.length) {
+        enemyStats.splice(index, 1)
+      } else if (value !== null && index >= 0 && index < enemyStats.length) {
+        enemyStats[index] = { tag, value }
+      } else {
+        return false
       }
       return { enemyStats }
     })
