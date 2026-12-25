@@ -17,7 +17,7 @@ import { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 
-export const discSortKeys = ['level', 'set', 'slot'] as const
+export const discSortKeys = ['newest', 'level', 'set', 'slot'] as const
 export type DiscSortKey = (typeof discSortKeys)[number]
 
 const filterOptionSchema = z.object({

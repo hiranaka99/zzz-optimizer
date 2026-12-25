@@ -30,6 +30,7 @@ export function useDiscSort({
   }, [t, i18n.language])
   return useMemo(() => {
     const sortValue: Record<DiscSortKey, (disc: ICachedDisc) => number> = {
+      newest: (disc) => disc.addedDate ?? 0,
       level: (disc) => disc.level,
       set: (disc) => setOrder[disc.setKey],
       slot: (disc) => Number(disc.slotKey),

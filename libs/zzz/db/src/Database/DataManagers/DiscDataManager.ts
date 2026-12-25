@@ -220,6 +220,7 @@ export class DiscDataManager extends EquipmentDataManager<
       location,
       lock,
       trash,
+      addedDate,
     } = disc
     return {
       setKey,
@@ -234,12 +235,27 @@ export class DiscDataManager extends EquipmentDataManager<
       location,
       lock,
       trash,
+      addedDate,
     }
   }
 
+  // Only new discs get a date. Edits can hold the one of another disc, or none.
+  protected override setValidated(
+    id: string,
+    disc: IDisc,
+    reason: 'new' | 'update'
+  ) {
+    const old = this.get(id)
+    return super.setValidated(
+      id,
+      old ? { ...disc, addedDate: old.addedDate } : disc,
+      reason
+    )
+  }
+  /** Adds a disc. A copy gets a date of its own. */
   new(value: IDisc): string {
     const id = this.generateKey()
-    this.set(id, value)
+    this.set(id, { ...value, addedDate: Date.now() })
     return id
   }
   // Imports remap original IDs once, after all collisions have been resolved.
@@ -280,6 +296,8 @@ export class DiscDataManager extends EquipmentDataManager<
       const parsed = parseUploadedDisc(row, (row) => this.validate(row))
       // Scanner IDs can conflict with native duplicate resolution.
       if (parsed.disc) {
+        // Only this app's own files say when a disc was added.
+        if (!native) parsed.disc.addedDate = undefined
         hasEquipment ||= namesOwner(row)
         valid.push({
           disc: deepFreeze(parsed.disc, 3),
@@ -302,7 +320,7 @@ export class DiscDataManager extends EquipmentDataManager<
       }
       target.merging = true
       try {
-        target.mergeDiscs(valid, hasEquipment, result)
+        target.mergeDiscs(valid, hasEquipment, native, result)
       } finally {
         target.merging = false
       }
@@ -311,6 +329,7 @@ export class DiscDataManager extends EquipmentDataManager<
   private mergeDiscs(
     valid: UploadedDisc[],
     hasEquipment: boolean,
+    native: boolean,
     result: ImportResult
   ) {
     result.discs.beforeMerge = this.size
@@ -341,6 +360,7 @@ export class DiscDataManager extends EquipmentDataManager<
     const importOrder = new Set<string>()
     // The ID in the file of each stored disc that is already imported.
     const fileIds = new Map<string, string>()
+    const now = Date.now()
     let reused = false
     for (const { disc, id, fileId } of valid) {
       let importDisc = disc
@@ -361,6 +381,7 @@ export class DiscDataManager extends EquipmentDataManager<
           importDisc = {
             ...disc,
             location: hasEquipment ? disc.location : match.location,
+            addedDate: match.addedDate ?? disc.addedDate,
           }
           // Duplicate matching permits shorter substat lists and ignores flags.
           // Only an exact replacement can keep the frozen object and equipment.
@@ -368,6 +389,7 @@ export class DiscDataManager extends EquipmentDataManager<
             !isUpgrade &&
             importId === match.id &&
             importDisc.location === match.location &&
+            importDisc.addedDate === match.addedDate &&
             disc.lock === match.lock &&
             disc.trash === match.trash &&
             disc.substats.length === match.substats.length &&
@@ -417,6 +439,8 @@ export class DiscDataManager extends EquipmentDataManager<
       }
       if (matchedId && matchedId !== importId)
         moveReference(matchedId, importId)
+      // A disc from a backup without a date stays without one.
+      if (!matchedId && !native) importDisc = { ...disc, addedDate: now }
       this.setValidated(importId, importDisc, matchedId ? 'update' : 'new')
       importOrder.add(importId)
       fileIds.set(importId, fileId)

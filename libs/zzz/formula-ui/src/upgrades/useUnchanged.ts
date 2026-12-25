@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 // These say nothing about the stats or the wearer of a piece of gear.
-const unusedFields = new Set(['lock', 'trash'])
+const unusedFields = new Set(['lock', 'trash', 'addedDate'])
 const signature = (input: object) =>
   JSON.stringify(input, (field, value) =>
     unusedFields.has(field) ? undefined : value
@@ -25,7 +25,7 @@ function keepUnchanged<Input extends { key: string }>(
 /**
  * Keeps the object of each input in which nothing that counts has changed, and
  * the whole array if that is all of them, for `useUpgradeWork`. A kept object
- * can have an outdated `lock` or `trash`, so don't show those.
+ * can have an outdated `lock`, `trash` or `addedDate`, so don't show those.
  * @param next Memoized
  */
 export function useUnchanged<Input extends { key: string }>(

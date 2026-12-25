@@ -6,7 +6,11 @@ import {
   discSlotToMainStatKeys,
   type LocationKey,
 } from '@genshin-optimizer/zzz/consts'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  type ICachedDisc,
+  initialWengine,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageDiscs from '@genshin-optimizer/zzz/page-discs'
 import PageWengine from '@genshin-optimizer/zzz/page-wengines'
@@ -1809,6 +1813,56 @@ describe('Disc order', () => {
       'Astral Voice 6 Lv9',
       'Puffer Electro 2 Lv12',
     ])
+  })
+
+  it('shows the last disc added in the editor first under Newest, and discs without a date last', async () => {
+    const { db, storage } = savedDiscs()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    async function addInEditor(date: string, added: Partial<ICachedDisc>) {
+      vi.setSystemTime(date)
+      const { unmount } = render(
+        page(
+          db,
+          <DiscEditorSnackbarProvider>
+            <DiscEditor show disc={added} onShow={vi.fn()} onClose={vi.fn()} />
+          </DiscEditorSnackbarProvider>
+        )
+      )
+      await act(() => vi.dynamicImportSettled())
+      fireEvent.click(await screen.findByRole('button', { name: 'Add Disc' }))
+      unmount()
+    }
+    const substats = (['pen', 'def', 'atk'] as const).map((key) => ({
+      key,
+      upgrades: 1,
+    }))
+    const chaos = newDisc({ setKey: 'ChaosJazz', slotKey: '4', level: 0 })
+    const punk = newDisc({ setKey: 'ProtoPunk', slotKey: '5', level: 0 })
+    await addInEditor('2026-12-01', { ...chaos, substats })
+    await addInEditor('2026-12-02', { ...punk, substats })
+    // A copy is a new disc, so it doesn't have the date of the original.
+    const original = db.discs.values.find((d) => d.setKey === 'ChaosJazz')!
+    await addInEditor('2026-12-03', { ...original, id: 'removed' })
+
+    const dated = ['Chaos Jazz 4 Lv0', 'Proto Punk 5 Lv0', 'Chaos Jazz 4 Lv0']
+    const undated = [
+      'Swing Jazz 1 Lv15',
+      'Puffer Electro 2 Lv12',
+      'Astral Voice 6 Lv9',
+      'Swing Jazz 4 Lv0',
+    ]
+    const { unmount } = render(page(db))
+    await sortBy('Level', 'Newest')
+    expect(shown()).toEqual([...dated, ...undated])
+    unmount()
+
+    render(page(new ZzzDatabase(1, storage)))
+    expect(shown()).toEqual([...dated, ...undated])
+    reverse()
+    expect(shown()).toEqual([...undated, ...dated])
   })
 
   it('starts at the first disc in a new order, but not when a disc is added or changed', async () => {

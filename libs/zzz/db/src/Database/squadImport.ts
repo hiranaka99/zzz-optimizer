@@ -306,10 +306,19 @@ function removeUnclaimed(
   for (const id of old) if (!ids.has(id)) manager.remove(id)
 }
 
-/** Without IDs, identical copies are the same. Moving or locking is no change. */
+/**
+ * Without IDs, identical copies are the same, whenever they were added. Moving
+ * or locking is no change.
+ */
 function gearStats(gear: (IDisc | IWengine) | undefined) {
   return (
-    gear && { ...gear, location: undefined, lock: undefined, trash: undefined }
+    gear && {
+      ...gear,
+      location: undefined,
+      lock: undefined,
+      trash: undefined,
+      addedDate: undefined,
+    }
   )
 }
 

@@ -3,6 +3,7 @@ import { objKeyMap } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '../Database'
 import { validatedDelta, validatedSnapshot } from '../index'
+import { stopClock } from '../uploadTestUtils'
 
 import { loadLiveImport } from './storage'
 
@@ -486,6 +487,7 @@ it('unequips unmatched local gear when an Agent first appears in a delta', () =>
 })
 
 it('matches a full sync across additions, removals, saved builds and a failed cursor write', () => {
+  stopClock()
   const { db, choices, list } = setup()
   approve(db, choices)
   const expected = new ZzzDatabase(1, new SandboxStorage())

@@ -41,6 +41,14 @@ describe('DiscDataManager', () => {
   it('identifies canonical disc JSON and flags any change that breaks optimistic comparisons', () => {
     const raw = JSON.stringify(disc)
     expect(parseStoredDisc(raw)).toEqual({ disc, repaired: false })
+    const dated = { ...disc, addedDate: 1766620800000 }
+    const datedRaw = JSON.stringify(dated)
+    expect(parseStoredDisc(datedRaw)).toEqual({ disc: dated, repaired: false })
+    for (const changed of [
+      datedRaw.replace('800000', '800000.0'),
+      datedRaw.replace('{', '{"addedDate":1766620800000,'),
+    ])
+      expect(parseStoredDisc(changed)).toEqual({ disc: dated, repaired: true })
     for (const changed of [
       JSON.stringify({ ...disc, trash: undefined }),
       JSON.stringify({ ...disc, id: 'legacy' }),
@@ -50,6 +58,8 @@ describe('DiscDataManager', () => {
       raw.replace('"level":3', '"level":3.0'),
       raw.replace('"lock":false', '"lock":true,"lock":false'),
       ' ' + raw,
+      JSON.stringify({ ...disc, addedDate: null }),
+      JSON.stringify({ ...disc, addedDate: 0.5 }),
     ])
       expect(parseStoredDisc(changed)).toEqual({ disc, repaired: true })
   })
@@ -65,6 +75,9 @@ describe('DiscDataManager', () => {
       {},
       disc,
       { ...disc, id: 'ignored', location: 'Nicole', lock: true, trash: true },
+      { ...disc, addedDate: 1766620800000 },
+      { ...disc, addedDate: 8.64e15 + 1 },
+      { ...disc, addedDate: undefined },
       { ...disc, level: 13, rarity: 'A', slotKey: '2' },
       { ...disc, substats: [{ key: 'atk', upgrades: 2 }, null] },
       { ...disc, substats: [{ key: 'atk', upgrades: 2 }, []] },
@@ -99,6 +112,7 @@ describe('DiscDataManager', () => {
           location: value,
           lock: value,
           trash: value,
+          addedDate: value,
           substats: value,
         },
         { ...disc, substats: [{ key: value, upgrades: 2 }, { key: 'pen' }] }

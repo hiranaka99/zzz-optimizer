@@ -1,5 +1,5 @@
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
-import { newDatabase, upload } from './uploadTestUtils'
+import { newDatabase, stopClock, upload } from './uploadTestUtils'
 
 /** A file from a tool that gives its rows no IDs. */
 const scan = (data: object) => upload(data, 'Scanner')
@@ -47,6 +47,7 @@ describe('uploading Agents', () => {
   })
 
   it('counts each Agent once, even if several pieces of their gear change', () => {
+    stopClock()
     const db = newDatabase()
     for (const key of ['Anby', 'Nicole', 'Billy', 'Koleda'] as const)
       db.chars.set(key, { ...anby, key })

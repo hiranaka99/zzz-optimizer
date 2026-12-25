@@ -455,8 +455,13 @@ it('selects the exact disc ID even when it matches a slot number', async () => {
 
 it('sorts the discs to swap in the order of the Discs page, after the equipped one', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  const add = (setKey: DiscSetKey, level: number) =>
-    db.discs.new({
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01') })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  const add = (setKey: DiscSetKey, level: number) => {
+    vi.advanceTimersByTime(1000)
+    return db.discs.new({
       setKey,
       rarity: 'S',
       slotKey: '4',
@@ -467,6 +472,7 @@ it('sorts the discs to swap in the order of the Discs page, after the equipped o
       lock: false,
       trash: false,
     })
+  }
   add('SwingJazz', 12)
   add('PufferElectro', 9)
   const equipped = add('ChaosJazz', 3)
@@ -494,10 +500,13 @@ it('sorts the discs to swap in the order of the Discs page, after the equipped o
   ])
 
   const sort = within(screen.getByRole('group', { name: 'Sort by' }))
-  fireEvent.click(sort.getByRole('button', { name: 'Level' }))
-  await act(async () => {
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Set' }))
-  })
+  async function sortBy(from: string, to: string) {
+    fireEvent.click(sort.getByRole('button', { name: from }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: to }))
+    })
+  }
+  await sortBy('Level', 'Set')
   expect(sets()).toEqual([
     'Chaos Jazz',
     'Swing Jazz',
@@ -515,6 +524,14 @@ it('sorts the discs to swap in the order of the Discs page, after the equipped o
     sortType: 'set',
     ascending: true,
   })
+  await sortBy('Set', 'Newest')
+  fireEvent.click(sort.getByRole('button', { name: 'Ascending' }))
+  expect(sets()).toEqual([
+    'Chaos Jazz',
+    'Astral Voice',
+    'Puffer Electro',
+    'Swing Jazz',
+  ])
 })
 
 it('finds a swap candidate by display name and by the previous compact key', () => {
