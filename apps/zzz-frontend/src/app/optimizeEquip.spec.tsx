@@ -501,7 +501,7 @@ it('keeps the message of a W-Engine swap while its sheet loads, in place of the 
   const { database } = setupAnby({})
   addDisc(database, '4')
   const theirs = database.wengines.new({
-    ...initialWengine('DemaraBatteryMarkII'),
+    ...initialWengine('PreciousFossilizedCore'),
     location: 'Billy',
   })
   await renderOptimize(database, false)
@@ -510,11 +510,12 @@ it('keeps the message of a W-Engine swap while its sheet loads, in place of the 
   const free = (await screen.findByRole('alert')).textContent
   expect(free).toBe('Swing Jazz · Slot 4 · Lv. 0 moved to Anby.Undo')
   const wengines = await openSwap(/No W-Engine equipped/)
-  fireEvent.click(wengines.getByText('Demara Battery Mark II'))
-  // The new W-Engine loads its sheet, and the page with it.
+  fireEvent.click(wengines.getByText('Precious Fossilized Core'))
+  // The new W-Engine loads its sheet, and the page with it. No other test in
+  // this file may load that sheet.
   expect(screen.queryByRole('region', { name: 'Equip' })).toBeNull()
   const text =
-    'Demara Battery Mark II moved from Billy to Anby.Billy now has no W-Engine.Undo'
+    'Precious Fossilized Core moved from Billy to Anby.Billy now has no W-Engine.Undo'
   expect(screen.getByRole('alert').textContent).toBe(text)
   await act(() => vi.dynamicImportSettled())
   expect(await screen.findByRole('region', { name: 'Equip' })).toBeTruthy()
@@ -621,7 +622,7 @@ it('goes to the selected tab after an Undo from the results', async () => {
 it.each(['Agent', 'editor', 'database slot', 'lock', 'piece'] as const)(
   'takes the message of a swap by hand away with a change of the %s',
   async (change) => {
-    const { database, view } = await takeFromBilly(async (database) => {
+    const { database, theirs, view } = await takeFromBilly(async (database) => {
       if (change !== 'lock') return
       await linkGame(database)
       localStorage.removeItem('zzzLiveImportEnabled')
@@ -642,9 +643,8 @@ it.each(['Agent', 'editor', 'database slot', 'lock', 'piece'] as const)(
     if (change === 'editor')
       fireEvent.click(screen.getAllByRole('button', { name: /Anby/ })[1])
     if (change === 'piece') {
-      const gone = database.chars.get('Anby')!.equippedDiscs[4]
       act(() => {
-        database.discs.remove(gone)
+        database.discs.remove(theirs)
       })
     }
     await waitFor(() =>
