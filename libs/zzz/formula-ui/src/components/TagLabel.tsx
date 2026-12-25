@@ -4,9 +4,16 @@ import {
   shouldShowDevComponents,
 } from '@genshin-optimizer/common/util'
 import type { StatKey } from '@genshin-optimizer/zzz/consts'
-import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
+import {
+  isDiscSetKey,
+  isWengineKey,
+  statKeyTextMap,
+} from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { isAbilityDim } from '@genshin-optimizer/zzz/formula'
+import {
+  isAbilityDim,
+  registeredBuffEntryType,
+} from '@genshin-optimizer/zzz/formula'
 import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
 import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import {
@@ -17,6 +24,23 @@ import {
   warnUnresolvedTagLabel,
 } from '../tagLabel'
 import { qtMap } from './qtMap'
+
+function gearBuffScopeLabel(tag: Tag, label: string): string {
+  if (
+    tag.et !== 'display' ||
+    !tag.sheet ||
+    (!isDiscSetKey(tag.sheet) && !isWengineKey(tag.sheet))
+  )
+    return label
+  const et = registeredBuffEntryType(tag)
+  if (et === 'teamBuff')
+    return /^Squad\b/i.test(label) ? label : `Squad ${label}`
+  if (et === 'notOwnBuff')
+    return /^Other squad members/i.test(label)
+      ? label
+      : `Other squad members’ ${label}`
+  return label
+}
 
 /**
  * Default tag → label: `getTagLabel` then `statKeyTextMap` / `StatDisplay`.
@@ -49,13 +73,14 @@ export function TagLabel({
       ? qtMap[tag.qt as keyof typeof qtMap]
       : undefined
   const qualified = qualifyMappedLabel(tag, key, mapped)
+  const baseText = qtPrefix ? `${qtPrefix} ${qualified}` : qualified
+  const text = gearBuffScopeLabel(tag, baseText)
 
-  if (qualified === mapped && !qtPrefix) {
+  if (text === mapped) {
     return <StatDisplay statKey={key as StatKey} showPercent={showPercent} />
   }
 
   const iconKey = (tag.attribute ?? key) as StatKey
-  const text = qtPrefix ? `${qtPrefix} ${qualified}` : qualified
   return (
     <span>
       <StatIcon statKey={iconKey} iconProps={iconInlineProps} />{' '}

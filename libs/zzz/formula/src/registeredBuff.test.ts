@@ -9,7 +9,7 @@ import {
 import { data } from './data'
 import { loadFormulaSheets } from './data/runtime'
 import { coreSkillStats, isMember } from './data/util'
-import { registeredBuffName } from './registeredBuff'
+import { registeredBuffEntryType, registeredBuffName } from './registeredBuff'
 
 it('tells every listed buff from the others on its sheet', async () => {
   await loadFormulaSheets(allCharacterKeys, allWengineKeys, allBangbooKeys)
@@ -87,4 +87,34 @@ it('does not name what a sheet does not list', async () => {
   expect(names.length).toBeGreaterThan(1)
   // The Core Skill also gives base stats, which have a name of their own.
   expect([...new Set(names)]).toEqual([undefined, coreSkillStats])
+})
+
+it('reports the applied entry type for every listed gear buff', async () => {
+  await loadFormulaSheets([], allWengineKeys)
+  const gearBuffs = data.filter(
+    ({ tag }) =>
+      tag.et === 'display' &&
+      tag.qt !== 'stackIn' &&
+      (isDiscSetKey(tag.sheet) || isWengineKey(tag.sheet))
+  )
+  expect(gearBuffs.length).toBeGreaterThan(200)
+  const missing = gearBuffs
+    .filter(({ tag }) => !registeredBuffEntryType(tag))
+    .map(({ tag }) => `${tag.sheet}:${tag.name}`)
+  expect(missing).toEqual([])
+  const byKey = new Map(
+    gearBuffs.map(({ tag }) => [
+      `${tag.sheet}:${tag.name}`,
+      registeredBuffEntryType(tag),
+    ])
+  )
+  expect(byKey.get('SwingJazz:set4_cond_chain_or_ult')).toBe('teamBuff')
+  expect(
+    byKey.get('ProtoPunk:set4_cond_def_assist_or_evasive_assist_dmg_')
+  ).toBe('teamBuff')
+  expect(byKey.get('JoyauDore:passive_anomProf')).toBe('own')
+  expect(byKey.get('JoyauDore:cond_anomProf')).toBe('teamBuff')
+  expect(byKey.get('CrimsonMoonCasket:cond_common_dmg_')).toBe('notOwnBuff')
+  expect(byKey.get('FreedomBlues:anomBuildupRes_')).toBe('enemyDeBuff')
+  expect(byKey.get('SpectralGaze:cond_defRed_')).toBe('enemyDeBuff')
 })

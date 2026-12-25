@@ -1,5 +1,4 @@
 {
   "cond": "Using a Chain Attack or Ultimate to deal <fire>Fire DMG</fire>",
-  "exSpecial_chain_ult_dazeInc_": "EX Special Attack, Chain Attack and Ultimate Daze Increase",
-  "team_chainOrUlt_common_dmg_": "Squad DMG Bonus"
+  "exSpecial_chain_ult_dazeInc_": "EX Special Attack, Chain Attack and Ultimate Daze Increase"
 }

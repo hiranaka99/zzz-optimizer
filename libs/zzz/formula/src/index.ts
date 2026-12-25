@@ -73,7 +73,10 @@ export * from './formulaRef'
 export * from './hit'
 export { formulaCatalog } from './meta/formulaCatalog'
 export { recommendedTarget } from './recommendedTarget'
-export { registeredBuffName } from './registeredBuff'
+export {
+  registeredBuffEntryType,
+  registeredBuffName,
+} from './registeredBuff'
 export { sheetLoader, teamSheetLoader } from './sheetLoader'
 export * from './util'
 

@@ -92,7 +92,7 @@ const wengineCases: SheetCase<WengineKey>[] = [
     'BlazingLaurel',
     'Lighter',
     { quickOrPerfectAssistUsed: 1, wilt: 20 },
-    ['Impact 25%', 'Ice CRIT DMG 30%', 'Fire CRIT DMG 30%'],
+    ['Impact 25%', 'Squad Ice CRIT DMG 30%', 'Squad Fire CRIT DMG 30%'],
   ],
   [
     'AngelInTheShell',
@@ -111,7 +111,7 @@ const wengineCases: SheetCase<WengineKey>[] = [
     [
       'Anomaly Proficiency 70',
       'Vortex and Windswept DMG Bonus 14.0%',
-      'Anomaly Proficiency 60',
+      'Squad Anomaly Proficiency 60',
     ],
   ],
   // A stat of its own, which the row explains (#773)
@@ -130,10 +130,10 @@ const wengineCases: SheetCase<WengineKey>[] = [
     { when_attacked: 1 },
     [
       'DMG Taken Reduction 7.5%',
-      'Energy Generation Rate Not part of Energy Regen 10%',
+      'Squad Energy Generation Rate Not part of Energy Regen 10%',
     ],
   ],
-  // The title says that the whole squad gets it (#719)
+  // The title says that the whole squad gets it (#719, #778)
   [
     'WeepingCradle',
     'Rina',
@@ -144,7 +144,7 @@ const wengineCases: SheetCase<WengineKey>[] = [
     'TheVault',
     'Nicole',
     { ether_hit: 1 },
-    ['DMG Bonus 15%', 'Energy Regen 0.500'],
+    ['Squad DMG Bonus 15%', 'Energy Regen 0.500'],
   ],
   [
     'UnfetteredGameBall',
