@@ -39,6 +39,8 @@ type LastEquip = {
   name: string
   /** How much better it scored than the gear it replaced, if known. */
   gain?: string
+  /** Whose target that is for, if not the Agent's own. */
+  targetAgent?: CharacterKey | undefined
 }
 
 type EquipState = {

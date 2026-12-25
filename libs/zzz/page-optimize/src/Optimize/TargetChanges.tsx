@@ -31,12 +31,18 @@ import { changeText } from './BuildSummary'
 type SideOf<Value> = { before: Value; after: Value }
 type AgentChange = { key: CharacterKey; setup: SideOf<AgentSetup> }
 
-/** Everyone whose gear the plan changes, with the plan's Agent first. */
+/**
+ * Everyone whose target to show: the one that the page uses first, which is that
+ * of the plan's Agent or of `targetAgent`, then those who lose gear. A target Agent
+ * who loses gear is there once, as the plan changes both in the same setup.
+ */
 function readChanges(
   database: ZzzDatabase,
-  plan: BuildEquipPlan
+  plan: BuildEquipPlan,
+  used: CharacterKey
 ): AgentChange[] {
-  return [plan.agent, ...takenPieces(plan).keys()].flatMap((key) => {
+  const keys = new Set([used, ...takenPieces(plan).keys()])
+  return [...keys].flatMap((key) => {
     const before = readAgentSetup(database, key)
     return before
       ? [{ key, setup: { before, after: setupAfterEquip(before, plan) } }]
@@ -67,18 +73,26 @@ async function* calculateChange(
  * What a plan does to the target of each Agent whose gear it changes. Both
  * values are for the plan and the database as they were when this first showed.
  */
-export function TargetChanges({ plan }: { plan: BuildEquipPlan }) {
+export function TargetChanges({
+  plan,
+  targetAgent,
+}: {
+  plan: BuildEquipPlan
+  /** Whose target the page uses, if not that of the plan's Agent. */
+  targetAgent?: CharacterKey | undefined
+}) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const titleId = useId()
-  const [{ changes, work }] = useState(() => {
-    const changes = readChanges(database, plan)
-    // The player is looking at the plan's Agent, so also at a recommended
-    // target. Nobody has asked for the one of another Agent.
+  const [{ changes, work, used }] = useState(() => {
+    const used = targetAgent ?? plan.agent
+    const changes = readChanges(database, plan, used)
+    // The player is looking at this target, also if it is a recommended one.
+    // Nobody has asked for the one of another Agent.
     const work = changes.filter(
-      ({ key, setup }) => key === plan.agent || setup.before.savedHits.length
+      ({ key, setup }) => key === used || setup.before.savedHits.length
     )
-    return { changes, work }
+    return { changes, work, used }
   })
   const results = useUpgradeWork(work, calculateChange)
   const states = work.map((change) => results.get(change)?.state)
@@ -107,6 +121,7 @@ export function TargetChanges({ plan }: { plan: BuildEquipPlan }) {
             key={change.key}
             change={change}
             chosen={work.includes(change)}
+            named={change.key === used && used !== plan.agent}
             result={result?.found[0]}
             failed={result?.state === 'failed'}
           />
@@ -128,11 +143,14 @@ export function TargetChanges({ plan }: { plan: BuildEquipPlan }) {
 function AgentRow({
   change: { key, setup },
   chosen,
+  named,
   result,
   failed,
 }: {
   change: AgentChange
   chosen: boolean
+  /** Say that it is this Agent's target. They may not lose any gear. */
+  named: boolean
   result: SideOf<AgentCalculation> | undefined
   failed: boolean
 }) {
@@ -154,7 +172,9 @@ function AgentRow({
           variant="body2"
           sx={{ fontWeight: 'bold' }}
         >
-          {t(`charNames_gen:${key}`)}
+          {named
+            ? t('targetChanges.of', { agent: t(`charNames_gen:${key}`) })
+            : t(`charNames_gen:${key}`)}
         </Typography>
         {target && !isStat && (
           <Box component="span" sx={{ color: 'text.secondary' }}>
@@ -207,7 +227,11 @@ function AgentRow({
                   '…'
                 )}
               </Box>
-              <Values setup={setup} result={result} />
+              <Values
+                // Here the gear that changes is a teammate's.
+                setup={named ? undefined : setup}
+                result={result}
+              />
             </>
           )}
         </Box>
@@ -223,7 +247,8 @@ function Values({
   setup,
   result,
 }: {
-  setup: AgentChange['setup']
+  /** To say when there is no gear to calculate with. */
+  setup: AgentChange['setup'] | undefined
   result: SideOf<AgentCalculation> | undefined
 }) {
   const { t } = useTranslation('page_optimize')
@@ -235,7 +260,7 @@ function Values({
     )
   /** The value to compare, or why there is none */
   const side = (name: keyof SideOf<unknown>): number | string => {
-    if (!wearsGear(setup[name])) return t('targetChanges.noGear')
+    if (setup && !wearsGear(setup[name])) return t('targetChanges.noGear')
     if (!result) return '…'
     return result[name].value ?? t('unavailableTarget')
   }

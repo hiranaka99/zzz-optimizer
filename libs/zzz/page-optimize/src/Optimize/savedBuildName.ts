@@ -27,14 +27,30 @@ export const maxBuildNameLength = 100
  */
 export function targetBuildName(
   t: T,
-  { targetName, targetLabel, hits }: BuildSearch
+  search: BuildSearch,
+  /** The name of the Agent whose target it was, if not the build's own Agent */
+  agent?: string
+): string | undefined {
+  const whose = agent ? `${agent}${agentSeparator}` : ''
+  const name = targetNameInText(t, search, whose.length)
+  return name && whose + name
+}
+
+/** Between an Agent and their target */
+export const agentSeparator = ' · '
+
+function targetNameInText(
+  t: T,
+  { targetName, targetLabel, hits }: BuildSearch,
+  /** Room to leave before it */
+  room: number
 ): string | undefined {
   if (targetName || !hits) return targetName ?? targetLabel
   const labels = targetLabel?.split(hitSeparator)
   if (labels?.length !== hits.length) return t('hits', { count: hits.length })
   const more = ` ${t('moreHits', { count: hits.length - 1 })}`
   // Leaves room for the number that a name in use gets
-  return shorten(labels[0], maxBuildNameLength - 10 - more.length) + more
+  return shorten(labels[0], maxBuildNameLength - 10 - room - more.length) + more
 }
 
 /** The name within its limit, with a number if another build already has it. */

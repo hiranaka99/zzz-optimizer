@@ -10,6 +10,7 @@ import {
 } from '@genshin-optimizer/zzz/db'
 import {
   type AgentSetup,
+  type SquadMember,
   targetUnit,
   useResolvedOptTarget,
   WengineSheetDisplay,
@@ -50,8 +51,14 @@ type PickedTrial = {
   updates: readonly TeamConditional[]
 }
 
+type SetupProps = {
+  setup: AgentSetup
+  /** The member of the setup's squad who tries out the W-Engine */
+  geared: SquadMember
+}
+
 /** The gain from any W-Engine over the equipped one, with the same discs. */
-export function TrialWengine({ setup }: { setup: AgentSetup }) {
+export function TrialWengine(props: SetupProps) {
   const { t } = useTranslation('whatWouldHelp')
   const titleId = useId()
   return (
@@ -71,15 +78,15 @@ export function TrialWengine({ setup }: { setup: AgentSetup }) {
       </Typography>
       {/* Keeps the rest of the panel while names or texts load. */}
       <Suspense fallback={t('wengine.loading')}>
-        <TrialContent setup={setup} />
+        <TrialContent {...props} />
       </Suspense>
     </Box>
   )
 }
 
-function TrialContent({ setup }: { setup: AgentSetup }) {
+function TrialContent({ setup, geared }: SetupProps) {
   const { t } = useTranslation('whatWouldHelp')
-  const { key } = setup.agent.character
+  const { key } = geared.character
   const [picking, setPicking] = useState<boolean>()
   const [trial, setTrial] = useState<PickedTrial>()
   // The effects, level and phase of the last pick don't fit another W-Engine.
@@ -115,7 +122,12 @@ function TrialContent({ setup }: { setup: AgentSetup }) {
         </LoadBoundary>
       )}
       {trial && (
-        <PickedWengine setup={setup} trial={trial} setTrial={setTrial} />
+        <PickedWengine
+          setup={setup}
+          geared={geared}
+          trial={trial}
+          setTrial={setTrial}
+        />
       )}
     </Stack>
   )
@@ -123,10 +135,10 @@ function TrialContent({ setup }: { setup: AgentSetup }) {
 
 function PickedWengine({
   setup,
+  geared,
   trial: { wengine, updates },
   setTrial,
-}: {
-  setup: AgentSetup
+}: SetupProps & {
   trial: PickedTrial
   setTrial: Dispatch<SetStateAction<PickedTrial | undefined>>
 }) {
@@ -134,8 +146,8 @@ function PickedWengine({
   const names = useWengineNames()
   const unit = targetUnit(useResolvedOptTarget())
   const change = useMemo(
-    () => wengineChange(setup, setup.agent.character.key, wengine, updates),
-    [setup, wengine, updates]
+    () => wengineChange(setup, geared.character.key, wengine, updates),
+    [setup, geared, wengine, updates]
   )
   const { results, state } = useTrialResults(
     setup,
@@ -195,7 +207,7 @@ function PickedWengine({
           )}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          <ComparedWith wengine={setup.agent.wengine} />
+          <ComparedWith wengine={geared.wengine} />
         </Typography>
       </div>
       {state !== 'failed' && (
@@ -250,7 +262,7 @@ function EffectsNote({
   )
 }
 
-function ComparedWith({ wengine }: Pick<AgentSetup['agent'], 'wengine'>) {
+function ComparedWith({ wengine }: Pick<SquadMember, 'wengine'>) {
   const { t } = useTranslation('whatWouldHelp')
   const names = useWengineNames()
   if (!wengine) return t('wengine.insteadOfNone')

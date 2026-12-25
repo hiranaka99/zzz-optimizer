@@ -4,6 +4,7 @@ import {
   agentCalculator,
   agentTag,
   loadCalculatorSheets,
+  type SquadMember,
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
   agentChanges,
@@ -19,9 +20,13 @@ import type { ChangeGroup } from './ChangeGroups'
 /**
  * One more level of each skill, each further Mindscape and one more W-Engine
  * phase. A group without anything left to raise is left out.
+ * @param agent The member of the setup's squad who changes
  */
-export function agentGroups(setup: AgentSetup): ChangeGroup[] {
-  const { agent, squad } = setup
+export function agentGroups(
+  setup: AgentSetup,
+  agent: SquadMember
+): ChangeGroup[] {
+  const { squad } = setup
   const { skills, mindscapes, phase } = agentChanges(agent)
   const groups: ChangeGroup[] = [
     {

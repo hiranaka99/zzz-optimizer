@@ -27,6 +27,7 @@ import {
 } from '../agentCalculator'
 import type { CatalogJoinedRow } from '../catalogListing'
 import { useCharCatalogRows } from './useCharCatalogRows'
+import { useSetupOwner, useSetupOwnerCalc } from './useSetupOwner'
 import { useZzzCalcContext } from './useZzzCalcContext'
 
 const savedHits = (team: Team) => getTeamTarget(team).hits
@@ -37,13 +38,29 @@ const enemyIsStunned = (team: Team) =>
   )
 
 /** The page already shares the rows of the shared settings. */
-function useHitRows(key: CharacterKey, shared: CatalogJoinedRow[]) {
-  const calc = useZzzCalcContext()
+function useHitRows(
+  key: CharacterKey,
+  calc: ReturnType<typeof useZzzCalcContext>,
+  shared: CatalogJoinedRow[]
+) {
   return useMemo(() => {
     const others = calc && presetRows(key, calc)
     return (preset: Preset) =>
       preset === 'preset0' || !others ? shared : others(preset)
   }, [key, calc, shared])
+}
+
+/**
+ * What the build around it lists for the target, and for the stats of the Agent
+ * whose gear changes.
+ */
+function useTargetRows(key: CharacterKey) {
+  const pageCalc = useZzzCalcContext()
+  const calc = useSetupOwnerCalc(pageCalc)
+  const geared = useCharacterContext()?.key ?? key
+  const { rows } = useCharCatalogRows(key, calc)
+  const { statRows } = useCharCatalogRows(geared, pageCalc)
+  return { calc, statRows, hitRows: useHitRows(key, calc, rows) }
 }
 
 /**
@@ -54,7 +71,7 @@ function useHitRows(key: CharacterKey, shared: CatalogJoinedRow[]) {
 function useTeamOptTarget(team: Team) {
   const { database } = useDatabaseContext()
   const key = getMainCharacterKey(team)
-  const calc = useZzzCalcContext()
+  const { calc, statRows, hitRows } = useTargetRows(key)
   const saved = useStableTeamSlice(team, savedHits)
   const members = useStableTeamSlice(team, teamCharacterKeys)
   const chosen = useMemo(
@@ -69,9 +86,7 @@ function useTeamOptTarget(team: Team) {
     if (saved.length > 1 && chosen.length < saved.length) return
     database.teams.setTargetHits(key, chosen)
   }, [chosen, saved, missing, database, key])
-  const { rows, statRows } = useCharCatalogRows(key, calc)
   const stunned = enemyIsStunned(team)
-  const hitRows = useHitRows(key, rows)
   return useMemo(
     () => ({ ...resolveOptTarget(key, chosen, stunned, hitRows), statRows }),
     [key, chosen, stunned, hitRows, statRows]
@@ -104,9 +119,8 @@ export function ResolvedOptTargetProvider({
  */
 export function BuildOptTargetProvider({ children }: { children: ReactNode }) {
   const { list, recommended, enemyStunned } = useResolvedOptTarget()
-  const key = useCharacterContext()!.key
-  const { rows, statRows } = useCharCatalogRows(key, useZzzCalcContext())
-  const hitRows = useHitRows(key, rows)
+  const key = useSetupOwner()!
+  const { statRows, hitRows } = useTargetRows(key)
   const target = useMemo(
     () => ({
       ...resolveOptTarget(key, recommended ? [] : list, enemyStunned, hitRows),

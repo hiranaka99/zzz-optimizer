@@ -14,6 +14,7 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import {
   CharCalcMockCountProvider,
+  useSetupOwner,
   WengineSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { countWenginesBySpecialty } from '@genshin-optimizer/zzz/solver'
@@ -40,6 +41,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { ActiveWengineFilters } from './ActiveFilters'
 import {
+  ChangesSetupOf,
   EquipmentFilterDialog,
   EquipmentFilterToggle,
 } from './EquipmentFilterControls'
@@ -183,8 +185,9 @@ function SpecialtySelector({ squad }: { squad: readonly CharacterKey[] }) {
 function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()!
-  const team = useTeam(character.key)
-  const conditionals = useTargetSetting(character.key, 'conditionals')
+  const owner = useSetupOwner()!
+  const team = useTeam(owner)
+  const conditionals = useTargetSetting(owner, 'conditionals')
   const { database } = useDatabaseContext()
   const owned = useDataManagerValues(database.wengines)
   const [showAll, setShowAll] = useState(false)
@@ -221,6 +224,7 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
         </Button>
       </Box>
       <Typography>{t('wenginePreview')}</Typography>
+      <ChangesSetupOf />
       {team && (
         <CharCalcMockCountProvider
           character={character}

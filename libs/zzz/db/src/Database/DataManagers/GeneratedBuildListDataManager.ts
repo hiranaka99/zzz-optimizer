@@ -11,6 +11,7 @@ import { z } from 'zod'
 import type { DiscIds, ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
 import type { ImportResult } from '../exim'
+import { savedStatSchema } from './OptConfigDataManager'
 import {
   conditionalSchema,
   correctTargetName,
@@ -41,6 +42,8 @@ const generatedBuildSchema = buildGearSchema.extend({
    * of the list's `hits`. Lists from before this was saved lack it.
    */
   hitValues: z.array(z.number()).optional().catch(undefined),
+  /** What the build had of the list's `secondStat` at that time. */
+  secondValue: z.number().optional().catch(undefined),
 })
 
 export type GeneratedBuild = z.infer<typeof generatedBuildSchema>
@@ -73,6 +76,8 @@ const buildSearchSchema = z.object({
     .transform(correctTargetName)
     .optional()
     .catch(undefined),
+  /** Whose target it was, if it wasn't that of the Agent with the gear. */
+  targetAgent: z.enum(allCharacterKeys).optional().catch(undefined),
   /** Only if the search was for several. The first one is also `target`. */
   hits: z
     .array(
@@ -108,6 +113,8 @@ const searchResultsSchema = buildSearchSchema.extend({
   bangboo: bangbooEffectSchema.optional().catch(undefined),
   /** The player ended the search early, so better builds may exist. */
   partial: z.literal(true).optional().catch(undefined),
+  /** The stat that decided between equally good builds, if one did. */
+  secondStat: savedStatSchema,
 })
 
 // A saved build is an entry with an Agent and one set of pieces. It has no
@@ -116,7 +123,9 @@ const savedBuildSchema = buildSearchSchema.extend({
   builds: z
     .array(buildGearSchema)
     .min(1)
-    .transform(([gear]) => [{ ...gear, value: 0, hitValues: undefined }]),
+    .transform(([gear]) => [
+      { ...gear, value: 0, hitValues: undefined, secondValue: undefined },
+    ]),
   agent: z.enum(allCharacterKeys),
   name: z.string().trim().catch(''),
   savedDate: dateSchema,
@@ -148,7 +157,7 @@ export const isSavedBuild = (
 /** The search that found a build, to tell the player where it is from. */
 export type BuildSearch = Pick<
   GeneratedBuildList,
-  'target' | 'targetLabel' | 'targetName' | 'hits' | 'buildDate'
+  'target' | 'targetLabel' | 'targetName' | 'targetAgent' | 'hits' | 'buildDate'
 >
 
 export type SavedBuild = SavedBuildFields & {
@@ -213,13 +222,16 @@ export class GeneratedBuildListDataManager extends DataManager<
       target: _,
       targetLabel,
       targetName,
+      targetAgent,
       hits,
       ...rest
     } = result.data
+    const secondStat =
+      'secondStat' in result.data ? result.data.secondStat : undefined
 
     // Validate builds with database lookups
     const builds: GeneratedBuild[] = rawBuilds.map((build) => {
-      const { discIds: discIdsRaw, value, hitValues } = build
+      const { discIds: discIdsRaw, value, hitValues, secondValue } = build
       let wengineId = storedId(build.wengineId, 'wengines')
 
       // Validate wengineId exists in database
@@ -239,6 +251,7 @@ export class GeneratedBuildListDataManager extends DataManager<
         wengineId,
         value,
         ...(hits && hitValues?.length === hits.length && { hitValues }),
+        ...(secondStat && secondValue !== undefined && { secondValue }),
       }
     })
 
@@ -246,6 +259,7 @@ export class GeneratedBuildListDataManager extends DataManager<
       ...rest,
       builds,
       ...(targetName && { targetName }),
+      ...(targetAgent && { targetAgent }),
       ...this.checkTarget({ target: result.data.target, targetLabel, hits }),
     }
   }
@@ -288,11 +302,13 @@ export class GeneratedBuildListDataManager extends DataManager<
       .flatMap(([id, list]) => {
         if (!isSavedBuild(list) || list.agent !== agent) return []
         const { name, savedDate, automatic, ...found } = list
-        const { target, targetLabel, targetName, hits, buildDate } = found
+        const { target, targetLabel, targetName, targetAgent } = found
+        const { hits, buildDate } = found
         const search = (buildDate || targetLabel) && {
           target,
           targetLabel,
           ...(targetName && { targetName }),
+          ...(targetAgent && { targetAgent }),
           buildDate,
           ...(hits && { hits }),
         }

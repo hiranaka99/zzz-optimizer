@@ -4,6 +4,7 @@ import {
   BuildCalcProvider,
   BuildOptTargetProvider,
   OptTargetSelectedLabel,
+  SetupOwnerTag,
   targetMetricKey,
   targetUnit,
   useEquippedOptTargetValue,
@@ -12,7 +13,9 @@ import {
 import { Typography } from '@mui/material'
 import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useAgentMetric, useTargetAgent } from '../targetChoice'
 import { Comparison, type PinnedBuild } from './BuildSummary'
+import { EquippedSecondStat } from './SecondStat'
 
 type ScoreProps = {
   build: BuildGear
@@ -97,6 +100,8 @@ function ScoreText({
 }: Omit<ScoreProps, 'build'> & { base: number | undefined; name?: string }) {
   const { t } = useTranslation('page_optimize')
   const target = useResolvedOptTarget()
+  const agent = useTargetAgent()
+  const agentMetric = useAgentMetric()
   const value = useEquippedOptTargetValue()
   if (value === undefined || !Number.isFinite(value)) return null
   const { ref, several } = target
@@ -108,13 +113,17 @@ function ScoreText({
         <Typography component="div">
           {show === 'now' && `${t('scoreNow')} `}
           {!several && ref?.sheet === 'stat' ? (
-            <OptTargetSelectedLabel formulaRef={ref} inline />
+            <SetupOwnerTag>
+              {agentMetric('', agent)}
+              <OptTargetSelectedLabel formulaRef={ref} inline />
+            </SetupOwnerTag>
           ) : (
-            t([targetMetricKey(target), 'unknownMetric'])
+            agentMetric(t([targetMetricKey(target), 'unknownMetric']), agent)
           )}{' '}
           <strong>{valueString(value, unit)}</strong>
         </Typography>
       )}
+      {show !== 'change' && agent && <EquippedSecondStat />}
       {base !== undefined && Number.isFinite(base) && (
         <Comparison
           value={value}

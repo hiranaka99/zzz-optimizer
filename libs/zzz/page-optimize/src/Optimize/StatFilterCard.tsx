@@ -338,14 +338,14 @@ function StatFilterItem({
     </CardThemed>
   )
 }
-function AttributeDropdown({
+export function AttributeDropdown({
   tag,
   setAttribute,
-  disabled,
+  disabled = false,
 }: {
   tag: StatFilterTag
   setAttribute: (ele: AttributeKey | null) => void
-  disabled: boolean
+  disabled?: boolean
 }) {
   const { t } = useTranslation('page_optimize')
   const attribute = tag.attribute
@@ -388,15 +388,15 @@ function AttributeDropdown({
   )
 }
 
-function QtDropdown({
+export function QtDropdown({
   qt = 'final',
   stat,
-  disabled,
+  disabled = false,
   setQt,
 }: {
   qt: StatFilterTag['qt']
   stat: string
-  disabled: boolean
+  disabled?: boolean
   setQt: (qt: (typeof statFilterStatQtKeys)[number]) => void
 }) {
   const { t } = useTranslation('page_optimize')

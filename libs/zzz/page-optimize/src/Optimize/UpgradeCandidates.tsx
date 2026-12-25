@@ -11,11 +11,13 @@ import {
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
+  SetupOwnerTag,
   TeamEntriesContext,
   targetFrames,
   targetUnit,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
+  useSetupOwner,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
@@ -39,6 +41,7 @@ import { Stack, Typography } from '@mui/material'
 import { type RefObject, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'
+import { useTargetAgent } from '../targetChoice'
 import { ExpandablePanel, MissingInput, MissingTarget } from './ExpandablePanel'
 import { useBangbooEffect } from './useBangbooEffect'
 import { useFilterValue } from './useFilterValue'
@@ -63,8 +66,12 @@ function Candidates({ targetRef, openSetup }: Props) {
   const { t } = useTranslation('upgrades')
   const { key, equippedDiscs, equippedWengine } = useCharacterContext()!
   const resolved = useResolvedOptTarget()
-  const target = useMemo(() => targetFrames(resolved), [resolved])
-  const team = useTeam(key)
+  const target = useMemo(
+    () => targetFrames(resolved, undefined, key),
+    [resolved, key]
+  )
+  const agent = useTargetAgent()
+  const team = useTeam(useSetupOwner())
   const calc = useZzzCalcContext()
   const bangboo = useBangbooEffect()
   const current = useEquippedOptTargetValue()
@@ -111,12 +118,15 @@ function Candidates({ targetRef, openSetup }: Props) {
   return (
     <>
       {team && (
-        <UpgradeBasis
-          target={resolved}
-          current={current}
-          team={team}
-          bangboo={bangboo}
-        />
+        <SetupOwnerTag>
+          <UpgradeBasis
+            agent={agent}
+            target={resolved}
+            current={current}
+            team={team}
+            bangboo={bangboo}
+          />
+        </SetupOwnerTag>
       )}
       <UpgradeMethod />
       <Results setup={setup} discs={build.discs} unit={targetUnit(resolved)} />

@@ -1,4 +1,5 @@
 import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   type BangbooEffect,
   countStunned,
@@ -18,11 +19,14 @@ import { OptTargetLabel, targetMetricKey, targetUnit } from '../OptTargetLabel'
 
 /** The target, squad and enemy that an Agent's upgrade candidates count with. */
 export function UpgradeBasis({
+  agent,
   target,
   current,
   team,
   bangboo,
 }: {
+  /** Whose target it is, if not that of the Agent whose gear is compared */
+  agent?: CharacterKey | undefined
   target: ResolvedOptTarget
   /** The target's value with the equipped build, once it is known */
   current: number | undefined
@@ -53,6 +57,7 @@ export function UpgradeBasis({
     >
       <dt>{t('basis.target')}</dt>
       <dd>
+        {agent && <strong>{names[agent]}</strong>}
         <OptTargetLabel target={target} inline />
         <div>
           <TargetMetric target={target} />

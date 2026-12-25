@@ -24,11 +24,14 @@ import {
   hitFrames,
   OrdinaryLuminizeEstimate,
   OrdinaryLuminizeStatus,
+  SetupOwnerTag,
   TeamEntriesContext,
   targetFrames,
+  targetMetricKey,
   useEquippedOptTargetValue,
   useLuminizeTargetNotices,
   useResolvedOptTarget,
+  useSetupOwner,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
@@ -69,14 +72,23 @@ import { useTargetName } from '../OptTargetRow/useTargetHits'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import type { SearchSnapshot } from '../search'
 import { TabContent } from '../TabContent'
+import { TargetTile } from '../TargetTile'
+import {
+  TargetChoiceContext,
+  useAgentMetric,
+  useTargetAgent,
+  useTargetId,
+} from '../targetChoice'
 import { useSearch, useSearchState } from '../useSearch'
 import { BuildLists } from './BuildLists'
 import { DiscFilter } from './DiscFilter'
 import { EquipConfirmation } from './EquipBuild'
+import { GearEffectWarning } from './GearEffect'
 import { HitWarnings } from './HitWarnings'
 import { SearchAssumptions } from './SearchAssumptions'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { compactCount, LongSearchWarning } from './SearchSize'
+import { SecondStatCard, useSecondStat } from './SecondStat'
 import { StatFilterCard } from './StatFilterCard'
 import { UpgradeCandidates } from './UpgradeCandidates'
 import { useBangbooEffect } from './useBangbooEffect'
@@ -104,8 +116,10 @@ export function Optimize(props: OptimizeProps) {
   useEffect(() => {
     if (!optConfigId) database.teams.createOptConfig(characterKey)
   }, [optConfigId, characterKey, database.teams])
+  // The page says why, and nothing here would be about the chosen target.
+  const { issue } = useContext(TargetChoiceContext)
 
-  if (!optConfigId) return null
+  if (!optConfigId || issue) return null
   return (
     <OptConfigProvider optConfigId={optConfigId}>
       {/* A running search has to hear about edits, also from the Setup tab. */}
@@ -138,10 +152,13 @@ function OptimizeWrapper({
   targetRef,
   openSetup,
 }: Omit<OptimizeProps, 'active'>) {
-  const { t } = useTranslation('page_optimize')
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
+  const owner = useSetupOwner()!
+  const targetAgent = useTargetAgent()
+  const secondStat = useSecondStat()
   const resolvedTarget = useResolvedOptTarget()
   const { ref, hits, several, available } = resolvedTarget
   const team = useContext(TeamEntriesContext)!
@@ -153,12 +170,9 @@ function OptimizeWrapper({
   const current = useSearchState((state) => state.current)
   const limits = useSearchState((state) => state.limits)
   const missingInput = useSearchState((state) => state.ready === false)
-  const hitMode = useTargetSetting(characterKey, 'critMode')
+  const hitMode = useTargetSetting(owner, 'critMode')
   const targetName = useTargetName()
-  const conditionals = useStableTeamSlice(
-    useTeam(characterKey),
-    assumedConditionals
-  )
+  const conditionals = useStableTeamSlice(useTeam(owner), assumedConditionals)
   const bangboo = useBangbooEffect()
   const luminizeNotices = useLuminizeTargetNotices()
   const perfectPitch = hits.filter(
@@ -199,12 +213,12 @@ function OptimizeWrapper({
     ]
   )
   const target = useMemo(
-    () => targetFrames(resolvedTarget, filteredWengines),
-    [resolvedTarget, filteredWengines]
+    () => targetFrames(resolvedTarget, filteredWengines, characterKey),
+    [resolvedTarget, filteredWengines, characterKey]
   )
   const targetHitFrames = useMemo(
-    () => hitFrames(resolvedTarget, filteredWengines),
-    [resolvedTarget, filteredWengines]
+    () => hitFrames(resolvedTarget, filteredWengines, characterKey),
+    [resolvedTarget, filteredWengines, characterKey]
   )
   const wengineConditionals = useMemo(
     () => filteredWengines.some(({ key }) => hasConditionals(key)),
@@ -217,15 +231,20 @@ function OptimizeWrapper({
   const missingSlots = allDiscSlotKeys.filter(
     (slot) => !discsBySlot[slot].length
   )
+  const targetId = useTargetId()
   // Usually a hit without this multiplier, which scores 0 with any gear. Only
   // warn: other gear can raise the rest, such as RES Ignore on an immune enemy.
   const equippedValue = useEquippedOptTargetValue()
   const zeroTarget =
     !several && !!ref && hitDims.has(ref.dim) && equippedValue === 0
+  // `HitWarnings` explains it for several hits. Nothing does for a stat.
+  const zeroExplained = zeroTarget || (several && equippedValue === 0)
 
   // Before paint, so an edit never shows a search or results it has outdated.
   useLayoutEffect(() => {
     search.setInputs({
+      targetAgent,
+      secondStat,
       hitMode,
       conditionals,
       bangboo,
@@ -268,6 +287,8 @@ function OptimizeWrapper({
 
   return (
     <>
+      {/* The Setup tab has the one for the Agent's own target. */}
+      {targetAgent && <TargetTile />}
       <CardThemed
         id={searchControlsId}
         tabIndex={-1}
@@ -286,6 +307,7 @@ function OptimizeWrapper({
               }}
             >
               <StatFilterCard />
+              {targetAgent && <SecondStatCard agent={targetAgent} />}
               <WengineFilter
                 wengines={filteredWengines}
                 squad={team.members}
@@ -302,7 +324,9 @@ function OptimizeWrapper({
                 hits, and the requirements below that of a whole target. */}
             {!!perfectPitch.length &&
               perfectPitch.every(({ available }) => available) && (
-                <AriaAbloomStatus />
+                <SetupOwnerTag>
+                  <AriaAbloomStatus />
+                </SetupOwnerTag>
               )}
             {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
             {missingInput && (
@@ -310,11 +334,21 @@ function OptimizeWrapper({
                 targetRef={targetRef}
                 targetMessage={
                   !available && luminizeNotices.showSourceStatus ? (
-                    <OrdinaryLuminizeStatus />
+                    <SetupOwnerTag>
+                      <OrdinaryLuminizeStatus />
+                    </SetupOwnerTag>
                   ) : !available && perfectPitch.length ? (
-                    <AriaAbloomStatus />
+                    <SetupOwnerTag>
+                      <AriaAbloomStatus />
+                    </SetupOwnerTag>
                   ) : !available || !calc ? (
-                    t(ref ? 'inactiveTarget' : 'missingTarget')
+                    targetAgent ? (
+                      t('targetAgent.unavailable', {
+                        agent: t(`charNames_gen:${targetAgent}`),
+                      })
+                    ) : (
+                      t(ref ? 'inactiveTarget' : 'missingTarget')
+                    )
                   ) : null
                 }
                 missingWengine={!filteredWengines.length}
@@ -332,6 +366,21 @@ function OptimizeWrapper({
               </Alert>
             )}
             <HitWarnings sourceStatus={luminizeNotices.showSourceStatus} />
+            {targetAgent && target && !missingInput && !zeroExplained && (
+              <GearEffectWarning
+                key={targetId}
+                agent={targetAgent}
+                target={target}
+                filters={optConfig}
+                wengines={filteredWengines}
+                discsBySlot={discsBySlot}
+                openSetConditionals={
+                  setConditionals
+                    ? () => discConditionals.current?.click()
+                    : undefined
+                }
+              />
+            )}
             {status !== 'running' && several && (
               <Typography variant="body2" color="text.secondary">
                 {t('severalHitsSlower')}
@@ -475,7 +524,7 @@ function ProgressIndicator() {
 function RunningProgress() {
   const search = useSearch()
   const progress = useSearchState((state) => state.progress)
-  const { t } = useTranslation('page_optimize')
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     const start = Date.now()
@@ -488,6 +537,9 @@ function RunningProgress() {
   const processed = progress ? progress.computed + progress.skipped : 0
   const percent = progress?.total ? (processed / progress.total) * 100 : 0
   const best = progress?.best
+  const agentMetric = useAgentMetric()
+  const agent = useTargetAgent()
+  const target = useResolvedOptTarget()
   return (
     <Stack spacing={0.5} sx={{ fontVariantNumeric: 'tabular-nums' }}>
       <Box
@@ -503,8 +555,16 @@ function RunningProgress() {
           <Typography>
             <Trans
               t={t}
-              i18nKey="bestSoFar"
-              values={{ value: valueString(best) }}
+              i18nKey={agent ? 'bestSoFarFor' : 'bestSoFar'}
+              values={{
+                value: valueString(best),
+                ...(agent && {
+                  metric: agentMetric(
+                    t([targetMetricKey(target), 'unknownMetric']),
+                    agent
+                  ),
+                }),
+              }}
             />
           </Typography>
         )}

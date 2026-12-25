@@ -1,11 +1,13 @@
 import { notEmpty } from '@genshin-optimizer/common/util'
 import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import { isMember } from '@genshin-optimizer/zzz/formula'
+import { type FormulaRef, isMember } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { agentTag } from '../agentCalculator'
 import { loadRosterSheets } from '../teamSheets'
 import type { AgentCheck, AgentUpgrades } from './agentChecks'
+
+type TargetHits = { hits: readonly { ref?: FormulaRef | undefined }[] }
 
 /**
  * Loads the sheets with the names of a target's hits.
@@ -13,7 +15,7 @@ import type { AgentCheck, AgentUpgrades } from './agentChecks'
  */
 export function loadTargetNames({
   hits,
-}: Pick<AgentUpgrades['target'], 'hits'>): Promise<unknown> | undefined {
+}: TargetHits): Promise<unknown> | undefined {
   const sheets = hits.map(({ ref }) => ref?.sheet).filter(notEmpty)
   const members = [...new Set(sheets.filter(isMember))]
   return members.length ? loadRosterSheets(members, []) : undefined
@@ -27,7 +29,8 @@ export function AgentTargetProvider({
   agent: { check, target, calc },
   children,
 }: {
-  agent: Pick<AgentUpgrades, 'target' | 'calc'> & {
+  agent: Pick<AgentUpgrades, 'calc'> & {
+    target: TargetHits
     check: Pick<AgentCheck, 'key'>
   }
   children: ReactNode

@@ -1,3 +1,4 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   applyBuildEquip,
   type BuildEquipPlan,
@@ -16,6 +17,7 @@ import { Button, Typography } from '@mui/material'
 import { useContext, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
+import { useTargetAgent } from '../targetChoice'
 import { EquipReview, type PreviousSearch, SwapRows } from './EquipReview'
 import { EquipActionsContext, EquipContext } from './EquipSession'
 import { TargetChanges } from './TargetChanges'
@@ -38,14 +40,25 @@ export function EquipConfirmation({
       .length !== 0
   )
     return null
-  const { name, gain } = last
+  const { name, gain, targetAgent } = last
   const agent = t(`charNames_gen:${key}`)
   return (
     <Typography role="status" sx={{ display: 'flex', gap: 1, my: 0.5 }}>
       <CheckIcon color="success" />
       <span>
         {gain ? (
-          <Trans t={t} i18nKey="equipGain" values={{ name, agent, gain }} />
+          <Trans
+            t={t}
+            i18nKey={targetAgent ? 'equipGainFor' : 'equipGain'}
+            values={{
+              name,
+              agent,
+              gain,
+              ...(targetAgent && {
+                targetAgent: t(`charNames_gen:${targetAgent}`),
+              }),
+            }}
+          />
         ) : (
           t('equipSuccess', { name, agent })
         )}
@@ -68,6 +81,7 @@ export function EquipBuild({
   saved = false,
   previous,
   gain,
+  gainAgent,
 }: {
   build: BuildGear
   /** The build within a sentence, such as "build 1" or its saved name. */
@@ -78,10 +92,13 @@ export function EquipBuild({
   previous?: PreviousSearch
   /** How much better it scores than the gear that it would replace. */
   gain?: string
+  /** Whose target that is for, if not the Agent's own. */
+  gainAgent?: CharacterKey | undefined
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
+  const targetAgent = useTargetAgent()
   const { record, showSwaps } = useContext(EquipActionsContext)!
   const locked = useInventoryLocked()
   const outdated = useOutdated()
@@ -103,7 +120,13 @@ export function EquipBuild({
       change.build === build ? applyBuildEquip(database, change) : 'conflict'
     setLastAction({ build, result })
     if (typeof result === 'object')
-      record({ change: result, name, build, gain })
+      record({
+        change: result,
+        name,
+        build,
+        gain,
+        targetAgent: gainAgent,
+      })
   }
   function equip() {
     // Another Agent can take a saved piece without changing this list or
@@ -112,7 +135,7 @@ export function EquipBuild({
       allowEmptySlots: saved,
     })
     if (!current?.slots.length) return
-    if (locked) showSwaps({ plan: current, name, previous })
+    if (locked) showSwaps({ plan: current, name, previous, targetAgent })
     else if (
       previous ||
       current.kept.length ||
@@ -188,7 +211,7 @@ export function EquipBuild({
               {t('reviewPrevious', { search: previous })}
             </Typography>
           )}
-          <TargetChanges plan={preview} />
+          <TargetChanges plan={preview} targetAgent={targetAgent} />
           <SwapRows {...preview} />
         </EquipReview>
       )}

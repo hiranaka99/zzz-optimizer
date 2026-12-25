@@ -1,4 +1,5 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { type BuildEquipPlan, buildSwaps } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext, useLiveImport } from '@genshin-optimizer/zzz/db-ui'
 import CheckIcon from '@mui/icons-material/Check'
@@ -15,6 +16,8 @@ export type SwapListProps = {
   /** The build within a sentence, such as "build 1" or its saved name. */
   name: string
   previous?: PreviousSearch | undefined
+  /** Whose target the page used then, if not the Agent's own. */
+  targetAgent?: CharacterKey | undefined
 }
 
 /**
@@ -25,6 +28,7 @@ export function SwapList({
   plan,
   name,
   previous,
+  targetAgent,
   gameIds,
   onClose,
 }: SwapListProps & {
@@ -105,7 +109,7 @@ export function SwapList({
         </Typography>
       )}
       {!finished && <Typography>{t('swapsHelp')}</Typography>}
-      <TargetChanges plan={plan} />
+      <TargetChanges plan={plan} targetAgent={targetAgent} />
       <SwapRows
         agent={plan.agent}
         kept={plan.kept}

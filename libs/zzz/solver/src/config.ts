@@ -16,7 +16,7 @@ import type {
   DiscSlotKey,
 } from '@genshin-optimizer/zzz/consts'
 import { allDiscSetKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
-import type { StatFilter } from '@genshin-optimizer/zzz/db'
+import type { StatFilter, StatFilterTag } from '@genshin-optimizer/zzz/db'
 import {
   type ICachedDisc,
   type ICachedWengine,
@@ -57,6 +57,8 @@ export type CreateSolverConfigArgs = {
    * one adds nothing.
    */
   hitFrames?: readonly (TargetFrame | undefined)[]
+  /** Decides between builds that score the same, see `createSecondRequest`. */
+  secondStat?: StatFilterTag | undefined
   statFilters: Array<Omit<StatFilter, 'disabled'>>
   setFilter2: DiscSetKey[]
   setFilter4: DiscSetKey[]
@@ -72,6 +74,8 @@ type DetachedSolverBase = {
   minimum: number[]
   /** What each of `hitFrames` adds to the score. The search itself has no use for it. */
   hitNodes?: NumTagFree[]
+  /** The `secondStat`. The search for the best score has no use for it either. */
+  secondNode?: NumTagFree
 }
 
 // A new calculator represents a new team, its equipment and conditionals.
@@ -88,6 +92,7 @@ export function buildDetachedSolverBase(
     calc: teamCalc,
     frames,
     hitFrames,
+    secondStat,
     statFilters,
     wengines,
     setFilter2,
@@ -119,6 +124,7 @@ export function buildDetachedSolverBase(
     fixed && [fixed.key, fixed.level, fixed.modification, fixed.phase],
     frames,
     hitFrames,
+    secondStat,
     statFilters,
     grouped ? null : [setFilter2, setFilter4],
   ])
@@ -137,22 +143,19 @@ export function buildDetachedSolverBase(
         undefined // undefined as 'infer'
       ).with('preset', frame.preset ?? 'preset0')
     )
+  // only apply src as tag for stats, undefined as 'infer'
+  const stat = (tag: StatFilterTag) =>
+    new Read(
+      { ...StatFilterTagToTag(tag), src: characterKey, preset: 'preset0' },
+      undefined
+    )
   const undetachedNodes = [
     // optimization target
     sum(...frames.map(term)),
-    // stat filters
-    ...statFilters.map(({ tag, isMax }) => {
-      // only apply src as tag for stat constraint
-      const newTag: Tag = {
-        ...StatFilterTagToTag(tag),
-        src: characterKey,
-        preset: 'preset0',
-      }
-      // Invert max constraints for pruning, undefined as 'infer'
-      return isMax
-        ? prod(-1, new Read(newTag, undefined))
-        : new Read(newTag, undefined)
-    }),
+    // stat filters. Invert max constraints for pruning
+    ...statFilters.map(({ tag, isMax }) =>
+      isMax ? prod(-1, stat(tag)) : stat(tag)
+    ),
     // other calcs (graph, etc) *go in* `nodes.push` below
   ]
 
@@ -193,6 +196,7 @@ export function buildDetachedSolverBase(
     [
       ...undetachedNodes,
       ...(hitFrames ?? []).map((frame) => (frame ? term(frame) : constant(0))),
+      ...(secondStat ? [stat(secondStat)] : []),
     ],
     search,
     dynamicTag
@@ -219,7 +223,10 @@ export function buildDetachedSolverBase(
   )
   const base = {
     nodes: unique.slice(0, count),
-    ...(hitFrames && { hitNodes: unique.slice(count) }),
+    ...(hitFrames && {
+      hitNodes: unique.slice(count, count + hitFrames.length),
+    }),
+    ...(secondStat && { secondNode: unique.at(-1)! }),
     minimum: [
       Number.NEGATIVE_INFINITY, // opt-target itself is also used as a min constraint
       // Invert max constraints for pruning
@@ -231,10 +238,16 @@ export function buildDetachedSolverBase(
   return base
 }
 
+/** A search as it is asked for, before any of it is prepared. */
+export type OptimizeRequestArgs = Omit<
+  CreateSolverConfigArgs,
+  'setProgress'
+> & { allowRainbow: boolean }
+
 // Detach while the calculator is available. The worker needs only plain data,
 // and can generate the (much larger) set of groups locally.
 export function createOptimizeRequest(
-  args: Omit<CreateSolverConfigArgs, 'setProgress'> & { allowRainbow: boolean }
+  args: OptimizeRequestArgs
 ): OptimizeRequest {
   const {
     wengines,
@@ -257,6 +270,29 @@ export function createOptimizeRequest(
     allowRainbow,
     numWorkers,
     numOfBuilds,
+  }
+}
+
+/**
+ * The search for the builds with the most of the `secondStat`, among those that
+ * reach a score. The score takes the place of a limit, next to those that the
+ * search for the best score has. Both use the same formulas.
+ * @param score The least that a build must score
+ * @param second The least it must have of the stat, if better builds are known
+ */
+export function createSecondRequest(
+  args: OptimizeRequestArgs,
+  score: number,
+  second = Number.NEGATIVE_INFINITY
+): OptimizeRequest {
+  const request = createOptimizeRequest(args)
+  const { secondNode } = buildDetachedSolverBase(args, !args.allowRainbow)
+  const [scoreNode, ...nodes] = request.nodes
+  const [_, ...minimum] = request.minimum
+  return {
+    ...request,
+    nodes: [secondNode!, scoreNode, ...nodes],
+    minimum: [second, score, ...minimum],
   }
 }
 

@@ -1,9 +1,13 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { useCharacterContext, useTeam } from '@genshin-optimizer/zzz/db-ui'
 import {
   type AgentSetup,
+  SetupOwnerTag,
+  type SquadMember,
   targetUnit,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
+  useSetupOwner,
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
   UpgradeBasis,
@@ -14,6 +18,7 @@ import { Box, LinearProgress, Stack, Typography } from '@mui/material'
 import { type RefObject, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../../OptTargetRow'
+import { useTargetAgent } from '../../targetChoice'
 import {
   ExpandablePanel,
   MissingInput,
@@ -53,11 +58,14 @@ function Content({ targetRef, openSetup }: Props) {
   const { key } = useCharacterContext()!
   const target = useResolvedOptTarget()
   const current = useEquippedOptTargetValue()
-  const team = useTeam(key)
-  const setup = useAgentSetup(key)
+  const agent = useTargetAgent()
+  const owner = useSetupOwner()!
+  const team = useTeam(owner)
+  const setup = useAgentSetup(owner)
   const bangboo = useBangbooEffect()
-  if (!setup || !team) return null
-  const { discs, wengine } = setup.agent
+  const geared = setup && squadMember(setup, key)
+  if (!geared || !team) return null
+  const { discs, wengine } = geared
   const missingGear = !(discs.length && wengine) && (
     <MissingInput
       message={t(
@@ -83,35 +91,48 @@ function Content({ targetRef, openSetup }: Props) {
     )
   return (
     <>
-      <UpgradeBasis
-        target={target}
-        current={current}
-        team={team}
-        bangboo={bangboo}
-      />
+      <SetupOwnerTag>
+        <UpgradeBasis
+          agent={agent}
+          target={target}
+          current={current}
+          team={team}
+          bangboo={bangboo}
+        />
+      </SetupOwnerTag>
       {missingGear}
       <Typography>{t('relative')}</Typography>
       {!!discs.length && <Typography>{t('discs.stay')}</Typography>}
-      <Changes setup={setup} />
-      <TrialWengine setup={setup} />
+      <Changes setup={setup} geared={geared} />
+      <TrialWengine setup={setup} geared={geared} />
     </>
   )
 }
+
+/** The Agent whose gear changes, who can be in another Agent's squad. */
+const squadMember = ({ agent, teammates }: AgentSetup, key: CharacterKey) =>
+  [agent, ...teammates].find(({ character }) => character.key === key)
 
 /**
  * Every group whose changes don't need any input from the player. A group that
  * needs a missing piece of gear is left out.
  */
-const allGroups = (setup: AgentSetup): ChangeGroup[] => [
-  ...discGroups(setup.agent),
-  ...agentGroups(setup),
+const allGroups = (setup: AgentSetup, geared: SquadMember): ChangeGroup[] => [
+  ...discGroups(geared),
+  ...agentGroups(setup, geared),
 ]
 
 /** Lists them with one shared progress. */
-function Changes({ setup }: { setup: AgentSetup }) {
+function Changes({
+  setup,
+  geared,
+}: {
+  setup: AgentSetup
+  geared: SquadMember
+}) {
   const { t } = useTranslation('whatWouldHelp')
   const unit = targetUnit(useResolvedOptTarget())
-  const groups = useMemo(() => allGroups(setup), [setup])
+  const groups = useMemo(() => allGroups(setup, geared), [setup, geared])
   const changes = useMemo(
     () => groups.flatMap(({ rows }) => rows.map(({ change }) => change)),
     [groups]

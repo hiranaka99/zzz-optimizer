@@ -244,6 +244,19 @@ const counted: [string, StopReason, (test: Setup) => void][] = [
       render({ hits: [{ ref: { ...hit, dim: 'dazeBuildup' }, count: 1 }] }),
   ],
   ['target taken away', 'target', ({ render }) => render({ hits: [] })],
+  [
+    // Their hit mode and squad come along, but the player chose the target.
+    'Agent whose target it is',
+    'targetAgent',
+    ({ render }) =>
+      render({ targetAgent: 'Billy', hitMode: 'crit', team: "Billy's team" }),
+  ],
+  [
+    // Its settings choose one, but only a search for a teammate's target has it.
+    'second stat',
+    'secondStat',
+    ({ render }) => render({ secondStat: { q: 'anomProf', qt: 'final' } }),
+  ],
   ['team', 'setup', ({ render }) => render({ team: 'other team' })],
   [
     'config',
@@ -307,6 +320,11 @@ const counted: [string, StopReason, (test: Setup) => void][] = [
 ]
 
 const ignored: [string, (test: Setup) => void][] = [
+  [
+    'second stat that an own target has no use for',
+    ({ setFilters }) =>
+      setFilters({ secondStat: { q: 'anomProf', qt: 'final' } }),
+  ],
   [
     'disc lock',
     ({ database, discIds }) => database.discs.set(discIds[1], { lock: true }),
@@ -784,6 +802,123 @@ it('saves what each of several hits adds, under the latest name of the target', 
   render({ targetName: 'Opener' })
   expect(search.get()).toMatchObject({ status: 'finished', current: true })
   expect(saved()).toMatchObject([{ targetName: 'Stun window' }])
+})
+
+it('saves whose target a search was for, unless it is the own target', async () => {
+  const { search, render, start, finish, saved } = setup()
+  render({ targetAgent: 'Billy' })
+  await start()
+  await finish()
+  expect(saved()).toMatchObject([{ targetAgent: 'Billy' }])
+  // Back to the own target, which has the same hit here.
+  render({ targetAgent: undefined })
+  expect(search.get().current).toBe(false)
+  await start()
+  await finish()
+  expect(saved()).toHaveLength(1)
+  expect(saved()[0]).not.toHaveProperty('targetAgent')
+})
+
+it('searches with the second stat, and saves it with what each build has of it', async () => {
+  const { search, searches, start, render, build, finish, saved } = setup()
+  const secondStat = { q: 'enerRegen', qt: 'final' } as const
+  render({ targetAgent: 'Billy', secondStat })
+  await start()
+  expect(searches[0].args.secondStat).toEqual(secondStat)
+  await finish([{ ...build, secondValue: 2.8 }])
+  expect(saved()).toMatchObject([
+    { secondStat, builds: [{ value: 42, secondValue: 2.8 }] },
+  ])
+  // Equal, although it is another object
+  render({ secondStat: { ...secondStat } })
+  expect(search.get().current).toBe(true)
+  // Taken away, it outdates the results, which still say what it was.
+  render({ secondStat: undefined })
+  expect(search.get().current).toBe(false)
+  expect(saved()).toMatchObject([{ secondStat }])
+  await start()
+  expect(searches[1].args.secondStat).toBeUndefined()
+  search.cancel()
+  expect(saved()).toMatchObject([{ builds: [{ secondValue: 2.8 }] }])
+  await start()
+  await finish()
+  expect(saved()[0].secondStat).toBeUndefined()
+  expect(saved()[0].builds[0]).not.toHaveProperty('secondValue')
+})
+
+it("names the target when an own one, which has no second stat, takes a teammate's place", async () => {
+  const { search, start, render } = setup()
+  render({
+    targetAgent: 'Billy',
+    secondStat: { q: 'enerRegen', qt: 'final' },
+  })
+  await start()
+  render({ targetAgent: undefined, secondStat: undefined })
+  expect(search.get().stopped).toBe('targetAgent')
+})
+
+it("says whose setup changed when it isn't the own one", async () => {
+  const { search, render, start } = setup()
+  render({ targetAgent: 'Billy' })
+  await start()
+  render({ team: 'other team' })
+  expect(search.get()).toMatchObject({
+    status: 'stopped',
+    stopped: 'setup',
+    stoppedFor: 'Billy',
+  })
+  await start()
+  expect(search.get().stoppedFor).toBeUndefined()
+  // Another target concerns no setup.
+  render({ targetAgent: undefined })
+  expect(search.get()).toMatchObject({ stopped: 'targetAgent' })
+  expect(search.get().stoppedFor).toBeUndefined()
+})
+
+it("ends a search, and starts none, while the chosen Agent's target can't be used", async () => {
+  const { search, searches, render, start, finish, saved } = setup()
+  render({ targetAgent: 'Billy' })
+  await start()
+  await finish()
+  await start()
+  search.setInputs(undefined)
+  search.setBlocked(true)
+  expect(search.get()).toMatchObject({
+    status: 'stopped',
+    stopped: 'targetLost',
+    stoppedFor: 'Billy',
+    current: false,
+    ready: false,
+  })
+  // Neither now nor once it can be used again.
+  await start()
+  search.setBlocked(false)
+  expect(search.get()).toMatchObject({ status: 'idle', ready: undefined })
+  render()
+  await afterPaint()
+  expect(search.get()).toMatchObject({ status: 'idle', ready: true })
+  expect(searches).toHaveLength(2)
+  expect(saved()).toHaveLength(1)
+})
+
+it('forgets a start that waits when the target turns out to be unusable', async () => {
+  const { search, searches, render, start } = setup()
+  await start()
+  search.setBlocked(true)
+  search.setBlocked(false)
+  render()
+  await afterPaint()
+  expect(search.get().status).toBe('idle')
+  expect(searches).toEqual([])
+})
+
+it("outdates finished results while the chosen Agent's target can't be used", async () => {
+  const { search, render, start, finish } = setup()
+  render({ targetAgent: 'Billy' })
+  await start()
+  await finish()
+  search.setBlocked(true)
+  expect(search.get()).toMatchObject({ status: 'finished', current: false })
 })
 
 it('does not reach the solver when cancelled before the page paints', async () => {

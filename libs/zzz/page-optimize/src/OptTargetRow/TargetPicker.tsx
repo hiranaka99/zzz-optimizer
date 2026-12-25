@@ -1,7 +1,6 @@
 import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
 import { isSkillKey } from '@genshin-optimizer/zzz/consts'
 import type { FormulaRef } from '@genshin-optimizer/zzz/db'
-import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
 import {
   isDamageRef,
   recommendedTarget,
@@ -13,6 +12,7 @@ import {
   refFromJoinedRow,
   useCharCatalogRows,
   useEquippedValue,
+  useSetupOwner,
   useTargetOptionLabel,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -51,7 +51,7 @@ export function TargetPicker({
   onSelect: (ref: FormulaRef) => void
 }) {
   const { t } = useTranslation(['page_optimize', 'sheet'])
-  const { key } = useCharacterContext()!
+  const key = useSetupOwner()!
   const calc = useZzzCalcContext()
   const allRows = useCharCatalogRows(key, calc)
   const catalog = useMemo(

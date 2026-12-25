@@ -5,8 +5,11 @@
   "cancel": "Cancel",
   "restartSearch": "Restart",
   "searchStopped": {
+    "targetAgent": "Search stopped because another target was chosen.",
+    "targetLost": "Search stopped because the chosen target can’t be used.",
     "hitMode": "Search stopped because the hit mode changed.",
     "target": "Search stopped because the target changed.",
+    "secondStat": "Search stopped because the second stat changed.",
     "statLimits": "Search stopped because a stat limit changed.",
     "discFilters": "Search stopped because the disc filters changed.",
     "wengineFilters": "Search stopped because the W-Engine filters changed.",
@@ -16,6 +19,12 @@
     "protectedAgents": "Search stopped because the protected agents changed.",
     "inventory": "Search stopped because your inventory changed."
   },
+  "searchStoppedFor": {
+    "hitMode": "Search stopped because {{agent}}’s hit mode changed.",
+    "target": "Search stopped because {{agent}}’s target changed.",
+    "setup": "Search stopped because something in {{agent}}’s setup changed.",
+    "targetLost": "Search stopped because {{agent}}’s target can’t be used any more."
+  },
   "searchDetails": "Search details",
   "computed": "Computed: <strong>{{total}}</strong>",
   "skipped": "Skipped: <strong>{{total}}</strong>",
@@ -24,6 +33,7 @@
   "searchProgress": "Search progress",
   "processed": "Checked or ruled out <strong>{{percent}}%</strong> of <strong>{{total}}</strong> combinations",
   "bestSoFar": "Best so far: <strong>{{value}}</strong>",
+  "bestSoFarFor": "Best so far: {{metric}} <strong>{{value}}</strong>",
   "elapsed": "{{time}} elapsed",
   "stopSearch": "Stop and keep best",
   "longSearch_one": "This search covers up to {{total}} combinations, because rainbow builds are allowed and no 4p set is chosen. It can take minutes.",
@@ -193,6 +203,42 @@
   "targetOptions": "Metric and hit mode",
   "targetMetric": "Metric",
   "targetNow": "Target with equipped gear",
+  "agentTargetNow": "{{agent}}’s target with {{geared}}’s equipped gear",
+  "ownTargetNow": "{{agent}}’s own target with equipped gear",
+  "agentMetric": "{{agent}}’s {{metric}}",
+  "targetAgent": {
+    "open": "Use a teammate’s target",
+    "title": "Whose target to use",
+    "help": "Only {{agent}}’s gear changes. A teammate’s target comes with their own squad, conditionals and enemy.",
+    "close": "Close targets",
+    "agents": "Agents",
+    "own": "{{agent}}’s own target",
+    "of": "{{agent}}’s target",
+    "use": "Use",
+    "inUse": "In use",
+    "loading": "Loading…",
+    "failed": "This target couldn’t load. Close this and open it again.",
+    "noTeammates": "Add teammates on the Setup tab to use one of their targets.",
+    "issue": {
+      "leftSquad": "{{member}} isn’t in {{geared}}’s squad.",
+      "notInRoster": "{{member}} isn’t in your roster.",
+      "notInSquad": "{{geared}} isn’t in the squad on {{member}}’s own page.",
+      "noTarget": "{{member}}’s target is unavailable with their squad and its current settings."
+    },
+    "lost": "{{agent}}’s target can’t be used right now.",
+    "fix": {
+      "leftSquad": "Add {{member}} to the squad again on the Setup tab, or choose another target.",
+      "notInRoster": "Add {{member}} to your roster, or choose another target.",
+      "notInSquad": "Add {{geared}} there, or choose another target."
+    },
+    "kept": "Your choice, the last results and saved builds are kept until then.",
+    "choose": "Choose another target",
+    "useOwn": "Use {{agent}}’s own target",
+    "usedSetup": "Only {{geared}}’s gear changes. The target, squad, conditionals and enemy are those on {{agent}}’s own page.",
+    "unusedSetup": "The search uses {{agent}}’s target and setup, so nothing here affects it except {{geared}}’s own gear and level.",
+    "conditionals": "What you turn on here is saved in {{agent}}’s setup.",
+    "unavailable": "{{agent}}’s target is unavailable with their squad and its current settings. Change it on {{agent}}’s page or choose another target."
+  },
   "sinceLastEdit": "since the last change",
   "hitMode": "Hit mode: {{mode}}",
   "hitModes": {
@@ -264,6 +310,17 @@
     "maximum": "Maximum {{stat}}",
     "delete": "Delete {{stat}} limit"
   },
+  "gearNoEffect": {
+    "text": "No gear that this search can use changes {{agent}}’s target, so every build is equally good for it.",
+    "secondStat": "Only {{stat}} ranks them.",
+    "fix": "A conditional that needs {{geared}}’s gear may be off, or every build already gets the most out of it. Set effects can be turned on here. {{geared}}’s own effects are on {{agent}}’s page."
+  },
+  "secondStat": {
+    "title": "Second stat",
+    "choose": "Second stat: {{stat}}",
+    "none": "None",
+    "help": "Of builds that are equally good for {{agent}}’s target, the one that gives {{geared}} more of this stat comes first. It never makes {{agent}}’s target worse."
+  },
   "previousSearch": "From a previous search: {{search}}.",
   "updatePrevious": "Optimize again to update these builds.",
   "partialSearch": "You stopped this search early, so better builds may exist.",
@@ -287,6 +344,7 @@
   "pinBuild": "Compare the other builds with {{name}}",
   "unpinBuild": "Stop comparing with {{name}}",
   "comparingWith": "Comparing with {{name}}.",
+  "comparingWithFor": "Comparing with {{name}}. The search was for {{agent}}’s target.",
   "compareWithEquipped": "Compare with equipped",
   "wengineChanged": "W-Engine changed",
   "wengine": "W-Engine",
@@ -298,6 +356,7 @@
   "builds": "Builds",
   "savedBuilds": "Saved builds",
   "savedBuildsHelp": "Values use your current target, squad, enemy and gear levels.",
+  "savedBuildsHelpFor": "Values are for {{agent}}’s target, with {{agent}}’s current squad and enemy.",
   "savedCopiesHelp": "Before an equip, the replaced gear is saved as “Before”. Only the last {{number}} are kept. Rename one to keep it for good.",
   "savedCopy": "Before ({{date}})",
   "noSavedBuilds": "Save a build from the results or the equipped gear to keep it here.",
@@ -374,9 +433,11 @@
   "equipFailed": "Could not save this build. Your equipment is unchanged. Check your browser storage and try again.",
   "equipSuccess": "Equipped {{name}} on {{agent}}.",
   "equipGain": "Equipped {{name}} on {{agent}}, <strong>{{gain}}</strong> over the old build.",
+  "equipGainFor": "Equipped {{name}} on {{agent}}, <strong>{{gain}}</strong> for {{targetAgent}}’s target.",
   "targetChanges": {
     "title": "Targets before and after",
     "help": "Each agent’s own target, with their own squad and enemy.",
+    "of": "{{agent}}’s target",
     "before": "Before",
     "after": "After",
     "change": "Change",

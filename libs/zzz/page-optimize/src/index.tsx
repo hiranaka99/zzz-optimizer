@@ -1,45 +1,20 @@
 import { useBoolState } from '@genshin-optimizer/common/react-util'
 import { ImgIcon } from '@genshin-optimizer/common/ui'
-import {
-  objKeyMap,
-  shouldShowDevComponents,
-} from '@genshin-optimizer/common/util'
-import {
-  DebugReadProvider,
-  TagContext,
-} from '@genshin-optimizer/game-opt/formula-ui'
-import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-  SrcDstDisplayContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
+import { DebugReadProvider } from '@genshin-optimizer/game-opt/formula-ui'
 import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { Team } from '@genshin-optimizer/zzz/db'
 import {
-  CharacterContext,
   useCharacter,
   useDatabaseContext,
-  useStableTeamSlice,
-  useTargetSetting,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
-import {
-  CharCalcProvider,
-  ResolvedOptTargetProvider,
-  useSetConditionals,
-} from '@genshin-optimizer/zzz/formula-ui'
 import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
 import '@genshin-optimizer/zzz/i18n/routes'
 import { createBuildSolver } from '@genshin-optimizer/zzz/solver'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import {
-  CharacterName,
-  CharacterSingleSelectionModal,
-} from '@genshin-optimizer/zzz/ui/character'
+import { CharacterSingleSelectionModal } from '@genshin-optimizer/zzz/ui/character'
 import { CommandBar } from '@genshin-optimizer/zzz/ui/command-bar'
 import { GearMoveProvider } from '@genshin-optimizer/zzz/ui/gear-move'
 import { NotFound } from '@genshin-optimizer/zzz/ui/not-found'
@@ -62,8 +37,10 @@ import {
   Suspense,
   startTransition,
   useCallback,
+  useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -88,7 +65,13 @@ import {
   SearchFinished,
   SearchStopped,
 } from './SearchControls'
+import { SetupProvider } from './SetupProvider'
 import { createSearch, type SearchSnapshot } from './search'
+import {
+  TargetChoiceContext,
+  useTargetAgent,
+  useTargetChoice,
+} from './targetChoice'
 import { SearchContext } from './useSearch'
 import { useShownAgent } from './useShownAgent'
 
@@ -160,6 +143,9 @@ const OptimizePageContent = memo(function OptimizePageContent({
   // A search ends when the player switches agent or leaves the page. A layout
   // effect would also end it while a newly equipped piece loads its sheet.
   useEffect(() => search.cancel, [search])
+  // Here, as the panel with the inputs isn't on the page then.
+  const blocked = !!useContext(TargetChoiceContext).issue
+  useLayoutEffect(() => search.setBlocked(blocked), [search, blocked])
   const [seen, setSeen] = useState<SearchSnapshot['results']>()
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
   const changeTab = useCallback(
@@ -188,6 +174,7 @@ const OptimizePageContent = memo(function OptimizePageContent({
   }, [tab])
   const searchButton = <SearchButton tab={tab} onStart={startSearch} />
   const targetRef = useRef<OptTargetHandle>(null)
+  const ownSetup = !useTargetAgent()
   const sectionKeys = useMemo(
     () => setupSectionKeys(characterKey),
     [characterKey]
@@ -232,7 +219,13 @@ const OptimizePageContent = memo(function OptimizePageContent({
                     }
                   />
                 </Tabs>
-                {tab === 'setup' && <SetupJumpRow keys={sectionKeys} />}
+                {tab === 'setup' && (
+                  <SetupJumpRow
+                    // The sections are new ones then, for it to watch.
+                    key={ownSetup ? 'own' : 'other'}
+                    keys={sectionKeys}
+                  />
+                )}
                 {compact && tab === 'optimize' && (
                   <Box sx={{ ml: 'auto' }}>{searchButton}</Box>
                 )}
@@ -462,9 +455,6 @@ function SetupSectionPicker({
   )
 }
 
-const teammateKeys = (team?: Team) =>
-  team?.teammates.map((t) => t.characterKey) ?? []
-
 export default function PageOptimize() {
   const { database } = useDatabaseContext()
   const shown = useShownAgent()
@@ -496,42 +486,14 @@ function OptimizeSession({ agent, owned }: ReturnType<typeof useShownAgent>) {
 function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
   const { database } = useDatabaseContext()
   const character = useCharacter(characterKey)
-  const team = useTeam(characterKey)
+  const ownTeam = useTeam(characterKey)
+  const { agent, issue, team } = useTargetChoice(characterKey, ownTeam)
+  const choice = useMemo(() => ({ agent, issue }), [agent, issue])
   useEffect(() => {
-    if (team) return
+    if (ownTeam) return
     database.teams.getOrCreate(characterKey)
     setTab('setup')
-  }, [characterKey, team, database.teams, setTab])
-  const charList = useStableTeamSlice(team, teammateKeys)
-  const srcDstDisplayContextValue = useMemo(() => {
-    const charDisplay = objKeyMap(charList, (ck) => (
-      <CharacterName characterKey={ck} />
-    ))
-    return {
-      srcDisplay: charDisplay,
-      dstDisplay: charDisplay,
-      // ZZZ: src is TagContext / teammate card; dst picker deferred (too confusing).
-      showSrcPicker: false,
-      showDstPicker: false,
-    }
-  }, [charList])
-
-  const setConditionals = useSetConditionals(characterKey)
-  const setConditional = useCallback<SetConditionalFunc>(
-    (sheet, condKey, src, dst, condValue) =>
-      setConditionals([{ sheet, condKey, src, dst, condValue }]),
-    [setConditionals]
-  )
-  const tag = useMemo<Tag>(
-    () => ({
-      src: characterKey,
-      dst: characterKey,
-      preset: 'preset0',
-    }),
-    [characterKey]
-  )
-
-  const conditionals = useTargetSetting(characterKey, 'conditionals')
+  }, [characterKey, ownTeam, database.teams, setTab])
   const content = (
     <OptimizePageContent
       characterKey={characterKey}
@@ -543,34 +505,17 @@ function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
   return (
     <Box>
       {character && team && (
-        <CharacterContext.Provider value={character}>
-          <TagContext.Provider value={tag}>
-            <CharCalcProvider
-              character={character}
-              team={team}
-              wengineId={character.equippedWengine}
-              discIds={character.equippedDiscs}
-            >
-              <ResolvedOptTargetProvider team={team}>
-                <SrcDstDisplayContext.Provider
-                  value={srcDstDisplayContextValue}
-                >
-                  <ConditionalValuesContext.Provider value={conditionals}>
-                    <SetConditionalContext.Provider value={setConditional}>
-                      <ThemeProvider theme={optimizeTheme}>
-                        {shouldShowDevComponents ? (
-                          <DebugReadProvider>{content}</DebugReadProvider>
-                        ) : (
-                          content
-                        )}
-                      </ThemeProvider>
-                    </SetConditionalContext.Provider>
-                  </ConditionalValuesContext.Provider>
-                </SrcDstDisplayContext.Provider>
-              </ResolvedOptTargetProvider>
-            </CharCalcProvider>
-          </TagContext.Provider>
-        </CharacterContext.Provider>
+        <TargetChoiceContext.Provider value={choice}>
+          <SetupProvider character={character} team={team}>
+            <ThemeProvider theme={optimizeTheme}>
+              {shouldShowDevComponents ? (
+                <DebugReadProvider>{content}</DebugReadProvider>
+              ) : (
+                content
+              )}
+            </ThemeProvider>
+          </SetupProvider>
+        </TargetChoiceContext.Provider>
       )}
     </Box>
   )

@@ -18,7 +18,11 @@ import type * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remiell
 import { Box, Select } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useResolvedOptTarget, useZzzCalcContext } from '../hooks'
+import {
+  useResolvedOptTarget,
+  useSetupOwnerCalc,
+  useZzzCalcContext,
+} from '../hooks'
 import { luminizeKind } from '../hooks/useDynamicAttribute'
 
 const sheet = 'Remielle'
@@ -49,7 +53,7 @@ export function ordinaryStore(calc: Calculator) {
  * they make one unavailable.
  */
 export function useLuminizeTargetNotices() {
-  const calc = useZzzCalcContext()
+  const calc = useSetupOwnerCalc(useZzzCalcContext())
   const { hits } = useResolvedOptTarget()
   const stores = hits.flatMap(({ ref, available }) => {
     const kind = ref?.sheet === 'Remielle' ? luminizeKind(ref.name) : undefined

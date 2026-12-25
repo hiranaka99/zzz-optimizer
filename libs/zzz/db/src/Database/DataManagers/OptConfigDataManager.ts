@@ -67,6 +67,25 @@ const statFilterTagSchema = z.object({
   attribute: z.string().optional(),
 }) as z.ZodType<StatFilterTag>
 
+/** Corrects everything but the stat itself. An unknown one gives nothing. */
+function correctStatTag(tag: StatFilterTag): StatFilterTag | undefined {
+  const q = validateValue(tag.q, statFilterStatKeys)
+  if (!q) return
+  const qt =
+    validateValue(tag.qt, statFilterStatQtKeys) ?? statFilterStatQtKeys[0]
+  const attribute =
+    q === 'dmg_' && tag.attribute
+      ? validateValue(tag.attribute, allAttributeKeys)
+      : undefined
+  return removeUndefinedFields({ q, qt, attribute }) as StatFilterTag
+}
+
+/** A saved stat, or nothing if there is none that exists. */
+export const savedStatSchema = statFilterTagSchema
+  .transform(correctStatTag)
+  .optional()
+  .catch(undefined)
+
 const statFilterSchema = z.object({
   tag: statFilterTagSchema,
   value: z.number().catch(0),
@@ -83,6 +102,11 @@ const optConfigSchema = z.object({
     maxBuildsToShowList,
     maxBuildsToShowDefault
   ),
+  /**
+   * Read it with `getSecondStat`: `null` is the choice of none, and it is
+   * missing for the default.
+   */
+  secondStat: z.union([z.null(), savedStatSchema]),
 
   levelLow: z.number().int().min(0).max(15).catch(discMaxLevel['S']),
   levelHigh: z.number().int().min(0).max(15).catch(discMaxLevel['S']),
@@ -114,7 +138,11 @@ const optConfigSchema = z.object({
 export type OptConfig = z.infer<typeof optConfigSchema>
 
 export type FilterGroup = 'disc' | 'wengine' | 'statLimit' | 'buildLimit'
-export type FilterField = Exclude<keyof OptConfig, 'generatedBuildListId'>
+/** The second stat rules out no build, so it isn't a filter to reset. */
+export type FilterField = Exclude<
+  keyof OptConfig,
+  'generatedBuildListId' | 'secondStat'
+>
 
 const filterGroups: Record<FilterField, FilterGroup> = {
   statFilters: 'statLimit',
@@ -137,6 +165,16 @@ const filterGroups: Record<FilterField, FilterGroup> = {
   useEquippedWengine: 'wengine',
 }
 
+const defaultSecondStat: StatFilterTag = { q: 'enerRegen', qt: 'final' }
+
+/**
+ * The stat that decides between equally good builds of a search for another
+ * Agent's target. Nothing if the player wants none.
+ */
+export const getSecondStat = ({
+  secondStat = defaultSecondStat,
+}: Pick<OptConfig, 'secondStat'>) => secondStat ?? undefined
+
 export const filterFields = (group: FilterGroup) =>
   (Object.keys(filterGroups) as FilterField[]).filter(
     (field) => filterGroups[field] === group
@@ -158,22 +196,17 @@ export class OptConfigDataManager extends DataManager<
     const {
       statFilters: rawStatFilters,
       generatedBuildListId: rawGeneratedBuildListId,
+      secondStat,
       ...rest
     } = result.data
 
     // Validate statFilters with business logic
     const statFilters = rawStatFilters.map((statFilter) => {
       const { tag, value, isMax, disabled } = statFilter
-      const q =
-        validateValue(tag.q, statFilterStatKeys) ?? statFilterStatKeys[0]
-      const qt =
-        validateValue(tag.qt, statFilterStatQtKeys) ?? statFilterStatQtKeys[0]
-      let attribute = tag.attribute
-      if (q !== 'dmg_') attribute = undefined
-      if (attribute) attribute = validateValue(attribute, allAttributeKeys)
-
       return {
-        tag: removeUndefinedFields({ q, qt, attribute }) as StatFilterTag,
+        tag:
+          correctStatTag(tag) ??
+          correctStatTag({ ...tag, q: statFilterStatKeys[0] })!,
         value,
         isMax,
         disabled,
@@ -190,6 +223,11 @@ export class OptConfigDataManager extends DataManager<
     return {
       ...rest,
       statFilters,
+      // Settings with the default stay the same as those from before it existed.
+      ...(secondStat !== undefined &&
+        !(secondStat && shallowCompareObj(secondStat, defaultSecondStat)) && {
+          secondStat,
+        }),
       generatedBuildListId,
     }
   }

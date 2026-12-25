@@ -1,4 +1,5 @@
 import { valueString } from '@genshin-optimizer/common/util'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   type BuildGear,
   countedHits,
@@ -10,11 +11,13 @@ import {
 import {
   HitStunned,
   type ResolvedTargetHit,
+  SetupOwnerTag,
   shareTexts,
   TargetHitLabel,
   useEquippedHitTotals,
   useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
+import { AgentTargetProvider } from '@genshin-optimizer/zzz/formula-ui/upgrades'
 import { Box, Typography } from '@mui/material'
 import { Suspense, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -105,7 +108,9 @@ function HitShares({
               }}
             >
               {hit.ref ? (
-                <TargetHitLabel hit={hit} inline />
+                <SetupOwnerTag>
+                  <TargetHitLabel hit={hit} inline />
+                </SetupOwnerTag>
               ) : (
                 t('hitShares.unknownHit')
               )}
@@ -216,6 +221,7 @@ export function ResultHits({
   build,
   hits,
   current,
+  agent,
   equipped,
   pinned,
 }: {
@@ -223,6 +229,8 @@ export function ResultHits({
   /** Those that the search was for, if it was for several. */
   hits: readonly SharedHit[] | undefined
   current: boolean
+  /** Who deals them, if it isn't the Agent whose target is used now. */
+  agent?: CharacterKey | undefined
   /** What they add to the equipped gear, while the results still apply to it. */
   equipped?: readonly number[]
   pinned?: PinnedBuild
@@ -235,10 +243,26 @@ export function ResultHits({
     ? !isPinned &&
       pinned.hitValues && { values: pinned.hitValues, name: pinned.name }
     : equipped && { values: equipped }
+  const shares = hits && hitValues && !(withSaved && current) && (
+    <HitShares hits={hits} values={hitValues} base={base || undefined} />
+  )
   return (
     <>
-      {hits && hitValues && !(withSaved && current) && (
-        <HitShares hits={hits} values={hitValues} base={base || undefined} />
+      {shares && agent ? (
+        // Their sheet isn't loaded, and the page's calculator is without them.
+        <Suspense fallback={null}>
+          <AgentTargetProvider
+            agent={{
+              check: { key: agent },
+              target: { hits },
+              calc: undefined,
+            }}
+          >
+            {shares}
+          </AgentTargetProvider>
+        </Suspense>
+      ) : (
+        shares
       )}
       {withSaved && (
         <CurrentHits build={build} pinned={pinned} now={!current} />

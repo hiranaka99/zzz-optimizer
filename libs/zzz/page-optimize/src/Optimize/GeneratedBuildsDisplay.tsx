@@ -5,6 +5,7 @@ import {
   type GeneratedBuildList,
   isSameGear,
   planBuildEquip,
+  type StatFilterTag,
   wornGear,
 } from '@genshin-optimizer/zzz/db'
 import {
@@ -29,6 +30,7 @@ import {
   idleFourPiece,
   stunnedText,
 } from '../assumptions'
+import { useAgentMetric, useTargetAgent } from '../targetChoice'
 import { useSearchState } from '../useSearch'
 import { BuildRow } from './BuildRow'
 import {
@@ -43,6 +45,7 @@ import type { PreviousSearch } from './EquipReview'
 import { ResultHits, useCurrentHits } from './HitShares'
 import { type Pin, PinButton } from './PinButton'
 import { SaveBuild } from './SaveBuild'
+import { SecondStatValue, secondStatText } from './SecondStat'
 import { savedTime, targetBuildName } from './savedBuildName'
 
 /**
@@ -60,7 +63,12 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   /** Missing if there is no other build to compare. */
   onPin?: (pin: Pin | undefined) => void
 }) {
-  const { t } = useTranslation(['page_optimize', 'bangbooNames_gen'])
+  const { t } = useTranslation([
+    'page_optimize',
+    'charNames_gen',
+    'bangbooNames_gen',
+  ])
+  const agentMetric = useAgentMetric()
   const baseValue = useEquippedOptTargetValue()
   const { key } = useCharacterContext()!
   const running = useSearchState((state) => state.status === 'running')
@@ -75,17 +83,22 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     conditionals,
     bangboo,
     partial,
+    targetAgent,
+    secondStat,
   } = generatedBuildList
   const currentHits = useCurrentHits(generatedBuildList, current)
   const metric = t([
     targetMetricKey({ several: !!hits, ref: target }),
     'unknownMetric',
   ])
-  const valueLabel =
-    !hits && target?.sheet === 'stat' && targetLabel ? targetLabel : metric
+  const valueLabel = agentMetric(
+    !hits && target?.sheet === 'stat' && targetLabel ? targetLabel : metric,
+    targetAgent
+  )
   const previous = useMemo(() => {
     if (current) return undefined
     const parts = [targetName ?? targetLabel ?? t('unknownTarget'), metric]
+    if (targetAgent) parts.unshift(t(`charNames_gen:${targetAgent}`))
     // Older lists don't say what they assumed.
     if (critMode) parts.push(t('hitMode', { mode: t(`hitModes.${critMode}`) }))
     if (conditionals) {
@@ -104,6 +117,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     current,
     targetName,
     targetLabel,
+    targetAgent,
     t,
     metric,
     critMode,
@@ -116,6 +130,11 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   const scores = builds.map(({ value }) => valueString(value))
   // An integer and a rounded decimal can display the same value with different trailing zeros.
   const rounded = scores.map(Number)
+  const seconds = builds.map(({ secondValue }) =>
+    secondStat && secondValue !== undefined
+      ? secondStatText(secondStat, secondValue)
+      : undefined
+  )
   return (
     <Stack spacing={1} sx={{ container: 'builds / inline-size' }}>
       {previous && (
@@ -144,7 +163,15 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
           hits={currentHits?.hits ?? hits}
           baseHits={currentHits?.equipped}
           valueLabel={valueLabel}
-          tied={rounded.indexOf(rounded[i]) !== rounded.lastIndexOf(rounded[i])}
+          sameScore={rounded.some(
+            (value, other) => other !== i && value === rounded[i]
+          )}
+          tied={rounded.some(
+            (value, other) =>
+              other !== i &&
+              value === rounded[i] &&
+              seconds[other] === seconds[i]
+          )}
           best={builds[0]}
           pinned={pinned}
           onPin={onPin}
@@ -185,7 +212,10 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
     () => idleFourPiece(character.key, Object.values(discs), list),
     [character.key, discs, list]
   )
-  const { t } = useTranslation('page_optimize')
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const { targetAgent } = list
+  const listAgent = targetAgent ?? character.key
+  const usedAgent = useTargetAgent() ?? character.key
   const number = index + 1
   const title = t('buildNumber', { number })
   const name = t('buildNumberInText', { number })
@@ -194,18 +224,26 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
       build={build}
       title={title}
       name={name}
-      score={<ResultScore {...score} current={!previous} />}
+      score={
+        <ResultScore
+          {...score}
+          current={!previous}
+          secondStat={list.secondStat}
+        />
+      }
       plan={plan}
       tied={tied}
       pinned={pinned}
       discs={discs}
       wengine={wengine}
-      keyStats={<KeyStats dim={scoredDim(list, build)} />}
+      // Those of this Agent say little about a hit of another one.
+      keyStats={!targetAgent && <KeyStats dim={scoredDim(list, build)} />}
       hits={
         <ResultHits
           build={build}
           hits={hits}
           current={!previous}
+          agent={listAgent === usedAgent ? undefined : listAgent}
           equipped={baseHits}
           pinned={pinned}
         />
@@ -224,7 +262,13 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
           <SaveBuild
             gear={build}
             search={list}
-            suggestion={targetBuildName(t, list) ?? title}
+            suggestion={
+              targetBuildName(
+                t,
+                list,
+                targetAgent && t(`charNames_gen:${targetAgent}`)
+              ) ?? title
+            }
             button={(open) => (
               <Tooltip title={t('saveBuild.result', { number })}>
                 <IconButton sx={{ width: 44, height: 44 }} onClick={open}>
@@ -238,6 +282,7 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
             build={build}
             name={name}
             previous={previous}
+            gainAgent={targetAgent}
             gain={
               score.baseValue === undefined
                 ? undefined
@@ -266,6 +311,9 @@ type ResultScoreProps = {
   index: number
   score: string
   valueLabel: string
+  /** Another build shows the same score. */
+  sameScore: boolean
+  /** Another build shows the same score and second stat, if there is one. */
   tied: boolean
   /** The equipped build's value, while the results still apply to it. */
   baseValue?: number
@@ -279,12 +327,18 @@ function ResultScore({
   index,
   score,
   valueLabel,
+  sameScore,
   tied,
   baseValue,
   best,
   pinned,
   current,
-}: ResultScoreProps & { current: boolean }) {
+  secondStat,
+}: ResultScoreProps & {
+  current: boolean
+  /** That of the search, whatever the player has chosen since. */
+  secondStat: StatFilterTag | undefined
+}) {
   const { t } = useTranslation('page_optimize')
   const worn = wornGear(useCharacterContext()!)
   return (
@@ -293,6 +347,9 @@ function ResultScore({
         {t('buildNumber', { number: index + 1 })}: {valueLabel}{' '}
         <strong>{score}</strong>
       </Typography>
+      {secondStat && build.secondValue !== undefined && (
+        <SecondStatValue stat={secondStat} value={build.secondValue} />
+      )}
       {pinned ? (
         pinned.build !== build &&
         (pinned.value !== undefined ? (
@@ -320,7 +377,7 @@ function ResultScore({
           )}
           {/* Wearing build 1 makes this the same comparison */}
           {build !== best &&
-            !tied &&
+            !sameScore &&
             !(baseValue !== undefined && isSameGear(best, worn)) && (
               <Comparison
                 value={build.value}

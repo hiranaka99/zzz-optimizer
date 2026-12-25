@@ -1,6 +1,8 @@
 import { strict as assert } from 'node:assert'
 import { availableParallelism } from 'node:os'
 import { pathToFileURL } from 'node:url'
+import { objMap } from '@genshin-optimizer/common/util'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
 import {
@@ -32,6 +34,8 @@ globalThis.Worker = class extends SolverWorker {
 } as unknown as typeof Worker
 
 const key = 'Ellen'
+// Her gear changes for the hits of the other one.
+const support = 'Soukaku'
 function hit(name: string, dim = 'standardDmg') {
   const ref = validateFormulaRef({ sheet: key, name, dim })
   assert(ref, `Unknown hit ${name}`)
@@ -63,9 +67,15 @@ const targets: Record<string, BuildSolverArgs['target']> = {
   ],
 }
 
+type Search = Pick<
+  BuildSolverArgs,
+  'characterKey' | 'calc' | 'wengines' | 'target' | 'secondStat'
+>
+
 async function main() {
   const engine = { ...maxedDevWengine('DeepSeaVisitor'), id: 'engine' }
-  await loadFormulaSheets([key], [engine.key])
+  const supportEngine = { ...maxedDevWengine('BashfulDemon'), id: 'engine' }
+  await loadFormulaSheets([key, support], [engine.key, supportEngine.key])
   const calc = zzzCalculatorWithEntries([
     ...teamData([key]),
     ...withMember(
@@ -89,6 +99,74 @@ async function main() {
     enemy.common.stun_.add(1.5),
     enemy.common.unstun_.add(1),
   ]).withTag({ src: key, dst: key })
+  const maxed = (key: CharacterKey) =>
+    charTagMapNodeEntries({
+      ...initialCharacterData(key),
+      level: 60,
+      promotion: 5,
+      core: 6,
+    })
+  const squad = zzzCalculatorWithEntries([
+    ...teamData([key, support]),
+    ...withMember(
+      key,
+      ...maxed(key),
+      ...wengineTagMapNodeEntries(engine),
+      // Any six discs will do, as they stay on.
+      ...discsToTagMapNodeEntries(
+        Object.values(inventory(100)).map(([disc]) => disc)
+      )
+    ),
+    ...withMember(
+      support,
+      ...maxed(support),
+      ...wengineTagMapNodeEntries(supportEngine),
+      ...discsToTagMapNodeEntries([])
+    ),
+    ownBuff.common.critMode.add('avg'),
+    ...withPreset(
+      'preset0',
+      conditionalEntries('enemy', key, null)('isStunned', 1),
+      conditionalEntries('Soukaku', support, null)('flyTheFlag', 1),
+      conditionalEntries('BashfulDemon', support, null)('launch_ex_attack', 4),
+      conditionalEntries('AstralVoice', support, null)('astral', 3),
+      conditionalEntries(
+        'MoonlightLullaby',
+        support,
+        null
+      )('exSpecial_ult_used', 1),
+      conditionalEntries('SwingJazz', support, null)('chain_or_ult', 1)
+    ),
+    enemy.common.def.add(953),
+    enemy.common.stun_.add(1.5),
+    enemy.common.unstun_.add(1),
+  ]).withTag({ src: support, dst: support })
+  const enerRegen = { q: 'enerRegen', qt: 'final' } as const
+  const forDealer = (name: string, secondStat?: typeof enerRegen): Search => ({
+    characterKey: support,
+    calc: squad,
+    wengines: [supportEngine],
+    target: targets[name].map(({ tag, ...frame }) => ({
+      ...frame,
+      // Otherwise the solver takes the Agent whose gear changes.
+      tag: { ...tag, src: key, dst: key },
+    })),
+    secondStat,
+  })
+  const searches: Record<string, Search> = {
+    ...objMap(targets, (target) => ({
+      characterKey: key,
+      calc,
+      wengines: [engine],
+      target,
+    })),
+    ...Object.fromEntries(
+      ['1 hit', '3 hits'].flatMap((name) => [
+        [`support, ${name}`, forDealer(name)],
+        [`support, ${name}, second stat`, forDealer(name, enerRegen)],
+      ])
+    ),
+  }
 
   const numWorkers = Math.min(8, availableParallelism())
   const solver = createBuildSolver()
@@ -97,14 +175,11 @@ async function main() {
     const start = performance.now()
     const [best] = await solver.findBuilds(
       {
-        characterKey: key,
-        calc,
-        target: targets[name],
+        ...searches[name],
         statFilters: [],
         setFilter2: [],
         setFilter4: [],
         allowRainbow: false,
-        wengines: [engine],
         discsBySlot: inventories[size],
         numWorkers,
         numOfBuilds: 5,
@@ -113,7 +188,12 @@ async function main() {
         computed = progress.computed
       }
     )
-    return { ms: performance.now() - start, computed, best: best.value }
+    return {
+      ms: performance.now() - start,
+      computed,
+      best: best.value,
+      second: best.secondValue,
+    }
   }
 
   const sizes = (process.argv[3] ?? '500,1000,2000').split(',').map(Number)
@@ -121,15 +201,19 @@ async function main() {
     [500, ...sizes].map((size) => [size, inventory(size)])
   )
   const runs = Number(process.argv[2] ?? 2)
+  const only = process.argv[4]
+  const names = Object.keys(searches).filter(
+    (name) => !only || name.includes(only)
+  )
 
   console.log(process.version, process.platform, `${numWorkers} workers`)
   // Start the workers and warm up their code.
-  for (const name of Object.keys(targets)) await search(500, name)
+  for (const name of names) await search(500, name)
   for (const discs of sizes) {
     const results = new Map<string, Awaited<ReturnType<typeof search>>[]>()
     // Take turns, so that other work on the computer affects all targets alike.
     for (let run = 0; run < runs; run++)
-      for (const name of Object.keys(targets))
+      for (const name of names)
         results.set(name, [
           ...(results.get(name) ?? []),
           await search(discs, name),
@@ -144,6 +228,9 @@ async function main() {
         seconds: (fastest.ms / 1000).toFixed(2),
         computed: fastest.computed,
         best: fastest.best.toPrecision(8),
+        ...(fastest.second !== undefined && {
+          second: fastest.second.toPrecision(5),
+        }),
       }
     })
     console.table(rows)

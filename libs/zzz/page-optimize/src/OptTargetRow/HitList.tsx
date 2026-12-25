@@ -3,12 +3,12 @@ import {
   maxTargetHits,
   maxTargetNameLength,
 } from '@genshin-optimizer/zzz/db'
-import {
-  useCharacterContext,
-  useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
+import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { isDamageRef } from '@genshin-optimizer/zzz/formula'
-import { useResolvedOptTarget } from '@genshin-optimizer/zzz/formula-ui'
+import {
+  useResolvedOptTarget,
+  useSetupOwner,
+} from '@genshin-optimizer/zzz/formula-ui'
 import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
 import {
@@ -224,7 +224,7 @@ export function HitList({
 function NameField() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
-  const { key } = useCharacterContext()!
+  const key = useSetupOwner()!
   const draft = useDraft(
     useTargetName() ?? '',
     (text) => text.trim(),

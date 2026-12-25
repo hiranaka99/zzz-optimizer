@@ -122,6 +122,23 @@ const hitPreset = (
   stunned: boolean
 ): Preset => ((hit.stunned ?? stunned) === stunned ? 'preset0' : 'preset1')
 
+/**
+ * The inputs for a squad's calculator. Its order decides which member the squad
+ * is for, so that the gear of any member can vary.
+ * @param members The squad members in the roster, in any order
+ */
+export function squadInputs(
+  members: readonly SquadMember[],
+  squad: SquadSettings
+): CalculatorInputs {
+  const place = ({ character }: SquadMember) =>
+    squad.members.indexOf(character.key)
+  const [agent, ...teammates] = [...members].sort((a, b) => place(a) - place(b))
+  if (!agent || place(agent) !== 0)
+    throw new Error('Expected the Agent of the squad and only its members')
+  return { agent, teammates, squad }
+}
+
 /** The W-Engines that squad members wear */
 export function equippedEngines(members: readonly SquadMember[]): WengineKey[] {
   return members.flatMap(({ wengine }) => (wengine ? [wengine.key] : []))
@@ -364,6 +381,8 @@ export function resolveOptTarget(
   })
   return {
     ...hits[0],
+    /** Whose target it is, and who deals its hits */
+    agent: key,
     hits,
     /** The hits as the squad saves them, also the recommended one */
     list: chosen,
@@ -408,15 +427,18 @@ export function targetValue(
  * The target for the solver, whose score is then the same as `targetValue`.
  * @param wengines Those that a search can choose from. The hit of a W-Engine is
  * unavailable without it, but counts for the builds that have it.
+ * @param geared The Agent whose gear the solver varies, if it isn't the one
+ * who deals the hits
  * @returns undefined if none of the hits is available
  */
 export function targetFrames(
-  { hits, available }: Pick<ResolvedOptTarget, 'hits' | 'available'>,
-  wengines: readonly { key: WengineKey }[] = []
+  target: Pick<ResolvedOptTarget, 'agent' | 'hits' | 'available'>,
+  wengines: readonly { key: WengineKey }[] = [],
+  geared: CharacterKey = target.agent
 ): TargetFrame[] | undefined {
-  if (!available) return undefined
-  return countedHits(hits)
-    .map((hit) => hitFrame(hit, wengines))
+  if (!target.available) return undefined
+  return countedHits(target.hits)
+    .map((hit) => hitFrame(hit, target.agent, wengines, geared))
     .filter(notEmpty)
 }
 
@@ -426,20 +448,29 @@ export function targetFrames(
  * @returns undefined unless the target has several hits
  */
 export function hitFrames(
-  { hits, several, available }: ResolvedOptTarget,
-  wengines: readonly { key: WengineKey }[] = []
+  { agent, hits, several, available }: ResolvedOptTarget,
+  wengines: readonly { key: WengineKey }[] = [],
+  geared: CharacterKey = agent
 ): (TargetFrame | undefined)[] | undefined {
   if (!several || !available) return undefined
-  return hits.map((hit) => hitFrame(hit, wengines))
+  return hits.map((hit) => hitFrame(hit, agent, wengines, geared))
 }
 
 function hitFrame(
   { ref, tag: live, count, preset }: ResolvedTargetHit,
-  wengines: readonly { key: WengineKey }[]
+  agent: CharacterKey,
+  wengines: readonly { key: WengineKey }[],
+  geared: CharacterKey
 ): TargetFrame | undefined {
+  const other = preset !== 'preset0' && { preset }
+  // The solver reads a tag without an Agent for the one whose gear it varies.
+  // The W-Engine of any other Agent stays, and so do the hits that it deals.
+  if (agent !== geared) {
+    const tag = live && { ...live, src: agent, dst: agent }
+    return tag && { tag, multiplier: count, ...other }
+  }
   const tag =
     live ?? (wengines.some(({ key }) => key === ref?.sheet) && toTag(ref))
-  const other = preset !== 'preset0' && { preset }
   return tag ? { tag, multiplier: count, ...other } : undefined
 }
 

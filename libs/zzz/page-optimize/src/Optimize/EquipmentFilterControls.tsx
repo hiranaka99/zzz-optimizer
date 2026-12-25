@@ -16,6 +16,7 @@ import {
   useDatabaseContext,
   useTargetSetting,
 } from '@genshin-optimizer/zzz/db-ui'
+import { useSetupOwner } from '@genshin-optimizer/zzz/formula-ui'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import CloseIcon from '@mui/icons-material/Close'
@@ -30,6 +31,7 @@ import {
   IconButton,
   Skeleton,
   Stack,
+  Typography,
 } from '@mui/material'
 import {
   type ReactNode,
@@ -40,6 +42,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isDiscSheet } from '../assumptions'
+import { useTargetAgent } from '../targetChoice'
 
 const focusRing = { outline: '2px solid white', outlineOffset: -3 }
 
@@ -82,9 +85,22 @@ export function isActiveFor(agent: CharacterKey, kind: FilterKind) {
 function ActiveConditionals({ kind }: { kind: FilterKind }) {
   const { t } = useTranslation('page_optimize')
   const key = useCharacterContext()!.key
-  const conditionals = useTargetSetting(key, 'conditionals')
+  const conditionals = useTargetSetting(useSetupOwner()!, 'conditionals')
   const count = conditionals.filter(isActiveFor(key, kind)).length
   return !!count && <> · {t('conditionalsOn', { count })}</>
+}
+
+/** Says whose setup the conditionals of a dialog belong to, if not the own one. */
+export function ChangesSetupOf() {
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const agent = useTargetAgent()
+  return (
+    agent && (
+      <Typography>
+        {t('targetAgent.conditionals', { agent: t(`charNames_gen:${agent}`) })}
+      </Typography>
+    )
+  )
 }
 
 function RestoreDefaults({
