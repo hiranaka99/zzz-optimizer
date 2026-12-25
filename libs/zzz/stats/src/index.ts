@@ -1,4 +1,5 @@
 export * from './allStats'
+export * from './bangboo'
 export * from './char'
 export * from './disc'
 export * from './mappedStats'

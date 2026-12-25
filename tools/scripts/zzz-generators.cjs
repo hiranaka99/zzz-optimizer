@@ -12,6 +12,7 @@ const patterns = {
     'libs/zzz/stats/Data/**/*.json',
     'libs/zzz/stats/src/allStat_gen.json',
     'libs/zzz/stats/src/wengineStat_gen.json',
+    'libs/zzz/stats/src/bangbooStat_gen.json',
   ],
   formula: ['libs/zzz/formula/src/meta/**/*.ts'],
   locale: ['libs/zzz/dm-localization/assets/locales/en/*_gen.json'],

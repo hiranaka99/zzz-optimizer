@@ -1,0 +1,74 @@
+{
+  "name": "Snap",
+  "desc": "Its flash only shines for true superstars.",
+  "activeSkill": {
+    "name": "Snap! Look at the Camera!",
+    "descs": [
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Wipes the lens, obtaining 3 <ct color=#FFFFFF>Film</ct>. While Snap has <ct color=#FFFFFF>Film</ct>, when an Agent triggers a <ct color=#FFFFFF>Dodge Counter</ct>, <ct color=#FFFFFF>Quick Assist</ct>, or <ct color=#FFFFFF>Assist Follow-Up</ct>, Snap will consume 1 <ct color=#FFFFFF>Film</ct> to take a snapshot and apply the <ct color=#FFFFFF>Superstar</ct> status to the Agent, increasing their DMG for 10s."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Wipes the lens, obtaining 3 <ct color=#FFFFFF>Film</ct>. While Snap has <ct color=#FFFFFF>Film</ct>, when an Agent triggers a <ct color=#FFFFFF>Dodge Counter</ct>, <ct color=#FFFFFF>Quick Assist</ct>, or <ct color=#FFFFFF>Assist Follow-Up</ct>, Snap will consume 1 <ct color=#FFFFFF>Film</ct> to take a snapshot and apply the <ct color=#FFFFFF>Superstar</ct> status to the Agent, increasing their DMG for 10s."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Wipes the lens, obtaining 3 <ct color=#FFFFFF>Film</ct>. While Snap has <ct color=#FFFFFF>Film</ct>, when an Agent triggers a <ct color=#FFFFFF>Dodge Counter</ct>, <ct color=#FFFFFF>Quick Assist</ct>, or <ct color=#FFFFFF>Assist Follow-Up</ct>, Snap will consume 1 <ct color=#FFFFFF>Film</ct> to take a snapshot and apply the <ct color=#FFFFFF>Superstar</ct> status to the Agent, increasing their DMG for 10s."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Wipes the lens, obtaining 3 <ct color=#FFFFFF>Film</ct>. While Snap has <ct color=#FFFFFF>Film</ct>, when an Agent triggers a <ct color=#FFFFFF>Dodge Counter</ct>, <ct color=#FFFFFF>Quick Assist</ct>, or <ct color=#FFFFFF>Assist Follow-Up</ct>, Snap will consume 1 <ct color=#FFFFFF>Film</ct> to take a snapshot and apply the <ct color=#FFFFFF>Superstar</ct> status to the Agent, increasing their DMG for 10s."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Wipes the lens, obtaining 3 <ct color=#FFFFFF>Film</ct>. While Snap has <ct color=#FFFFFF>Film</ct>, when an Agent triggers a <ct color=#FFFFFF>Dodge Counter</ct>, <ct color=#FFFFFF>Quick Assist</ct>, or <ct color=#FFFFFF>Assist Follow-Up</ct>, Snap will consume 1 <ct color=#FFFFFF>Film</ct> to take a snapshot and apply the <ct color=#FFFFFF>Superstar</ct> status to the Agent, increasing their DMG for 10s."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Wipes the lens, obtaining 3 <ct color=#FFFFFF>Film</ct>. While Snap has <ct color=#FFFFFF>Film</ct>, when an Agent triggers a <ct color=#FFFFFF>Dodge Counter</ct>, <ct color=#FFFFFF>Quick Assist</ct>, or <ct color=#FFFFFF>Assist Follow-Up</ct>, Snap will consume 1 <ct color=#FFFFFF>Film</ct> to take a snapshot and apply the <ct color=#FFFFFF>Superstar</ct> status to the Agent, increasing their DMG for 10s."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Wipes the lens, obtaining 3 <ct color=#FFFFFF>Film</ct>. While Snap has <ct color=#FFFFFF>Film</ct>, when an Agent triggers a <ct color=#FFFFFF>Dodge Counter</ct>, <ct color=#FFFFFF>Quick Assist</ct>, or <ct color=#FFFFFF>Assist Follow-Up</ct>, Snap will consume 1 <ct color=#FFFFFF>Film</ct> to take a snapshot and apply the <ct color=#FFFFFF>Superstar</ct> status to the Agent, increasing their DMG for 10s."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Wipes the lens, obtaining 3 <ct color=#FFFFFF>Film</ct>. While Snap has <ct color=#FFFFFF>Film</ct>, when an Agent triggers a <ct color=#FFFFFF>Dodge Counter</ct>, <ct color=#FFFFFF>Quick Assist</ct>, or <ct color=#FFFFFF>Assist Follow-Up</ct>, Snap will consume 1 <ct color=#FFFFFF>Film</ct> to take a snapshot and apply the <ct color=#FFFFFF>Superstar</ct> status to the Agent, increasing their DMG for 10s."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Wipes the lens, obtaining 3 <ct color=#FFFFFF>Film</ct>. While Snap has <ct color=#FFFFFF>Film</ct>, when an Agent triggers a <ct color=#FFFFFF>Dodge Counter</ct>, <ct color=#FFFFFF>Quick Assist</ct>, or <ct color=#FFFFFF>Assist Follow-Up</ct>, Snap will consume 1 <ct color=#FFFFFF>Film</ct> to take a snapshot and apply the <ct color=#FFFFFF>Superstar</ct> status to the Agent, increasing their DMG for 10s."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Active Skill</ct>",
+        "1": "Wipes the lens, obtaining 3 <ct color=#FFFFFF>Film</ct>. While Snap has <ct color=#FFFFFF>Film</ct>, when an Agent triggers a <ct color=#FFFFFF>Dodge Counter</ct>, <ct color=#FFFFFF>Quick Assist</ct>, or <ct color=#FFFFFF>Assist Follow-Up</ct>, Snap will consume 1 <ct color=#FFFFFF>Film</ct> to take a snapshot and apply the <ct color=#FFFFFF>Superstar</ct> status to the Agent, increasing their DMG for 10s."
+      }
+    ]
+  },
+  "additionalAbility": {
+    "name": "Superstar Moment",
+    "descs": [
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least 2 <ct color=#FFFFFF>Stars of Lyra</ct> characters in the squad: When Snap applies the <ct color=#FFFFFF>Superstar</ct> status to an Agent, immediately restore the Agent's Health equal to 4% of its Max HP."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least 2 <ct color=#FFFFFF>Stars of Lyra</ct> characters in the squad: When Snap applies the <ct color=#FFFFFF>Superstar</ct> status to an Agent, immediately restore the Agent's Health equal to 5% of its Max HP."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least 2 <ct color=#FFFFFF>Stars of Lyra</ct> characters in the squad: When Snap applies the <ct color=#FFFFFF>Superstar</ct> status to an Agent, immediately restore the Agent's Health equal to 6% of its Max HP."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least 2 <ct color=#FFFFFF>Stars of Lyra</ct> characters in the squad: When Snap applies the <ct color=#FFFFFF>Superstar</ct> status to an Agent, immediately restore the Agent's Health equal to 7% of its Max HP."
+      },
+      {
+        "0": "<ct color=#FFFFFF>Additional Ability</ct>",
+        "1": "When there's at least 2 <ct color=#FFFFFF>Stars of Lyra</ct> characters in the squad: When Snap applies the <ct color=#FFFFFF>Superstar</ct> status to an Agent, immediately restore the Agent's Health equal to 8% of its Max HP."
+      }
+    ]
+  }
+}

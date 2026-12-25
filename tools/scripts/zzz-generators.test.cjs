@@ -90,6 +90,29 @@ test('a change in W-Engine base ATK refreshes both the individual and combined s
   )
 })
 
+test("a change in Snap's DMG increase refreshes both the individual and combined stats", (t) => {
+  const f = fixture('stats')
+  t.after(f.cleanup)
+  f.run()
+  f.mark()
+  const input = f.file('libs/zzz/dm/HakushinData/bangboo/54015.json')
+  const bangboo = JSON.parse(fs.readFileSync(input))
+  bangboo.Skill.A.Level[10].Param = '12%|22s'
+  fs.writeFileSync(input, JSON.stringify(bangboo))
+  f.run()
+  const individual = join('libs/zzz/stats/Data/Bangboo/Snap.json')
+  const combined = join('libs/zzz/stats/src/bangbooStat_gen.json')
+  assert.deepEqual(f.rewritten(), [individual, combined].sort())
+  assert.deepEqual(
+    require(f.file(individual)).activeSkill.at(-1).params,
+    [0.12, 22]
+  )
+  assert.equal(
+    require(f.file(combined)).bangboo.Snap.activeSkillParams[0][10],
+    0.12
+  )
+})
+
 test('changing a stack limit refreshes the generated conditional', (t) => {
   const f = fixture('formula')
   t.after(f.cleanup)

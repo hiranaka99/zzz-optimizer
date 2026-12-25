@@ -1,11 +1,13 @@
 import { dumpFile } from '@genshin-optimizer/common/pipeline'
 import { objMap } from '@genshin-optimizer/common/util'
 import type {
+  BangbooKey,
   CharacterKey,
   DiscSetKey,
   WengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
+  getBangbooDetailedJSONData,
   getCharactersDetailedJSONData,
   getDiscsDetailedJSONData,
   getWengineDetailedJSONData,
@@ -40,6 +42,7 @@ export type AssetData = {
       big: string
     }
   >
+  bangboos: Record<BangbooKey, { icon: string }>
 }
 
 // Interknot icons whose id doesn't follow the character icon id.
@@ -85,6 +88,11 @@ const runExecutor: PromiseExecutor<GenAssetsDataExecutorSchema> = async (
         icon: `${strKey}.png`,
         big: `${strKey}Big.png`,
       }
+    }),
+    bangboos: objMap(getBangbooDetailedJSONData(), ({ icon }) => {
+      const file = icon.match(/[^/]+\.png$/)?.[0]
+      if (!file) throw Error(`Failed to parse Bangboo icon name: ${icon}`)
+      return { icon: file }
     }),
   } as const
 

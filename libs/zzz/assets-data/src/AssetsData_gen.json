@@ -1010,5 +1010,10 @@
       "icon": "Weapon_S_1661.png",
       "big": "Weapon_S_1661Big.png"
     }
+  },
+  "bangboos": {
+    "Snap": {
+      "icon": "BangbooGarageRole30.png"
+    }
   }
 }
