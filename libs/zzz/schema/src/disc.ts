@@ -21,7 +21,7 @@ import {
   statKeyTextMap,
 } from '@genshin-optimizer/zzz/consts'
 import { z } from 'zod'
-import { boundedNumber, isDate, isRecord } from './record'
+import { boundedNumber, isTimestamp, isRecord } from './record'
 
 export const substatSchema = z.object({
   key: zodEnumWithDefault([...allDiscSubStatKeys, ''] as const, ''),
@@ -44,7 +44,7 @@ export const discSchema = z.object({
   lock: zodBoolean(),
   trash: zodBoolean(),
   /** When the disc was added. Discs from before this was stored have none. */
-  addedDate: z.number().refine(isDate).optional().catch(undefined),
+  addedDate: z.number().refine(isTimestamp).optional().catch(undefined),
 })
 
 export type ISubstat = z.infer<typeof substatSchema>
@@ -111,10 +111,10 @@ function parseSubstatArray(input: unknown): ISubstat[] {
 }
 
 /** Like discSchema, sets no date on a disc that has none. */
-function readDate(obj: Record<string, unknown>, disc: IDisc): IDisc {
+function withAddedDate(obj: Record<string, unknown>, disc: IDisc): IDisc {
   if ('addedDate' in obj) {
     const date = obj['addedDate']
-    disc.addedDate = isDate(date) ? date : undefined
+    disc.addedDate = isTimestamp(date) ? date : undefined
   }
   return disc
 }
@@ -133,7 +133,7 @@ export function parseDisc(obj: unknown): IDisc | undefined {
     lock: obj['lock'] === true,
     trash: obj['trash'] === true,
   }
-  return readDate(obj, disc)
+  return withAddedDate(obj, disc)
 }
 
 export function validateDisc(
@@ -230,7 +230,7 @@ function readDisc(obj: unknown, allowZeroSub: boolean, raw?: string) {
     match(String(lock))
     match(',"trash":')
     match(String(trash))
-    if (isDate(addedDate)) match(`,"addedDate":${addedDate}`)
+    if (isTimestamp(addedDate)) match(`,"addedDate":${addedDate}`)
     match('}')
   }
   if (offset === raw?.length) return { disc: obj as IDisc, repaired: false }
@@ -245,7 +245,7 @@ function readDisc(obj: unknown, allowZeroSub: boolean, raw?: string) {
     lock,
     trash,
   }
-  return { disc: readDate(obj, disc), repaired: true }
+  return { disc: withAddedDate(obj, disc), repaired: true }
 }
 
 const discValidationBaseSchema = z.object({

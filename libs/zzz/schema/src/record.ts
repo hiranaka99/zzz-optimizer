@@ -4,7 +4,7 @@ export function boundedNumber(value: unknown, min: number, max: number) {
 }
 
 /** Milliseconds since 1970, as from `Date.now()`, that a `Date` can show. */
-export function isDate(value: unknown): value is number {
+export function isTimestamp(value: unknown): value is number {
   return (
     typeof value === 'number' &&
     Number.isInteger(value) &&

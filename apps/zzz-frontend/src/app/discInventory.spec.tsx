@@ -9,6 +9,7 @@ import {
 import {
   type ICachedDisc,
   initialWengine,
+  loadLiveImport,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
@@ -1863,6 +1864,76 @@ describe('Disc order', () => {
     expect(shown()).toEqual([...dated, ...undated])
     reverse()
     expect(shown()).toEqual([...undated, ...dated])
+  })
+
+  it('groups the new discs of an upload and of a Live Import update under Newest', async () => {
+    await loadLiveImport()
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    vi.useFakeTimers({ toFake: ['Date'] })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    // Live Import only takes discs that the game can have.
+    const [undated, chaos, punk, disco, soul] = (
+      [
+        { setKey: 'SwingJazz', slotKey: '1', level: 3 },
+        { setKey: 'ChaosJazz', slotKey: '4', level: 0 },
+        { setKey: 'ProtoPunk', slotKey: '5', level: 3 },
+        { setKey: 'ShockstarDisco', slotKey: '4', level: 0 },
+        { setKey: 'SoulRock', slotKey: '6', level: 3 },
+      ] as const
+    ).map((sorted) => ({
+      ...newDisc(sorted),
+      substats: (['pen', 'def', 'atk', 'anomProf'] as const).map((key) => ({
+        key,
+        upgrades: 1,
+      })),
+    }))
+    db.discs.set('zzz_disc_0', undated)
+    vi.setSystemTime('2026-12-01')
+    db.importZOOD(
+      {
+        format: 'ZOD',
+        source: 'Scanner',
+        version: 1,
+        discs: [chaos, punk],
+      } as Parameters<typeof db.importZOOD>[0],
+      true,
+      false
+    )
+    vi.setSystemTime('2026-12-02')
+    const update = {
+      protocolVersion: 1,
+      type: 'snapshot',
+      runId: 'run-1',
+      captureSession: 1,
+      seq: 1,
+      account: {
+        status: 'verified',
+        id: 'America:10000001',
+        region: 'America',
+        uid: 10000001,
+      },
+      agents: [],
+      discs: [undated, chaos, punk, disco, soul].map((row, i) => ({
+        ...row,
+        id: `disc:${i + 1}`,
+      })),
+      wengines: [],
+    }
+    const review = db.liveImport.preview(update, 'auto')
+    if (typeof review === 'string') throw Error(review)
+    expect(db.liveImport.apply(update, review)).toBe('applied')
+
+    db.displayDisc.set({ sortType: 'newest' })
+    render(page(db))
+    expect(shown()).toEqual([
+      'Soul Rock 6 Lv3',
+      'Shockstar Disco 4 Lv0',
+      'Proto Punk 5 Lv3',
+      'Chaos Jazz 4 Lv0',
+      'Swing Jazz 1 Lv3',
+    ])
   })
 
   it('starts at the first disc in a new order, but not when a disc is added or changed', async () => {

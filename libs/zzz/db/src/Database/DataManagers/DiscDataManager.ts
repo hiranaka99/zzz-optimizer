@@ -439,7 +439,7 @@ export class DiscDataManager extends EquipmentDataManager<
       }
       if (matchedId && matchedId !== importId)
         moveReference(matchedId, importId)
-      // A disc from a backup without a date stays without one.
+      // This app's own file has the date, unless the disc never had one.
       if (!matchedId && !native) importDisc = { ...disc, addedDate: now }
       this.setValidated(importId, importDisc, matchedId ? 'update' : 'new')
       importOrder.add(importId)
