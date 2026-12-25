@@ -130,15 +130,15 @@ it('distinguishes new and owned agents at 320px and opens the existing record', 
   expect(reloaded.chars.get('Soldier0Anby')).toEqual(saved)
 }, 70000)
 
-it('opens Optimize on an existing agent without adding a catalog entry to an imported roster', async () => {
+it('asks which agent to optimize without adding a catalog entry to an imported roster', async () => {
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)
   const owned = allCharacterKeys[1]
   database.chars.getOrCreate(owned)
   await renderOptimize(database)
   await screen.findByRole(
-    'button',
-    { name: 'Add First Teammate' },
+    'dialog',
+    { name: 'Select Character' },
     { timeout: 60000 }
   )
   expect(database.chars.keys).toEqual([owned])
@@ -147,6 +147,7 @@ it('opens Optimize on an existing agent without adding a catalog entry to an imp
 
 it('excludes the main agent and None from teammate results and tallies even after reset', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
+  database.chars.getOrCreate('Anby')
   database.dbMeta.set({ optCharKey: 'Anby' })
   await renderOptimize(database)
   fireEvent.click(

@@ -41,6 +41,7 @@ import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import {
   CharacterName,
   CharacterSingleSelectionModal,
+  OptimizeLink,
 } from '@genshin-optimizer/zzz/ui/character'
 import { Box, Button, Grid, Stack } from '@mui/material'
 import type { ReactNode } from 'react'
@@ -129,16 +130,25 @@ const TeammateSlotColumn = memo(function TeammateSlotColumn({
         height: '100%',
       }}
     >
-      <Button
-        fullWidth
-        color={
-          (teammateKey && getCharacterMeta(teammateKey).attribute) || undefined
-        }
-        onClick={() => onPick(slot)}
-      >
-        {(teammateKey && <CharacterName characterKey={teammateKey} />) ||
-          `Add ${slot === 1 ? 'First' : 'Second'} Teammate`}
-      </Button>
+      <Box sx={{ display: 'flex', gap: 1 }}>
+        <Button
+          fullWidth
+          color={
+            (teammateKey && getCharacterMeta(teammateKey).attribute) ||
+            undefined
+          }
+          onClick={() => onPick(slot)}
+        >
+          {(teammateKey && <CharacterName characterKey={teammateKey} />) ||
+            `Add ${slot === 1 ? 'First' : 'Second'} Teammate`}
+        </Button>
+        {teammateKey && (
+          <OptimizeLink
+            characterKey={teammateKey}
+            sx={{ flexShrink: 0, minHeight: { xs: 44, md: 32 } }}
+          />
+        )}
+      </Box>
       {teammateKey && (
         <>
           <TeammateProfileCard teammateKey={teammateKey} />

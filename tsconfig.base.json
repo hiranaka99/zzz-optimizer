@@ -238,6 +238,9 @@
       "@genshin-optimizer/zzz/ui/location": [
         "./libs/zzz/ui/src/Character/LocationAutocomplete.tsx"
       ],
+      "@genshin-optimizer/zzz/ui/not-found": [
+        "./libs/zzz/ui/src/Components/NotFound.tsx"
+      ],
       "@genshin-optimizer/zzz/ui/settings": [
         "./libs/zzz/ui/src/Settings/index.tsx"
       ],

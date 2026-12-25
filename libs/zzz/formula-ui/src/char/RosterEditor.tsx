@@ -43,6 +43,7 @@ export function RosterEditor({
           <CharacterEditorContent
             characterKey={characterKey}
             onClose={onClose}
+            optimizeLink
           />
         </ResolvedOptTargetProvider>
       </CharCalcProvider>
