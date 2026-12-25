@@ -61,7 +61,7 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
       }}
     >
       <CompactWengineCard
-        wengineId={wengine?.id}
+        wengine={wengine}
         onClick={locked ? wengine && onClick : () => setSlot('wengine')}
       />
       <DiscSetCardCompact discs={discs} />

@@ -1605,7 +1605,7 @@ it('highlights matching stats across gear and the stat list without a React comm
         <Profiler id="stats" onRender={onRender}>
           <div {...statHighlightScope}>
             <CompactDiscCard slotKey="2" disc={database.discs.get(id)!} />
-            <CompactWengineCard wengineId={wengineId} />
+            <CompactWengineCard wengine={database.wengines.get(wengineId)} />
             <CharStatsDisplay />
           </div>
         </Profiler>
