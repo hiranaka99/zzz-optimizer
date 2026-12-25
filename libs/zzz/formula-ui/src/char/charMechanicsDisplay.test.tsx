@@ -42,12 +42,14 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import anbyGenerated from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import ariaGenerated from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
 import claretGenerated from '../../../dm-localization/assets/locales/en/char_Claret_gen.json'
+import graceGenerated from '../../../dm-localization/assets/locales/en/char_Grace_gen.json'
 import remielleGenerated from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
 import sigridGenerated from '../../../dm-localization/assets/locales/en/char_Sigrid_gen.json'
 import sunbringerGenerated from '../../../dm-localization/assets/locales/en/char_Sunbringer_gen.json'
 import anby from '../../../localization/assets/locales/en/char_Anby.json'
 import aria from '../../../localization/assets/locales/en/char_Aria.json'
 import claret from '../../../localization/assets/locales/en/char_Claret.json'
+import grace from '../../../localization/assets/locales/en/char_Grace.json'
 import remielle from '../../../localization/assets/locales/en/char_Remielle.json'
 import sigrid from '../../../localization/assets/locales/en/char_Sigrid.json'
 import sunbringer from '../../../localization/assets/locales/en/char_Sunbringer.json'
@@ -61,6 +63,7 @@ import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 const agents = [
   ['Aria', aria, ariaGenerated],
   ['Claret', claret, claretGenerated],
+  ['Grace', grace, graceGenerated],
   ['Remielle', remielle, remielleGenerated],
   ['Anby', anby, anbyGenerated],
   ['Sigrid', sigrid, sigridGenerated],
@@ -850,6 +853,32 @@ it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => 
   expect(screen.queryByText('EX Special DMG Bonus')).toBeNull()
   toggle(anby.m1Cond)
   expectField('Energy Generation Rate', '0%')
+}, 20_000)
+
+// 3.4 HakushinData c89ce79, character/1181.json:1603; ZenlessData eb8d56d0,
+// Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_Talent_03.json:300
+it('labels Grace’s Mindscape 4 Energy Generation Rate with the two attacks and keeps its note', () => {
+  const label =
+    'Basic Attack: High-Pressure Spike and Dash Attack: Quick Inspection Energy Generation Rate'
+  const { show } = renderSheet('Grace', 3)
+  expect(
+    screen.queryByRole('button', { name: 'Upon launching EX Special Attack' })
+  ).toBeNull()
+  expect(screen.queryByText(label)).toBeNull()
+  expect(screen.queryByText('Energy Generation Rate')).toBeNull()
+
+  show('Grace', 4)
+  expectField(label, '0%')
+  expectField('Not part of Energy Regen', '0%')
+  expect(screen.queryByText('Energy Generation Rate')).toBeNull()
+
+  toggle('Upon launching EX Special Attack')
+  expectField(label, '20%')
+  expectField('Not part of Energy Regen', '20%')
+  expect(screen.queryByText('Energy Generation Rate')).toBeNull()
+
+  toggle('Upon launching EX Special Attack')
+  expectField(label, '0%')
 }, 20_000)
 
 // 3.4 HakushinData c89ce79, character/1591.json:1605

@@ -87,6 +87,16 @@ const cases: Case[] = [
     ],
     wholeType: ['Chain CRIT DMG', 'Ultimate CRIT DMG'],
   },
+  // character/1181.json:1603 and 1615
+  {
+    key: 'Grace',
+    conds: { chargeConsumed: 1, fullZap: 1 },
+    labels: [
+      'Basic Attack: High-Pressure Spike and Dash Attack: Quick Inspection Energy Generation Rate',
+      'Special Attack: Obstruction Removal DMG (2 grenades at 200% instead of 1)',
+      'EX Special Attack: Supercharged Obstruction Removal DMG (3 grenades at 200% instead of 2)',
+    ],
+  },
   // character/1201.json:2010 and 2036
   {
     key: 'Harumasa',
