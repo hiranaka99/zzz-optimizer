@@ -45,7 +45,7 @@ export function WhatWouldHelp(props: Props) {
   return (
     <ExpandablePanel title={t('title')} icon={<TipsAndUpdatesIcon />}>
       <Typography>{t('intro')}</Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {t('versusCandidates')}
       </Typography>
       <Content {...props} />

@@ -179,7 +179,7 @@ function LocationInput({
         return (
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center' }}>{content}</Box>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {preview}
             </Typography>
           </Box>

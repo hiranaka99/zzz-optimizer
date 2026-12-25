@@ -61,7 +61,7 @@ export function LiveImportCard() {
             />
           }
         />
-        <Typography role="status" variant="body2" color="text.secondary">
+        <Typography role="status" variant="body2" color="textSecondary">
           {linkedSlot
             ? t('liveImport.switchSlot', { slot: linkedSlot })
             : status === 'standby' && activeOrigin
@@ -203,7 +203,7 @@ function Review({
     return (
       <>
         {message && (
-          <Typography role="alert" color="warning.main">
+          <Typography role="alert" color="warning">
             {message}
           </Typography>
         )}
@@ -226,7 +226,7 @@ function Review({
         />
         <Typography
           variant="body2"
-          color={mirror ? 'warning.main' : 'text.secondary'}
+          color={mirror ? 'warning' : 'textSecondary'}
         >
           {t(mirror ? 'liveImport.mirrorHint' : 'liveImport.preserve')}
         </Typography>
@@ -252,7 +252,7 @@ function Review({
             label={t('liveImport.wengines')}
             matches={review.wengines}
           />
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {t('liveImport.preserve')}
           </Typography>
           <GearMatches

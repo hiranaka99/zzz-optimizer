@@ -113,7 +113,7 @@ export const WengineFilter = memo(function WengineFilter({
                 >
                   {t('useEquippedWengines')}
                 </EquipmentFilterToggle>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   {t('squadWenginesLeftOut')}
                 </Typography>
                 <ProtectedAgentsButton />
@@ -124,7 +124,7 @@ export const WengineFilter = memo(function WengineFilter({
               <ActiveWengineFilters opener={opener} />
             </>
           ) : (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {t('equippedWengineOnly')}
             </Typography>
           )}

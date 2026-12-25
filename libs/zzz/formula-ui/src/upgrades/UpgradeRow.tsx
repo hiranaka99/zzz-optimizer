@@ -160,7 +160,7 @@ function ComparedWith({ upgrade }: { upgrade: Upgrade }) {
         </Typography>
       )}
       {kind === 'unknown' && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {t('row.unknownOdds')}
         </Typography>
       )}
@@ -200,7 +200,7 @@ function Numbers({ upgrade, unit }: { upgrade: Upgrade; unit: Unit }) {
     >
       {numbers.map(([label, value]) => (
         <div key={label}>
-          <Typography component="dt" variant="body2" color="text.secondary">
+          <Typography component="dt" variant="body2" color="textSecondary">
             {label}
           </Typography>
           <Typography component="dd" sx={{ m: 0, fontWeight: 700 }}>

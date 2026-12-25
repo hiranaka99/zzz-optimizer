@@ -57,7 +57,7 @@ export function TargetTile() {
   return (
     <CardThemed role="group" aria-labelledby={titleId}>
       <CardContent sx={{ py: 1, '&:last-child': { pb: 1 } }}>
-        <Typography id={titleId} variant="body2" color="text.secondary">
+        <Typography id={titleId} variant="body2" color="textSecondary">
           {agent
             ? t('agentTargetNow', {
                 agent: t(`charNames_gen:${agent}`),

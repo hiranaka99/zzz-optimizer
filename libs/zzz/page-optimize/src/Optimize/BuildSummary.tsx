@@ -228,7 +228,7 @@ export function Comparison({
   const change = changeText(value, base)
   const color = value > base ? 'success.light' : 'error.light'
   return (
-    <Typography variant="body2" color={muted ? 'text.secondary' : undefined}>
+    <Typography variant="body2" color={muted ? 'textSecondary' : undefined}>
       {base !== 0 && (
         <Box component="strong" sx={change && !muted ? { color } : undefined}>
           {change ?? valueString(0, '%', 1)}{' '}

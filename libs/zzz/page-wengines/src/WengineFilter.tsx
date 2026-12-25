@@ -159,7 +159,7 @@ export default function WengineFilter(props: FilterProps) {
             size="small"
           />
         </Button>
-        <Typography variant="body2" color="text.secondary" role="status">
+        <Typography variant="body2" color="textSecondary" role="status">
           {!showInventory && !showEquipped && !locations.length
             ? t('restoreScope')
             : t('chooseOwners')}

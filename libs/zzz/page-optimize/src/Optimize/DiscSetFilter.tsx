@@ -202,7 +202,7 @@ const SetRow = memo(function SetRow({
         </Typography>
         <Typography
           variant="body2"
-          color="text.secondary"
+          color="textSecondary"
           sx={{ fontVariantNumeric: 'tabular-nums' }}
         >
           {recommended && `${t('recommended')} · `}

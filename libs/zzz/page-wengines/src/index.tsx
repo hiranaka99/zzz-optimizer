@@ -554,7 +554,7 @@ export default function PageWengine() {
           {noMatches ? (
             <Button onClick={clearAll}>{t('ui:clearAll')}</Button>
           ) : (
-            <Typography color="text.secondary">
+            <Typography color="textSecondary">
               {t('inventory.getStarted')}
             </Typography>
           )}

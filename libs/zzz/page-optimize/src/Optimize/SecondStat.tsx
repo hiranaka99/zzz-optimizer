@@ -163,7 +163,7 @@ export function SecondStatCard({ agent }: { agent: CharacterKey }) {
             />
           )}
         </Box>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {t('secondStat.help', {
             agent: t(`charNames_gen:${agent}`),
             geared: t(`charNames_gen:${geared}`),

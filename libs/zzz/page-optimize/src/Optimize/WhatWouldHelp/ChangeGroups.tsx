@@ -75,7 +75,7 @@ function Group({
         {title}
       </Typography>
       {notes && (
-        <Typography component="div" variant="body2" color="text.secondary">
+        <Typography component="div" variant="body2" color="textSecondary">
           {notes}
         </Typography>
       )}
@@ -107,11 +107,7 @@ function Group({
               )}
             </Box>
             {notes && (
-              <Typography
-                component="div"
-                variant="body2"
-                color="text.secondary"
-              >
+              <Typography component="div" variant="body2" color="textSecondary">
                 {notes}
               </Typography>
             )}

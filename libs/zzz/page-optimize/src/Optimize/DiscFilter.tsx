@@ -95,7 +95,7 @@ export const DiscFilter = memo(function DiscFilter({
               >
                 {t('useEquippedDiscs')}
               </EquipmentFilterToggle>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {t('squadDiscsLeftOut')}
               </Typography>
               <ProtectedAgentsButton />
@@ -109,7 +109,7 @@ export const DiscFilter = memo(function DiscFilter({
               >
                 {t('allowRainbow')}
               </EquipmentFilterToggle>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {t('allowRainbowDesc')}
               </Typography>
               <DiscSetFilter discBySlot={discsBySlot} />

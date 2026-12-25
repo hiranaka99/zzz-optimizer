@@ -111,7 +111,7 @@ export function TargetChanges({
       >
         {t('targetChanges.title')}
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {t('targetChanges.help')}
       </Typography>
       {changes.map((change) => {
