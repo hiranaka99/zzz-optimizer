@@ -49,6 +49,7 @@ import {
   useId,
   useMemo,
   useReducer,
+  useRef,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../../Character/LocationAutocomplete'
@@ -63,8 +64,10 @@ import { useDiscEditorSnackbar } from './DiscEditorSnackbarContext'
 import { DiscScanPanel } from './DiscScanPanel'
 import type { DiscEditorProps } from './index'
 import SubstatInput from './SubstatInput'
+import { playScanErrorSound } from './scanSounds'
 import type { CycleTickResult } from './useGameCapture'
 import { useGameCapture } from './useGameCapture'
+import type { ScanPreview } from './useHandleScanningQueue'
 import { useHandleScanningQueue } from './useHandleScanningQueue'
 
 interface DiscReducerState {
@@ -295,8 +298,16 @@ export function DiscEditorBody({
   const setMissing = !!disc.mainStatKey && !disc.setKey
   const captureReady =
     isValid && !setMissing && (!scannedData || !!validatedDisc)
+  const soundedScanRef = useRef<ScanPreview | undefined>(undefined)
+  const soundedForPauseRef = useRef(false)
   const commitCaptureScan = useCallback((): CycleTickResult => {
-    if (!captureReady) return 'pause'
+    if (!captureReady) {
+      if (!soundedForPauseRef.current) {
+        playScanErrorSound()
+        soundedForPauseRef.current = true
+      }
+      return 'pause'
+    }
     if (validatedDisc) {
       const prevId = prev?.id
       const saved = prevId
@@ -306,7 +317,11 @@ export function DiscEditorBody({
             prevEditType === 'duplicate' ? 'duplicate' : 'updated'
           )
         : addDisc(validatedDisc)
-      if (!saved) return 'pause'
+      if (!saved) {
+        playScanErrorSound()
+        soundedForPauseRef.current = true
+        return 'pause'
+      }
     }
     return 'proceed'
   }, [addDisc, captureReady, prev?.id, prevEditType, updateDisc, validatedDisc])
@@ -325,6 +340,27 @@ export function DiscEditorBody({
     onCycleTick: commitCaptureScan,
   })
   useEffect(() => {
+    if (captureReady) soundedForPauseRef.current = false
+  }, [captureReady])
+
+  useEffect(() => {
+    if (!scannedData) {
+      soundedScanRef.current = undefined
+      return
+    }
+    if (soundedScanRef.current === scannedData) return
+    soundedScanRef.current = scannedData
+    if (isCapturing) {
+      if (!captureReady) {
+        playScanErrorSound()
+        soundedForPauseRef.current = true
+      }
+    } else if (scannedData.discMissing && scannedData.texts.length > 0) {
+      playScanErrorSound()
+    }
+  }, [scannedData, captureReady, isCapturing])
+
+  useEffect(() => {
     if (!captureReady) return
     if (capturePhase === 'paused' && !queueBusy) {
       scheduleCycleTimer()
@@ -332,7 +368,10 @@ export function DiscEditorBody({
   }, [capturePhase, queueBusy, scheduleCycleTimer, captureReady])
 
   useEffect(() => {
-    if (scanError && isCapturing) stopCapture()
+    if (scanError && isCapturing) {
+      playScanErrorSound()
+      stopCapture()
+    }
   }, [scanError, isCapturing, stopCapture])
 
   const stopScanning = useCallback(() => {
@@ -348,6 +387,7 @@ export function DiscEditorBody({
   }, [allowUpload, warmOcr, stopScanning])
 
   const startCapture = useCallback(async () => {
+    soundedForPauseRef.current = false
     warmOcr()
     await startGameCapture()
   }, [startGameCapture, warmOcr])

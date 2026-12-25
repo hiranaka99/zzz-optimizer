@@ -8,11 +8,12 @@ import { ScanningQueue } from '@genshin-optimizer/zzz/disc-scanner'
 import { assetMissing, reloadTimeout } from '@genshin-optimizer/zzz/util'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { discardIdleOcr, linesFromImage, prewarmOcr } from './ScanningUtil'
-import { playScanErrorSound } from './scanSounds'
 
 export type ScanPreview = Omit<Processed, 'disc'> & {
   /** The scan read a disc, but not its set. */
   setMissing: boolean
+  /** The scan could not read a disc from the image. */
+  discMissing: boolean
 }
 
 export type ScanError = 'load' | 'failed'
@@ -105,11 +106,9 @@ export function useHandleScanningQueue(
     setScannedData({
       ...rest,
       setMissing: !!scannedDisc && !scannedDisc.setKey,
+      discMissing: !scannedDisc,
     })
     setDiscFromScan((scannedDisc ?? {}) as Partial<ICachedDisc>)
-    if (!scannedDisc && rest.texts.length > 0) {
-      playScanErrorSound()
-    }
   }, [queue, processedNum, scannedData, setDiscFromScan])
 
   return {
