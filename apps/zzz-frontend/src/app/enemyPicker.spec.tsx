@@ -73,12 +73,10 @@ it.each([
   async (_, stunned, change) => {
     const { database } = setupAnby({})
     // Electric, unlike the Basic Attacks before it.
-    database.teams.setFrame0('Anby', {
-      ref: {
-        sheet: 'Anby',
-        name: 'EXSpecialAttackLightningBolt_0',
-        dim: 'standardDmg',
-      },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'Anby',
+      name: 'EXSpecialAttackLightningBolt_0',
+      dim: 'standardDmg',
     })
     database.teams.setConditional(
       'Anby',

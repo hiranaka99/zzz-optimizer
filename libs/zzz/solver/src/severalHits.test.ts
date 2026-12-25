@@ -224,8 +224,8 @@ test('says what each hit adds to the score of a build, in the order it is given'
   const [anomaly, basic, ultimate] = frames(counts)
   const other = { ...basic, multiplier: 2, preset: 'preset1' as const }
   const target = [basic, ultimate, anomaly, other]
-  const search = (hits?: BuildSolverArgs['hits']) =>
-    solver.findBuilds({ ...query, target, hits }, () => {})
+  const search = (hitFrames?: BuildSolverArgs['hitFrames']) =>
+    solver.findBuilds({ ...query, target, hitFrames }, () => {})
   const builds = await search([anomaly, undefined, other, basic, ultimate])
   expect(builds).toHaveLength(5)
   for (const { discIds, value, hitValues } of builds) {

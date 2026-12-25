@@ -7,10 +7,11 @@ thing at a time, and `cancel` ends it at any point. `config.ts` is internal,
 for the entry, tests and the benchmarks.
 
 The `target` of a search is a list of frames, each a formula with a
-multiplier. The score of a build is their weighted sum. A frame reads the
-conditionals of `preset0` unless it names another preset. `hits` can list
-frames of the target again, to get what each adds to the builds found. They
-are only evaluated for those builds, after the search.
+multiplier. The score of a build is the total of these formulas, each times
+its multiplier. A frame reads the conditionals of `preset0` unless it names
+another preset. `hitFrames` can list frames of the target again, to get what
+each adds to the builds found. They are only evaluated for those builds, after
+the search.
 
 The ZZZ solver supplies the legal Drive Disc groups to the shared Game-opt solver.
 Grouped searches fold branches over the union of eligible items, share formula
@@ -76,9 +77,9 @@ and 6 offered Bloodwing Nocturne.
 
 ## Benchmarking grouped setup (#108)
 
-Run the solver tests above first. Copy `libs/zzz/solver/benchmark.ts` to the
-same path in a checkout of the corrected baseline (`6e9de215d`), and import
-from `./src/index` there instead of `./src/config`. Run these
+Run the solver tests above first. Copy `benchmark.ts` and
+`benchmarkInventory.ts` from `libs/zzz/solver` to the same folder in a checkout
+of the corrected baseline (`6e9de215d`), and import from `./src/index` there instead of `./src/config`. Run these
 commands from each repository root with the same dependencies and Node version.
 
 ```sh

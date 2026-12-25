@@ -10,12 +10,12 @@ import {
   type GeneratedBuildList,
   getTeamTarget,
   type ICachedDisc,
+  isStunnedConditional,
   type TargetHit,
   type Team,
   type TeamConditional,
 } from '@genshin-optimizer/zzz/db'
 import { hasConditionals } from '@genshin-optimizer/zzz/formula'
-import * as enemyMeta from '@genshin-optimizer/zzz/formula/meta/common/enemy'
 import type { TFunction } from 'i18next'
 
 /** Those that are on and still belong to someone in the squad. */
@@ -39,11 +39,10 @@ export function countConditionals(
   agent: CharacterKey,
   conditionals: readonly TeamConditional[]
 ) {
-  const { isStunned } = enemyMeta.conditionals
   const counts = { stunned: false, setup: 0, wengine: 0, disc: 0 }
-  for (const { sheet, condKey, src } of conditionals) {
-    if (sheet === isStunned.sheet && condKey === isStunned.name)
-      counts.stunned = true
+  for (const conditional of conditionals) {
+    const { sheet, src } = conditional
+    if (isStunnedConditional(conditional)) counts.stunned = true
     else if (src === agent && isDiscSheet(sheet)) counts.disc++
     else if (src === agent && isWengineKey(sheet)) counts.wengine++
     else counts.setup++
@@ -62,7 +61,7 @@ export function stunnedText(
 ) {
   const stunned = countStunned(hits, shared)
   if (stunned && stunned < hits.length)
-    return t('assumptions.stunnedHits', { stunned, total: hits.length })
+    return t('assumptions.stunnedForSome', { stunned, total: hits.length })
   return t(stunned ? 'assumptions.stunned' : 'assumptions.notStunned')
 }
 

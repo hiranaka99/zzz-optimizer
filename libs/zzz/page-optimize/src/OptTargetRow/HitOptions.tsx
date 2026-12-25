@@ -5,15 +5,17 @@ import { DimensionSelector } from './DimensionSelector'
 import { SpecificDmgTypeSelector } from './SpecificDmgTypeSelector'
 import { useChangeHit } from './useTargetHits'
 
-export type HitOptionsProps = {
+/** What the player can choose for one hit, such as its attribute. */
+export function HitOptions({
+  hit,
+  index,
+  damageOnly,
+}: {
   hit: ResolvedTargetHit
   index: number
   /** One of several hits can't measure anything but DMG. */
   damageOnly?: boolean
-}
-
-/** What the player can choose for one hit, such as its attribute. */
-export function HitOptions({ hit, index, damageOnly }: HitOptionsProps) {
+}) {
   const change = useChangeHit(index)
   return (
     <>

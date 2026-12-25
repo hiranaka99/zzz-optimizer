@@ -63,7 +63,7 @@ export type UpgradeSetup = {
   characterKey: CharacterKey
   /** For the equipped build, with the sheets of its W-Engine loaded. */
   calc: Calculator
-  /** The hits whose weighted sum is compared, as for a search */
+  /** The hits whose total by their counts is compared, as for a search */
   target: readonly TargetFrame[]
   wengine: ICachedWengine | undefined
   equipped: Partial<Record<DiscSlotKey, ICachedDisc>>

@@ -29,7 +29,7 @@ type UseTeammateBuffDisplayDataArgs = {
   mindscape: number
   sets: Partial<Record<DiscSetKey, number>>
   wengine: ReturnType<typeof useWengine>
-  /** Multiopt frame; optimize is single-target so default preset0. */
+  /** Whose settings apply. `preset0` has the shared ones of the target. */
   preset?: Preset
 }
 

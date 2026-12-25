@@ -16,7 +16,7 @@ export type BuildSolverArgs = Pick<
   CreateSolverConfigArgs,
   | 'characterKey'
   | 'calc'
-  | 'hits'
+  | 'hitFrames'
   | 'setFilter2'
   | 'setFilter4'
   | 'wengines'
@@ -24,7 +24,7 @@ export type BuildSolverArgs = Pick<
   | 'numWorkers'
   | 'numOfBuilds'
 > & {
-  /** The hits whose weighted sum is the score. */
+  /** The hits whose total by their counts is the score. */
   target: readonly TargetFrame[]
   /** Every saved limit. Those switched off are ignored. */
   statFilters: StatFilter[]
@@ -55,7 +55,7 @@ export type BuildSolver = {
    * limited stat alone. Gives nothing if the set rules already allow no build.
    */
   checkLimits(
-    args: Omit<BuildSolverArgs, 'target' | 'hits' | 'numOfBuilds'>
+    args: Omit<BuildSolverArgs, 'target' | 'hitFrames' | 'numOfBuilds'>
   ): Promise<LimitCheck[] | undefined>
   /** Ends `findBuilds` early. It still resolves, with the best builds so far. */
   stop(): void
@@ -125,7 +125,10 @@ export function createBuildSolver(): BuildSolver {
     checkLimits: (args) =>
       start(async (signal) => {
         // A search passes its hits along, but a limited stat has none.
-        const loaded = await loadSheets({ ...args, hits: undefined }, signal)
+        const loaded = await loadSheets(
+          { ...args, hitFrames: undefined },
+          signal
+        )
         const checks: LimitCheck[] = []
         for (const [index, filter] of args.statFilters.entries()) {
           if (filter.disabled) continue

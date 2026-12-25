@@ -66,7 +66,7 @@ export type SearchInputs = {
   target: readonly TargetFrame[] | undefined
   targetLabel: () => string | undefined
   /** One of `target` for each of several `hits`, to save what each adds. */
-  hitFrames?: BuildSolverArgs['hits']
+  hitFrames?: BuildSolverArgs['hitFrames']
   /** What the player calls several `hits`. */
   targetName?: string | undefined
 }
@@ -78,8 +78,9 @@ type InputKey = Exclude<keyof SearchInputs, 'filters'>
 const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
   {
     hitMode: { reason: 'hitMode', same: Object.is },
-    // The order doesn't matter, nor does the count of a single hit. But stat
-    // limits use the Stunned state of the first hit, whichever that is.
+    // The order doesn't matter, nor does the count of a single hit. But another
+    // Stunned state of the first hit outdates results on purpose, even without
+    // stat limits: those limits and the stats shown follow that state.
     hits: {
       reason: 'target',
       same: (old, next) =>
@@ -236,7 +237,7 @@ export function createSearch({
       characterKey,
       calc,
       target,
-      hits: used.hitFrames,
+      hitFrames: used.hitFrames,
       statFilters: filters.statFilters,
       setFilter2: filters.setFilter2,
       setFilter4: filters.setFilter4,

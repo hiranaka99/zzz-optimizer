@@ -1,10 +1,11 @@
-import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
+import { valueString } from '@genshin-optimizer/common/util'
 import type { BuildGear } from '@genshin-optimizer/zzz/db'
 import {
   BuildCalcProvider,
   BuildOptTargetProvider,
   OptTargetSelectedLabel,
   targetMetricKey,
+  targetUnit,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -36,7 +37,7 @@ export function CurrentScore({
   /** Compare with the equipped gear, which has this value. */
   equippedValue?: number
 }) {
-  const inactive = useInactiveHits()
+  const inactive = useHasInactiveHit()
   // A new W-Engine loads its sheet first
   return (
     <Suspense fallback={null}>
@@ -52,7 +53,7 @@ export function CurrentScore({
 }
 
 /** Whether the equipped gear can't do one of the target's hits. */
-export const useInactiveHits = () =>
+export const useHasInactiveHit = () =>
   useResolvedOptTarget().hits.some(({ ref, available }) => ref && !available)
 
 /** Calculates the target for a build, instead of for what is around it. */
@@ -98,8 +99,8 @@ function ScoreText({
   const target = useResolvedOptTarget()
   const value = useEquippedOptTargetValue()
   if (value === undefined || !Number.isFinite(value)) return null
-  const { ref, tag, several } = target
-  const unit = getUnitStr((!several && tag?.q) || '')
+  const { ref, several } = target
+  const unit = targetUnit(target)
   const score = base !== undefined && valueString(base, unit)
   return (
     <>

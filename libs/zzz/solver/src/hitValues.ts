@@ -9,7 +9,7 @@ import {
 } from './request'
 
 /**
- * Prepares the `hits` of a search, to say afterwards what each of them adds to
+ * Prepares the `hitFrames` of a search, to say afterwards what each of them adds to
  * the score of a build it found. The formulas are those of the search, which
  * prepares them only once.
  * @returns undefined if the search has none

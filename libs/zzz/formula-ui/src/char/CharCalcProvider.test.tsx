@@ -154,8 +154,10 @@ it('updates Nicole’s equipped Ether Disorder score and Aria’s teammate card 
   const { database, wrapper } = setup('Nicole')
   const { teams, chars } = database
   chars.getOrCreate('Aria')
-  teams.setFrame0('Nicole', {
-    ref: { sheet: 'Nicole', name: 'disorderDmgInst_ether', dim: 'anomalyDmg' },
+  teams.setTargetHit('Nicole', {
+    sheet: 'Nicole',
+    name: 'disorderDmgInst_ether',
+    dim: 'anomalyDmg',
   })
   teams.setConditional(
     'Nicole',
@@ -195,8 +197,10 @@ it('keeps Fire and additive Disorder bonuses on Sunbringer’s Optimize target',
   chars.getOrCreate('Yanagi')
   chars.set('Yanagi', { core: 0 })
   teams.setTeammate(key, 'Yanagi', 0)
-  teams.setFrame0(key, {
-    ref: { sheet: key, name: 'disorderDmgInst_fire', dim: 'anomalyDmg' },
+  teams.setTargetHit(key, {
+    sheet: key,
+    name: 'disorderDmgInst_fire',
+    dim: 'anomalyDmg',
   })
   const setElapsed = (seconds: number) =>
     teams.setConditional(key, 'anomaly', 'anomTimePassed', key, null, seconds)
@@ -263,8 +267,10 @@ it.each([
     database.chars.getOrCreate(mate)
     database.chars.set(source, { level: 1, promotion: 0, core: 0 })
     database.teams.setTeammate(key, mate, 0)
-    database.teams.setFrame0(key, {
-      ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+    database.teams.setTargetHit(key, {
+      sheet: 'stat',
+      name: 'atk',
+      dim: 'final',
     })
 
     function open() {
@@ -320,8 +326,10 @@ async function veilSquad() {
   database.chars.getOrCreate('Sunna')
   database.teams.setTeammate('Anby', 'Sunna', 0)
   database.teams.setTeammate('Anby', 'Aria', 1)
-  database.teams.setFrame0('Anby', {
-    ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+  database.teams.setTargetHit('Anby', {
+    sheet: 'stat',
+    name: 'atk',
+    dim: 'final',
   })
   return { database, storage }
 }
@@ -450,8 +458,10 @@ it('keeps Lucia’s M6 ATK from another Ether Veil or a squad member’s Wellspr
   })
   database.chars.getOrCreate('Yidhari')
   database.teams.setTeammate('Lucia', 'Yidhari', 0)
-  database.teams.setFrame0('Lucia', {
-    ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+  database.teams.setTargetHit('Lucia', {
+    sheet: 'stat',
+    name: 'atk',
+    dim: 'final',
   })
   const open = () => openSheet(storage, 'Lucia', 'Lucia', undefined, 'Yidhari')
   let state = open()
@@ -761,10 +771,12 @@ it('keeps Sunna’s combat states and Anby’s displayed and saved hit in sync',
   teams.setTeammate('Anby', 'Sunna', 0)
   teams.setTeammate('Anby', 'Ellen', 1)
   teams.set('Anby', { enemyDef: 50, enemyStunMultiplier: 150 })
-  teams.setFrame0('Anby', {
-    ref: { sheet: 'Anby', name: 'BasicAttackTurboVolt_0', dim: 'standardDmg' },
-    critMode: 'nonCrit',
+  teams.setTargetHit('Anby', {
+    sheet: 'Anby',
+    name: 'BasicAttackTurboVolt_0',
+    dim: 'standardDmg',
   })
+  teams.setTargetSettings('Anby', { critMode: 'nonCrit' })
   teams.setConditional('Anby', 'enemy', 'isStunned', 'Anby', null, 1)
 
   const counterpoint = /Daydreamer’s Counterpoint.*40s/
@@ -834,14 +846,12 @@ it('keeps Sunna’s saved Mischief Meteor Hammer hit through M3 and M5', async (
   const storage = new SandboxStorage()
   const { database } = setup(key, storage)
   database.teams.set(key, { enemyDef: 0 })
-  database.teams.setFrame0(key, {
-    ref: {
-      sheet: key,
-      name: 'BasicAttackMischiefMeteorHammer_0',
-      dim: 'standardDmg',
-    },
-    critMode: 'nonCrit',
+  database.teams.setTargetHit(key, {
+    sheet: key,
+    name: 'BasicAttackMischiefMeteorHammer_0',
+    dim: 'standardDmg',
   })
+  database.teams.setTargetSettings(key, { critMode: 'nonCrit' })
   for (const [mindscape, percent] of [
     [2, 43.4],
     [3, 51.4],
@@ -867,8 +877,10 @@ it('keeps Sunna’s saved Mischief Meteor Hammer hit through M3 and M5', async (
 it('shares a stable resolved target across controls and unrelated team edits', async () => {
   await loadTeamSheets(['Anby'], [])
   const { database, wrapper } = setup()
-  database.teams.setFrame0('Anby', {
-    ref: { sheet: 'stat', name: 'pen', dim: 'final' },
+  database.teams.setTargetHit('Anby', {
+    sheet: 'stat',
+    name: 'pen',
+    dim: 'final',
   })
   const { result } = renderHook(
     () => [useResolvedOptTarget(), useResolvedOptTarget()],
@@ -886,8 +898,10 @@ it('shares a stable resolved target across controls and unrelated team edits', a
   })
   expect(result.current[0]).toBe(target)
   act(() => {
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'stat',
+      name: 'atk',
+      dim: 'final',
     })
   })
   expect(result.current[1].tag?.q).toBe('atk')
@@ -917,7 +931,7 @@ it('suspends and restores Sunna’s saved Cat’s Gaze with Focused Creation!', 
   database.chars.getOrCreate('Piper')
   database.teams.setTeammate(key, 'Piper', 0)
   database.teams.set(key, { enemyDef: 0 })
-  database.teams.setFrame0(key, { critMode: 'nonCrit' })
+  database.teams.setTargetSettings(key, { critMode: 'nonCrit' })
   const ref = { sheet: key, name: 'catsGaze', dim: 'standardDmg' } as const
   const control = { name: /Focused Creation!.*8s.*EX Special/ }
   const expected = 108 * 3.5 * 1.5324 * 1.5
@@ -965,7 +979,7 @@ it('suspends and restores Sunna’s saved Cat’s Gaze with Focused Creation!', 
   })
   expect(picker.container.textContent).toContain('Cat’s Gaze')
   picker.unmount()
-  act(() => state.database.teams.setFrame0(key, { ref: choice }))
+  act(() => state.database.teams.setTargetHit(key, choice))
   check(true)
   expect(
     state.view.getByText('Sunna’s CRIT DMG from initial ATK').closest('li')
@@ -1038,7 +1052,7 @@ it.each([
     expect(picker.container.textContent).toContain('Cat’s Gaze')
     if (key === 'Remielle')
       expect(picker.container.textContent).toContain('Physical')
-    act(() => first.teams.setFrame0(key, { ref: choice }))
+    act(() => first.teams.setTargetHit(key, choice))
     const attack = key === 'Soldier11'
     const crit = attack ? 1.025 : 2.3
     const expected = (atk + 32.4) * multiplier * crit
@@ -1120,9 +1134,9 @@ it.each([
       teams.setBonusStat(key, { qt: 'combat', q: 'crit_dmg_' }, 50, false)
     )
     check(base * 1.25 * (attack ? 1.25 : 2.8))
-    act(() => teams.setFrame0(key, { critMode: 'nonCrit' }))
+    act(() => teams.setTargetSettings(key, { critMode: 'nonCrit' }))
     check(base * 1.25 * (attack ? 1 : 2.8))
-    act(() => teams.setFrame0(key, { critMode: 'crit' }))
+    act(() => teams.setTargetSettings(key, { critMode: 'crit' }))
     check(base * 1.25 * (attack ? 2 : 2.8))
   },
   20000
@@ -1146,8 +1160,8 @@ it.each([
     chars.getOrCreate('Anby')
     teams.setTeammate(key, 'Jane', 0)
     teams.setTeammate(key, 'Anby', 1)
-    teams.setFrame0(key, {
-      ref: { sheet: key, name, dim: 'standardDmg' },
+    teams.setTargetHit(key, { sheet: key, name, dim: 'standardDmg' })
+    teams.setTargetSettings(key, {
       bonusStats: [
         {
           tag: { qt: 'combat', q: 'dmg_', attribute: 'physical' },
@@ -1222,7 +1236,7 @@ it('scores the saved direct target of a solo Remielle', async () => {
     name: 'standardDmgInst',
     dim: 'standardDmg',
   } as const
-  database.teams.setFrame0(key, { ref })
+  database.teams.setTargetHit(key, ref)
   const { result } = renderHook(
     () => ({
       ...useResolvedOptTarget(),
@@ -1255,7 +1269,7 @@ it.each([
     const { teams, chars } = database
     chars.set(key, { promotion: 5, mindscape: 1 })
     chars.getOrCreate('Anby')
-    teams.setFrame0(key, { ref: { sheet: key, name, dim: 'derivedDmg' } })
+    teams.setTargetHit(key, { sheet: key, name, dim: 'derivedDmg' })
     const store = (condKey: string, value: number) =>
       teams.setConditional(key, key, condKey, key, null, value)
     function notice() {
@@ -1347,7 +1361,7 @@ it.each([
       name: 'damage',
       dim: 'standardDmg',
     } as const
-    database.teams.setFrame0(key, { ref })
+    database.teams.setTargetHit(key, ref)
     const { wrapper, database: reopened } = setup(key, storage, listId)
     const { result } = renderHook(
       () => ({
@@ -1359,7 +1373,7 @@ it.each([
     expect(result.current.ref).toEqual(ref)
     expect(result.current.value).toBeGreaterThan(0)
     expect(result.current.dims).toContain(ref.dim)
-    act(() => reopened.teams.setFrame0(key, { ref: { ...ref, sheet: other } }))
+    act(() => reopened.teams.setTargetHit(key, { ...ref, sheet: other }))
     expect(result.current.tag).toBeUndefined()
     expect(result.current.value).toBeUndefined()
   }
@@ -1380,7 +1394,7 @@ it('reopens the selected Special Voidflare cast without reviving a canceled refi
     name: 'basic_rainbowsEnd_specialLuminize_dmg',
     dim: 'derivedDmg',
   } as const
-  database.teams.setFrame0(key, { ref })
+  database.teams.setTargetHit(key, ref)
   function reopen() {
     const { wrapper } = setup(key, storage)
     const { result, unmount } = renderHook(
@@ -1440,8 +1454,10 @@ it('does not turn unsupported saved choices into Lumiflux Tint or Ultimate Abloo
   const { result } = renderHook(useEquippedOptTargetValue, { wrapper })
   expect(result.current).toBeUndefined()
   act(() =>
-    reopened.teams.setFrame0('Velina', {
-      ref: { sheet: 'Velina', name: 'windAbloomDmg', dim: 'derivedDmg' },
+    reopened.teams.setTargetHit('Velina', {
+      sheet: 'Velina',
+      name: 'windAbloomDmg',
+      dim: 'derivedDmg',
     })
   )
   expect(result.current).toBeUndefined()
@@ -1481,7 +1497,7 @@ it('reopens Velina’s generated build and suspends the Ultimate target until el
     name: 'BasicAttackDancingFans_0',
     dim: 'standardDmg',
   } as const
-  database.teams.setFrame0(key, { ref: basic })
+  database.teams.setTargetHit(key, basic)
   const {
     wrapper,
     database: { teams },
@@ -1509,7 +1525,7 @@ it('reopens Velina’s generated build and suspends the Ultimate target until el
   } as const
   act(() => {
     teams.setTeammate(key, 'Piper', 0)
-    teams.setFrame0(key, { ref: abloom })
+    teams.setTargetHit(key, abloom)
     teams.setConditional(key, 'anomaly', 'windswept', key, null, 1)
     teams.setConditional(key, key, 'windAbloom', key, null, 3)
   })
@@ -1957,11 +1973,10 @@ it('preserves the calculator across target and config edits, and applies combat 
   const initial = result.current!
   const atk = initial.compute(own.final.atk).val
   act(() => {
-    teams.setFrame0('Anby', {
-      ref: { sheet: 'stat', name: 'atk', dim: 'final' },
-      multiplier: 2,
-      description: 'Double',
-    })
+    teams.setTargetHits('Anby', [
+      { ref: { sheet: 'stat', name: 'atk', dim: 'final' }, count: 2 },
+    ])
+    teams.setTargetName('Anby', 'Double')
   })
   expect(result.current === initial).toBe(true)
   act(() => {
@@ -2066,8 +2081,10 @@ it('saves Moment independently of Veil and matches Abloom on the sheet and in Op
   const storage = new SandboxStorage()
   const { database } = setup('Aria', storage)
   database.chars.set('Aria', { promotion: 5, core: 6, mindscape: 1 })
-  database.teams.setFrame0('Aria', {
-    ref: { sheet: 'Aria', name: 'perfectPitchAbloomDmg', dim: 'derivedDmg' },
+  database.teams.setTargetHit('Aria', {
+    sheet: 'Aria',
+    name: 'perfectPitchAbloomDmg',
+    dim: 'derivedDmg',
   })
   const moment = /Moment of Delusion active/
   const veil = /Ether Veil: Delusion Reprise active/
@@ -2123,21 +2140,23 @@ it('saves Moment independently of Veil and matches Abloom on the sheet and in Op
   check(shock(50) * normal * 1.12625, '16%')
   toggle(veil)
   check(shock(0) * normal * 1.12625, '16%')
-  act(() => state.database.teams.setFrame0('Aria', { critMode: 'nonCrit' }))
+  act(() =>
+    state.database.teams.setTargetSettings('Aria', { critMode: 'nonCrit' })
+  )
   check(shock(0) * normal, '16%')
-  act(() => state.database.teams.setFrame0('Aria', { critMode: 'crit' }))
+  act(() =>
+    state.database.teams.setTargetSettings('Aria', { critMode: 'crit' })
+  )
   check(shock(0) * normal * 1.25, '16%')
   // Aria.json:80–86. The direct Lv. 1 third hit deals 275% of Aria's ATK.
-  act(() =>
-    state.database.teams.setFrame0('Aria', {
-      ref: {
-        sheet: 'Aria',
-        name: 'BasicAttackPerfectPitch_2',
-        dim: 'standardDmg',
-      },
-      critMode: 'nonCrit',
+  act(() => {
+    state.database.teams.setTargetHit('Aria', {
+      sheet: 'Aria',
+      name: 'BasicAttackPerfectPitch_2',
+      dim: 'standardDmg',
     })
-  )
+    state.database.teams.setTargetSettings('Aria', { critMode: 'nonCrit' })
+  })
   const direct = (124 + 59 * 7.4992 + 222 + 75) * 2.75
   for (const def of [normal, active]) {
     if (def === active) toggle(moment)
@@ -2165,7 +2184,7 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
     name: 'perfectPitchAbloomDmg',
     dim: 'derivedDmg',
   } as const
-  database.teams.setFrame0('Aria', { ref })
+  database.teams.setTargetHit('Aria', ref)
   const {
     view,
     score: equippedScore,
@@ -2329,7 +2348,7 @@ it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy 
   expect(view.container.textContent).toContain('Jane · Physical')
   expect(view.container.textContent).toContain('12345')
   for (const name of names) {
-    act(() => teams.setFrame0(key, { ref: ref(name) }))
+    act(() => teams.setTargetHit(key, ref(name)))
     expect(result.current).toBeGreaterThan(0)
     expect(view.getByText(english[name]).closest('li')!.textContent).toContain(
       valueString(result.current!)
@@ -2370,7 +2389,7 @@ it('lists enabled custom bonus stats apart from the default stats', async () => 
   addSourceNames()
   await loadTeamSheets([key], [])
   const { database, wrapper } = setup(key)
-  database.teams.setFrame0(key, {
+  database.teams.setTargetSettings(key, {
     bonusStats: [
       { tag: { qt: 'base', q: 'crit_' }, value: 10, disabled: false },
       { tag: { qt: 'combat', q: 'crit_' }, value: 20, disabled: true },

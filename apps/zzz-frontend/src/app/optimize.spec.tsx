@@ -416,8 +416,10 @@ it('hides saved scores while a Luminize target is unavailable and restores the p
   const configId = database.optConfigs.new({})
   database.teams.setTeammateOptConfigId(key, key, configId)
   // v3.4 char_Remielle_gen.json, Naive Oath grants the entry store at M1.
-  database.teams.setFrame0(key, {
-    ref: { sheet: key, name: 'assist_specialLuminize_dmg', dim: 'derivedDmg' },
+  database.teams.setTargetHit(key, {
+    sheet: key,
+    name: 'assist_specialLuminize_dmg',
+    dim: 'derivedDmg',
   })
   database.optConfigs.newOrSetGeneratedBuildList(configId, {
     buildDate: 1,
@@ -732,8 +734,10 @@ it('resumes expanded stats with the active database’s gear and squad', async (
 
 it('announces the Aftershock selection when toggling a damage target', async () => {
   const { database } = setupAnby({})
-  database.teams.setFrame0('Anby', {
-    ref: { sheet: 'Anby', name: 'standardDmgInst', dim: 'standardDmg' },
+  database.teams.setTargetHit('Anby', {
+    sheet: 'Anby',
+    name: 'standardDmgInst',
+    dim: 'standardDmg',
   })
   await renderOptimize(database, false)
   const aftershock = (pressed: boolean) =>
@@ -1194,8 +1198,10 @@ it('shows the value of the target on Setup and what the last edit did to it', as
   stun(0)
   expect(tile.textContent).toMatch(/DMG-33\.3% since the last change$/)
   act(() => {
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'stat',
+      name: 'atk',
+      dim: 'final',
     })
   })
   expect(tile.textContent).toMatch(/ATK/)
@@ -1231,8 +1237,10 @@ it.each([
   'sets the enemy’s %s per Attribute and keeps it',
   async (label, q, dim) => {
     const { database } = setupAnby({})
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'Anby', name: 'EXSpecialAttackLightningBolt_0', dim },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'Anby',
+      name: 'EXSpecialAttackLightningBolt_0',
+      dim,
     })
     const view = await renderOptimize(database, false)
     const enemy = () =>
@@ -1766,8 +1774,10 @@ it('allows alternative disc sets and clears choices independently', async () => 
 it('lists every missing input for an empty inventory and opens the target picker', async () => {
   const { database } = setupAnby({})
   // Phoenix isn't in the squad
-  database.teams.setFrame0('Anby', {
-    ref: { sheet: 'Phoenix', name: 'basicAbloomDmg', dim: 'anomalyDmg' },
+  database.teams.setTargetHit('Anby', {
+    sheet: 'Phoenix',
+    name: 'basicAbloomDmg',
+    dim: 'anomalyDmg',
   })
   await renderOptimize(database)
   const requirements = within(currentStatus())

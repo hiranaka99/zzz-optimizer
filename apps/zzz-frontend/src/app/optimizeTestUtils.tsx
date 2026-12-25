@@ -107,8 +107,10 @@ export function setupAnby(filters: Partial<OptConfig>) {
 }
 
 export function targetTurboVolt(database: ZzzDatabase) {
-  database.teams.setFrame0('Anby', {
-    ref: { sheet: 'Anby', name: 'BasicAttackTurboVolt_0', dim: 'standardDmg' },
+  database.teams.setTargetHit('Anby', {
+    sheet: 'Anby',
+    name: 'BasicAttackTurboVolt_0',
+    dim: 'standardDmg',
   })
 }
 

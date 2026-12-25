@@ -1,16 +1,8 @@
 import { strict as assert } from 'node:assert'
 import { availableParallelism } from 'node:os'
 import { pathToFileURL } from 'node:url'
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import {
-  type ICachedDisc,
-  initialCharacterData,
-} from '@genshin-optimizer/zzz/db'
-import {
-  maxedDevWengine,
-  randomDevDisc,
-} from '@genshin-optimizer/zzz/db/devData'
+import { initialCharacterData } from '@genshin-optimizer/zzz/db'
+import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
 import {
   charTagMapNodeEntries,
   conditionalEntries,
@@ -27,6 +19,7 @@ import {
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
 import { SolverWorker } from '../../../tools/testing/SolverWorker'
+import { inventory } from './benchmarkInventory'
 import { type BuildSolverArgs, createBuildSolver } from './src/index'
 
 // Run whole searches with the real coordinator and workers, in Node threads.
@@ -68,23 +61,6 @@ const targets: Record<string, BuildSolverArgs['target']> = {
     { tag: hit('anomalyDmgInst', 'anomalyDmg'), multiplier: 3 },
     { tag: hit('disorderDmgInst_ice', 'anomalyDmg'), multiplier: 1.5 },
   ],
-}
-
-function inventory(size: number) {
-  const slots = objKeyMap(allDiscSlotKeys, (): ICachedDisc[] => [])
-  const random = Math.random
-  let seed = 42
-  try {
-    Math.random = () =>
-      (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32
-    for (let i = 0; i < size; i++) {
-      const disc = randomDevDisc()
-      slots[disc.slotKey].push({ ...disc, id: `disc_${i}` })
-    }
-  } finally {
-    Math.random = random
-  }
-  return slots
 }
 
 async function main() {

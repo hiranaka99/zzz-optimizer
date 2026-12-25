@@ -67,23 +67,41 @@ export function useEditHits() {
   )
 }
 
-/** Edits the hit in this place of the target's list. */
-export function useChangeHit(index: number): ChangeHit {
-  const edit = useEditHits()
+/** Edits the hit in this place of the target's list, such as its count. */
+export function useEditHit(index: number) {
+  const editHits = useEditHits()
   return useCallback(
-    (change) => {
-      edit((hits) => {
-        const ref = hits[index] && change(hits[index].ref)
+    (edit: (hit: TargetHit) => Partial<TargetHit> | undefined) =>
+      editHits((hits) => {
+        const change = hits[index] && edit(hits[index])
         return (
-          !!ref && hits.map((hit, i) => (i === index ? { ...hit, ref } : hit))
+          !!change &&
+          hits.map((hit, i) => (i === index ? { ...hit, ...change } : hit))
         )
-      })
-    },
-    [edit, index]
+      }),
+    [editHits, index]
   )
 }
 
-/** The hits that several hits are without: these add nothing to the total. */
+/** Changes what the hit in this place of the target's list is. */
+export function useChangeHit(index: number): ChangeHit {
+  const editHit = useEditHit(index)
+  return useCallback(
+    (change) => {
+      editHit((hit) => {
+        const ref = change(hit.ref)
+        return ref && { ref }
+      })
+    },
+    [editHit]
+  )
+}
+
+/**
+ * Which of several hits add nothing to the total, and why. `issues` has those of
+ * the page's list, `missing` the number of saved hits that the list is without
+ * and `count` the number of both. A single hit has no issues.
+ */
 export function useHitIssues() {
   const { hits, several } = useResolvedOptTarget()
   const values = useEquippedHitValues()

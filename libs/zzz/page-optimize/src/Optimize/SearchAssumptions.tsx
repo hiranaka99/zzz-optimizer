@@ -1,6 +1,7 @@
 import {
   type critModeKey,
   getTeamEnemy,
+  stunnedStatesDiffer,
   type TeamConditional,
 } from '@genshin-optimizer/zzz/db'
 import {
@@ -48,7 +49,7 @@ export function SearchAssumptions({
   const { key } = useCharacterContext()!
   const { hits } = useResolvedOptTarget()
   const counts = countConditionals(key, conditionals)
-  const differ = hits.some(({ stunned }) => stunned !== undefined)
+  const differ = stunnedStatesDiffer(hits)
   const enemy = usePickedEnemy(useTeamSlice(key, getTeamEnemy))
   const titleId = useId()
   // A W-Engine that isn't searched has its conditionals on the Setup tab only.

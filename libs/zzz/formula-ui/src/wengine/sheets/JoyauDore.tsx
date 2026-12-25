@@ -17,7 +17,7 @@ import { InputAdornment, Stack } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { fieldForBuff } from '../../char/sheetUtil'
-import { useSetFrameConditionals, useZzzCalcContext } from '../../hooks'
+import { useSetConditionals, useZzzCalcContext } from '../../hooks'
 import { teamBuffControl } from '../../teammate/teamBuffDocuments'
 import { trans } from '../../util'
 import { PhaseWrapper } from '../components'
@@ -55,7 +55,7 @@ function ContributorShares() {
   const main = useCharacterContext()!.key
   const team = useTeam(main)!
   const conditionals = useTargetSetting(main, 'conditionals')
-  const set = useSetFrameConditionals(main)
+  const set = useSetConditionals(main)
   const { sheet, name: condKey } = cond.buildupMissed
   return (
     <Stack spacing={1}>

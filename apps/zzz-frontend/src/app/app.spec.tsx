@@ -1012,7 +1012,7 @@ describe('App', () => {
         (db) => {
           db.chars.getOrCreate('Anby')
           db.teams.getOrCreate('Anby')
-          db.teams.setFrame0('Anby', { ref: target })
+          db.teams.setTargetHit('Anby', target)
           const id = db.optConfigs.new({})
           db.teams.setTeammateOptConfigId('Anby', 'Anby', id)
         },
@@ -1037,7 +1037,7 @@ describe('App', () => {
         (db) => {
           db.chars.getOrCreate('Anby')
           db.teams.getOrCreate('Anby')
-          db.teams.setFrame0('Anby', { ref: target })
+          db.teams.setTargetHit('Anby', target)
         },
       ],
       [

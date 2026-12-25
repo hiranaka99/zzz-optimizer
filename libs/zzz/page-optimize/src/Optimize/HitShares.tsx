@@ -5,6 +5,7 @@ import {
   type GeneratedBuild,
   type GeneratedBuildList,
   type SearchedHit,
+  stunnedStatesDiffer,
 } from '@genshin-optimizer/zzz/db'
 import {
   HitStunned,
@@ -18,7 +19,7 @@ import { Box, Typography } from '@mui/material'
 import { Suspense, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changeText, type PinnedBuild } from './BuildSummary'
-import { BuildCalc, useInactiveHits } from './CurrentScore'
+import { BuildCalc, useHasInactiveHit } from './CurrentScore'
 
 /** What the hits of a build are compared with. */
 type Baseline = {
@@ -47,7 +48,7 @@ function HitShares({
   const { t } = useTranslation('page_optimize')
   const titleId = useId()
   const shares = shareTexts(values)
-  const differ = hits.some(({ stunned }) => stunned !== undefined)
+  const differ = stunnedStatesDiffer(hits)
   const title = !base
     ? t('hitShares.title')
     : base.name
@@ -259,7 +260,7 @@ export function CurrentHits({
   equipped?: readonly number[]
 }) {
   const { several } = useResolvedOptTarget()
-  const inactive = useInactiveHits()
+  const inactive = useHasInactiveHit()
   if (!several) return null
   // A new W-Engine loads its sheet first
   return (

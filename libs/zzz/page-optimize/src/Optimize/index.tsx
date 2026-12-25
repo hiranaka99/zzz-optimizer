@@ -199,7 +199,7 @@ function OptimizeWrapper({
     () => targetFrames(resolvedTarget, filteredWengines),
     [resolvedTarget, filteredWengines]
   )
-  const frames = useMemo(
+  const targetHitFrames = useMemo(
     () => hitFrames(resolvedTarget, filteredWengines),
     [resolvedTarget, filteredWengines]
   )
@@ -235,7 +235,7 @@ function OptimizeWrapper({
       numWorkers,
       calc,
       hits: resolvedTarget.list,
-      hitFrames: frames,
+      hitFrames: targetHitFrames,
       targetName,
       targetLabel: () => targetRef.current?.getLabel(),
     })

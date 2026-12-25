@@ -1,3 +1,4 @@
+import { getUnitStr } from '@genshin-optimizer/common/util'
 import type { TargetHit } from '@genshin-optimizer/zzz/db'
 import { Box, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
@@ -12,6 +13,13 @@ export const targetMetricKey = ({
   several: boolean
   ref?: { dim: string } | undefined
 }) => (several ? 'metric.total' : `metric.${ref?.dim}`)
+
+/** The unit of a target's value. Several hits add up to DMG, which has none. */
+export const targetUnit = ({
+  several,
+  tag,
+}: Pick<ResolvedOptTarget, 'several' | 'tag'>) =>
+  getUnitStr((!several && tag?.q) || '')
 
 /** One hit of a target. The attribute can depend on the squad. */
 export function TargetHitLabel({

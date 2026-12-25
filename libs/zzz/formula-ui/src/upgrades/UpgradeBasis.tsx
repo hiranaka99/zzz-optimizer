@@ -12,7 +12,7 @@ import { Box, Typography } from '@mui/material'
 import { Trans, useTranslation } from 'react-i18next'
 import type { ResolvedOptTarget } from '../agentCalculator'
 import { TagDisplay } from '../components'
-import { OptTargetLabel, targetMetricKey } from '../OptTargetLabel'
+import { OptTargetLabel, targetMetricKey, targetUnit } from '../OptTargetLabel'
 
 /** The target, squad and enemy that an Agent's upgrade candidates count with. */
 export function UpgradeBasis({
@@ -63,10 +63,7 @@ export function UpgradeBasis({
                 t={t}
                 i18nKey="basis.now"
                 values={{
-                  value: valueString(
-                    current,
-                    getUnitStr((!target.several && target.tag?.q) || '')
-                  ),
+                  value: valueString(current, targetUnit(target)),
                 }}
               />
             </>
@@ -100,7 +97,7 @@ export function UpgradeBasis({
           <Trans
             t={t}
             i18nKey={
-              stunned < hits.length ? 'basis.stunnedHits' : 'basis.stunned'
+              stunned < hits.length ? 'basis.stunnedForSome' : 'basis.stunned'
             }
             values={{
               value: team.enemyStunMultiplier,

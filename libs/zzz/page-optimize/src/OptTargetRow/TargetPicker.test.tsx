@@ -200,7 +200,7 @@ it('saves the recommended metric from search too, and keeps a chosen one', async
 
   // Reopening and pressing Enter changes nothing
   const chosen = { sheet: key, name, dim: 'standardDmg' } as const
-  act(() => database.teams.setFrame0(key, { ref: chosen }))
+  act(() => database.teams.setTargetHit(key, chosen))
   fireEvent.click(screen.getByRole('button', { name: /^Target / }))
   const [pinned] = targets()
   expect(pinned.textContent).toContain(optimize.recommendedReason.Anby)
@@ -252,7 +252,7 @@ it.each([
     teams.set(key, { enemyDef: 0 })
     teams.setTeammate(key, first, 0)
     teams.setTeammate(key, second, 1)
-    teams.setFrame0(key, { critMode: 'nonCrit' })
+    teams.setTargetSettings(key, { critMode: 'nonCrit' })
     teams.setConditional(key, 'Sunna', 'focusedCreation', 'Sunna', null, 1)
 
     const view = open(database, key)
@@ -402,7 +402,7 @@ it.each([
     teams.getOrCreate(key)
     teams.set(key, { enemyDef: 0 })
     teams.setTeammate(key, mate, 0)
-    teams.setFrame0(key, { critMode: 'nonCrit' })
+    teams.setTargetSettings(key, { critMode: 'nonCrit' })
     const set = (setting: string, value: number) =>
       teams.setConditional(key, owner, setting, owner, null, value)
     for (const setting of settings) set(setting, 1)
@@ -459,7 +459,7 @@ it('picks Nangong Yu’s Polarity Disorder and keeps it after a reload', async (
   teams.getOrCreate(key)
   teams.set(key, { enemyDef: 0 })
   teams.setTeammate(key, 'Piper', 0)
-  teams.setFrame0(key, { critMode: 'nonCrit' })
+  teams.setTargetSettings(key, { critMode: 'nonCrit' })
 
   const view = open(database, key)
   await openPicker()

@@ -147,10 +147,12 @@ function roster() {
   teams.getOrCreate('Billy')
   teams.setTeammate('Billy', 'Nicole', 0)
   teams.setTeammate('Billy', 'Anby', 1)
-  teams.setFrame0('Billy', {
-    ref: { sheet: 'Billy', name: 'standardDmgInst', dim: 'standardDmg' },
-    critMode: 'crit',
+  teams.setTargetHit('Billy', {
+    sheet: 'Billy',
+    name: 'standardDmgInst',
+    dim: 'standardDmg',
   })
+  teams.setTargetSettings('Billy', { critMode: 'crit' })
   teams.set('Billy', { enemyDef: 800, enemyStunMultiplier: 175 })
   const wearer = ['Nicole', null] as const
   teams.setConditional(
@@ -180,10 +182,12 @@ function roster() {
 
   // Nicole alone, with another hit mode
   teams.getOrCreate('Nicole')
-  teams.setFrame0('Nicole', {
-    ref: { sheet: 'Nicole', name: 'standardDmgInst', dim: 'standardDmg' },
-    critMode: 'nonCrit',
+  teams.setTargetHit('Nicole', {
+    sheet: 'Nicole',
+    name: 'standardDmgInst',
+    dim: 'standardDmg',
   })
+  teams.setTargetSettings('Nicole', { critMode: 'nonCrit' })
   return { storage, database }
 }
 
@@ -224,7 +228,7 @@ it('has no value for a target that the build can’t calculate', async () => {
   database.teams.getOrCreate('Velina')
   database.teams.setTeammate('Velina', 'Anby', 0)
   const ref = { sheet: 'Velina', name: 'windAbloomDmg', dim: 'derivedDmg' }
-  database.teams.setFrame0('Velina', { ref: ref as FormulaRef })
+  database.teams.setTargetHit('Velina', ref as FormulaRef)
   const { target, value } = (await calculateAgent(database, 'Velina'))!
   expect(target.ref).toEqual(ref)
   expect(target.recommended).toBe(false)

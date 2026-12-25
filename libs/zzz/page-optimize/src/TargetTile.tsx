@@ -1,10 +1,11 @@
 import { CardThemed } from '@genshin-optimizer/common/ui'
-import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
+import { valueString } from '@genshin-optimizer/common/util'
 import { countedHits } from '@genshin-optimizer/zzz/db'
 import {
   OptTargetLabel,
   shareTexts,
   targetMetricKey,
+  targetUnit,
   useEquippedHitTotals,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
@@ -44,7 +45,6 @@ export function TargetTile() {
       before: target === seen.target ? seen.value : undefined,
     })
   if (value === undefined) return null
-  const { several, tag } = resolved
   const { before } = seen
   const change = before === undefined ? undefined : changeText(value, before)
   return (
@@ -73,7 +73,7 @@ export function TargetTile() {
             component="strong"
             sx={{ fontSize: '1.5rem', fontWeight: 700, lineHeight: 1.25 }}
           >
-            {valueString(value, getUnitStr((!several && tag?.q) || ''))}
+            {valueString(value, targetUnit(resolved))}
           </Typography>
           <Typography variant="body2" component="span">
             {t([targetMetricKey(resolved), 'unknownMetric'])}

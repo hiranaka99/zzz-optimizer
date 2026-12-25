@@ -19,7 +19,8 @@ function validConditional(row: CondValue): row is TeamConditional {
   )
 }
 
-export function useSetFrameConditionals(key: CharacterKey) {
+/** Changes the conditionals of an Agent's squad, except for unknown ones. */
+export function useSetConditionals(key: CharacterKey) {
   const { database } = useDatabaseContext()
   return useCallback(
     (updates: readonly CondValue[]) => {

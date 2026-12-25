@@ -662,7 +662,11 @@ export class TeamDataManager extends DataManager<
       | Partial<TargetSettings>
       | ((settings: TargetSettings) => Partial<TargetSettings> | false)
   ) {
-    return this.setFrame0(teamKey, update)
+    return this.set(teamKey, (team) => {
+      const patch =
+        typeof update === 'function' ? update(getTeamFrame0(team)) : update
+      return patch && { frames: patchFrame0(team, patch) }
+    })
   }
 
   /**
@@ -707,24 +711,20 @@ export class TeamDataManager extends DataManager<
   }
 
   /**
-   * Replaces the first hit, or chooses one if there is none. Other hits and
-   * its count stay. A function changes the hit, if the player has chosen one.
+   * Chooses the first hit. Other hits and the count stay. To change a hit, use
+   * `setTargetHits`.
    *
    * A target with one hit keeps its name without showing it, for when the
    * player adds another hit. Choosing another hit instead makes it another
    * target, so then the name goes.
    */
-  setTargetHit(
-    teamKey: CharacterKey,
-    update: FormulaRef | ((ref: FormulaRef) => FormulaRef | undefined)
-  ) {
+  setTargetHit(teamKey: CharacterKey, ref: FormulaRef) {
     return this.set(teamKey, (team) => {
       const [first, ...others] = getTeamTarget(team).hits
-      const ref =
-        typeof update === 'function' ? first && update(first.ref) : update
-      const frames =
-        !!ref &&
-        this.framesOfHits(team, [{ count: first?.count ?? 1, ref }, ...others])
+      const frames = this.framesOfHits(team, [
+        { count: first?.count ?? 1, ref },
+        ...others,
+      ])
       if (!frames) return false
       const replaced =
         first && (first.ref.sheet !== ref.sheet || first.ref.name !== ref.name)
@@ -735,22 +735,9 @@ export class TeamDataManager extends DataManager<
 
   /** Names the target. An empty name removes it. */
   setTargetName(teamKey: CharacterKey, name: string) {
-    return this.setFrame0(teamKey, { description: correctTargetName(name) })
-  }
-
-  /** Prefer `setTargetSettings` and `setTargetHits`. */
-  setFrame0(
-    teamKey: CharacterKey,
-    update: Partial<OptFrame> | ((frame: OptFrame) => Partial<OptFrame> | false)
-  ) {
-    return this.set(teamKey, (team) => {
-      const patch =
-        typeof update === 'function' ? update(getTeamFrame0(team)) : update
-      if (patch === false) return false
-      if (!patch.ref) return { frames: patchFrame0(team, patch) }
-      const ref = this.validTargetRef(patch.ref)
-      return !!ref && { frames: patchFrame0(team, { ...patch, ref }) }
-    })
+    return this.set(teamKey, (team) => ({
+      frames: patchFrame0(team, { description: correctTargetName(name) }),
+    }))
   }
 
   private validTargetRef(raw: FormulaRef): FormulaRef | undefined {
@@ -1013,6 +1000,11 @@ const hitKey = ({ ref, count, stunned }: CountedHit) =>
     // Hits with the same state keep the order from before they could differ.
     ...(stunned === undefined ? [] : [stunned]),
   ])
+
+/** Whether a target has hits with a Stunned enemy and others without */
+export const stunnedStatesDiffer = (
+  hits: readonly Pick<TargetHit, 'stunned'>[]
+) => hits.some(({ stunned }) => stunned !== undefined)
 
 /**
  * For how many hits of a target the enemy is Stunned

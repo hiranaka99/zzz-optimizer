@@ -8,24 +8,16 @@ import {
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
 import { isDamageRef } from '@genshin-optimizer/zzz/formula'
-import {
-  TargetHitLabel,
-  useResolvedOptTarget,
-} from '@genshin-optimizer/zzz/formula-ui'
+import { useResolvedOptTarget } from '@genshin-optimizer/zzz/formula-ui'
 import AddIcon from '@mui/icons-material/Add'
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
 import CloseIcon from '@mui/icons-material/Close'
-import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import {
   Box,
   Button,
-  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
   IconButton,
   Skeleton,
   Stack,
@@ -37,11 +29,11 @@ import {
 import { visuallyHidden } from '@mui/utils'
 import { Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { HitOptions } from './HitOptions'
+import { HitRow, type RowControl } from './HitRow'
 import { TargetPicker } from './TargetPicker'
+import { useDraft } from './useDraft'
 import { useEditHits, useHitIssues, useTargetName } from './useTargetHits'
 
-type RowControl = 'count' | 'up' | 'down' | 'remove'
 /** What gets the focus once the edit shows. The first one that it can go to. */
 type NextFocus = { index: number; controls: RowControl[] } | 'add'
 
@@ -55,7 +47,7 @@ export function HitList({
 }) {
   const { t } = useTranslation('page_optimize')
   const fullScreen = useMediaQuery(useTheme().breakpoints.down('sm'))
-  const { hits, several, enemyStunned } = useResolvedOptTarget()
+  const { hits, several } = useResolvedOptTarget()
   const { issues } = useHitIssues()
   const edit = useEditHits()
   const titleId = useId()
@@ -169,115 +161,17 @@ export function HitList({
             aria-label={t('hitList.hits')}
             sx={{ m: 0, p: 0, listStyle: 'none' }}
           >
-            {hits.map((hit, i) => {
-              const number = i + 1
-              const issue = issues[i]
-              return (
-                <Box
-                  key={i}
-                  component="li"
-                  sx={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    gap: 1,
-                    py: 1,
-                    borderTop: 1,
-                    borderColor: 'divider',
-                    '&:last-child': { borderBottom: 1, borderColor: 'divider' },
-                  }}
-                >
-                  <Box sx={{ flex: '1 1 14rem', minWidth: 0 }}>
-                    <TargetHitLabel hit={hit} />
-                    {issue && (
-                      <Typography variant="body2" color="warning.light">
-                        {t(`hitList.${issue}`)}
-                      </Typography>
-                    )}
-                  </Box>
-                  {several && (
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      <Box component="span" aria-hidden sx={{ mr: 0.75 }}>
-                        ×
-                      </Box>
-                      <CountField
-                        label={t('hitList.count', { number })}
-                        count={hit.count}
-                        onChange={(count) =>
-                          edit((hits) =>
-                            hits.map((hit, at) =>
-                              at === i ? { ...hit, count } : hit
-                            )
-                          )
-                        }
-                      />
-                      <IconButton
-                        data-control="up"
-                        aria-label={t('hitList.moveUp', { number })}
-                        disabled={!i}
-                        onClick={() => move(i, i - 1)}
-                        sx={{ width: 44, height: 44 }}
-                      >
-                        <ArrowUpwardIcon />
-                      </IconButton>
-                      <IconButton
-                        data-control="down"
-                        aria-label={t('hitList.moveDown', { number })}
-                        disabled={number === hits.length}
-                        onClick={() => move(i, i + 1)}
-                        sx={{ width: 44, height: 44 }}
-                      >
-                        <ArrowDownwardIcon />
-                      </IconButton>
-                      <IconButton
-                        data-control="remove"
-                        aria-label={t('hitList.remove', { number })}
-                        onClick={() => remove(i)}
-                        sx={{ width: 44, height: 44 }}
-                      >
-                        <DeleteForeverIcon />
-                      </IconButton>
-                    </Box>
-                  )}
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: 1,
-                      flexBasis: '100%',
-                      '&:empty': { display: 'none' },
-                    }}
-                  >
-                    {several && (
-                      <FormControlLabel
-                        label={t('hitList.stunned')}
-                        control={
-                          <Checkbox
-                            checked={hit.stunned ?? enemyStunned}
-                            onChange={(_, stunned) =>
-                              edit((hits) =>
-                                hits.map((hit, at) =>
-                                  at === i ? { ...hit, stunned } : hit
-                                )
-                              )
-                            }
-                            slotProps={{
-                              input: {
-                                'aria-label': t('hitList.stunnedHit', {
-                                  number,
-                                }),
-                              },
-                            }}
-                          />
-                        }
-                        sx={{ minHeight: 44, mr: 0.5 }}
-                      />
-                    )}
-                    <HitOptions hit={hit} index={i} damageOnly={several} />
-                  </Box>
-                </Box>
-              )
-            })}
+            {hits.map((hit, i) => (
+              <HitRow
+                key={i}
+                hit={hit}
+                index={i}
+                last={i === hits.length - 1}
+                issue={issues[i]}
+                onMove={(to) => move(i, to)}
+                onRemove={() => remove(i)}
+              />
+            ))}
           </Box>
           {adding ? (
             <Box role="group" aria-label={t('hitList.addHit')}>
@@ -326,82 +220,27 @@ export function HitList({
   )
 }
 
-/** Saves on Enter or when it is left. An empty name removes it. */
+/** An empty name removes it. */
 function NameField() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
-  const name = useTargetName() ?? ''
-  const [text, setText] = useState(name)
-  const [shown, setShown] = useState(name)
-  if (shown !== name) {
-    setShown(name)
-    setText(name)
-  }
-  function save() {
-    const next = text.trim()
-    setText(next)
-    if (next !== name) database.teams.setTargetName(key, next)
-  }
+  const draft = useDraft(
+    useTargetName() ?? '',
+    (text) => text.trim(),
+    (name) => database.teams.setTargetName(key, name)
+  )
   return (
     <TextField
+      {...draft}
       size="small"
       fullWidth
       label={t('hitList.name')}
-      value={text}
-      onChange={({ target }) => setText(target.value)}
-      onBlur={save}
-      onKeyDown={({ key }) => key === 'Enter' && save()}
       slotProps={{
         htmlInput: { maxLength: maxTargetNameLength, autoComplete: 'off' },
       }}
       // Room for the label above the border
       sx={{ '&&': { mt: 2 } }}
-    />
-  )
-}
-
-/** Saves on Enter or when it is left. Anything but a count goes back. */
-function CountField({
-  label,
-  count,
-  onChange,
-}: {
-  label: string
-  count: number
-  onChange: (count: number) => void
-}) {
-  const [text, setText] = useState(String(count))
-  const [shown, setShown] = useState(count)
-  if (shown !== count) {
-    setShown(count)
-    setText(String(count))
-  }
-  function save() {
-    const next = Number(text.replace(',', '.'))
-    if (next > 0 && Number.isFinite(next)) {
-      setText(String(next))
-      if (next !== count) onChange(next)
-    } else setText(String(count))
-  }
-  return (
-    <TextField
-      size="small"
-      value={text}
-      onChange={({ target }) => setText(target.value)}
-      onFocus={({ target }) => target.select()}
-      onBlur={save}
-      onKeyDown={({ key }) => key === 'Enter' && save()}
-      slotProps={{
-        htmlInput: {
-          // An excess property for its type
-          ...{ 'data-control': 'count' },
-          'aria-label': label,
-          inputMode: 'decimal',
-          autoComplete: 'off',
-        },
-      }}
-      sx={{ width: '5.5rem' }}
     />
   )
 }

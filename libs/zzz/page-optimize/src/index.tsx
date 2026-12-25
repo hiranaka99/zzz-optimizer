@@ -32,7 +32,7 @@ import type { Tag } from '@genshin-optimizer/zzz/formula'
 import {
   CharCalcProvider,
   ResolvedOptTargetProvider,
-  useSetFrameConditionals,
+  useSetConditionals,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
 import '@genshin-optimizer/zzz/i18n/routes'
@@ -508,7 +508,7 @@ function OptimizeWorkspace() {
     }
   }, [charList])
 
-  const setConditionals = useSetFrameConditionals(characterKey)
+  const setConditionals = useSetConditionals(characterKey)
   const setConditional = useCallback<SetConditionalFunc>(
     (sheet, condKey, src, dst, condValue) =>
       setConditionals([{ sheet, condKey, src, dst, condValue }]),

@@ -348,8 +348,10 @@ describe.each([true, false])(
       [
         'target',
         (db: ZzzDatabase) =>
-          db.teams.setFrame0('Anby', {
-            ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+          db.teams.setTargetHit('Anby', {
+            sheet: 'stat',
+            name: 'atk',
+            dim: 'final',
           }),
       ],
       [

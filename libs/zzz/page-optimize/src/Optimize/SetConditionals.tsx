@@ -14,7 +14,7 @@ import { hasConditionals } from '@genshin-optimizer/zzz/formula'
 import {
   CharCalcMockCountProvider,
   DiscSheetDisplay,
-  useSetFrameConditionals,
+  useSetConditionals,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { Box, Button, Typography } from '@mui/material'
 import { memo, type RefObject, useMemo, useRef, useState } from 'react'
@@ -53,7 +53,7 @@ function SetSheets({
   const character = useCharacterContext()!
   const team = useTeam(character.key)!
   const conditionals = useTargetSetting(character.key, 'conditionals')
-  const setConditionals = useSetFrameConditionals(character.key)
+  const setConditionals = useSetConditionals(character.key)
   const active = conditionals.filter(isActiveFor(character.key, 'disc'))
   const [showAll, setShowAll] = useState(false)
   const help = useRef<HTMLParagraphElement>(null)

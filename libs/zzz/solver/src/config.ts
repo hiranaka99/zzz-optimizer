@@ -50,13 +50,13 @@ export type TargetFrame = {
 export type CreateSolverConfigArgs = {
   characterKey: CharacterKey
   calc: Calculator
-  /** Their weighted sum is the score. */
+  /** The score is the total of these, each times its multiplier. */
   frames: readonly TargetFrame[]
   /**
    * Terms of the score to also prepare one by one, see `hitNodes`. A missing
    * one adds nothing.
    */
-  hits?: readonly (TargetFrame | undefined)[]
+  hitFrames?: readonly (TargetFrame | undefined)[]
   statFilters: Array<Omit<StatFilter, 'disabled'>>
   setFilter2: DiscSetKey[]
   setFilter4: DiscSetKey[]
@@ -70,7 +70,7 @@ export type CreateSolverConfigArgs = {
 type DetachedSolverBase = {
   nodes: NumTagFree[]
   minimum: number[]
-  /** What each of `hits` adds to the score. The search itself has no use for it. */
+  /** What each of `hitFrames` adds to the score. The search itself has no use for it. */
   hitNodes?: NumTagFree[]
 }
 
@@ -87,7 +87,7 @@ export function buildDetachedSolverBase(
     characterKey,
     calc: teamCalc,
     frames,
-    hits,
+    hitFrames,
     statFilters,
     wengines,
     setFilter2,
@@ -118,7 +118,7 @@ export function buildDetachedSolverBase(
     keys,
     fixed && [fixed.key, fixed.level, fixed.modification, fixed.phase],
     frames,
-    hits,
+    hitFrames,
     statFilters,
     grouped ? null : [setFilter2, setFilter4],
   ])
@@ -192,7 +192,7 @@ export function buildDetachedSolverBase(
   const detached = detach(
     [
       ...undetachedNodes,
-      ...(hits ?? []).map((hit) => (hit ? term(hit) : constant(0))),
+      ...(hitFrames ?? []).map((frame) => (frame ? term(frame) : constant(0))),
     ],
     search,
     dynamicTag
@@ -219,7 +219,7 @@ export function buildDetachedSolverBase(
   )
   const base = {
     nodes: unique.slice(0, count),
-    ...(hits && { hitNodes: unique.slice(count) }),
+    ...(hitFrames && { hitNodes: unique.slice(count) }),
     minimum: [
       Number.NEGATIVE_INFINITY, // opt-target itself is also used as a min constraint
       // Invert max constraints for pruning

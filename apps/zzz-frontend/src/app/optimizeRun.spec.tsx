@@ -234,8 +234,10 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
   for (const row of [first, second])
     expect(row.textContent).toContain('DMG 12345')
   act(() => {
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'stat', name: 'pen', dim: 'final' },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'stat',
+      name: 'pen',
+      dim: 'final',
     })
   })
   expect(first.textContent).toContain('DMG 12345')
@@ -246,8 +248,10 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
 it('keeps the collapsed build score without a percentage when equipped PEN is zero', async () => {
   const { database, discIds } = await openSearch(1)
   act(() => {
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'stat', name: 'pen', dim: 'final' },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'stat',
+      name: 'pen',
+      dim: 'final',
     })
   })
   const Worker = vi.fn(BrowserWorker)
@@ -467,7 +471,7 @@ it('stops a search early with its best builds and says that better ones may exis
   expect(row.textContent).toContain('4p conditionals were off')
   expect(row.textContent).toMatch(/CRIT Rate[\d.]+%CRIT DMG[\d.]+%ATK\d+/)
   act(() => {
-    database.teams.setFrame0('Anby', { critMode: 'crit' })
+    database.teams.setTargetSettings('Anby', { critMode: 'crit' })
   })
   const run = () => screen.getByText(/previous search/i).textContent
   expect(run()).toMatch(

@@ -326,7 +326,7 @@ export function listTeammateTeamBuffReads(
 export function conditionalKeysFromReads(
   calc: Calculator,
   reads: Read<Tag>[],
-  // Multiopt frame; optimize is single-target today so callers use preset0.
+  // Whose settings they read. `preset0` has the shared ones of a squad's target.
   preset: Preset = 'preset0',
   owner?: CharacterKey
 ): Set<string> {

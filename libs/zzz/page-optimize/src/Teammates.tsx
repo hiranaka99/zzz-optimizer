@@ -32,7 +32,7 @@ import {
   TeammateDiscSheetDisplay,
   TeammateWengineSheetDisplay,
   tagToTagField,
-  useSetFrameConditionals,
+  useSetConditionals,
   useTeammateBuffDisplayData,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
@@ -290,7 +290,7 @@ function TeammateConditionalProvider({
   // Src is fixed by TagContext (this teammate); clear main-dst leftovers and
   // store dst=null so ownBuff + notOwnBuff both see the toggle. Coalesce still
   // shows legacy All/main rows as checked.
-  const setConditionals = useSetFrameConditionals(mainCharacterKey)
+  const setConditionals = useSetConditionals(mainCharacterKey)
   const parentConditionals = useContext(ConditionalValuesContext)
   const parentSrcDstDisplay = useContext(SrcDstDisplayContext)
   const setConditional = useCallback<SetConditionalFunc>(

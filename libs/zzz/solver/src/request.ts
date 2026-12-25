@@ -119,7 +119,7 @@ export type SolvedBuild = {
   wengineId: string
   discIds: Record<DiscSlotKey, string>
   value: number
-  /** What each of the requested `hits` adds to `value` */
+  /** What each of the requested `hitFrames` adds to `value` */
   hitValues?: number[]
 }
 

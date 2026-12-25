@@ -123,9 +123,9 @@ it.each([
     const main = 'Yanagi'
     const damage = (mindscape: number, on: number, enemySetting = 0) => {
       const { teams, wrapper, hit } = setup(main, mindscape)
-      teams.setFrame0(main, { ref: { sheet: main, name, dim } })
+      teams.setTargetHit(main, { sheet: main, name, dim })
       if (enemySetting)
-        teams.setFrame0(main, {
+        teams.setTargetSettings(main, {
           enemyStats: [{ tag: { q: 'unstun_' }, value: enemySetting }],
         })
       hit(on)

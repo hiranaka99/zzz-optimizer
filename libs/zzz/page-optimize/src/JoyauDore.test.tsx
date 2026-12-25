@@ -38,8 +38,10 @@ it('syncs Piper’s coverage on both two-stack cards and counts the squad AP onc
       2
     )
   }
-  teams.setFrame0('Piper', {
-    ref: { sheet: 'Piper', name: 'anomalyDmgInst', dim: 'anomalyDmg' },
+  teams.setTargetHit('Piper', {
+    sheet: 'Piper',
+    name: 'anomalyDmgInst',
+    dim: 'anomalyDmg',
   })
   open(database, 'Piper')
   await screen.findByRole('status', {}, { timeout: 10000 })
@@ -67,8 +69,10 @@ it('saves Roxy’s Windswept coverage separately on Velina’s Joyau Dore card',
   teams.setTeammate('Roxy', 'Velina', 0)
   teams.setTeammate('Roxy', 'Piper', 1)
   wengines.new({ ...initialWengine('JoyauDore'), location: 'Velina' })
-  teams.setFrame0('Roxy', {
-    ref: { sheet: 'Roxy', name: 'anomalyDmgInst', dim: 'anomalyDmg' },
+  teams.setTargetHit('Roxy', {
+    sheet: 'Roxy',
+    name: 'anomalyDmgInst',
+    dim: 'anomalyDmg',
   })
   teams.setConditional(
     'Roxy',
@@ -111,8 +115,10 @@ it('keeps coverage but switches the stack control when Velina takes Joyau Dore f
     ...initialWengine('JoyauDore'),
     location: 'Remielle',
   })
-  teams.setFrame0('Velina', {
-    ref: { sheet: 'Velina', name: 'anomalyDmgInst', dim: 'anomalyDmg' },
+  teams.setTargetHit('Velina', {
+    sheet: 'Velina',
+    name: 'anomalyDmgInst',
+    dim: 'anomalyDmg',
   })
   const view = open(database, 'Velina')
   await screen.findByRole('status', {}, { timeout: 10000 })

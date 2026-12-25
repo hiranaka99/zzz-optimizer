@@ -3,7 +3,11 @@ import {
   createTestSandboxStorage,
 } from '@genshin-optimizer/common/database'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
-import { isGenericDmgInstName, toTag } from '@genshin-optimizer/zzz/formula'
+import {
+  type FormulaRef,
+  isGenericDmgInstName,
+  toTag,
+} from '@genshin-optimizer/zzz/formula'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { ZzzDatabase } from '../Database'
@@ -33,7 +37,7 @@ describe('TeamDataManager', () => {
     const rows = () => teams.get('Pyrois')!.frames[0].conditionals
     const setWindswept = (src: 'Pyrois' | 'Roxy', value: number) =>
       teams.setConditional('Pyrois', 'anomaly', 'windswept', src, null, value)
-    teams.setFrame0('Pyrois', {
+    teams.setTargetSettings('Pyrois', {
       conditionals: [{ ...windswept, src: 'Roxy', dst: 'Pyrois' }, windswept],
     })
     expect(rows()).toEqual([windswept])
@@ -640,7 +644,15 @@ describe('TeamDataManager', () => {
         { ...settings, ref: sharp },
       ]
       expect(loaded.get(sheet)?.frames).toMatchObject(expected)
-      loaded.setFrame0(sheet, { ...expected[0], description: 'Sharp' })
+      loaded.setTargetHits(
+        sheet,
+        expected.map(({ ref, multiplier }) => ({
+          ref: ref as FormulaRef,
+          count: multiplier,
+        }))
+      )
+      loaded.setTargetSettings(sheet, { critMode: settings.critMode })
+      loaded.setTargetName(sheet, 'Sharp')
       expect(storage.get(`zzz_team_${sheet}`)).toMatchObject({
         frames: expected,
       })
@@ -690,7 +702,7 @@ describe('TeamDataManager', () => {
       expect(frame()).toMatchObject({ ...settings, ref })
       // Edits made before then, and exports, keep it as well
       restored.teams.setTeammate('Piper', 'Phoenix', 0)
-      restored.teams.setFrame0('Piper', { critMode: 'avg' })
+      restored.teams.setTargetSettings('Piper', { critMode: 'avg' })
       expect(frame().ref).toEqual(ref)
       const imported = new ZzzDatabase(
         1,
@@ -724,9 +736,11 @@ describe('TeamDataManager', () => {
   it('doesn’t let the combined Abloom hit be picked as a target', () => {
     const ref = { sheet: 'stat', name: 'atk', dim: 'final' } as const
     teams.getOrCreate('Piper')
-    teams.setFrame0('Piper', { ref })
-    teams.setFrame0('Piper', {
-      ref: { sheet: 'Piper', name: 'abloomDmgInst', dim: 'anomalyDmg' },
+    teams.setTargetHit('Piper', ref)
+    teams.setTargetHit('Piper', {
+      sheet: 'Piper',
+      name: 'abloomDmgInst',
+      dim: 'anomalyDmg',
     })
     expect(teams.get('Piper')!.frames[0].ref).toEqual(ref)
   })
@@ -771,7 +785,7 @@ describe('TeamDataManager', () => {
     expect(result?.frames[0]?.ref).toBeUndefined()
   })
 
-  it('setFrame0 rejects invalid opt targets', () => {
+  it('setTargetHit rejects invalid opt targets', () => {
     teams.set(mainKey, {
       teammates: [{ characterKey: mainKey }],
       frames: [
@@ -787,8 +801,10 @@ describe('TeamDataManager', () => {
       enemyDef: 0,
       enemyStunMultiplier: 1,
     })
-    teams.setFrame0(mainKey, {
-      ref: { sheet: 'stat', name: 'INVALID', dim: 'final' },
+    teams.setTargetHit(mainKey, {
+      sheet: 'stat',
+      name: 'INVALID',
+      dim: 'final',
     })
     expect(teams.get(mainKey)?.frames[0]?.ref).toEqual({
       sheet: 'stat',
@@ -838,7 +854,7 @@ describe('Enemy of a squad', () => {
 
   it('goes back to exactly what it was, even after edits of single rows', () => {
     const { teams } = setup()
-    teams.setFrame0(key, { critMode: 'crit' })
+    teams.setTargetSettings(key, { critMode: 'crit' })
     teams.setEnemy(key, enemy)
     const before = getTeamEnemy(teams.get(key)!)
     teams.setEnemyStat(key, { q: 'dazeRes_' }, 5, 0)

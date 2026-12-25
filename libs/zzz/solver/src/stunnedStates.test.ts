@@ -163,7 +163,7 @@ const search = (list: Hit[], statFilters: StatFilter[]) =>
       characterKey: key,
       calc: sheet([], list[0].stunned, true),
       target: frames(list),
-      hits: frames(list),
+      hitFrames: frames(list),
       statFilters,
       setFilter2: [],
       setFilter4: [],

@@ -111,7 +111,7 @@ function renderSheet(
 ) {
   const database = new ZzzDatabase(1, new SandboxStorage())
   database.teams.getOrCreate(key)
-  if (target) database.teams.setFrame0(key, { ref: target })
+  if (target) database.teams.setTargetHit(key, target)
   for (const condKey of saved)
     database.teams.setConditional(key, key, condKey, key, null, 1)
 

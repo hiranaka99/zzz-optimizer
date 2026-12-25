@@ -88,9 +88,7 @@ function saveBuild(db: ZzzDatabase) {
   const optConfigId = db.optConfigs.new({ generatedBuildListId })
   db.teams.getOrCreate('Anby')
   db.teams.set('Anby', { teammates: [{ characterKey: 'Anby', optConfigId }] })
-  db.teams.setFrame0('Anby', {
-    ref: { sheet: 'stat', name: 'atk', dim: 'final' },
-  })
+  db.teams.setTargetHit('Anby', { sheet: 'stat', name: 'atk', dim: 'final' })
 }
 
 function expectSavedBuild(db: ZzzDatabase) {

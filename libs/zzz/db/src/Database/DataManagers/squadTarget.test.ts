@@ -122,10 +122,15 @@ describe('writing the target of a squad', () => {
   it('changes a chosen hit only', () => {
     const { teams, target } = squad(shared)
     const update = vi.fn((ref: TargetHit['ref']) => ref)
-    expect(teams.setTargetHit('Anby', update)).toBe(false)
+    const change = (update: (ref: TargetHit['ref']) => TargetHit['ref']) =>
+      teams.setTargetHits(
+        'Anby',
+        ([hit]) => !!hit && [{ ...hit, ref: update(hit.ref) }]
+      )
+    expect(change(update)).toBe(false)
     expect(update).not.toHaveBeenCalled()
     teams.setTargetHit('Anby', turboVolt)
-    teams.setTargetHit('Anby', (ref) => ({ ...ref, name: chain.name }))
+    change((ref) => ({ ...ref, name: chain.name }))
     expect(target()).toEqual({
       hits: [{ ref: chain, count: 1 }],
       settings: shared,
@@ -495,7 +500,8 @@ describe('whether the enemy is Stunned for each hit', () => {
         'basic chain',
       ],
       [
-        () => teams.setFrame0('Anby', { conditionals: [stunned] as never }),
+        () =>
+          teams.setTargetSettings('Anby', { conditionals: [stunned] as never }),
         'basic* chain',
       ],
       [() => remove(test, 0), 'chain'],

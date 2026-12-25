@@ -18,7 +18,7 @@ import {
   CharCalcProvider,
   ResolvedOptTargetProvider,
   useEquippedOptTargetValue,
-  useSetFrameConditionals,
+  useSetConditionals,
   WengineSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -42,7 +42,7 @@ function Squad({ main }: { main: CharacterKey }) {
   const team = useTeam(main)!
   const wengine = useWengine(character.equippedWengine)
   const conditionals = useTargetSetting(main, 'conditionals')
-  const set = useSetFrameConditionals(main)
+  const set = useSetConditionals(main)
   const members = Object.fromEntries(
     team.teammates.map(({ characterKey }) => [characterKey, characterKey])
   )

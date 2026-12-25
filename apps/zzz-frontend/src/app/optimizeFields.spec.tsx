@@ -125,15 +125,19 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
   expect(renderRow.mock.calls.length).toBeGreaterThan(10)
   renderRow.mockClear()
   act(() => {
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'stat', name: 'pen', dim: 'final' },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'stat',
+      name: 'pen',
+      dim: 'final',
     })
   })
   expect(rings().map((row) => row.dataset['stat'])).toEqual(['pen'])
   expect(renderRow.mock.calls.length).toBeLessThanOrEqual(2)
   act(() => {
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'Anby', name: 'standardDmgInst', dim: 'standardDmg' },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'Anby',
+      name: 'standardDmgInst',
+      dim: 'standardDmg',
     })
   })
   const damage = rings()
