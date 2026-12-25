@@ -124,7 +124,7 @@ it('previews Joyau Dore on Remielle next to a Wind Agent who wears it too', asyn
   expect(rows()).toEqual([
     passive,
     expect.stringMatching(/^Vortex and Windswept DMG Bonus ?14/),
-    expect.stringMatching(/^Anomaly Proficiency ?60/),
+    expect.stringMatching(/^Squad Anomaly Proficiency ?60/),
     // The shares of buildup that get the squad bonus, for both of them
     expect.stringMatching(/^Share of Remielle.*Share of Velina/),
   ])
