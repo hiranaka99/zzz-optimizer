@@ -17,6 +17,15 @@ export const pages = {
     shows: (page) => page.getByText('Current Database'),
   },
 } satisfies Record<string, { path: string; shows: (page: Page) => Locator }>
+const titles: Record<PageName, string> = {
+  Home: 'Zenless Optimizer',
+  Discs: 'Discs - Zenless Optimizer',
+  Characters: 'Characters - Zenless Optimizer',
+  'W-Engines': 'W-Engines - Zenless Optimizer',
+  // The seeded Agent
+  Optimize: 'Optimize - Anby - Zenless Optimizer',
+  Settings: 'Settings - Zenless Optimizer',
+}
 export type PageName = keyof typeof pages
 export const pageNames = Object.keys(pages) as PageName[]
 
@@ -89,6 +98,7 @@ class Site {
       pages[name].shows(this.page),
       `${name} should appear`
     ).toBeVisible()
+    await expect(this.page).toHaveTitle(titles[name])
     await this.settle()
   }
 

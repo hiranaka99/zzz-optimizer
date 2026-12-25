@@ -335,6 +335,23 @@ describe('App', () => {
       })
     })
 
+    it('names a page in the browser tab while it loads and when it fails', async () => {
+      const page = Promise.withResolvers<{ default: ComponentType }>()
+      const Slow = lazy(() => page.promise)
+      document.title = ''
+      await openApp('discs', (name) => () => {
+        if (name === 'discs') return <Slow />
+        throw new Error('Broken page')
+      })
+      expect(screen.getByRole('progressbar')).toBeTruthy()
+      expect(document.title).toBe('Discs - Zenless Optimizer')
+      await act(async () => page.resolve({ default: () => 'The discs page' }))
+      await screen.findByText('The discs page')
+      openPage('settings')
+      await screen.findByRole('alert')
+      expect(document.title).toBe('Settings - Zenless Optimizer')
+    })
+
     it('reloads once by itself, without a message, when the page cannot be loaded', async () => {
       const reload = stubReload()
       await openApp('discs', missingFile)

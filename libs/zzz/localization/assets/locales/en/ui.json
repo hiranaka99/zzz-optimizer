@@ -28,7 +28,7 @@
     "combatFlat": "Combat flat {{stat}}",
     "from": "From {{stat}}"
   },
-  "pageTitle": "Zenless Zone Zero Optimizer",
+  "pageTitle": "Zenless Optimizer",
   "locked": "Locked",
   "liveImport": {
     "lockedInventory": "Live Import manages this inventory. Turn off Live Import in Settings to edit equipment or upload a file. You can still plan and save builds."
