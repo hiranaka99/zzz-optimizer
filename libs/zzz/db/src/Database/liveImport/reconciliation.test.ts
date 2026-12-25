@@ -127,6 +127,46 @@ it('matches upgrades and identical copies automatically, then tracks the linked 
   })
 })
 
+// Only rolls are sent, so correcting the value of a roll (#833) must not change a
+// disc.
+it('recognizes A-Rank and B-Rank discs by their rolls and leaves them as they are', () => {
+  const discs = [
+    {
+      ...disc,
+      id: 'disc:201',
+      rarity: 'A' as const,
+      level: 12,
+      substats: [
+        { key: 'hp' as const, upgrades: 4 },
+        { key: 'atk' as const, upgrades: 1 },
+        { key: 'pen' as const, upgrades: 1 },
+        { key: 'def' as const, upgrades: 1 },
+      ],
+    },
+    {
+      ...disc,
+      id: 'disc:202',
+      rarity: 'B' as const,
+      level: 9,
+      substats: [
+        { key: 'atk' as const, upgrades: 2 },
+        { key: 'hp' as const, upgrades: 1 },
+        { key: 'pen' as const, upgrades: 1 },
+        { key: 'def' as const, upgrades: 1 },
+      ],
+    },
+  ]
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  for (const { id: _, ...stored } of discs)
+    db.discs.new({ ...stored, lock: true, trash: false })
+  const before = db.discs.values
+  const input = { ...snapshot, agents: [], wengines: [], discs }
+  const review = db.liveImport.preview(input, 'auto')
+  if (typeof review === 'string') throw Error(review)
+  expect(db.liveImport.apply(input, review)).toBe('applied')
+  expect(db.discs.values).toEqual(before)
+})
+
 it('breaks automatic match ties by ID independent of the system locale', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   for (const id of ['zzz_wengine_a', 'zzz_wengine_Z'])

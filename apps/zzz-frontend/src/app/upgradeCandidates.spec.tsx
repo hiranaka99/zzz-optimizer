@@ -160,6 +160,25 @@ it('gives the gain that equipping the disc brings, and says what each disc is co
   expect(database.discs.get(worn)?.location).toBe('')
 }, 30000)
 
+// One roll of HP and ATK in ZZZ 3.4: 75 and 13 on A-Rank discs, 37 and 6 on
+// B-Rank ones.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L453-L572
+it('shows the flat HP and ATK of A-Rank and B-Rank discs', async () => {
+  const { database, add } = setup()
+  const substats: ICachedDisc['substats'] = [
+    { key: 'hp', upgrades: 2 },
+    { key: 'atk', upgrades: 1 },
+  ]
+  add('3', { rarity: 'A', level: 12, substats })
+  add('3', { rarity: 'B', level: 9, substats })
+  await openCandidates(database)
+  await checked(2)
+  const row = (rank: string) =>
+    upgradeRows().find((row) => row.includes(`${rank}-Rank`))
+  expect(row('A')).toMatch(/HP 150 \(\+1\)ATK 13(?!\d)/)
+  expect(row('B')).toMatch(/HP 74 \(\+1\)ATK 6(?!\d)/)
+}, 30000)
+
 it('follows the search’s disc filters, except for its level range', async () => {
   const { database, configId, add } = setup({ slot4: ['atk_'] })
   database.chars.getOrCreate('Billy')
