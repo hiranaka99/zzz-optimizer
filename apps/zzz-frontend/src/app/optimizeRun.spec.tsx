@@ -374,7 +374,10 @@ it('keeps searching while newly equipped gear loads its sheet, and says that a n
   await act(async () => {
     database.wengines.set(engine, { location: 'Anby' })
   })
-  await afterSheets(() => screen.getByRole('progressbar'))
+  // The page has a progress bar of its own while it loads.
+  await afterSheets(() =>
+    screen.getByRole('progressbar', { name: 'Search progress' })
+  )
   expect(worker.terminate).not.toHaveBeenCalled()
   expect(
     screen.getByRole('progressbar', { name: 'Search progress' })
