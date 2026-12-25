@@ -265,6 +265,11 @@ const teamSchema = z.object({
   enemyDef: z.number().catch(953),
   enemyStunMultiplier: z.number().catch(150),
   enemyPreset: enemyPresetSchema.optional().catch(undefined),
+  /**
+   * Whose target the Agent's gear is for, if not for their own. It stays while
+   * they aren't in the squad, so that it is back when they are.
+   */
+  targetAgent: z.enum(allCharacterKeys).optional().catch(undefined),
 })
 
 export type Team = Omit<z.infer<typeof teamSchema>, 'frames'> & {
@@ -298,6 +303,7 @@ export class TeamDataManager extends DataManager<
       enemyDef,
       enemyStunMultiplier,
       enemyPreset,
+      targetAgent,
     } = result.data
 
     const teammates = this.validateTeammates(rawTeammates, key)
@@ -313,6 +319,7 @@ export class TeamDataManager extends DataManager<
       enemyDef,
       enemyStunMultiplier,
       ...(enemyPreset && { enemyPreset }),
+      ...(targetAgent && targetAgent !== key && { targetAgent }),
     }
   }
 
@@ -653,6 +660,14 @@ export class TeamDataManager extends DataManager<
   }
 
   /**
+   * Chooses whose target the gear is for. The squad's own target stays saved,
+   * and is used again without an Agent.
+   */
+  setTargetAgent(teamKey: CharacterKey, targetAgent: CharacterKey | undefined) {
+    return this.set(teamKey, { targetAgent })
+  }
+
+  /**
    * Changes settings that every hit of the target shares. All writes of them,
    * except for `setEnemy`, go through here.
    */
@@ -926,6 +941,11 @@ function withStunnedStates(
 
 /** The target of a squad, as it is saved. Everything reads it from here. */
 export type TeamTarget = {
+  /**
+   * Whose target is used instead of this one: always their own, whatever they
+   * use themselves. Missing for the squad's own target.
+   */
+  agent?: CharacterKey
   /** What the player calls it. Only shown for several hits. */
   name?: string
   /** Empty while the player hasn't chosen a target. */
@@ -956,6 +976,7 @@ export function getTeamTarget(team: Team): TeamTarget {
   const differ =
     hits.length > 1 && hits.some(({ stunned }) => stunned !== shared)
   return {
+    ...(team.targetAgent && { agent: team.targetAgent }),
     ...(name && { name }),
     hits: differ ? hits : hits.map(({ stunned: _, ...hit }) => hit),
     settings: { critMode, conditionals, bonusStats, enemyStats },

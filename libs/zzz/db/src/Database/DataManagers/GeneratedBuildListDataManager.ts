@@ -72,6 +72,8 @@ const buildSearchSchema = z.object({
     .transform(correctTargetName)
     .optional()
     .catch(undefined),
+  /** Whose target it was, if it wasn't that of the Agent with the gear. */
+  targetAgent: z.enum(allCharacterKeys).optional().catch(undefined),
   /** Only if the search was for several. The first one is also `target`. */
   hits: z
     .array(
@@ -136,7 +138,12 @@ export const isSavedBuild = (
 /** The search that found a build, to tell the player where it is from. */
 export type BuildSearch = Pick<
   GeneratedBuildList,
-  'target' | 'targetLabel' | 'targetName' | 'hits' | 'buildDate'
+  | 'target'
+  | 'targetLabel'
+  | 'targetName'
+  | 'targetAgent'
+  | 'hits'
+  | 'buildDate'
 >
 
 export type SavedBuild = SavedBuildFields & {
@@ -201,6 +208,7 @@ export class GeneratedBuildListDataManager extends DataManager<
       target: _,
       targetLabel,
       targetName,
+      targetAgent,
       hits,
       ...rest
     } = result.data
@@ -234,6 +242,7 @@ export class GeneratedBuildListDataManager extends DataManager<
       ...rest,
       builds,
       ...(targetName && { targetName }),
+      ...(targetAgent && { targetAgent }),
       ...this.checkTarget({ target: result.data.target, targetLabel, hits }),
     }
   }
@@ -276,11 +285,13 @@ export class GeneratedBuildListDataManager extends DataManager<
       .flatMap(([id, list]) => {
         if (!isSavedBuild(list) || list.agent !== agent) return []
         const { name, savedDate, automatic, ...found } = list
-        const { target, targetLabel, targetName, hits, buildDate } = found
+        const { target, targetLabel, targetName, targetAgent } = found
+        const { hits, buildDate } = found
         const search = (buildDate || targetLabel) && {
           target,
           targetLabel,
           ...(targetName && { targetName }),
+          ...(targetAgent && { targetAgent }),
           buildDate,
           ...(hits && { hits }),
         }

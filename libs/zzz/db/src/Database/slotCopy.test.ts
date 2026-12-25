@@ -93,6 +93,7 @@ function fill(db: ZzzDatabase) {
     critMode: 'crit',
     conditionals: [...conditionals],
     partial: true,
+    targetAgent: 'Billy',
   })
   const optConfigId = db.optConfigs.new({
     statFilters: [
@@ -135,6 +136,7 @@ function fill(db: ZzzDatabase) {
     enemyDef: 800,
     enemyStunMultiplier: 200,
     enemyPreset: { monsterId: 5, variantId: 6, level: 70 },
+    targetAgent: 'Billy',
     frames: [
       {
         ref: target,
