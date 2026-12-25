@@ -1,3 +1,7 @@
+import {
+  compileTagMapValues,
+  setDebugMode,
+} from '@genshin-optimizer/pando/engine'
 import charData from './char'
 import common from './common'
 import { compileData } from './compile'
@@ -12,3 +16,12 @@ export const data: TagMapNodeEntries = [
   ...common,
 ]
 export const { keys, values } = compileData(data)
+
+let debugEnabled = false
+/** Recompile `values` with debug tags once per worker for DebugCalculator tests. */
+export function enableDebugValues() {
+  if (debugEnabled) return
+  debugEnabled = true
+  setDebugMode(true)
+  Object.assign(values, compileTagMapValues(keys, data))
+}

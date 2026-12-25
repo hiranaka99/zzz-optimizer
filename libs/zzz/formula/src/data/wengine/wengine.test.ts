@@ -1,9 +1,5 @@
 import { prettify } from '@genshin-optimizer/common/util'
-import {
-  compileTagMapValues,
-  read,
-  setDebugMode,
-} from '@genshin-optimizer/pando/engine'
+import { compileTagMapValues, read } from '@genshin-optimizer/pando/engine'
 import type {
   CharacterKey,
   SpecialtyKey,
@@ -18,7 +14,7 @@ import {
 } from '../..'
 import { Calculator } from '../../calculator'
 import { conditionals, DrillRigRedAxis, LunarPleniluna } from '../../meta'
-import { data, keys, values } from '..'
+import { enableDebugValues, keys, values } from '..'
 import type { Read } from '../util'
 import {
   conditionalEntries,
@@ -31,9 +27,7 @@ import {
   type TagMapNodeEntries,
 } from '../util'
 
-setDebugMode(true)
-// This is generally unnecessary, but without it, some tags in `DebugCalculator` will be missing
-Object.assign(values, compileTagMapValues(keys, data))
+enableDebugValues()
 const specialtyMap: Record<SpecialtyKey, CharacterKey> = {
   attack: 'Billy',
   stun: 'Anby',
