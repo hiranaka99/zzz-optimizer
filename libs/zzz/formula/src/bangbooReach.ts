@@ -37,8 +37,8 @@ const squadNeeds: Partial<
  * The Agents of a squad whom its Bangboo's effect can reach, and what is missing
  * if it reaches none. The calculation and the page both use this, so they agree.
  *
- * It only asks who is in the squad. So unlike for an Additional Ability, a squad
- * member counts even if they aren't in the roster and have no stats.
+ * It only asks who is in the squad, so a squad member counts even if they aren't
+ * in the roster and have no stats.
  */
 export function bangbooReach(
   { key, additionalAbility }: { key: BangbooKey; additionalAbility: number },

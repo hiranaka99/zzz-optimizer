@@ -216,20 +216,32 @@ export function discsToTagMapNodeEntries(
   return discTagMapNodeEntries(stats, sets)
 }
 
+const teamCount = ownBuff.common.count.with('et', 'team')
+
 /**
  * What formulas can ask about a squad member outside the roster. They have no key
- * or specialty, so that effects of Agents in the squad, and those that read their
- * stats, don't find them: Roxy's longer Windswept or Dialyn's share of their ATK,
- * for example. Their attribute needs no stats, and Remielle's hits take it from
- * the next squad member.
+ * or specialty on their own tags, so effects of Agents in the squad and those that
+ * read their stats don't find them: Roxy's longer Windswept or Dialyn's share of
+ * their ATK, for example. Their attribute needs no stats, and Remielle's hits take
+ * it from the next squad member. Their specialty, faction and attribute still add
+ * to `team.common.count`, so Additional Abilities and other squad counts include
+ * them without setting `own.common.count`, which per-member Anomaly lookups use to
+ * check for stats.
  */
-const memberWithoutStats = (member: Member): TagMapNodeEntries =>
-  withMember(
-    member,
-    own.char.key.add(''),
-    ownBuff.char.specialty.add(''),
-    ownBuff.char.attribute.add(getCharacterMeta(member).attribute)
-  )
+const memberWithoutStats = (member: Member): TagMapNodeEntries => {
+  const { attribute, specialty, faction } = getCharacterMeta(member)
+  return [
+    ...withMember(
+      member,
+      own.char.key.add(''),
+      ownBuff.char.specialty.add(''),
+      ownBuff.char.attribute.add(attribute)
+    ),
+    teamCount.withSpecialty(specialty).add(1),
+    teamCount.withFaction(faction).add(1),
+    teamCount[attribute].add(1),
+  ]
+}
 
 /**
  * @param members The whole squad, in order
