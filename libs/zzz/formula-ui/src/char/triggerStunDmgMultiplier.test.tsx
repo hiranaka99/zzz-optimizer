@@ -109,7 +109,7 @@ function setup(main: CharacterKey, mindscape: number) {
     teams,
     wrapper,
     hit: (on: number) =>
-      teams.setFrameConditional(main, 0, key, 'aftershock_hit', key, null, on),
+      teams.setConditional(main, key, 'aftershock_hit', key, null, on),
   }
 }
 
@@ -123,9 +123,9 @@ it.each([
     const main = 'Yanagi'
     const damage = (mindscape: number, on: number, enemySetting = 0) => {
       const { teams, wrapper, hit } = setup(main, mindscape)
-      teams.setFrame0(main, { ref: { sheet: main, name, dim } })
+      teams.setTargetHit(main, { sheet: main, name, dim })
       if (enemySetting)
-        teams.setFrame0(main, {
+        teams.setTargetSettings(main, {
           enemyStats: [{ tag: { q: 'unstun_' }, value: enemySetting }],
         })
       hit(on)

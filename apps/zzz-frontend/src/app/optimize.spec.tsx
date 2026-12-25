@@ -11,7 +11,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import {
   defaultOptConfig,
-  getTeamFrame0,
+  getTeamTarget,
   initialWengine,
   type OptConfig,
   ZzzDatabase,
@@ -40,9 +40,8 @@ it('clears both legacy and squad teammate toggles in one team update', async () 
   database.chars.getOrCreate('Sunna')
   teams.setTeammate('Anby', 'Sunna', 0)
   for (const dst of ['Anby', null] as const)
-    teams.setFrameConditional(
+    teams.setConditional(
       'Anby',
-      0,
       'Sunna',
       'angelicChordination',
       'Sunna',
@@ -78,8 +77,8 @@ it('resets all Emberburst inputs in one team update and keeps unrelated settings
   database.teams.getOrCreate(key)
   database.dbMeta.set({ optCharKey: key })
   for (const name of ['maimInstances', 'teammateMaimDmg'])
-    database.teams.setFrameConditional(key, 0, key, name, key, null, 1)
-  database.teams.setFrameConditional(key, 0, 'enemy', 'isStunned', key, null, 1)
+    database.teams.setConditional(key, key, name, key, null, 1)
+  database.teams.setConditional(key, 'enemy', 'isStunned', key, null, 1)
   await renderOptimize(database, false)
   const panel = within(screen.getByRole('region', { name: 'Emberburst' }))
   const reset = await panel.findByRole<HTMLButtonElement>('button', {
@@ -163,7 +162,7 @@ it('searches by ability and saves the exact hit chosen with the arrow keys', asy
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(document.activeElement).toBe(trigger)
   expect(trigger.textContent).toMatch(/Turbo Volt.*2nd-Hit/)
-  expect(getTeamFrame0(database.teams.get('Anby')!).ref).toMatchObject({
+  expect(getTeamTarget(database.teams.get('Anby')!).hits[0].ref).toMatchObject({
     sheet: 'Anby',
     name: 'BasicAttackTurboVolt_1',
     dim: 'standardDmg',
@@ -417,8 +416,10 @@ it('hides saved scores while a Luminize target is unavailable and restores the p
   const configId = database.optConfigs.new({})
   database.teams.setTeammateOptConfigId(key, key, configId)
   // v3.4 char_Remielle_gen.json, Naive Oath grants the entry store at M1.
-  database.teams.setFrame0(key, {
-    ref: { sheet: key, name: 'assist_specialLuminize_dmg', dim: 'derivedDmg' },
+  database.teams.setTargetHit(key, {
+    sheet: key,
+    name: 'assist_specialLuminize_dmg',
+    dim: 'derivedDmg',
   })
   database.optConfigs.newOrSetGeneratedBuildList(configId, {
     buildDate: 1,
@@ -733,8 +734,10 @@ it('resumes expanded stats with the active database’s gear and squad', async (
 
 it('announces the Aftershock selection when toggling a damage target', async () => {
   const { database } = setupAnby({})
-  database.teams.setFrame0('Anby', {
-    ref: { sheet: 'Anby', name: 'standardDmgInst', dim: 'standardDmg' },
+  database.teams.setTargetHit('Anby', {
+    sheet: 'Anby',
+    name: 'standardDmgInst',
+    dim: 'standardDmg',
   })
   await renderOptimize(database, false)
   const aftershock = (pressed: boolean) =>
@@ -1021,15 +1024,7 @@ it('shows owned and conditional-active W-Engines until all sheets are requested'
   const { database } = setupAnby({ optWengine: true })
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
   // SteamOven.ts registers the stacks conditional even for a preview.
-  database.teams.setFrameConditional(
-    'Anby',
-    0,
-    'SteamOven',
-    'stacks',
-    'Anby',
-    null,
-    1
-  )
+  database.teams.setConditional('Anby', 'SteamOven', 'stacks', 'Anby', null, 1)
   await renderOptimize(database)
   fireEvent.click(
     screen.getByRole('button', {
@@ -1132,7 +1127,7 @@ it('sets the disc conditionals apart from the filters, renders only the changed 
     fireEvent.click(dialog.getByRole('button', { name: 'Close' }))
   })
   act(() => {
-    database.teams.setFrameConditionals('Anby', 0, [
+    database.teams.setConditionals('Anby', [
       {
         sheet: 'KingOfTheSummit',
         condKey: 'launchExSpecialOrChain',
@@ -1160,7 +1155,7 @@ it('names what a search assumes and opens the control of each part', async () =>
   expect(part('Hit mode: Crit Hit')).toBeTruthy()
   expect(part('0 Setup conditionals on')).toBeTruthy()
   act(() => {
-    database.teams.setFrameConditionals('Anby', 0, [
+    database.teams.setConditionals('Anby', [
       {
         sheet: 'enemy',
         condKey: 'isStunned',
@@ -1188,7 +1183,7 @@ it('shows the value of the target on Setup and what the last edit did to it', as
   expect(tile.textContent).toMatch(/Turbo Volt.*\d+(\.\d+)?DMG$/)
   const stun = (condValue: number) =>
     act(() => {
-      database.teams.setFrameConditionals('Anby', 0, [
+      database.teams.setConditionals('Anby', [
         {
           sheet: 'enemy',
           condKey: 'isStunned',
@@ -1203,8 +1198,10 @@ it('shows the value of the target on Setup and what the last edit did to it', as
   stun(0)
   expect(tile.textContent).toMatch(/DMG-33\.3% since the last change$/)
   act(() => {
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'stat',
+      name: 'atk',
+      dim: 'final',
     })
   })
   expect(tile.textContent).toMatch(/ATK/)
@@ -1240,8 +1237,10 @@ it.each([
   'sets the enemy’s %s per Attribute and keeps it',
   async (label, q, dim) => {
     const { database } = setupAnby({})
-    database.teams.setFrame0('Anby', {
-      ref: { sheet: 'Anby', name: 'EXSpecialAttackLightningBolt_0', dim },
+    database.teams.setTargetHit('Anby', {
+      sheet: 'Anby',
+      name: 'EXSpecialAttackLightningBolt_0',
+      dim,
     })
     const view = await renderOptimize(database, false)
     const enemy = () =>
@@ -1271,21 +1270,25 @@ it.each([
     view.unmount()
 
     const reopened = new ZzzDatabase(1, database.storage)
-    expect(getTeamFrame0(reopened.teams.get('Anby')!).enemyStats).toEqual(rows)
+    expect(
+      getTeamTarget(reopened.teams.get('Anby')!).settings.enemyStats
+    ).toEqual(rows)
     const uploaded = new ZzzDatabase(1, createTestSandboxStorage())
     uploaded.importZOOD(
       JSON.parse(JSON.stringify(reopened.exportZOOD())),
       true,
       true
     )
-    expect(getTeamFrame0(uploaded.teams.get('Anby')!).enemyStats).toEqual(rows)
+    expect(
+      getTeamTarget(uploaded.teams.get('Anby')!).settings.enemyStats
+    ).toEqual(rows)
     await renderOptimize(reopened, false)
     expect(enemy().getByRole('button', { name: 'Electric' })).toBeTruthy()
     expect(field().value).toBe('20')
     choose('Electric', 'No Attribute')
-    expect(getTeamFrame0(reopened.teams.get('Anby')!).enemyStats).toEqual([
-      { tag: { q }, value: 20 },
-    ])
+    expect(
+      getTeamTarget(reopened.teams.get('Anby')!).settings.enemyStats
+    ).toEqual([{ tag: { q }, value: 20 }])
   },
   30000
 )
@@ -1771,8 +1774,10 @@ it('allows alternative disc sets and clears choices independently', async () => 
 it('lists every missing input for an empty inventory and opens the target picker', async () => {
   const { database } = setupAnby({})
   // Phoenix isn't in the squad
-  database.teams.setFrame0('Anby', {
-    ref: { sheet: 'Phoenix', name: 'basicAbloomDmg', dim: 'anomalyDmg' },
+  database.teams.setTargetHit('Anby', {
+    sheet: 'Phoenix',
+    name: 'basicAbloomDmg',
+    dim: 'anomalyDmg',
   })
   await renderOptimize(database)
   const requirements = within(currentStatus())

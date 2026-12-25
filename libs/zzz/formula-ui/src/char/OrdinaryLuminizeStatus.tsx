@@ -42,28 +42,35 @@ export function ordinaryStore(calc: Calculator) {
 }
 
 /**
- * Which Voidflare notices Optimize shows for a Remielle Luminize target whose
- * store can hold ordinary Voidflares, ordinary-only or full-store:
- * `showEstimate`, the estimate caveat while the target is available with
+ * Which Voidflare notices Optimize shows for a target with Remielle Luminize
+ * hits whose store can hold ordinary Voidflares, ordinary-only or full-store:
+ * `showEstimate`, the estimate caveat while such a hit is available with
  * ordinary Voidflares stored, and `showSourceStatus`, the source status while
- * they make it unavailable.
+ * they make one unavailable.
  */
 export function useLuminizeTargetNotices() {
   const calc = useZzzCalcContext()
-  const { ref, tag } = useResolvedOptTarget()
-  const kind = ref?.sheet === 'Remielle' ? luminizeKind(ref.name) : undefined
-  if (!calc || !(kind === 'ordinary' || kind === 'fullStore'))
+  const { hits } = useResolvedOptTarget()
+  const stores = hits.flatMap(({ ref, available }) => {
+    const kind = ref?.sheet === 'Remielle' ? luminizeKind(ref.name) : undefined
+    return kind === 'ordinary' || kind === 'fullStore'
+      ? [{ kind, available }]
+      : []
+  })
+  if (!calc || !stores.length)
     return { showEstimate: false, showSourceStatus: false }
-  if (tag)
-    return {
-      showEstimate: !!calc.compute(remielleStoredCount).val,
-      showSourceStatus: false,
-    }
-  // The full store can also be unavailable for its Special Voidflares alone
-  const showSourceStatus =
-    kind === 'ordinary' ||
-    ordinaryStore(calc).slots.some((slot) => !slot.available)
-  return { showEstimate: false, showSourceStatus }
+  return {
+    showEstimate:
+      stores.some(({ available }) => available) &&
+      !!calc.compute(remielleStoredCount).val,
+    showSourceStatus: stores.some(
+      ({ kind, available }) =>
+        !available &&
+        // The full store can also be unavailable for its Special Voidflares alone
+        (kind === 'ordinary' ||
+          ordinaryStore(calc).slots.some((slot) => !slot.available))
+    ),
+  }
 }
 
 export function OrdinaryLuminizeEstimate() {

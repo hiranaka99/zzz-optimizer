@@ -16,8 +16,10 @@ it('uses the Optimize hit mode for M2 Perfect Pitch Abloom during Moment', async
   database.chars.getOrCreate('Aria')
   database.chars.set('Aria', { promotion: 5, core: 6, mindscape: 2 })
   database.teams.getOrCreate('Aria')
-  database.teams.setFrame0('Aria', {
-    ref: { sheet: 'Aria', name: 'perfectPitchAbloomDmg', dim: 'derivedDmg' },
+  database.teams.setTargetHit('Aria', {
+    sheet: 'Aria',
+    name: 'perfectPitchAbloomDmg',
+    dim: 'derivedDmg',
   })
   await renderOptimize(database, false)
   expect(
@@ -58,12 +60,13 @@ it('keeps the saved Perfect Pitch Abloom and raises it with Promeia’s squad bo
   database.chars.set('Promeia', { promotion: 5, core: 6 })
   database.teams.getOrCreate('Aria')
   database.teams.setTeammate('Aria', 'Promeia', 0)
-  database.teams.setFrame0('Aria', {
-    ref: { sheet: 'Aria', name: 'perfectPitchAbloomDmg', dim: 'derivedDmg' },
+  database.teams.setTargetHit('Aria', {
+    sheet: 'Aria',
+    name: 'perfectPitchAbloomDmg',
+    dim: 'derivedDmg',
   })
-  database.teams.setFrameConditional(
+  database.teams.setConditional(
     'Aria',
-    0,
     'Aria',
     'abloomContributor',
     'Aria',
@@ -156,9 +159,8 @@ it('selects one Perfect Pitch Abloom and explains why a saved target becomes una
   await act(async () => {
     database.chars.getOrCreate('Remielle')
     database.teams.setTeammate('Aria', 'Remielle', 0)
-    database.teams.setFrameConditional(
+    database.teams.setConditional(
       'Aria',
-      0,
       'Aria',
       'abloomContributor',
       'Aria',

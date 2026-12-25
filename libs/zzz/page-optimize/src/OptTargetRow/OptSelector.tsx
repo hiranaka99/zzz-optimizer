@@ -1,6 +1,11 @@
 import {
+  useCharacterContext,
+  useDatabaseContext,
+} from '@genshin-optimizer/zzz/db-ui'
+import {
+  HitStunned,
   OptTargetDebugHelp,
-  OptTargetSelectedLabel,
+  TargetHitLabel,
   useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
@@ -15,6 +20,7 @@ import {
 } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
 import {
+  Fragment,
   type Ref,
   Suspense,
   useId,
@@ -24,16 +30,33 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TargetPicker } from './TargetPicker'
+import { useHitIssues, useTargetName } from './useTargetHits'
+
+/** Between the hits in the label of a target */
+export const hitSeparator = ' + '
 
 export type OptTargetHandle = {
   focus(): void
   click(): void
+  /** Names the target, with the counts and Stunned states of several hits */
   getLabel(): string | undefined
 }
 
-export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
+/** Opens the picker for one hit, but the list for several. */
+export function OptSelector({
+  ref,
+  onEditHits,
+}: {
+  ref?: Ref<OptTargetHandle>
+  onEditHits: () => void
+}) {
   const { t } = useTranslation('page_optimize')
-  const { ref: currentRef, recommended, tag, calcRead } = useResolvedOptTarget()
+  const { database } = useDatabaseContext()
+  const { key } = useCharacterContext()!
+  const target = useResolvedOptTarget()
+  const { ref: currentRef, recommended, hits, several, available } = target
+  const issues = useHitIssues()
+  const name = useTargetName()
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
   const label = useRef<HTMLSpanElement>(null)
@@ -65,18 +88,33 @@ export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
           // Keep the search from dismissing on blur before the toggle click.
           if (anchor) event.preventDefault()
         }}
-        onClick={(event) =>
-          anchor ? dismiss() : setAnchor(event.currentTarget)
-        }
+        onClick={(event) => {
+          if (several) onEditHits()
+          else if (anchor) dismiss()
+          else setAnchor(event.currentTarget)
+        }}
         onKeyDown={(event) => {
+          // The list of hits opens like any other dialog
+          if (several) return
           if (event.key === 'Enter' || event.key === 'ArrowDown') {
             event.preventDefault()
             setAnchor(event.currentTarget)
           }
         }}
-        color={tag ? 'success' : 'inherit'}
+        color={available ? 'success' : 'inherit'}
         variant="outlined"
-        startIcon={!tag && <WarningAmberIcon color="warning" />}
+        startIcon={
+          !available ? (
+            <WarningAmberIcon color="warning" />
+          ) : (
+            !!issues.count && (
+              <WarningAmberIcon
+                color="warning"
+                titleAccess={t('hitsNotCounted', { count: issues.count })}
+              />
+            )
+          )
+        }
         sx={{
           minHeight: { xs: 44, sm: 36 },
           minWidth: 0,
@@ -85,7 +123,7 @@ export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
           justifyContent: 'flex-start',
           textAlign: 'start',
           '& .MuiButton-endIcon': { ml: 'auto' },
-          ...(!tag && { borderColor: 'text.secondary' }),
+          ...(!available && { borderColor: 'text.secondary' }),
         }}
       >
         {currentRef ? (
@@ -107,14 +145,14 @@ export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
               // Phones leave it out for a chosen target
               sx={{
                 flexShrink: 0,
-                ...(tag &&
+                ...(available &&
                   !recommended && {
                     '@media (max-width: 599.95px)': visuallyHidden,
                   }),
               }}
             >
               {t(
-                !tag
+                !available
                   ? 'unavailableTarget'
                   : recommended
                     ? 'recommendedTarget'
@@ -124,19 +162,73 @@ export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
             <Box
               sx={{
                 display: 'flex',
-                gap: 0.75,
+                columnGap: 0.75,
                 alignItems: 'center',
                 minWidth: 0,
+                // Phones have no room for the counts next to the name.
+                ...(several && {
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  alignItems: { xs: 'flex-start', sm: 'center' },
+                }),
               }}
             >
-              <Box component="span" ref={label} sx={{ display: 'contents' }}>
-                <OptTargetSelectedLabel
-                  formulaRef={currentRef}
-                  attribute={tag?.attribute}
-                  inline
-                />
-              </Box>
-              {tag && <OptTargetDebugHelp tag={tag} calcRead={calcRead} />}
+              {several ? (
+                <>
+                  {name ? (
+                    <>
+                      <span>{name}</span>{' '}
+                      <Box
+                        component="span"
+                        sx={{ flexShrink: 0, color: 'text.secondary' }}
+                      >
+                        {t('hits', { count: hits.length })}
+                      </Box>
+                    </>
+                  ) : (
+                    <>
+                      <TargetHitLabel hit={target} inline />
+                      <Box component="span" sx={{ flexShrink: 0 }}>
+                        <strong>
+                          {t('hitCount', { value: target.count })}
+                        </strong>{' '}
+                        {target.stunned !== undefined && (
+                          <>
+                            <HitStunned hit={target} />{' '}
+                          </>
+                        )}
+                        {t('moreHits', { count: hits.length - 1 })}
+                      </Box>
+                    </>
+                  )}
+                  <span ref={label} hidden>
+                    {hits.map((hit, i) => (
+                      <Fragment key={i}>
+                        {!!i && hitSeparator}
+                        <TargetHitLabel hit={hit} inline />{' '}
+                        {t('hitCount', { value: hit.count })}
+                        {hit.stunned !== undefined && ' '}
+                        <HitStunned hit={hit} />
+                      </Fragment>
+                    ))}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Box
+                    component="span"
+                    ref={label}
+                    sx={{ display: 'contents' }}
+                  >
+                    <TargetHitLabel hit={target} inline />
+                  </Box>
+                  {target.tag && (
+                    <OptTargetDebugHelp
+                      tag={target.tag}
+                      calcRead={target.calcRead}
+                    />
+                  )}
+                </>
+              )}
             </Box>
           </Box>
         ) : (
@@ -182,7 +274,13 @@ export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
             }}
           >
             <Suspense fallback={<Skeleton height={64} />}>
-              <TargetPicker currentRef={currentRef} onSelect={dismiss} />
+              <TargetPicker
+                currentRef={currentRef}
+                onSelect={(ref) => {
+                  database.teams.setTargetHit(key, ref)
+                  dismiss()
+                }}
+              />
             </Suspense>
           </Paper>
         </ClickAwayListener>

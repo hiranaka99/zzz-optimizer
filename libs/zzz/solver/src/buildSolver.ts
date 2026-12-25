@@ -1,8 +1,13 @@
 import { toPercent } from '@genshin-optimizer/common/util'
 import type { Progress } from '@genshin-optimizer/game-opt/solver'
 import { type StatFilter, StatFilterTagToTag } from '@genshin-optimizer/zzz/db'
-import { calculatorForWengines, type Tag } from '@genshin-optimizer/zzz/formula'
-import { type CreateSolverConfigArgs, createOptimizeRequest } from './config'
+import { calculatorForWengines } from '@genshin-optimizer/zzz/formula'
+import {
+  type CreateSolverConfigArgs,
+  createOptimizeRequest,
+  type TargetFrame,
+} from './config'
+import { createHitScorer } from './hitValues'
 import { decodeBuild, type SolvedBuild } from './request'
 import { OptimizeRunner } from './runner.mjs'
 import { limitMinimum, limitSign } from './tolerance'
@@ -11,6 +16,7 @@ export type BuildSolverArgs = Pick<
   CreateSolverConfigArgs,
   | 'characterKey'
   | 'calc'
+  | 'hitFrames'
   | 'setFilter2'
   | 'setFilter4'
   | 'wengines'
@@ -18,7 +24,8 @@ export type BuildSolverArgs = Pick<
   | 'numWorkers'
   | 'numOfBuilds'
 > & {
-  target: Tag
+  /** The hits whose total by their counts is the score. */
+  target: readonly TargetFrame[]
   /** Every saved limit. Those switched off are ignored. */
   statFilters: StatFilter[]
   allowRainbow: boolean
@@ -48,7 +55,7 @@ export type BuildSolver = {
    * limited stat alone. Gives nothing if the set rules already allow no build.
    */
   checkLimits(
-    args: Omit<BuildSolverArgs, 'target' | 'numOfBuilds'>
+    args: Omit<BuildSolverArgs, 'target' | 'hitFrames' | 'numOfBuilds'>
   ): Promise<LimitCheck[] | undefined>
   /** Ends `findBuilds` early. It still resolves, with the best builds so far. */
   stop(): void
@@ -100,16 +107,28 @@ export function createBuildSolver(): BuildSolver {
     findBuilds: (args, onProgress) =>
       start(async (signal) => {
         const { target, statFilters, ...rest } = await loadSheets(args, signal)
-        const request = createOptimizeRequest({
+        const request = {
           ...rest,
-          frames: [{ tag: target, multiplier: 1 }],
+          frames: target,
           statFilters: statFilters.filter(({ disabled }) => !disabled),
-        })
-        return (await runner.run(request, onProgress)).map(decodeBuild)
+        }
+        const scoreHits = createHitScorer(request)
+        const found = await runner.run(
+          createOptimizeRequest(request),
+          onProgress
+        )
+        const builds = found.map(decodeBuild)
+        return scoreHits
+          ? builds.map((build) => ({ ...build, hitValues: scoreHits(build) }))
+          : builds
       }),
     checkLimits: (args) =>
       start(async (signal) => {
-        const loaded = await loadSheets(args, signal)
+        // A search passes its hits along, but a limited stat has none.
+        const loaded = await loadSheets(
+          { ...args, hitFrames: undefined },
+          signal
+        )
         const checks: LimitCheck[] = []
         for (const [index, filter] of args.statFilters.entries()) {
           if (filter.disabled) continue

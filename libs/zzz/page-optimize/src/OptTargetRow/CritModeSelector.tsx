@@ -1,9 +1,9 @@
 import { DropdownButton } from '@genshin-optimizer/common/ui'
-import { critModeKeys, getTeamFrame0 } from '@genshin-optimizer/zzz/db'
+import { critModeKeys } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
-  useTeamSlice,
+  useTargetSetting,
 } from '@genshin-optimizer/zzz/db-ui'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { Box, MenuItem } from '@mui/material'
@@ -14,10 +14,7 @@ export function CritModeSelector() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
-  const critMode = useTeamSlice(
-    character.key,
-    (team) => getTeamFrame0(team).critMode
-  )!
+  const critMode = useTargetSetting(character.key, 'critMode')
   return (
     <DropdownButton
       id={hitModeId}
@@ -41,7 +38,7 @@ export function CritModeSelector() {
             selected={critMode === k}
             disabled={critMode === k}
             onClick={() =>
-              database.teams.setFrame0(character.key, { critMode: k })
+              database.teams.setTargetSettings(character.key, { critMode: k })
             }
           >
             {t(`hitModes.${k}`)}

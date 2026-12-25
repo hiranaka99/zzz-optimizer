@@ -1,3 +1,4 @@
+import { notEmpty } from '@genshin-optimizer/common/util'
 import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import { isMember } from '@genshin-optimizer/zzz/formula'
@@ -8,7 +9,7 @@ import type { AgentUpgrades } from './agentChecks'
 
 /**
  * Lets the name of an Agent's target render outside of that Agent's pages.
- * Suspends until the texts of the target's sheet are loaded.
+ * Suspends until the texts of its hits' sheets are loaded.
  */
 export function AgentTargetProvider({
   agent: { check, target, calc },
@@ -17,8 +18,9 @@ export function AgentTargetProvider({
   agent: AgentUpgrades
   children: ReactNode
 }) {
-  if (target.ref && isMember(target.ref.sheet))
-    readRosterSheets([target.ref.sheet], [])
+  const sheets = target.hits.map(({ ref }) => ref?.sheet).filter(notEmpty)
+  const members = [...new Set(sheets.filter(isMember))]
+  if (members.length) readRosterSheets(members, [])
   return (
     <TagContext.Provider value={agentTag(check.key)}>
       <CalcContext.Provider value={(calc ?? null) as Calculator | null}>

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { orderCatalogDimKeys } from './formulaCatalogBuild'
 import {
   type FormulaRef,
+  isDamageRef,
   isGenericDmgInstName,
   listingJoinId,
   STAT_SHEET,
@@ -199,6 +200,49 @@ describe('FormulaRef catalog invariants', () => {
     expect(
       validateFormulaRef({ sheet: STAT_SHEET, name: 'atk', dim: 'toString' })
     ).toBeUndefined()
+  })
+
+  // A target of several hits adds them up, which only makes sense for DMG.
+  it('tells DMG from everything else that a target can be', () => {
+    const found = { damage: new Set<string>(), other: new Set<string>() }
+    for (const entries of Object.values(formulaCatalog))
+      for (const { sheet, name, dims } of Object.values(entries))
+        for (const [dim, { q, qt }] of Object.entries(dims)) {
+          const kind = isDamageRef({ sheet, dim }) ? 'damage' : 'other'
+          if (qt === 'formula') found[kind].add(q!)
+          else expect(kind, `${sheet}/${name}:${dim}`).toBe('other')
+        }
+    // A new quantity has to be put in one of the two.
+    expect([...found.damage].sort()).toEqual([
+      'anomalyDmg',
+      'derivedDmg',
+      'sharpDmg',
+      'sheerDmg',
+      'standardDmg',
+    ])
+    expect([...found.other].sort()).toEqual([
+      'anomBuildup',
+      'dazeBuildup',
+      'heal',
+      'shield',
+    ])
+  })
+
+  it.each([
+    ['a direct hit', 'Anby', 'BasicAttackTurboVolt_0', 'standardDmg', true],
+    ['Sheer DMG', 'Yixuan', 'BasicAttackCirrusStrike_0', 'sheerDmg', true],
+    ['an Anomaly', 'Anby', 'anomalyDmgInst', 'anomalyDmg', true],
+    ['Disorder', 'Anby', 'disorderDmgInst_electric', 'anomalyDmg', true],
+    ['Abloom', 'Phoenix', 'basicAbloomDmg', 'anomalyDmg', true],
+    ['Wind Abloom', 'Velina', 'windAbloomDmg', 'derivedDmg', true],
+    ['Daze', 'Anby', 'BasicAttackTurboVolt_0', 'dazeBuildup', false],
+    ['Anomaly Buildup', 'Anby', 'BasicAttackTurboVolt_0', 'anomBuildup', false],
+    ['a shield', 'Seth', 'core_shield', 'shield', false],
+    ['a stat', STAT_SHEET, 'atk', 'final', false],
+  ] as const)('%s, %s %s %s: is DMG %s', (_, sheet, name, dim, damage) => {
+    const ref = validateFormulaRef({ sheet, name, dim })!
+    expect(ref).toBeDefined()
+    expect(isDamageRef(ref)).toBe(damage)
   })
 
   it('sameFormula ignores dim', () => {

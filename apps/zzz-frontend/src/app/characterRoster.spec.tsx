@@ -7,8 +7,10 @@ it('repairs saved targets when opening Characters without opening the editor', a
   const db = new ZzzDatabase(1, new SandboxStorage())
   db.chars.getOrCreate('Claret')
   db.teams.getOrCreate('Claret')
-  db.teams.setFrame0('Claret', {
-    ref: { sheet: 'Claret', name: 'standardDmgInst', dim: 'standardDmg' },
+  db.teams.setTargetHit('Claret', {
+    sheet: 'Claret',
+    name: 'standardDmgInst',
+    dim: 'standardDmg',
   })
   renderRoster(db)
   await act(async () => {

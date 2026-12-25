@@ -22,6 +22,7 @@ import {
   useCharacter,
   useDatabaseContext,
   useStableTeamSlice,
+  useTargetSetting,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
@@ -29,7 +30,7 @@ import type { Tag } from '@genshin-optimizer/zzz/formula'
 import {
   CharCalcProvider,
   ResolvedOptTargetProvider,
-  useSetFrameConditionals,
+  useSetConditionals,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
 import '@genshin-optimizer/zzz/i18n/routes'
@@ -456,7 +457,6 @@ function SetupSectionPicker({
 
 const teammateKeys = (team?: Team) =>
   team?.teammates.map((t) => t.characterKey) ?? []
-const frameConditionals = (team?: Team) => team?.frames[0]?.conditionals ?? []
 
 export default function PageOptimize() {
   return (
@@ -502,7 +502,7 @@ function OptimizeWorkspace() {
     }
   }, [charList])
 
-  const setConditionals = useSetFrameConditionals(characterKey)
+  const setConditionals = useSetConditionals(characterKey)
   const setConditional = useCallback<SetConditionalFunc>(
     (sheet, condKey, src, dst, condValue) =>
       setConditionals([{ sheet, condKey, src, dst, condValue }]),
@@ -517,7 +517,7 @@ function OptimizeWorkspace() {
     [characterKey]
   )
 
-  const conditionals = useStableTeamSlice(team, frameConditionals)
+  const conditionals = useTargetSetting(characterKey, 'conditionals')
 
   return (
     <Box>

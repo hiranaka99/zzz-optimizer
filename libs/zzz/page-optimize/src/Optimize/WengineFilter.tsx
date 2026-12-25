@@ -9,7 +9,7 @@ import {
   useCharacterContext,
   useDatabaseContext,
   useProtectedAgents,
-  useStableTeamSlice,
+  useTargetSetting,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
@@ -42,7 +42,6 @@ import { ActiveWengineFilters } from './ActiveFilters'
 import {
   EquipmentFilterDialog,
   EquipmentFilterToggle,
-  filterConditionals,
 } from './EquipmentFilterControls'
 import { ProtectedAgentsButton } from './ProtectedAgents'
 import { useFilterValue } from './useFilterValue'
@@ -183,9 +182,9 @@ function SpecialtySelector({ squad }: { squad: readonly CharacterKey[] }) {
 
 function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
   const { t } = useTranslation('page_optimize')
-  const character = useCharacterContext()
-  const team = useTeam(character?.key)
-  const conditionals = useStableTeamSlice(team, filterConditionals)
+  const character = useCharacterContext()!
+  const team = useTeam(character.key)
+  const conditionals = useTargetSetting(character.key, 'conditionals')
   const { database } = useDatabaseContext()
   const owned = useDataManagerValues(database.wengines)
   const [showAll, setShowAll] = useState(false)
@@ -222,7 +221,7 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
         </Button>
       </Box>
       <Typography>{t('wenginePreview')}</Typography>
-      {character && team && (
+      {team && (
         <CharCalcMockCountProvider
           character={character}
           team={team}

@@ -121,12 +121,14 @@ it('shows the same numbers as each Agent’s Optimize page, and writes nothing',
   const { database, add } = setup(...agents)
   const { teams } = database
   // Each with their own target, squad, enemy, settings and gear
-  teams.setFrame0('Anby', {
-    ref: { sheet: 'Anby', name: 'BasicAttackTurboVolt_0', dim: 'dazeBuildup' },
+  teams.setTargetHit('Anby', {
+    sheet: 'Anby',
+    name: 'BasicAttackTurboVolt_0',
+    dim: 'dazeBuildup',
   })
   teams.setTeammate('Billy', 'Nicole', 0)
   teams.set('Billy', { enemyDef: 500, enemyStunMultiplier: 200 })
-  teams.setFrame0('Miyabi', { critMode: 'crit' })
+  teams.setTargetSettings('Miyabi', { critMode: 'crit' })
   for (const slot of ['1', '2', '3', '5'] as const)
     add(slot, { level: 15, location: 'Billy', setKey: 'PufferElectro' })
   add('5', { level: 9, location: 'Yanagi', setKey: 'ThunderMetal' })
@@ -185,8 +187,10 @@ it('names the Agents that it leaves out, and what they are missing', async () =>
   const { database, add } = setup('Miyabi', 'Billy', 'Yanagi')
   database.chars.getOrCreate('Nicole')
   // A hit of an Agent who isn't in the squad
-  database.teams.setFrame0('Billy', {
-    ref: { sheet: 'Nicole', name: 'standardDmgInst', dim: 'standardDmg' },
+  database.teams.setTargetHit('Billy', {
+    sheet: 'Nicole',
+    name: 'standardDmgInst',
+    dim: 'standardDmg',
   })
   const config = database.optConfigs.new({
     setFilter4: ['ChaosJazz'],
@@ -253,8 +257,10 @@ it('shows the target of each row, looks up the squad and enemy, and opens Optimi
   const { database, add } = setup('Anby', 'Billy')
   database.teams.setTeammate('Billy', 'Anby', 0)
   database.teams.set('Billy', { enemyPreset: { ...heavyStriker, level: 50 } })
-  database.teams.setFrame0('Anby', {
-    ref: { sheet: 'Anby', name: 'BasicAttackTurboVolt_0', dim: 'standardDmg' },
+  database.teams.setTargetHit('Anby', {
+    sheet: 'Anby',
+    name: 'BasicAttackTurboVolt_0',
+    dim: 'standardDmg',
   })
   add('2')
   await renderDiscs(database)

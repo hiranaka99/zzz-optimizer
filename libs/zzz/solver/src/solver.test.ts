@@ -867,7 +867,11 @@ test('coordinator requests preserve differently ordered sums across presets', ()
       ...withPreset('preset0', target.add(sum(1e16, -1e16, count))),
       ...withPreset('preset1', target.add(sum(1e16, count, -1e16))),
     ]),
-    frames: [target, target].map(({ tag }) => ({ tag, multiplier: 1 })),
+    frames: (['preset0', 'preset1'] as const).map((preset) => ({
+      tag: target.tag,
+      multiplier: 1,
+      preset,
+    })),
     statFilters: [],
     setFilter2: [],
     setFilter4: [],

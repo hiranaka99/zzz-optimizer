@@ -686,13 +686,7 @@ describe('Drive Disc import previews', () => {
     const id = active.discs.new({ ...disc, location: 'Anby' })
     active.dbMeta.set({ name: 'Main' })
     active.teams.getOrCreate('Anby')
-    active.teams.setFrameBonusStat(
-      'Anby',
-      0,
-      { q: 'atk', qt: 'base' },
-      12,
-      false
-    )
+    active.teams.setBonusStat('Anby', { q: 'atk', qt: 'base' }, 12, false)
     storage.setString('zzz_extraDatabase_4', 'unrelated compressed backup')
     const reads = vi.spyOn(storage, 'entries', 'get')
     const readKey = vi.spyOn(storage, 'getString')
@@ -1153,15 +1147,7 @@ describe('Database import/export round trip', () => {
           ],
         }))
       )
-      teams.setFrameConditional(
-        key,
-        0,
-        key,
-        'storedSpecialVoidflares',
-        key,
-        null,
-        0
-      )
+      teams.setConditional(key, key, 'storedSpecialVoidflares', key, null, 0)
       expect(
         new ZzzDatabase(1, storage).teams.get(key)?.frames[0].conditionals
       ).toEqual([count])

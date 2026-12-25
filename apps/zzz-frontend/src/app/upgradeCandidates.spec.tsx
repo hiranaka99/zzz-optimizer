@@ -196,8 +196,10 @@ it('follows the search’s disc filters, except for its level range', async () =
 it('says what is missing without an active target or gear, and leads there', async () => {
   const { database } = setupAnby(anyDisc)
   // A hit of an Agent who isn't in the squad.
-  database.teams.setFrame0('Anby', {
-    ref: { sheet: 'Nicole', name: 'standardDmgInst', dim: 'standardDmg' },
+  database.teams.setTargetHit('Anby', {
+    sheet: 'Nicole',
+    name: 'standardDmgInst',
+    dim: 'standardDmg',
   })
   await openCandidates(database)
   const panel = within(

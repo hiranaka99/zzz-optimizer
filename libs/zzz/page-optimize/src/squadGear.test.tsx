@@ -63,10 +63,12 @@ function squad(key: Gear['key'], wearer: CharacterKey, main: CharacterKey) {
   for (const member of [main, wearer]) chars.getOrCreate(member)
   teams.getOrCreate(main)
   if (wearer !== main) teams.setTeammate(main, wearer, 0)
-  teams.setFrame0(main, {
-    ref: { sheet: main, name: 'standardDmgInst', dim: 'standardDmg' },
-    critMode: 'avg',
+  teams.setTargetHit(main, {
+    sheet: main,
+    name: 'standardDmgInst',
+    dim: 'standardDmg',
   })
+  teams.setTargetSettings(main, { critMode: 'avg' })
   if (key === 'ProtoPunk')
     for (const slotKey of ['1', '2', '3', '4'] as const)
       discs.new({
@@ -129,15 +131,7 @@ describe.each(gears)('$key', (gear) => {
       view.unmount()
       const settings = [[setting, 1] as const, ...(buildUp ? [buildUp] : [])]
       for (const [name, value] of settings)
-        database.teams.setFrameConditional(
-          main,
-          0,
-          key,
-          name,
-          wearer,
-          dst,
-          value
-        )
+        database.teams.setConditional(main, key, name, wearer, dst, value)
       open(new ZzzDatabase(1, storage, validation), main)
       if (main === 'Billy') {
         expect(isOn(gear)).toBe(true)

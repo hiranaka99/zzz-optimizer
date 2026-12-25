@@ -3,19 +3,19 @@ import {
   type AttributeKey,
   allAttributeKeys,
 } from '@genshin-optimizer/zzz/consts'
-import {
-  useCharacterContext,
-  useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
 import { withAttribute } from '@genshin-optimizer/zzz/formula'
-import { useResolvedOptTarget } from '@genshin-optimizer/zzz/formula-ui'
+import type { ResolvedTargetHit } from '@genshin-optimizer/zzz/formula-ui'
 import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
 import { MenuItem } from '@mui/material'
+import type { ChangeHit } from './useTargetHits'
 
-export function AttributeOverlaySelector() {
-  const { database } = useDatabaseContext()
-  const character = useCharacterContext()!
-  const { ref, entry } = useResolvedOptTarget()
+export function AttributeOverlaySelector({
+  hit: { ref, entry },
+  change,
+}: {
+  hit: ResolvedTargetHit
+  change: ChangeHit
+}) {
   if (!entry?.overlays?.attribute || !ref) return null
   return (
     <DropdownButton
@@ -28,27 +28,13 @@ export function AttributeOverlaySelector() {
       }
       color={ref.attribute}
     >
-      <MenuItem
-        onClick={() =>
-          database.teams.setFrame0(character.key, (frame) => {
-            if (!frame.ref) return false
-            const next = withAttribute(frame.ref, undefined)
-            return next ? { ref: next } : false
-          })
-        }
-      >
+      <MenuItem onClick={() => change((ref) => withAttribute(ref, undefined))}>
         No Attribute
       </MenuItem>
       {allAttributeKeys.map((attr: AttributeKey) => (
         <MenuItem
           key={attr}
-          onClick={() =>
-            database.teams.setFrame0(character.key, (frame) => {
-              if (!frame.ref) return false
-              const next = withAttribute(frame.ref, attr)
-              return next ? { ref: next } : false
-            })
-          }
+          onClick={() => change((ref) => withAttribute(ref, attr))}
         >
           <AttributeName attribute={attr} />
         </MenuItem>
