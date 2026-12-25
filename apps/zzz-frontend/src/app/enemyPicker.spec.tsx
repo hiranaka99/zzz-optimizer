@@ -104,6 +104,16 @@ it.each([
     })
     expect(byTag(enemyStats)).toEqual(bossRows)
     expect(field('Enemy Stun DMG Multiplier').value).toBe('200')
+    const resTable = enemyEditor().getByRole('table', {
+      name: 'Enemy RES by Attribute',
+    })
+    expect(within(resTable).getAllByRole('row')).toHaveLength(5)
+    expect(enemyEditor().queryAllByPlaceholderText('Stat Value')).toHaveLength(
+      0
+    )
+    expect(
+      within(resTable).getByLabelText<HTMLInputElement>('Electric RES%').value
+    ).toBe('40')
     expect(
       screen.getByRole('group', { name: 'Target with equipped gear' })
         .textContent
@@ -357,4 +367,29 @@ it('shows nothing for a preset that it does not know, and keeps the values', asy
   expect(enemyEditor().queryByText(/changed/)).toBeNull()
   expect(field('Enemy DEF').value).toBe('777')
   expect(savedEnemy(reopened)).toEqual(enemy)
+}, 20000)
+
+it('marks a picked enemy as changed when edited in the RES table and clears the notice when restored', async () => {
+  const { database } = setupAnby({})
+  await renderOptimize(database, false)
+  await pickEnemy(thrall)
+  const changed = () => enemyEditor().queryByText(/changed since you picked it/)
+  expect(changed()).toBeNull()
+
+  const electricRes =
+    enemyEditor().getByLabelText<HTMLInputElement>('Electric RES%')
+  expect(electricRes.value).toBe('40')
+
+  // Clearing a cell marks the enemy as changed and withdraws Undo.
+  fireEvent.change(electricRes, { target: { value: '' } })
+  fireEvent.blur(electricRes)
+  expect(electricRes.value).toBe('')
+  expect(changed()).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+
+  // Typing the preset value back restores the exact preset match.
+  fireEvent.change(electricRes, { target: { value: '40' } })
+  fireEvent.blur(electricRes)
+  expect(electricRes.value).toBe('40')
+  expect(changed()).toBeNull()
 }, 20000)

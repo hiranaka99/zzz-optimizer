@@ -7,6 +7,7 @@ import {
 import {
   getTeamEnemy,
   getTeamTarget,
+  type TeamEnemyStat,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import {
@@ -23,7 +24,7 @@ import {
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { Suspense } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -66,10 +67,18 @@ function Wrapper({ children }: { children: ReactNode }) {
   )
 }
 
-async function renderSection(ui: ReactNode, readyButton: string) {
+async function renderSection(
+  ui: ReactNode,
+  readyButton: string,
+  enemyStats?: TeamEnemyStat[]
+) {
   const database = new ZzzDatabase(1, new SandboxStorage())
   database.chars.getOrCreate('Anby')
   database.teams.getOrCreate('Anby')
+  if (enemyStats) {
+    const enemy = getTeamEnemy(database.teams.get('Anby')!)
+    database.teams.setEnemy('Anby', { ...enemy, enemyStats })
+  }
   render(
     <ThemeProvider theme={theme}>
       <DatabaseContext.Provider
@@ -118,34 +127,32 @@ describe('EnemyStatsSection', () => {
       { tag: { q: 'res_' }, value: 0 },
     ])
 
-    // Editing the second row's Attribute and value keeps the first row intact.
+    // Editing the second row's Attribute moves it into the compact RES table
+    // while keeping the first No-Attribute row intact.
     const attrButtons = screen.getAllByRole('button', { name: 'No Attribute' })
     expect(attrButtons).toHaveLength(2)
     fireEvent.click(attrButtons[1])
     fireEvent.click(screen.getByRole('menuitem', { name: 'Fire' }))
-    setFieldValue(
-      screen.getAllByPlaceholderText<HTMLInputElement>('Stat Value')[1],
-      '-20'
-    )
+    const fireRes = screen.getByLabelText<HTMLInputElement>('Fire RES%')
+    expect(fireRes.value).toBe('0')
+    setFieldValue(fireRes, '-20')
+    expect(fireRes.value).toBe('-20')
     expect(
       screen
         .getAllByPlaceholderText<HTMLInputElement>('Stat Value')
         .map((el) => el.value)
-    ).toEqual(['20', '-20'])
+    ).toEqual(['20'])
     expect(getTeamEnemy(database.teams.get('Anby')!).enemyStats).toEqual([
       { tag: { q: 'res_' }, value: 20 },
       { tag: { q: 'res_', attribute: 'fire' }, value: -20 },
     ])
 
-    // Deleting the first row leaves only the Fire row.
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Delete Enemy Stat' })[0]
+    // Deleting the first row leaves only the Fire row in the compact table.
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Enemy Stat' }))
+    expect(screen.queryAllByPlaceholderText('Stat Value')).toHaveLength(0)
+    expect(screen.getByLabelText<HTMLInputElement>('Fire RES%').value).toBe(
+      '-20'
     )
-    const remaining =
-      screen.getAllByPlaceholderText<HTMLInputElement>('Stat Value')
-    expect(remaining).toHaveLength(1)
-    expect(remaining[0].value).toBe('-20')
-    expect(screen.getByRole('button', { name: 'Fire' })).toBeTruthy()
   })
 
   it('keeps the remaining value when deleting the first of two identical rows', async () => {
@@ -169,6 +176,176 @@ describe('EnemyStatsSection', () => {
       screen.getAllByPlaceholderText<HTMLInputElement>('Stat Value')
     expect(remaining).toHaveLength(1)
     expect(remaining[0].value).toBe('10')
+  })
+
+  it('shows per-Attribute RES entries in one compact table with one row per Attribute', async () => {
+    // Same 12 per-Attribute RES entries as Ye Shiyuan the Thrall
+    const thrallStats: TeamEnemyStat[] = [
+      { tag: { q: 'res_', attribute: 'electric' }, value: 40 },
+      { tag: { q: 'dazeRes_', attribute: 'electric' }, value: 20 },
+      { tag: { q: 'anomBuildupRes_', attribute: 'electric' }, value: 20 },
+      ...(['res_', 'dazeRes_', 'anomBuildupRes_'] as const).flatMap((q) =>
+        (['physical', 'ice', 'wind'] as const).map((attribute) => ({
+          tag: { q, attribute },
+          value: -20,
+        }))
+      ),
+    ]
+    await renderSection(<EnemyStatsSection />, 'Add enemy stat', thrallStats)
+
+    // No separate stat cards for per-Attribute RES entries.
+    expect(screen.queryAllByPlaceholderText('Stat Value')).toHaveLength(0)
+
+    const table = screen.getByRole('table', { name: 'Enemy RES by Attribute' })
+    const rows = within(table).getAllByRole('row')
+    // 1 header row + 4 Attribute rows in allAttributeKeys order.
+    expect(rows).toHaveLength(5)
+    expect(
+      rows.slice(1).map((row) => within(row).getByRole('rowheader').textContent)
+    ).toEqual(['Electric', 'Ice', 'Physical', 'Wind'])
+
+    expect(
+      within(table).getByLabelText<HTMLInputElement>('Electric RES%').value
+    ).toBe('40')
+    expect(
+      within(table).getByLabelText<HTMLInputElement>('Electric Daze RES%').value
+    ).toBe('20')
+    expect(
+      within(table).getByLabelText<HTMLInputElement>(
+        'Electric Anomaly Buildup RES%'
+      ).value
+    ).toBe('20')
+    expect(
+      within(table).getByLabelText<HTMLInputElement>('Ice RES%').value
+    ).toBe('-20')
+    expect(
+      within(table).getByLabelText<HTMLInputElement>('Physical Daze RES%').value
+    ).toBe('-20')
+    expect(
+      within(table).getByLabelText<HTMLInputElement>(
+        'Wind Anomaly Buildup RES%'
+      ).value
+    ).toBe('-20')
+  })
+
+  it('edits, adds to blank cells, clears cells, and removes a row cleanly', async () => {
+    const { database } = await renderSection(
+      <EnemyStatsSection />,
+      'Add enemy stat',
+      [
+        { tag: { q: 'res_', attribute: 'fire' }, value: 20 },
+        { tag: { q: 'res_', attribute: 'ice' }, value: -20 },
+        { tag: { q: 'resRed_', attribute: 'fire' }, value: 15 },
+      ]
+    )
+
+    const fireRes = screen.getByLabelText<HTMLInputElement>('Fire RES%')
+    const fireDaze = screen.getByLabelText<HTMLInputElement>('Fire Daze RES%')
+    const fireBuildup = screen.getByLabelText<HTMLInputElement>(
+      'Fire Anomaly Buildup RES%'
+    )
+    expect(fireRes.value).toBe('20')
+    expect(fireDaze.value).toBe('')
+    expect(fireBuildup.value).toBe('')
+
+    // Entering a value in a blank cell adds that stat.
+    setFieldValue(fireDaze, '-20')
+    expect(fireDaze.value).toBe('-20')
+    expect(getTeamEnemy(database.teams.get('Anby')!).enemyStats).toContainEqual(
+      { tag: { q: 'dazeRes_', attribute: 'fire' }, value: -20 }
+    )
+
+    // Typing 0 into a blank cell does not add a redundant entry.
+    setFieldValue(fireBuildup, '0')
+    expect(fireBuildup.value).toBe('')
+    expect(
+      getTeamEnemy(database.teams.get('Anby')!).enemyStats.some(
+        ({ tag }) => tag.q === 'anomBuildupRes_' && tag.attribute === 'fire'
+      )
+    ).toBe(false)
+
+    // Invalid input reverts cleanly to the stored value.
+    setFieldValue(fireRes, '-')
+    expect(fireRes.value).toBe('20')
+
+    // Editing an existing cell updates it in place (including 0).
+    setFieldValue(fireRes, '0')
+    expect(fireRes.value).toBe('0')
+    expect(getTeamEnemy(database.teams.get('Anby')!).enemyStats).toContainEqual(
+      { tag: { q: 'res_', attribute: 'fire' }, value: 0 }
+    )
+
+    // Clearing an existing cell removes only that entry, keeping Fire Daze RES.
+    setFieldValue(fireRes, '')
+    expect(fireRes.value).toBe('')
+    expect(
+      getTeamEnemy(database.teams.get('Anby')!).enemyStats.some(
+        ({ tag }) => tag.q === 'res_' && tag.attribute === 'fire'
+      )
+    ).toBe(false)
+    expect(fireDaze.value).toBe('-20')
+
+    // Removing the Fire row removes Fire RES entries in one write, leaving Ice
+    // and the player's Fire RES Reduction debuff untouched.
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Fire RES' }))
+    expect(screen.queryByLabelText('Fire Daze RES%')).toBeNull()
+    expect(screen.getByLabelText<HTMLInputElement>('Ice RES%').value).toBe(
+      '-20'
+    )
+    expect(getTeamEnemy(database.teams.get('Anby')!).enemyStats).toEqual([
+      { tag: { q: 'res_', attribute: 'ice' }, value: -20 },
+      { tag: { q: 'resRed_', attribute: 'fire' }, value: 15 },
+    ])
+
+    // Removing the last row hides the table completely.
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Ice RES' }))
+    expect(
+      screen.queryByRole('table', { name: 'Enemy RES by Attribute' })
+    ).toBeNull()
+    expect(getTeamEnemy(database.teams.get('Anby')!).enemyStats).toEqual([
+      { tag: { q: 'resRed_', attribute: 'fire' }, value: 15 },
+    ])
+  })
+
+  it('keeps non-Attribute RES, other enemy stats, and duplicate (q, attribute) rows editable', async () => {
+    const { database } = await renderSection(
+      <EnemyStatsSection />,
+      'Add enemy stat',
+      [
+        { tag: { q: 'res_', attribute: 'fire' }, value: 20 },
+        { tag: { q: 'res_', attribute: 'fire' }, value: 20 },
+        { tag: { q: 'res_' }, value: 10 },
+        { tag: { q: 'defRed_' }, value: 25 },
+        { tag: { q: 'resRed_', attribute: 'electric' }, value: 15 },
+      ]
+    )
+
+    // First Fire RES sits in the table; duplicate Fire RES, No-Attribute RES,
+    // DEF Reduction, and Electric RES Reduction stay editable below it.
+    expect(screen.getByLabelText<HTMLInputElement>('Fire RES%').value).toBe(
+      '20'
+    )
+    const otherInputs =
+      screen.getAllByPlaceholderText<HTMLInputElement>('Stat Value')
+    expect(otherInputs.map((el) => el.value)).toEqual(['20', '10', '25', '15'])
+
+    // Clearing the table cell promotes the identical duplicate into the table
+    // and keeps its displayed value synced at 20.
+    setFieldValue(screen.getByLabelText<HTMLInputElement>('Fire RES%'), '')
+    expect(screen.getByLabelText<HTMLInputElement>('Fire RES%').value).toBe(
+      '20'
+    )
+    expect(
+      screen
+        .getAllByPlaceholderText<HTMLInputElement>('Stat Value')
+        .map((el) => el.value)
+    ).toEqual(['10', '25', '15'])
+    expect(getTeamEnemy(database.teams.get('Anby')!).enemyStats).toEqual([
+      { tag: { q: 'res_', attribute: 'fire' }, value: 20 },
+      { tag: { q: 'res_' }, value: 10 },
+      { tag: { q: 'defRed_' }, value: 25 },
+      { tag: { q: 'resRed_', attribute: 'electric' }, value: 15 },
+    ])
   })
 })
 
