@@ -382,7 +382,7 @@ function OptimizeWrapper({
               />
             )}
             {status !== 'running' && several && (
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {t('severalHitsSlower')}
               </Typography>
             )}
@@ -503,7 +503,7 @@ function SearchSummary({
               values={{ total: skipped.toLocaleString() }}
             />
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {t('searchDetailsHelp')}
           </Typography>
         </Box>

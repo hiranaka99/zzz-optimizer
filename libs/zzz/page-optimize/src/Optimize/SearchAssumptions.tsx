@@ -137,7 +137,7 @@ function Part({
       <Typography
         component="span"
         variant="body2"
-        color="text.secondary"
+        color="textSecondary"
         sx={{ px: 0.75 }}
       >
         {children}

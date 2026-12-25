@@ -45,7 +45,7 @@ export function UpgradeResults<Item>({
             <Typography
               id={progressId}
               variant="body2"
-              color="text.secondary"
+              color="textSecondary"
               sx={{ fontVariantNumeric: 'tabular-nums' }}
             >
               {progressText}

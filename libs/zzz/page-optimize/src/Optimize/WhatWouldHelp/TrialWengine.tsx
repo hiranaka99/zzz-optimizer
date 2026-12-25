@@ -70,7 +70,7 @@ export function TrialWengine(props: SetupProps) {
       <Typography id={titleId} component="h3" sx={{ fontWeight: 700 }}>
         {t('wengine.title')}
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {t('wengine.intro')}
       </Typography>
       <Typography variant="body2" sx={{ mb: 1 }}>
@@ -206,7 +206,7 @@ function PickedWengine({
             </Box>
           )}
         </Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           <ComparedWith wengine={geared.wengine} />
         </Typography>
       </div>

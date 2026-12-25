@@ -86,7 +86,7 @@ export function EnemyStatsSection() {
       </Box>
       <DocumentDisplay document={enemyDoc} />
       {several && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {t('stunnedFirstHit')}
         </Typography>
       )}

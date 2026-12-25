@@ -151,7 +151,7 @@ export function HitList({
       </DialogTitle>
       <DialogContent sx={{ px: { xs: 1, sm: 2 }, pb: 1 }}>
         <Stack spacing={1}>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {t('hitList.help')}
           </Typography>
           {several && <NameField />}
@@ -175,7 +175,7 @@ export function HitList({
           </Box>
           {adding ? (
             <Box role="group" aria-label={t('hitList.addHit')}>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {t('hitList.damageOnly')}
               </Typography>
               <Suspense fallback={<Skeleton height={64} />}>

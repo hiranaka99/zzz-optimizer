@@ -67,7 +67,7 @@ function HitShares({
         fontVariantNumeric: 'tabular-nums',
       }}
     >
-      <Typography id={titleId} variant="body2" color="text.secondary">
+      <Typography id={titleId} variant="body2" color="textSecondary">
         {now && `${t('scoreNow')} `}
         {title}
       </Typography>

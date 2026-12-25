@@ -210,7 +210,7 @@ export const DiscInventory = memo(function DiscInventory({
           spacing={1}
           sx={{ alignItems: 'center', width: { xs: '100%', sm: 'auto' } }}
         >
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {t('slot')}
           </Typography>
           <ToggleButtonGroup
@@ -403,7 +403,7 @@ export const DiscInventory = memo(function DiscInventory({
               <Typography variant="h5" component="h2">
                 {t('inventory.empty')}
               </Typography>
-              <Typography color="text.secondary" sx={{ maxWidth: '46ch' }}>
+              <Typography color="textSecondary" sx={{ maxWidth: '46ch' }}>
                 {t('inventory.getStarted')}
               </Typography>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>

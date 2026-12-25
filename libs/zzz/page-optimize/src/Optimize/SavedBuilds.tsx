@@ -99,7 +99,7 @@ export const SavedBuilds = memo(function SavedBuilds({
         <SaveEquippedGear />
       </Box>
       <EquipConfirmation builds={builds.map(({ gear }) => gear)} />
-      <Typography color="text.secondary">
+      <Typography color="textSecondary">
         {!builds.length
           ? t('noSavedBuilds')
           : targetAgent
@@ -246,7 +246,7 @@ function SavedBuildRow({
 function SavedFrom({ saved: { savedDate, search } }: { saved: SavedBuild }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   return (
-    <Typography variant="body2" color="text.secondary">
+    <Typography variant="body2" color="textSecondary">
       {t('savedOn', { date: savedTime(t, savedDate) })}
       {search && (
         <>

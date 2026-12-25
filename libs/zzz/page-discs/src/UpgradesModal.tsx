@@ -181,7 +181,7 @@ function Results({ discIds }: { discIds: readonly string[] }) {
         )}
       </UpgradeResults>
       {done && hidden > 0 && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           <Trans
             t={t}
             i18nKey="agents.notListed"

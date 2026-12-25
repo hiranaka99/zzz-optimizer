@@ -292,7 +292,7 @@ function DupContent({
                           <Typography
                             component="h4"
                             variant="body2"
-                            color="text.secondary"
+                            color="textSecondary"
                             sx={{ height: 24 }}
                           >
                             {t('duplicateCopy', { number: index + 1 })}

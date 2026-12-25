@@ -87,7 +87,7 @@ export function AgentTargets({
         </IconButton>
       </DialogTitle>
       <DialogContent sx={{ px: { xs: 1.5, sm: 3 }, pb: 2 }}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {t('targetAgent.help', { agent: t(`charNames_gen:${key}`) })}
         </Typography>
         <SquadTargets onChoose={choose} />

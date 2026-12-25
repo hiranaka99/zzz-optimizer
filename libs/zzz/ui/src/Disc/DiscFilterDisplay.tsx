@@ -233,7 +233,7 @@ export const DiscFilterControls = memo(function DiscFilterControls({
           <Stack spacing={1}>
             <Divider sx={{ bgcolor: 'contentNormal.light' }} />
             {/* Disc level filter */}
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {t('inventory.level')}
             </Typography>
             <Card>
@@ -294,7 +294,7 @@ export const DiscFilterControls = memo(function DiscFilterControls({
               ))}
             </SolidToggleButtonGroup>
             {/* Disc Slot */}
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {t('slot')}
             </Typography>
             <DiscSlotToggle
@@ -453,7 +453,7 @@ export const DiscFilterControls = memo(function DiscFilterControls({
                     })
                   }
                 />
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   {t('inventory.chooseOwners')}
                 </Typography>
               </Suspense>

@@ -66,7 +66,7 @@ export function ProtectedAgentsList() {
   const agents = useListedAgents()
   return (
     <>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {t('protectedAgents.help')}
       </Typography>
       <ProtectSquad />
@@ -127,7 +127,7 @@ function ProtectSquad() {
       >
         {t('protectedAgents.squad')}
       </Button>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {t('protectedAgents.squadHelp')}
       </Typography>
       <Typography role="status" variant="body2" sx={{ flexBasis: '100%' }}>

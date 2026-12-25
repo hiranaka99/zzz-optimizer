@@ -138,7 +138,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   return (
     <Stack spacing={1} sx={{ container: 'builds / inline-size' }}>
       {previous && (
-        <Typography color="text.secondary" role="status">
+        <Typography color="textSecondary" role="status">
           {t('previousSearch', { search: previous })}
           {!running && ` ${t('updatePrevious')}`}
         </Typography>
@@ -391,7 +391,7 @@ function ResultScore({
         </>
       )}
       {tied && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {t('displayedTie')}
         </Typography>
       )}

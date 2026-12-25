@@ -29,7 +29,7 @@ export function EmptyCompactCard({
     >
       <Typography
         component="span"
-        color={onClick ? 'text.primary' : 'text.secondary'}
+        color={onClick ? 'textPrimary' : 'textSecondary'}
       >
         {placeholder}
       </Typography>

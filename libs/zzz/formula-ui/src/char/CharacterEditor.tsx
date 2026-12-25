@@ -101,7 +101,7 @@ function KeepGearSwitch({ characterKey }: { characterKey: CharacterKey }) {
         }
         label={t('characterEditor.keepGear')}
       />
-      <Typography id={helpId} variant="body2" color="text.secondary">
+      <Typography id={helpId} variant="body2" color="textSecondary">
         {t('characterEditor.keepGearHelp')}
       </Typography>
     </Box>

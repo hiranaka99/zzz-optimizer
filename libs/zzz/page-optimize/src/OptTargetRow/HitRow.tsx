@@ -59,7 +59,7 @@ export function HitRow({
       <Box sx={{ flex: '1 1 14rem', minWidth: 0 }}>
         <TargetHitLabel hit={hit} />
         {issue && (
-          <Typography variant="body2" color="warning.light">
+          <Typography variant="body2" sx={{ color: 'warning.light' }}>
             {t(`hitList.${issue}`)}
           </Typography>
         )}
