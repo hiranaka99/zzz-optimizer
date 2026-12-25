@@ -36,8 +36,7 @@ export function CurrentScore({
   /** Compare with the equipped gear, which has this value. */
   equippedValue?: number
 }) {
-  const { hits } = useResolvedOptTarget()
-  const inactive = hits.some(({ ref, available }) => ref && !available)
+  const inactive = useInactiveHits()
   // A new W-Engine loads its sheet first
   return (
     <Suspense fallback={null}>
@@ -52,7 +51,12 @@ export function CurrentScore({
   )
 }
 
-function BuildCalc({
+/** Whether the equipped gear can't do one of the target's hits. */
+export const useInactiveHits = () =>
+  useResolvedOptTarget().hits.some(({ ref, available }) => ref && !available)
+
+/** Calculates the target for a build, instead of for what is around it. */
+export function BuildCalc({
   build,
   inactive,
   children,

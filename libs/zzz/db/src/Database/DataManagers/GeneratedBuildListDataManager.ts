@@ -12,6 +12,7 @@ import { DataManager } from '../DataManager'
 import type { ImportResult } from '../exim'
 import {
   conditionalSchema,
+  correctTargetName,
   critModeKeys,
   maxTargetHits,
   type TargetHit,
@@ -32,7 +33,14 @@ const buildGearSchema = z.object({
 /** The pieces of a build. An empty place has no ID. */
 export type BuildGear = z.infer<typeof buildGearSchema>
 
-const generatedBuildSchema = buildGearSchema.extend({ value: z.number() })
+const generatedBuildSchema = buildGearSchema.extend({
+  value: z.number(),
+  /**
+   * What each hit added to `value` when the search found the build, in the order
+   * of the list's `hits`. Lists from before this was saved lack it.
+   */
+  hitValues: z.array(z.number()).optional().catch(undefined),
+})
 
 export type GeneratedBuild = z.infer<typeof generatedBuildSchema>
 
@@ -58,6 +66,12 @@ const buildSearchSchema = z.object({
   target: z.unknown().optional(),
   /** Names all hits, if the search was for several. */
   targetLabel: z.string().trim().min(1).optional().catch(undefined),
+  /** What the player called the target at that time, if it had several hits. */
+  targetName: z
+    .string()
+    .transform(correctTargetName)
+    .optional()
+    .catch(undefined),
   /** Only if the search was for several. The first one is also `target`. */
   hits: z
     .array(
@@ -90,7 +104,7 @@ const savedBuildSchema = buildSearchSchema.extend({
   builds: z
     .array(buildGearSchema)
     .min(1)
-    .transform(([gear]) => [{ ...gear, value: 0 }]),
+    .transform(([gear]) => [{ ...gear, value: 0, hitValues: undefined }]),
   agent: z.enum(allCharacterKeys),
   name: z.string().trim().catch(''),
   savedDate: dateSchema,
@@ -122,7 +136,7 @@ export const isSavedBuild = (
 /** The search that found a build, to tell the player where it is from. */
 export type BuildSearch = Pick<
   GeneratedBuildList,
-  'target' | 'targetLabel' | 'hits' | 'buildDate'
+  'target' | 'targetLabel' | 'targetName' | 'hits' | 'buildDate'
 >
 
 export type SavedBuild = SavedBuildFields & {
@@ -186,13 +200,14 @@ export class GeneratedBuildListDataManager extends DataManager<
       builds: rawBuilds,
       target: _,
       targetLabel,
+      targetName,
       hits,
       ...rest
     } = result.data
 
     // Validate builds with database lookups
     const builds: GeneratedBuild[] = rawBuilds.map((build) => {
-      const { discIds: discIdsRaw, value } = build
+      const { discIds: discIdsRaw, value, hitValues } = build
       let wengineId = storedId(build.wengineId, 'wengines')
 
       // Validate wengineId exists in database
@@ -207,12 +222,18 @@ export class GeneratedBuildListDataManager extends DataManager<
           : undefined
       })
 
-      return { discIds, wengineId, value }
+      return {
+        discIds,
+        wengineId,
+        value,
+        ...(hits && hitValues?.length === hits.length && { hitValues }),
+      }
     })
 
     return {
       ...rest,
       builds,
+      ...(targetName && { targetName }),
       ...this.checkTarget({ target: result.data.target, targetLabel, hits }),
     }
   }
@@ -255,10 +276,11 @@ export class GeneratedBuildListDataManager extends DataManager<
       .flatMap(([id, list]) => {
         if (!isSavedBuild(list) || list.agent !== agent) return []
         const { name, savedDate, automatic, ...found } = list
-        const { target, targetLabel, hits, buildDate } = found
+        const { target, targetLabel, targetName, hits, buildDate } = found
         const search = (buildDate || targetLabel) && {
           target,
           targetLabel,
+          ...(targetName && { targetName }),
           buildDate,
           ...(hits && { hits }),
         }

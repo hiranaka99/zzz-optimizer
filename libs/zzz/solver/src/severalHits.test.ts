@@ -143,16 +143,16 @@ beforeAll(() => {
   }
 })
 
-const setOf = new Map(
+const discOf = new Map(
   Object.values(discsBySlot)
     .flat()
-    .map(({ id, setKey }) => [id, setKey])
+    .map((disc) => [disc.id, disc])
 )
 /** Whether the build is 4 pieces of one set and 2 of another. */
 function fourAndTwo(ids: string) {
   const counts = new Map<DiscSetKey, number>()
   for (const id of ids.split(',')) {
-    const set = setOf.get(id)!
+    const set = discOf.get(id)!.setKey
     counts.set(set, (counts.get(set) ?? 0) + 1)
   }
   return [...counts.values()].sort().join() === '2,4'
@@ -218,6 +218,45 @@ test('hits share the settings of the first preset, unless one names its own', as
       (2 * shared + other)
   ).toBeCloseTo(1, 10)
 })
+
+test('says what each hit adds to the score of a build, in the order it is given', async () => {
+  const counts = { anomaly: 6, basic: 20, ultimate: 1 }
+  const [anomaly, basic, ultimate] = frames(counts)
+  const other = { ...basic, multiplier: 2, preset: 'preset1' as const }
+  const target = [basic, ultimate, anomaly, other]
+  const search = (hits?: BuildSolverArgs['hits']) =>
+    solver.findBuilds({ ...query, target, hits }, () => {})
+  const builds = await search([anomaly, undefined, other, basic, ultimate])
+  expect(builds).toHaveLength(5)
+  for (const { discIds, value, hitValues } of builds) {
+    const ids = allDiscSlotKeys.map((slot) => discIds[slot])
+    const dealt = values.find((build) => build.ids === ids.join())!
+    const calc = sheet(ids.map((id) => discOf.get(id)!))
+    const alone = calc
+      .withTag({ preset: 'preset1' })
+      .compute(new Read(hits.basic, undefined)).val
+    const expected = [
+      6 * dealt.anomaly,
+      0,
+      2 * alone,
+      20 * dealt.basic,
+      dealt.ultimate,
+    ]
+    expect(hitValues).toHaveLength(5)
+    hitValues!.forEach((hit, i) => {
+      if (expected[i]) expect(hit / expected[i]).toBeCloseTo(1, 10)
+      else expect(hit).toBe(0)
+    })
+    expect(hitValues!.reduce((sum, hit) => sum + hit) / value).toBeCloseTo(
+      1,
+      10
+    )
+  }
+  // Asking for them changes nothing else.
+  const without = await search()
+  expect(without).toEqual(builds.map(({ hitValues: _, ...build }) => build))
+  expect(without[0]).not.toHaveProperty('hitValues')
+}, 60000)
 
 test('upgrade candidates compare the total of all hits', async () => {
   const counts = { basic: 20, anomaly: 6 }

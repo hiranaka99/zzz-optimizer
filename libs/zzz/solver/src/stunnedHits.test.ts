@@ -163,6 +163,7 @@ const search = (list: Hit[], statFilters: StatFilter[]) =>
       characterKey: key,
       calc: sheet([], list[0].stunned, true),
       target: frames(list),
+      hits: frames(list),
       statFilters,
       setFilter2: [],
       setFilter4: [],
@@ -187,10 +188,17 @@ test.each(Object.entries(orders))(
       const found = await search(list, limited === undefined ? [] : [limit])
       const expected = ranked(list, limited)
       expect(found).toHaveLength(5)
-      found.forEach(({ discIds, value }, i) => {
+      found.forEach(({ discIds, value, hitValues }, i) => {
         const ids = allDiscSlotKeys.map((slot) => discIds[slot]).join()
         expect(ids).toBe(expected[i].ids)
         expect(value / expected[i].value).toBeCloseTo(1, 10)
+        // Each hit adds what it deals alone in its own state.
+        const { states } = values.find((value) => value.ids === ids)!
+        expect(hitValues).toHaveLength(list.length)
+        list.forEach(({ hit, count, stunned }, at) => {
+          const alone = count * states.get(stunned)![hit]
+          expect(hitValues![at] / alone).toBeCloseTo(1, 10)
+        })
       })
     }
   },

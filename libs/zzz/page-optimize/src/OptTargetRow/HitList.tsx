@@ -1,4 +1,12 @@
-import { type FormulaRef, maxTargetHits } from '@genshin-optimizer/zzz/db'
+import {
+  type FormulaRef,
+  maxTargetHits,
+  maxTargetNameLength,
+} from '@genshin-optimizer/zzz/db'
+import {
+  useCharacterContext,
+  useDatabaseContext,
+} from '@genshin-optimizer/zzz/db-ui'
 import { isDamageRef } from '@genshin-optimizer/zzz/formula'
 import {
   TargetHitLabel,
@@ -31,7 +39,7 @@ import { Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HitOptions } from './HitOptions'
 import { TargetPicker } from './TargetPicker'
-import { useEditHits, useHitIssues } from './useTargetHits'
+import { useEditHits, useHitIssues, useTargetName } from './useTargetHits'
 
 type RowControl = 'count' | 'up' | 'down' | 'remove'
 /** What gets the focus once the edit shows. The first one that it can go to. */
@@ -154,6 +162,7 @@ export function HitList({
           <Typography variant="body2" color="text.secondary">
             {t('hitList.help')}
           </Typography>
+          {several && <NameField />}
           <Box
             ref={list}
             component="ol"
@@ -314,6 +323,41 @@ export function HitList({
         <Button onClick={onClose}>{t('hitList.done')}</Button>
       </DialogActions>
     </Dialog>
+  )
+}
+
+/** Saves on Enter or when it is left. An empty name removes it. */
+function NameField() {
+  const { t } = useTranslation('page_optimize')
+  const { database } = useDatabaseContext()
+  const { key } = useCharacterContext()!
+  const name = useTargetName() ?? ''
+  const [text, setText] = useState(name)
+  const [shown, setShown] = useState(name)
+  if (shown !== name) {
+    setShown(name)
+    setText(name)
+  }
+  function save() {
+    const next = text.trim()
+    setText(next)
+    if (next !== name) database.teams.setTargetName(key, next)
+  }
+  return (
+    <TextField
+      size="small"
+      fullWidth
+      label={t('hitList.name')}
+      value={text}
+      onChange={({ target }) => setText(target.value)}
+      onBlur={save}
+      onKeyDown={({ key }) => key === 'Enter' && save()}
+      slotProps={{
+        htmlInput: { maxLength: maxTargetNameLength, autoComplete: 'off' },
+      }}
+      // Room for the label above the border
+      sx={{ '&&': { mt: 2 } }}
+    />
   )
 }
 

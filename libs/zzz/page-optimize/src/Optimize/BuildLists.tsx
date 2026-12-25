@@ -75,6 +75,7 @@ function usePinnedBuild(
       build && {
         build,
         value: build.value,
+        hitValues: build.hitValues,
         name: t('buildNumberInText', { number }),
         title: t('buildNumber', { number }),
       }

@@ -178,6 +178,51 @@ describe('the hits that search results and saved builds are for', () => {
       expect(hit).not.toHaveProperty('stunned')
   })
 
+  describe('with what each hit added to a build', () => {
+    const build = { discIds: {}, value: 30 }
+    const read = (row: object) =>
+      load({ ...list, ...row }).builds.map(({ hitValues }) => hitValues)
+
+    it('keep it, also for a hit that no longer exists', () => {
+      const [first, second] = list.hits
+      expect(
+        read({
+          hits: [{ ...first, ref: gone }, second],
+          builds: [{ ...build, hitValues: [30, 0] }],
+        })
+      ).toEqual([[30, 0]])
+    })
+
+    it.each<[string, unknown]>([
+      ['is missing', undefined],
+      ['doesn’t have one value for each hit', [10, 10, 10]],
+      ['has something else than numbers', [10, null]],
+      ['isn’t a list', 'broken'],
+    ])('drop only that if it %s', (_, hitValues) => {
+      const loaded = load({ ...list, builds: [{ ...build, hitValues }] })
+      expect(loaded.builds).toMatchObject([{ value: 30 }])
+      expect(loaded.builds[0]).not.toHaveProperty('hitValues')
+      expect(loaded.hits).toHaveLength(2)
+    })
+
+    it('drop it for a single hit', () => {
+      const { hits: _, ...single } = list
+      const builds = [{ ...build, hitValues: [30, 0] }]
+      expect(load({ ...single, builds }).builds[0]).not.toHaveProperty(
+        'hitValues'
+      )
+    })
+  })
+
+  it('keep the name of their target, unless it is broken', () => {
+    expect(load({ ...list, targetName: ' Stun window ' })).toMatchObject({
+      targetName: 'Stun window',
+      targetLabel: 'Two hits',
+    })
+    for (const targetName of ['  ', 5])
+      expect(load({ ...list, targetName })).not.toHaveProperty('targetName')
+  })
+
   it('are left out of a list for one hit, as before', () => {
     const { hits: _, ...single } = list
     expect(load(single)).not.toHaveProperty('hits')

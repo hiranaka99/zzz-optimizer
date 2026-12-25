@@ -7,6 +7,7 @@ import {
   createOptimizeRequest,
   type TargetFrame,
 } from './config'
+import { createHitScorer } from './hitValues'
 import { decodeBuild, type SolvedBuild } from './request'
 import { OptimizeRunner } from './runner.mjs'
 import { limitMinimum, limitSign } from './tolerance'
@@ -15,6 +16,7 @@ export type BuildSolverArgs = Pick<
   CreateSolverConfigArgs,
   | 'characterKey'
   | 'calc'
+  | 'hits'
   | 'setFilter2'
   | 'setFilter4'
   | 'wengines'
@@ -53,7 +55,7 @@ export type BuildSolver = {
    * limited stat alone. Gives nothing if the set rules already allow no build.
    */
   checkLimits(
-    args: Omit<BuildSolverArgs, 'target' | 'numOfBuilds'>
+    args: Omit<BuildSolverArgs, 'target' | 'hits' | 'numOfBuilds'>
   ): Promise<LimitCheck[] | undefined>
   /** Ends `findBuilds` early. It still resolves, with the best builds so far. */
   stop(): void
@@ -105,16 +107,25 @@ export function createBuildSolver(): BuildSolver {
     findBuilds: (args, onProgress) =>
       start(async (signal) => {
         const { target, statFilters, ...rest } = await loadSheets(args, signal)
-        const request = createOptimizeRequest({
+        const request = {
           ...rest,
           frames: target,
           statFilters: statFilters.filter(({ disabled }) => !disabled),
-        })
-        return (await runner.run(request, onProgress)).map(decodeBuild)
+        }
+        const scoreHits = createHitScorer(request)
+        const found = await runner.run(
+          createOptimizeRequest(request),
+          onProgress
+        )
+        const builds = found.map(decodeBuild)
+        return scoreHits
+          ? builds.map((build) => ({ ...build, hitValues: scoreHits(build) }))
+          : builds
       }),
     checkLimits: (args) =>
       start(async (signal) => {
-        const loaded = await loadSheets(args, signal)
+        // A search passes its hits along, but a limited stat has none.
+        const loaded = await loadSheets({ ...args, hits: undefined }, signal)
         const checks: LimitCheck[] = []
         for (const [index, filter] of args.statFilters.entries()) {
           if (filter.disabled) continue

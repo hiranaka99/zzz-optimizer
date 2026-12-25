@@ -744,6 +744,26 @@ it('saves every hit of a search for several, and only then', async () => {
   ])
 })
 
+it('saves what each of several hits adds, under the latest name of the target', async () => {
+  const { search, searches, start, render, build, finish, saved } = setup()
+  const tag = { sheet: 'Anby', name: 'hit' } as const
+  const hitFrames = [{ tag, multiplier: 12 }, undefined]
+  render({ hits: several, hitFrames, targetName: 'Burst' })
+  await start()
+  expect(searches[0].args.hits).toEqual(hitFrames)
+  render({ targetName: 'Stun window' })
+  expect(search.get().status).toBe('running')
+  await finish([{ ...build, hitValues: [42, 0] }])
+  expect(saved()).toMatchObject([
+    { targetName: 'Stun window', builds: [{ value: 42, hitValues: [42, 0] }] },
+  ])
+
+  // Only the results still have the old name.
+  render({ targetName: 'Opener' })
+  expect(search.get()).toMatchObject({ status: 'finished', current: true })
+  expect(saved()).toMatchObject([{ targetName: 'Stun window' }])
+})
+
 it('does not reach the solver when cancelled before the page paints', async () => {
   const { render, start, search, searches } = setup()
   render()

@@ -145,6 +145,14 @@
   "hitNotStunned": "(not Stunned)",
   "moreHits_one": "+{{count}} more hit",
   "moreHits_other": "+{{count}} more hits",
+  "hits_one": "{{count}} hit",
+  "hits_other": "{{count}} hits",
+  "hitShares": {
+    "title": "Share of each hit",
+    "vsEquipped": "Share of each hit · its DMG vs equipped",
+    "vsBuild": "Share of each hit · its DMG vs {{name}}",
+    "unknownHit": "Unknown hit"
+  },
   "hitsNotCounted_one": "{{count}} hit adds nothing",
   "hitsNotCounted_other": "{{count}} hits add nothing",
   "unavailableHits_one": "This hit is unavailable with the equipped gear, this squad and its settings, so it adds nothing:",
@@ -160,7 +168,8 @@
     "add": "Add hits",
     "edit": "Edit hits",
     "title": "Target hits",
-    "help": "Optimize the total DMG of several hits, each by its count. All of them share the hit mode, conditionals, bonus stats and enemy. Only “Enemy is Stunned” is set for each hit. Stats and stat limits use that of hit 1, which is also the one in the enemy settings.",
+    "help": "Optimize the total DMG of several hits, each by its count. All of them share the hit mode, conditionals, bonus stats and enemy. Only “Enemy is Stunned” is set for each hit. The stats and formulas shown and stat limits use that of hit 1, which is also the one in the enemy settings.",
+    "name": "Name (optional)",
     "hits": "Hits",
     "count": "Count of hit {{number}}",
     "stunned": "Enemy is Stunned",
@@ -180,7 +189,7 @@
     "done": "Done",
     "close": "Close target hits"
   },
-  "stunnedFirstHit": "Your target has several hits. This applies to the first one, to stats and to stat limits. Set the other hits in the list of target hits.",
+  "stunnedFirstHit": "Your target has several hits. This applies to the first one, to the stats and formulas shown and to stat limits. Set the other hits in the list of target hits.",
   "targetOptions": "Metric and hit mode",
   "targetMetric": "Metric",
   "targetNow": "Target with equipped gear",

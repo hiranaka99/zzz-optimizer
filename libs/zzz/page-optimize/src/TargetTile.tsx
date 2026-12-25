@@ -3,7 +3,9 @@ import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
 import { countedHits } from '@genshin-optimizer/zzz/db'
 import {
   OptTargetLabel,
+  shareTexts,
   targetMetricKey,
+  useEquippedHitTotals,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -11,12 +13,15 @@ import { Box, CardContent, Typography } from '@mui/material'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changeText } from './Optimize/BuildSummary'
+import { useTargetName } from './OptTargetRow/useTargetHits'
 
 /** The target's value with equipped gear, to see what each edit does to it. */
 export function TargetTile() {
   const { t } = useTranslation('page_optimize')
   const resolved = useResolvedOptTarget()
   const value = useEquippedOptTargetValue()
+  const hitTotals = useEquippedHitTotals()
+  const name = useTargetName()
   const titleId = useId()
   // Whether the enemy is Stunned is a setting, whose effect the player can see.
   const target = JSON.stringify(
@@ -49,7 +54,11 @@ export function TargetTile() {
           {t('targetNow')}
         </Typography>
         <Box sx={{ typography: 'body2', overflowWrap: 'anywhere' }}>
-          <OptTargetLabel target={resolved} />
+          {name && <strong>{name}</strong>}
+          <OptTargetLabel
+            target={resolved}
+            shares={hitTotals && shareTexts(hitTotals)}
+          />
         </Box>
         <Box
           sx={{

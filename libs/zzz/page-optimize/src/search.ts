@@ -65,6 +65,10 @@ export type SearchInputs = {
   /** What `hits` stand for in `calc`. Missing while none is available. */
   target: readonly TargetFrame[] | undefined
   targetLabel: () => string | undefined
+  /** One of `target` for each of several `hits`, to save what each adds. */
+  hitFrames?: BuildSolverArgs['hits']
+  /** What the player calls several `hits`. */
+  targetName?: string | undefined
 }
 
 type InputRule<T> = { reason: StopReason; same: (old: T, next: T) => boolean }
@@ -106,8 +110,11 @@ const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
     // inactive, such as by swapping out the W-Engine that deals it. A search
     // has that hit anyway, if it can choose the W-Engine.
     target: undefined,
-    // It only names `hits`.
+    // They only name `hits`.
     targetLabel: undefined,
+    targetName: undefined,
+    // Like `target`, `hits` and `team` decide them.
+    hitFrames: undefined,
   }
 
 const filterReasons: Record<FilterGroup, StopReason> = {
@@ -229,6 +236,7 @@ export function createSearch({
       characterKey,
       calc,
       target,
+      hits: used.hitFrames,
       statFilters: filters.statFilters,
       setFilter2: filters.setFilter2,
       setFilter4: filters.setFilter4,
@@ -269,7 +277,11 @@ export function createSearch({
         buildDate: Date.now(),
         target: used.hits[0]?.ref,
         targetLabel,
-        ...(used.hits.length > 1 && { hits: [...used.hits] }),
+        ...(used.hits.length > 1 && {
+          hits: [...used.hits],
+          // The player can name the target during the search.
+          targetName: (inputs ?? used).targetName,
+        }),
         critMode: used.hitMode,
         conditionals: used.conditionals,
         partial,

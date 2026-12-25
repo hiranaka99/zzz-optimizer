@@ -30,6 +30,23 @@ export function useEquippedHitValues(): (number | undefined)[] {
   )
 }
 
+/**
+ * What each of several hits adds to the total with the equipped build, in the
+ * order of `hits`. An unavailable hit adds nothing.
+ * @returns undefined for a single hit, or if none is available
+ */
+export function useEquippedHitTotals(): number[] | undefined {
+  const { hits, several, available } = useResolvedOptTarget()
+  const values = useEquippedHitValues()
+  return useMemo(
+    () =>
+      several && available
+        ? hits.map(({ count }, i) => count * (values[i] ?? 0))
+        : undefined,
+    [hits, several, available, values]
+  )
+}
+
 /** Optimization-target value for the currently equipped build. */
 export function useEquippedOptTargetValue(): number | undefined {
   const key = useCharacterContext()?.key

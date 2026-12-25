@@ -30,7 +30,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TargetPicker } from './TargetPicker'
-import { useHitIssues } from './useTargetHits'
+import { useHitIssues, useTargetName } from './useTargetHits'
 
 export type OptTargetHandle = {
   focus(): void
@@ -53,6 +53,7 @@ export function OptSelector({
   const target = useResolvedOptTarget()
   const { ref: currentRef, recommended, hits, several, available } = target
   const issues = useHitIssues()
+  const name = useTargetName()
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
   const label = useRef<HTMLSpanElement>(null)
@@ -170,16 +171,32 @@ export function OptSelector({
             >
               {several ? (
                 <>
-                  <TargetHitLabel hit={target} inline />
-                  <Box component="span" sx={{ flexShrink: 0 }}>
-                    <strong>{t('hitCount', { value: target.count })}</strong>{' '}
-                    {target.stunned !== undefined && (
-                      <>
-                        <HitStunned hit={target} />{' '}
-                      </>
-                    )}
-                    {t('moreHits', { count: hits.length - 1 })}
-                  </Box>
+                  {name ? (
+                    <>
+                      <span>{name}</span>{' '}
+                      <Box
+                        component="span"
+                        sx={{ flexShrink: 0, color: 'text.secondary' }}
+                      >
+                        {t('hits', { count: hits.length })}
+                      </Box>
+                    </>
+                  ) : (
+                    <>
+                      <TargetHitLabel hit={target} inline />
+                      <Box component="span" sx={{ flexShrink: 0 }}>
+                        <strong>
+                          {t('hitCount', { value: target.count })}
+                        </strong>{' '}
+                        {target.stunned !== undefined && (
+                          <>
+                            <HitStunned hit={target} />{' '}
+                          </>
+                        )}
+                        {t('moreHits', { count: hits.length - 1 })}
+                      </Box>
+                    </>
+                  )}
                   <span ref={label} hidden>
                     {hits.map((hit, i) => (
                       <Fragment key={i}>

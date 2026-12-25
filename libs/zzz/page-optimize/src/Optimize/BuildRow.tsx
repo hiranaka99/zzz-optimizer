@@ -10,11 +10,14 @@ import { GeneratedBuildDetails } from './GeneratedBuildDetails'
 /** One build in a list, for search results and saved builds alike. */
 export function BuildRow({
   name,
+  hits,
   actions,
   ...summary
 }: BuildSummaryProps & {
   /** The title as it reads within a sentence, such as "build 1". */
   name: string
+  /** What each hit of the target adds, if there are several. */
+  hits: ReactNode
   actions: ReactNode
 }) {
   const { build, title, pinned } = summary
@@ -63,6 +66,7 @@ export function BuildRow({
               </IconButton>
               <BuildSummary {...summary} />
             </Box>
+            {hits}
             {actions}
           </Box>
           {expanded && (

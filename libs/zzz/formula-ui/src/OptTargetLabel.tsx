@@ -17,7 +17,7 @@ export function TargetHitLabel({
   hit: { ref, tag },
   inline = false,
 }: {
-  hit: Pick<ResolvedTargetHit, 'ref' | 'tag'>
+  hit: Partial<Pick<ResolvedTargetHit, 'ref' | 'tag'>>
   inline?: boolean
 }) {
   return (
@@ -50,9 +50,12 @@ export function HitStunned({
 export function OptTargetLabel({
   target: { hits, several },
   inline = false,
+  shares,
 }: {
   target: Pick<ResolvedOptTarget, 'hits' | 'several'>
   inline?: boolean
+  /** How much of the total each of several hits adds, from `shareTexts` */
+  shares?: readonly (string | undefined)[]
 }) {
   const { t } = useTranslation('page_optimize')
   if (!several) return <TargetHitLabel hit={hits[0]} inline={inline} />
@@ -79,6 +82,15 @@ export function OptTargetLabel({
               sx={{ flexShrink: 0, color: 'text.secondary' }}
             >
               <HitStunned hit={hit} />
+            </Typography>
+          )}
+          {hit.available && shares?.[i] && (
+            <Typography
+              component="span"
+              variant="body2"
+              sx={{ ml: 'auto', flexShrink: 0 }}
+            >
+              {shares[i]}
             </Typography>
           )}
           {!hit.available && (
