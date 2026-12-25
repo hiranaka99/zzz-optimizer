@@ -283,6 +283,39 @@ export type TeamEnemy = Pick<
 > &
   Pick<TargetSettings, 'enemyStats'>
 
+/**
+ * The conditionals of an Agent's squad with some of them set to other values.
+ * Works through the updates in order, and saves nothing.
+ * @returns `conditionals` itself if nothing changes
+ */
+export function changeConditionals(
+  teamKey: CharacterKey,
+  conditionals: TeamConditional[],
+  updates: readonly TeamConditional[]
+): TeamConditional[] {
+  const changed = [...conditionals]
+  let same = true
+  for (let { sheet, condKey, src, dst, condValue } of updates) {
+    if (isSharedConditional(sheet, condKey)) {
+      src = teamKey
+      dst = null
+    }
+    const index = changed.findIndex(
+      (c) =>
+        c.sheet === sheet &&
+        c.condKey === condKey &&
+        c.src === src &&
+        c.dst === dst
+    )
+    if ((changed[index]?.condValue ?? 0) === condValue) continue
+    same = false
+    const row = { sheet, src, dst, condKey, condValue }
+    if (index < 0) changed.push(row)
+    else changed[index] = row
+  }
+  return same ? conditionals : changed
+}
+
 export class TeamDataManager extends DataManager<
   CharacterKey,
   'teams',
@@ -575,27 +608,12 @@ export class TeamDataManager extends DataManager<
   /** Validate and publish only the final settings, including legacy destination clears. */
   setConditionals(teamKey: CharacterKey, updates: readonly TeamConditional[]) {
     return this.setTargetSettings(teamKey, (settings) => {
-      const conditionals = [...settings.conditionals]
-      let changed = false
-      for (let { sheet, condKey, src, dst, condValue } of updates) {
-        if (isSharedConditional(sheet, condKey)) {
-          src = teamKey
-          dst = null
-        }
-        const index = conditionals.findIndex(
-          (c) =>
-            c.sheet === sheet &&
-            c.condKey === condKey &&
-            c.src === src &&
-            c.dst === dst
-        )
-        if ((conditionals[index]?.condValue ?? 0) === condValue) continue
-        changed = true
-        const row = { sheet, src, dst, condKey, condValue }
-        if (index < 0) conditionals.push(row)
-        else conditionals[index] = row
-      }
-      return changed && { conditionals }
+      const conditionals = changeConditionals(
+        teamKey,
+        settings.conditionals,
+        updates
+      )
+      return conditionals !== settings.conditionals && { conditionals }
     })
   }
 

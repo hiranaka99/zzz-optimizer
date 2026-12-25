@@ -17,12 +17,14 @@ import {
 } from 'vitest'
 import {
   addDisc,
+  changeRow,
   changeRows,
   changesTried,
   clickWhatWouldHelp,
   linkEmptyInventory,
   renderOptimize,
   setupAnby,
+  targetNow,
   targetTurboVolt,
 } from './optimizeTestUtils'
 
@@ -44,14 +46,21 @@ afterEach(() => vi.unstubAllGlobals())
 
 const rolls = 'One more substat roll'
 
-/** Anby with a W-Engine and a hit that scales with ATK, CRIT and PEN. */
+/**
+ * Anby with a W-Engine and a hit that scales with ATK, CRIT and PEN. Everything
+ * is at its maximum, so that only discs are left to change.
+ */
 function setup() {
   const { database } = setupAnby({})
   targetTurboVolt(database)
+  const max = { basic: 12, dodge: 12, assist: 12, special: 12, chain: 12 }
+  database.chars.set('Anby', { ...max, core: 6, mindscape: 6 })
   database.wengines.new({
     ...initialWengine('DemaraBatteryMarkII'),
+    phase: 5,
     location: 'Anby',
   })
+  /** Slot 2 alone leaves nine substats to roll, as flat ATK is its main stat. */
   const wear = (slotKey: DiscSlotKey, change?: Partial<ICachedDisc>) =>
     addDisc(database, slotKey, { level: 15, location: 'Anby', ...change })
   return { database, wear }
@@ -63,17 +72,9 @@ async function open(database: ZzzDatabase) {
   return screen.getByRole('region', { name: 'What would help' })
 }
 
-const targetNow = () =>
-  Number(
-    screen
-      .getByLabelText('What the numbers use')
-      .textContent!.match(/now ([\d.]+)/)![1]
-  )
 /** The number at the end of a row, or 0 for no gain */
 const gain = (row: string) =>
   row.endsWith('No gain') ? 0 : Number(row.match(/([+-][\d.]+)%$/)![1])
-const rowOf = (group: string, stat: string) =>
-  changeRows(group).find((row) => row.startsWith(stat))!
 
 function expectSorted(rows: string[]) {
   const gains = rows.map(gain)
@@ -93,8 +94,8 @@ it('ranks each substat roll and other main stat, and says what the numbers mean'
   const rollRows = changeRows(rolls)
   expect(rollRows).toHaveLength(10)
   expectSorted(rollRows)
-  expect(gain(rowOf(rolls, 'CRIT Rate'))).toBeGreaterThan(0)
-  expect(rowOf(rolls, 'Anomaly Proficiency')).toMatch(/No gain$/)
+  expect(gain(changeRow(rolls, 'CRIT Rate'))).toBeGreaterThan(0)
+  expect(changeRow(rolls, 'Anomaly Proficiency')).toMatch(/No gain$/)
 
   const slot4 = changeRows('Slot 4 main stat')
   expect(slot4.map((row) => row.replace(/(No gain|[+-][\d.]+%)$/, ''))).toEqual(
@@ -106,7 +107,7 @@ it('ranks each substat roll and other main stat, and says what the numbers mean'
   expect(slot6).toHaveLength(5)
   expectSorted(slot6)
   expect(slot6[0]).toMatch(/^ATK%\+[\d.]+%$/)
-  expect(rowOf('Slot 6 main stat', 'Impact%')).toMatch(/No gain$/)
+  expect(changeRow('Slot 6 main stat', 'Impact%')).toMatch(/No gain$/)
   expect(screen.queryByRole('list', { name: 'Slot 5 main stat' })).toBeNull()
 
   for (const text of [
@@ -114,6 +115,7 @@ it('ranks each substat roll and other main stat, and says what the numbers mean'
     /already has them as substats: CRIT Rate%, CRIT DMG%, Anomaly Proficiency/,
     /Your discs stay the same except for the one change/,
     /A roll as large as on an S-Rank disc/,
+    /relative to the target\u2019s current value/,
     /“Upgrade candidates” compares the discs you own/,
     /TargetBasic Attack: Turbo Volt/,
     /SquadAnby/,
@@ -131,14 +133,14 @@ it('gives the gain that making the change brings, and follows every edit', async
   database.chars.getOrCreate('Nicole')
   const id = wear('2', { substats: [crit] })
   await open(database)
-  await changesTried(10)
+  await changesTried(9)
   const now = targetNow()
-  const promised = gain(rowOf(rolls, 'CRIT Rate'))
+  const promised = gain(changeRow(rolls, 'CRIT Rate'))
   expect(promised).toBeGreaterThan(0)
   await act(async () => {
     database.discs.set(id, { substats: [{ ...crit, upgrades: 2 }] })
   })
-  await changesTried(10)
+  await changesTried(9)
   expect(Math.abs((targetNow() / now - 1) * 100 - promised)).toBeLessThan(0.06)
 
   const { calls } = vi.mocked(upgrades.tryChanges).mock
@@ -152,28 +154,44 @@ it('gives the gain that making the change brings, and follows every edit', async
     const before = calls.length
     await act(async () => void edit())
     await waitFor(() => expect(calls.length).toBe(before + 1))
-    await changesTried(10)
+    await changesTried(9)
   }
   // Every hit is critical now, so more CRIT Rate is worth nothing.
-  expect(rowOf(rolls, 'CRIT Rate')).toMatch(/No gain$/)
+  expect(changeRow(rolls, 'CRIT Rate')).toMatch(/No gain$/)
+}, 30000)
+
+it('says which substat no equipped disc can have', async () => {
+  const { database, wear } = setup()
+  wear('4', { mainStatKey: 'atk_', substats: [] })
+  const panel = await open(database)
+  // Nine substats and five main stats
+  await changesTried(14)
+  expect(panel.textContent).toContain(
+    'Left out, because it\u2019s the main stat of every equipped disc: ATK%'
+  )
+  expect(changeRow(rolls, 'ATK%')).toBeUndefined()
+  await act(async () => void wear('5', { mainStatKey: 'pen_' }))
+  await changesTried(24)
+  expect(changeRow(rolls, 'ATK%')).toBeTruthy()
+  expect(panel.textContent).not.toContain('main stat of every equipped disc')
 }, 30000)
 
 it('drops old numbers at once when the setup changes', async () => {
   const { database, wear } = setup()
   wear('2', { substats: [] })
   await open(database)
-  await changesTried(10)
+  await changesTried(9)
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   onTestFinished(() => void vi.useRealTimers())
   await act(async () => void database.teams.set('Anby', { enemyDef: 0 }))
   expect(screen.getByText('Calculating…')).toBeTruthy()
   const progress = { name: 'Calculated changes' }
   expect(screen.getByRole('progressbar', progress)).toBeTruthy()
-  expect(changeRows(rolls)).toHaveLength(10)
+  expect(changeRows(rolls)).toHaveLength(9)
   for (const row of changeRows(rolls)) expect(row).toMatch(/…$/)
   await act(async () => void (await vi.runAllTimersAsync()))
   vi.useRealTimers()
-  await changesTried(10)
+  await changesTried(9)
   expect(screen.queryByRole('progressbar', progress)).toBeNull()
 }, 30000)
 
@@ -187,7 +205,7 @@ it('calculates nothing while it is closed, or when only a lock changes', async (
   await edit(100)
   expect(tryChanges).not.toHaveBeenCalled()
   await clickWhatWouldHelp()
-  await changesTried(10)
+  await changesTried(9)
   expect(tryChanges).toHaveBeenCalledTimes(1)
   await act(async () => void database.discs.set(id, { lock: true }))
   expect(tryChanges).toHaveBeenCalledTimes(1)
@@ -199,26 +217,28 @@ it('calculates nothing while it is closed, or when only a lock changes', async (
 
 it('works for a stat, also one that is 0', async () => {
   const { database, wear } = setup()
-  wear('5', { mainStatKey: 'atk_', substats: [] })
+  wear('5', { mainStatKey: 'hp_', substats: [] })
   const target = (name: string) =>
     database.teams.setTargetHit('Anby', { sheet: 'stat', name, dim: 'final' })
   target('atk')
   const panel = await open(database)
-  // Ten substats and nine main stats
-  await changesTried(19)
-  expect(gain(rowOf(rolls, 'ATK%'))).toBeGreaterThan(0)
-  expect(rowOf(rolls, 'CRIT Rate')).toMatch(/No gain$/)
+  // Nine substats and nine main stats
+  await changesTried(18)
+  expect(gain(changeRow(rolls, 'ATK%'))).toBeGreaterThan(0)
+  expect(changeRow(rolls, 'CRIT Rate')).toMatch(/No gain$/)
   // A small gain isn't none.
   await act(async () => {
     const atk = { q: 'atk', qt: 'combat' } as const
     database.teams.setBonusStat('Anby', atk, 100000, false)
   })
-  await changesTried(19)
-  expect(rowOf(rolls, 'ATK<')).toBe('ATK<0.1%')
+  await changesTried(18)
+  expect(changeRow(rolls, 'ATK<')).toBe('ATK<0.1%')
   await act(async () => void target('pen_'))
-  await changesTried(19)
+  await changesTried(18)
   // From 0 there is no percentage of the current value.
-  expect(changeRows('Slot 5 main stat')[0]).toMatch(/^PEN Ratio%?\+24(\.0)?%$/)
+  expect(changeRows('Slot 5 main stat')[0]).toMatch(
+    /^PEN Ratio%?0% \u2192 24(\.0)?%$/
+  )
   expect(changeRows(rolls).every((row) => row.endsWith('No gain'))).toBe(true)
   expect(panel.textContent).not.toMatch(/NaN|Infinity|∞/)
 }, 30000)
@@ -247,7 +267,7 @@ it('says what is missing without an active target or discs, and leads there', as
   expect(targetNow()).toBeGreaterThan(0)
   expect(panel.queryByRole('list')).toBeNull()
   await act(async () => void wear('2'))
-  await changesTried(10)
+  await changesTried(9)
   expect(panel.queryByText(/wears no Drive Discs/)).toBeNull()
 }, 30000)
 
@@ -259,7 +279,7 @@ it('works while Live Import locks the inventory', async () => {
   await open(database)
   expect(database.canEditInventory()).toBe(false)
   const before = JSON.stringify(database.storage.entries)
-  await changesTried(10)
-  expect(gain(rowOf(rolls, 'CRIT Rate'))).toBeGreaterThan(0)
+  await changesTried(9)
+  expect(gain(changeRow(rolls, 'CRIT Rate'))).toBeGreaterThan(0)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
 }, 30000)

@@ -1,4 +1,5 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
+import type { Unit } from '@genshin-optimizer/common/util'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
@@ -13,6 +14,7 @@ import {
   SetupOwnerTag,
   TeamEntriesContext,
   targetFrames,
+  targetUnit,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
   useSetupOwner,
@@ -40,7 +42,7 @@ import { type RefObject, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetAgent } from '../targetChoice'
-import { ExpandablePanel, MissingInput } from './ExpandablePanel'
+import { ExpandablePanel, MissingInput, MissingTarget } from './ExpandablePanel'
 import { useFilterValue } from './useFilterValue'
 
 type Props = {
@@ -97,13 +99,9 @@ function Candidates({ targetRef, openSetup }: Props) {
     return (
       <Stack role="status" spacing={1} sx={{ alignItems: 'flex-start' }}>
         {!setup && (
-          <MissingInput
+          <MissingTarget
             message={t(resolved.ref ? 'inactiveTarget' : 'missingTarget')}
-            action={t('chooseTarget')}
-            onClick={() => {
-              targetRef.current?.focus()
-              targetRef.current?.click()
-            }}
+            targetRef={targetRef}
           />
         )}
         {!hasGear(build) && (
@@ -128,7 +126,7 @@ function Candidates({ targetRef, openSetup }: Props) {
         </SetupOwnerTag>
       )}
       <UpgradeMethod />
-      <Results setup={setup} discs={build.discs} />
+      <Results setup={setup} discs={build.discs} unit={targetUnit(resolved)} />
     </>
   )
 }
@@ -161,7 +159,7 @@ type Work = { setup: UpgradeSetup; discs: readonly ICachedDisc[] }
 const findCandidates = ({ setup, discs }: Work, signal: AbortSignal) =>
   findUpgrades(setup, discs, signal)
 
-function Results({ setup, discs }: Work) {
+function Results({ setup, discs, unit }: Work & { unit: Unit }) {
   const { t } = useTranslation('upgrades')
   const work = useMemo(() => ({ setup, discs }), [setup, discs])
   const inputs = useMemo(() => [work], [work])
@@ -187,7 +185,9 @@ function Results({ setup, discs }: Work) {
       progress={done || failed ? undefined : found.length / discs.length}
       items={found}
     >
-      {(upgrade) => <UpgradeRow key={upgrade.disc.id} upgrade={upgrade} />}
+      {(upgrade) => (
+        <UpgradeRow key={upgrade.disc.id} upgrade={upgrade} unit={unit} />
+      )}
     </UpgradeResults>
   )
 }

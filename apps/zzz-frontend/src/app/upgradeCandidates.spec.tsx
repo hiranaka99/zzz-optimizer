@@ -17,6 +17,7 @@ import {
   linkEmptyInventory,
   renderOptimize,
   setupAnby,
+  targetNow,
   targetTurboVolt,
   upgradeRows,
   upgradesChecked,
@@ -119,12 +120,6 @@ it('ranks unlevelled, partly levelled and finished discs, and says what the numb
 /** The first number after a label in a row, such as its best case. */
 const numberAfter = (row: string, label: string) =>
   Number(row.match(new RegExp(`${label}([+-]?[\\d.]+)`))![1])
-const targetNow = () =>
-  Number(
-    screen
-      .getByLabelText('What the numbers use')
-      .textContent!.match(/now ([\d.]+)/)![1]
-  )
 
 it('gives the gain that equipping the disc brings, and says what each disc is compared with', async () => {
   const { database, add } = setup()

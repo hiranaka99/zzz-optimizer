@@ -7,9 +7,9 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import type { SquadMember } from '../agentCalculator'
-import type { SetupChange } from './setupChanges'
+import type { TrialChange } from './trialChanges'
 
-export type StatChange<Stat> = { stat: Stat; change: SetupChange }
+export type StatChange<Stat> = { stat: Stat; change: TrialChange }
 
 export type MainStatChanges = {
   /** The disc as it is worn */
@@ -26,19 +26,26 @@ export type MainStatChanges = {
 export function discChanges({
   character: { key: member },
   discs,
-  extraRolls = [],
 }: SquadMember): {
   /** One more roll of each substat, whichever disc it is on */
   rolls: StatChange<DiscSubStatKey>[]
+  /** The substat that no worn disc can have, as it is the main stat of each */
+  leftOutRoll?: DiscSubStatKey
   /** Each other main stat, for every worn disc that has a choice */
   mainStats: MainStatChanges[]
 } {
   if (!discs.length) return { rolls: [], mainStats: [] }
+  const leftOutRoll = allDiscSubStatKeys.find((stat) =>
+    discs.every(({ mainStatKey }) => mainStatKey === stat)
+  )
   return {
-    rolls: allDiscSubStatKeys.map((stat) => ({
-      stat,
-      change: { member, build: { extraRolls: [...extraRolls, stat] } },
-    })),
+    rolls: allDiscSubStatKeys
+      .filter((stat) => stat !== leftOutRoll)
+      .map((stat) => ({
+        stat,
+        change: { member, build: { extraRolls: [stat] } },
+      })),
+    leftOutRoll,
     mainStats: (['4', '5', '6'] as const)
       .map((slot) => discs.find(({ slotKey }) => slotKey === slot))
       .filter(notEmpty)

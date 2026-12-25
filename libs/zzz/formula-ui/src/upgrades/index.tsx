@@ -7,6 +7,7 @@ import whatWouldHelp from '../../../localization/assets/locales/en/whatWouldHelp
 registerEnglish({ upgrades, whatWouldHelp, page_optimize })
 
 export { AgentTargetProvider, loadTargetNames } from './AgentTargetProvider'
+export { agentChanges } from './agentChanges'
 export {
   type AgentCheck,
   type AgentUpgrades,
@@ -18,14 +19,17 @@ export {
   type MainStatChanges,
   type StatChange,
 } from './discChanges'
+export { Gain } from './Gain'
+export { unsetMindscapeEffects } from './mindscapeEffects'
+export { allEffectsOff, TrialSheetProvider } from './TrialSheetProvider'
 export {
-  type ChangeWork,
-  type SetupChange,
   setupAfterChange,
-  type TriedChange,
+  type TrialChange,
+  type TrialResult,
+  type TrialWork,
   targetsAfter,
   tryChanges,
-} from './setupChanges'
+} from './trialChanges'
 export { TargetMetric, UpgradeBasis } from './UpgradeBasis'
 export { UpgradeMethod } from './UpgradeMethod'
 export { UpgradeResults } from './UpgradeResults'
@@ -35,3 +39,4 @@ export { useAgentSetup } from './useAgentSetup'
 export { type AgentTargetState, useAgentTargets } from './useAgentTargets'
 export { useUnchanged } from './useUnchanged'
 export { useUpgradeWork } from './useUpgradeWork'
+export { type WengineChange, wengineChange } from './wengineChange'

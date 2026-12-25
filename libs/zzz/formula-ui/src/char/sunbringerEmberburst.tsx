@@ -69,13 +69,17 @@ function conditionalDoc(
   }
 }
 
+// One label for all counters of a kind, so that a list can name them once.
+const usesLabel = ch('embermarkUses')
+const m2UsesLabel = ch('m2_embermarkUses')
+
 /** Use counts shown under each skill ability, for `createBaseSheet`'s `perSkillAbility` */
 export const sunbringerEmberburstUsesPerAbility = usesConditionals.reduce(
   (bySkill, { skill, ability, m2, metadata }) => {
     const byAbility = (bySkill[skill] ??= {})
     byAbility[ability] = [
       ...(byAbility[ability] ?? []),
-      conditionalDoc(metadata, ch(m2 ? 'm2_embermarkUses' : 'embermarkUses')),
+      conditionalDoc(metadata, m2 ? m2UsesLabel : usesLabel),
     ]
     return bySkill
   },

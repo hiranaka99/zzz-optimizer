@@ -7,7 +7,7 @@ import {
 import { read } from '@genshin-optimizer/pando/engine'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { useTargetSetting, useTeam } from '@genshin-optimizer/zzz/db-ui'
+import { useTeam } from '@genshin-optimizer/zzz/db-ui'
 import * as JoyauDore from '@genshin-optimizer/zzz/formula/meta/wengine/JoyauDore'
 import { InputAdornment, Stack } from '@mui/material'
 import { useContext } from 'react'
@@ -16,6 +16,7 @@ import { fieldForBuff } from '../../char/sheetUtil'
 import {
   useSetConditionals,
   useSetupOwner,
+  useSquadConditionals,
   useZzzCalcContext,
 } from '../../hooks'
 import { teamBuffControl } from '../../teammate/teamBuffDocuments'
@@ -51,10 +52,10 @@ function BuildupCoverage() {
 function ContributorShares() {
   const { t } = useTranslation('equipment')
   // The card scopes its conditionals to the wearer. These belong to each
-  // contributor, so read and edit the squad's settings directly.
+  // contributor, so read and edit those of the whole squad.
   const main = useSetupOwner()!
   const team = useTeam(main)!
-  const conditionals = useTargetSetting(main, 'conditionals')
+  const conditionals = useSquadConditionals(main)
   const set = useSetConditionals(main)
   const { sheet, name: condKey } = cond.buildupMissed
   return (

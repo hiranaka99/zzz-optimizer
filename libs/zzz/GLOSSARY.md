@@ -196,6 +196,10 @@ _Avoid_: Better disc (it may turn out worse), recommendation
 One change to an Agent's build that is only calculated, never made or saved, such as one more roll of a substat. Everything else stays as it is. The **What would help** panel shows what each one does for the target, whether or not the player owns anything that would bring it.
 _Avoid_: Upgrade candidate (a disc the player owns), recommendation
 
+**Trial W-Engine**:
+A W-Engine, owned or not, that the player picks in the **What would help** panel to compare with the equipped one. Its level, phase and conditional effects are set there for this one calculation, and forgotten once the panel closes. The effects start with what the squad has saved for it.
+_Avoid_: Preview (the game texts and sheets that W-Engine filters show)
+
 **Protected Agent**:
 An Agent whose gear the player keeps: no other Agent's Search uses their Drive Discs or W-Engine, even when equipped gear is allowed. Their own Search still does. The other squad members' gear is left out of a Search as well, but that alone doesn't make them protected.
 _Avoid_: Locked Agent (a lock is the in-game mark on a piece of gear), excluded Agent

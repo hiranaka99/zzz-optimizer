@@ -1,9 +1,10 @@
-import { type Unit, valueString } from '@genshin-optimizer/common/util'
-import type {
-  SetupChange,
-  TriedChange,
+import type { Unit } from '@genshin-optimizer/common/util'
+import {
+  Gain,
+  type TrialChange,
+  type TrialResult,
 } from '@genshin-optimizer/zzz/formula-ui/upgrades'
-import { isBetter, relativeGain } from '@genshin-optimizer/zzz/solver'
+import { isBetter } from '@genshin-optimizer/zzz/solver'
 import { Box, Typography } from '@mui/material'
 import { type ReactNode, useId } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -19,11 +20,11 @@ export type ChangeGroup = {
     label: ReactNode
     /** Below the row. Rendered in a block. */
     notes?: ReactNode
-    change: SetupChange
+    change: TrialChange
   }[]
 }
 
-type Results = ReadonlyMap<SetupChange, TriedChange>
+type Results = ReadonlyMap<TrialChange, TrialResult>
 
 /**
  * Lists each group by gain. Until a group has all of its results, its rows stay
@@ -65,9 +66,9 @@ function Group({
   unit: Unit
 }) {
   const titleId = useId()
-  const tried = rows.map((row) => ({ ...row, result: results.get(row.change) }))
-  if (tried.every(({ result }) => result))
-    tried.sort((a, b) => sortValue(b.result!) - sortValue(a.result!))
+  const list = rows.map((row) => ({ ...row, result: results.get(row.change) }))
+  if (list.every(({ result }) => result))
+    list.sort((a, b) => sortValue(b.result!) - sortValue(a.result!))
   return (
     <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
       <Typography id={titleId} component="h3" sx={{ fontWeight: 700 }}>
@@ -83,7 +84,7 @@ function Group({
         aria-labelledby={titleId}
         sx={{ listStyle: 'none', m: 0, mt: 0.5, p: 0 }}
       >
-        {tried.map(({ id, label, notes, result }) => (
+        {list.map(({ id, label, notes, result }) => (
           <Box
             key={id}
             component="li"
@@ -99,7 +100,11 @@ function Group({
               <Box component="span" sx={{ minWidth: 0 }}>
                 {label}
               </Box>
-              {result ? <Gain result={result} unit={unit} /> : <span>…</span>}
+              {result ? (
+                <ResultGain result={result} unit={unit} />
+              ) : (
+                <span>…</span>
+              )}
             </Box>
             {notes && (
               <Typography
@@ -118,47 +123,36 @@ function Group({
 }
 
 /** Differences that are only rounding don't change the order. */
-function sortValue({ value, current = 0 }: TriedChange) {
+function sortValue({ value, current = 0 }: TrialResult) {
   if (value === undefined) return Number.NEGATIVE_INFINITY
   return isBetter(value, current) || isBetter(current, value) ? value : current
 }
 
 /** What a change adds to the target, or takes from it. */
-export function Gain({
+export function ResultGain({
   result: { value, current = 0 },
   unit,
 }: {
-  result: Pick<TriedChange, 'value' | 'current'>
+  result: Pick<TrialResult, 'value' | 'current'>
   /** Of the target's value */
   unit: Unit
 }) {
   const { t } = useTranslation('whatWouldHelp')
-  const known = value !== undefined && Number.isFinite(value - current)
-  const better = known && isBetter(value, current)
-  const worse = known && isBetter(current, value)
   return (
     <Box
       component="strong"
-      sx={{
-        flexShrink: 0,
-        fontVariantNumeric: 'tabular-nums',
-        color: better ? 'success.light' : worse ? 'error.light' : undefined,
-      }}
+      sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}
     >
-      {!known
-        ? t('row.unavailable')
-        : better || worse
-          ? gainText(value, current, unit)
-          : t('row.noGain')}
+      {value === undefined || !Number.isFinite(value - current) ? (
+        t('row.unavailable')
+      ) : (
+        <Gain
+          value={value}
+          current={current}
+          unit={unit}
+          none={t('row.noGain')}
+        />
+      )}
     </Box>
   )
-}
-
-/** As a part of the current value, or in full if that is 0. */
-function gainText(value: number, current: number, unit: Unit) {
-  const gain = relativeGain(value, current)
-  const text = current ? valueString(gain, '%', 1) : valueString(gain, unit)
-  // A small change isn't none.
-  if (current && !Number.parseFloat(text)) return gain > 0 ? '<0.1%' : '>-0.1%'
-  return gain > 0 ? `+${text}` : text
 }
