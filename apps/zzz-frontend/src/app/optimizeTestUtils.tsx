@@ -192,8 +192,11 @@ export async function linkGame(database: ZzzDatabase) {
     .map(({ message }) => message)
   const { agents, ...header } = initial.steps.at(-1)!.message as LiveSnapshot
   const rows = new Map<string, { id: string }>()
-  for (const [i, id] of database.discs.keys.entries())
-    rows.set(id, { ...database.discs.storedValue(id), id: `disc:${i + 1}` })
+  for (const [i, id] of database.discs.keys.entries()) {
+    // The game doesn't say when a disc was added.
+    const { addedDate, ...disc } = database.discs.storedValue(id)!
+    rows.set(id, { ...disc, id: `disc:${i + 1}` })
+  }
   for (const [i, id] of database.wengines.keys.entries())
     rows.set(id, {
       ...database.wengines.storedValue(id),

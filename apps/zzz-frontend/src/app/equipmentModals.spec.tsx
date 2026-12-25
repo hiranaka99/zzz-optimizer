@@ -1,4 +1,5 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageCharacter from '@genshin-optimizer/zzz/page-characters'
@@ -17,7 +18,7 @@ import {
 } from '@genshin-optimizer/zzz/ui/wengine'
 import { WengineSwapModal } from '@genshin-optimizer/zzz/ui/wengine-swap'
 import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { type ReactNode, StrictMode, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -450,6 +451,87 @@ it('selects the exact disc ID even when it matches a slot number', async () => {
   fireEvent.click(await screen.findByAltText('Disc Piece Image'))
   expect(onChangeId).toHaveBeenCalledWith('4')
   expect(onClose).toHaveBeenCalledOnce()
+})
+
+it('sorts the discs to swap in the order of the Discs page, after the equipped one', async () => {
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01') })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  const add = (setKey: DiscSetKey, level: number) => {
+    vi.advanceTimersByTime(1000)
+    return db.discs.new({
+      setKey,
+      rarity: 'S',
+      slotKey: '4',
+      mainStatKey: 'hp_',
+      level,
+      substats: [],
+      location: '',
+      lock: false,
+      trash: false,
+    })
+  }
+  add('SwingJazz', 12)
+  add('PufferElectro', 9)
+  const equipped = add('ChaosJazz', 3)
+  add('AstralVoice', 15)
+  render(
+    page(
+      db,
+      <DiscSwapModal
+        show
+        disc={db.discs.get(equipped)}
+        slotKey="4"
+        onChangeId={vi.fn()}
+        onClose={vi.fn()}
+      />
+    )
+  )
+  await screen.findAllByAltText('Disc Piece Image')
+  const sets = () =>
+    screen.getAllByText(/^\[4\]/).map((name) => name.textContent!.slice(4))
+  expect(sets()).toEqual([
+    'Chaos Jazz',
+    'Astral Voice',
+    'Swing Jazz',
+    'Puffer Electro',
+  ])
+
+  const sort = within(screen.getByRole('group', { name: 'Sort by' }))
+  async function sortBy(from: string, to: string) {
+    fireEvent.click(sort.getByRole('button', { name: from }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: to }))
+    })
+  }
+  await sortBy('Level', 'Set')
+  expect(sets()).toEqual([
+    'Chaos Jazz',
+    'Swing Jazz',
+    'Puffer Electro',
+    'Astral Voice',
+  ])
+  fireEvent.click(sort.getByRole('button', { name: 'Descending' }))
+  expect(sets()).toEqual([
+    'Chaos Jazz',
+    'Astral Voice',
+    'Puffer Electro',
+    'Swing Jazz',
+  ])
+  expect(db.displayDisc.get()).toMatchObject({
+    sortType: 'set',
+    ascending: true,
+  })
+  await sortBy('Set', 'Newest')
+  fireEvent.click(sort.getByRole('button', { name: 'Ascending' }))
+  expect(sets()).toEqual([
+    'Chaos Jazz',
+    'Astral Voice',
+    'Puffer Electro',
+    'Swing Jazz',
+  ])
 })
 
 it('finds a swap candidate by display name and by the previous compact key', () => {

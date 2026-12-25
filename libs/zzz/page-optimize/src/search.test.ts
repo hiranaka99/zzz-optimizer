@@ -609,6 +609,28 @@ it('outdates results when an import replaces the search results', async () => {
   expect(search.get().current).toBe(false)
 })
 
+it('keeps results current when a backup dates the discs in use', async () => {
+  const { render, start, finish, database, discIds, search } = setup()
+  // As stored before discs had a date
+  const { discs } = database
+  const undated = discs.values.map((disc) => ({
+    ...disc,
+    addedDate: undefined,
+  }))
+  discs.clear()
+  for (const disc of undated) discs.set(disc.id, disc)
+  render()
+  await start()
+  await finish()
+
+  const backup = database.exportZOOD()
+  const dated = backup.discs!.map((disc) => ({ ...disc, addedDate: 5 }))
+  database.importZOOD({ ...backup, discs: dated }, false, false)
+  expect(discs.get(discIds[1])?.addedDate).toBe(5)
+  render()
+  expect(search.get().current).toBe(true)
+})
+
 it('remembers a start until the inputs arrive', async () => {
   const { render, start, search, searches } = setup()
   await start()

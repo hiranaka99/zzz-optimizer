@@ -351,6 +351,8 @@ function upsert(
   consumed: (id: string) => boolean
 ) {
   const ids: Record<string, string> = {}
+  // All new discs of an update get the same date. Stored ones keep theirs.
+  const addedDate = Date.now()
   for (const row of snapshot.agents) {
     const agent =
       row.potential !== undefined && consumed(row.id)
@@ -381,7 +383,7 @@ function upsert(
       )
     )
       continue
-    if (!db.discs.set(id, { ...disc, lock, trash })) return
+    if (!db.discs.set(id, { ...disc, lock, trash, addedDate })) return
   }
   for (const engine of snapshot.wengines) {
     const id = prior[engine.id] ?? db.wengines.generateKey()

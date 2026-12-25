@@ -459,7 +459,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
               </Suspense>
             </Stack>
           </Box>
-          {/* Role Value */}
         </Grid>
       </Grid>
     </Box>

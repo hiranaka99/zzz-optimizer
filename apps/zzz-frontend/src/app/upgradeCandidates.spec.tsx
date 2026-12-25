@@ -273,10 +273,17 @@ it('works through hundreds of discs step by step, and drops old work when the se
   ).toBeNull()
 }, 60000)
 
-it('keeps the list when a piece of gear is locked, but not when the gear changes', async () => {
+it('keeps the list when a piece of gear is locked or dated, but not when the gear changes', async () => {
   const { database, add } = setup()
   const worn = add('1', { level: 6, location: 'Anby' })
   const candidate = add('2')
+  // As stored before discs had a date
+  const undated = database.discs.values.map((disc) => ({
+    ...disc,
+    addedDate: undefined,
+  }))
+  database.discs.clear()
+  for (const disc of undated) database.discs.set(disc.id, disc)
   await openCandidates(database)
   await checked(2)
   const list = upgradeRows()
@@ -286,6 +293,11 @@ it('keeps the list when a piece of gear is locked, but not when the gear changes
     () => database.discs.set(candidate, { lock: true }),
     () => database.discs.set(candidate, { trash: true }),
     () => database.wengines.set(engine, { lock: true }),
+    () => {
+      const backup = database.exportZOOD()
+      const discs = backup.discs!.map((disc) => ({ ...disc, addedDate: 5 }))
+      database.importZOOD({ ...backup, discs }, true, false)
+    },
     // Not a candidate, as another Agent's gear is left out
     () => add('3', { location: 'Billy' }),
   ]) {
@@ -293,7 +305,7 @@ it('keeps the list when a piece of gear is locked, but not when the gear changes
     expect(screen.queryByText('Checking discs…')).toBeNull()
     expect(upgradeRows()).toEqual(list)
   }
-  expect(database.discs.get(worn)?.lock).toBe(true)
+  expect(database.discs.get(worn)).toMatchObject({ lock: true, addedDate: 5 })
   expect(database.wengines.get(engine)?.lock).toBe(true)
 
   act(() => void database.discs.set(candidate, { level: 3 }))

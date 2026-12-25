@@ -1,5 +1,13 @@
 # ZZZ database
 
+## When a disc was added
+
+`addedDate` is set once, when a disc is added by hand, by a scan, by a file from another tool or by Live Import. All new discs of one file or one update share it. `DiscDataManager` ignores it in edits, so a disc keeps its date, or stays without one. Discs from before it was stored have none and count as the oldest.
+
+ZOOD files downloaded from the app bring their own dates, and a new disc without one in such a file stays without one. A date in files from other tools is ignored. A disc that matches a stored one keeps the stored date and takes the one from the app's file only if it has none.
+
+The date isn't part of what makes a disc the same. Leave it out wherever discs are compared, as with `lock` and `trash`.
+
 ## Inventory benchmark
 
 Run from the root with dependencies installed. Copy the benchmark source into the same location on the baseline revision before bundling it there.

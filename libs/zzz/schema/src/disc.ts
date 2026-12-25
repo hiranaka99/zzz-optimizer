@@ -21,7 +21,7 @@ import {
   statKeyTextMap,
 } from '@genshin-optimizer/zzz/consts'
 import { z } from 'zod'
-import { boundedNumber, isRecord } from './record'
+import { boundedNumber, isTimestamp, isRecord } from './record'
 
 export const substatSchema = z.object({
   key: zodEnumWithDefault([...allDiscSubStatKeys, ''] as const, ''),
@@ -43,6 +43,8 @@ export const discSchema = z.object({
   location: zodEnumWithDefault(allLocationKeys, ''),
   lock: zodBoolean(),
   trash: zodBoolean(),
+  /** When the disc was added. Discs from before this was stored have none. */
+  addedDate: z.number().refine(isTimestamp).optional().catch(undefined),
 })
 
 export type ISubstat = z.infer<typeof substatSchema>
@@ -108,10 +110,19 @@ function parseSubstatArray(input: unknown): ISubstat[] {
   return stats
 }
 
+/** Like discSchema, sets no date on a disc that has none. */
+function withAddedDate(obj: Record<string, unknown>, disc: IDisc): IDisc {
+  if ('addedDate' in obj) {
+    const date = obj['addedDate']
+    disc.addedDate = isTimestamp(date) ? date : undefined
+  }
+  return disc
+}
+
 /** Fast equivalent of discSchema for individual inventory records. */
 export function parseDisc(obj: unknown): IDisc | undefined {
   if (!isRecord(obj)) return undefined
-  return {
+  const disc: IDisc = {
     setKey: setKey(obj['setKey']),
     slotKey: slotKey(obj['slotKey']),
     level: boundedNumber(obj['level'], 0, 15),
@@ -122,6 +133,7 @@ export function parseDisc(obj: unknown): IDisc | undefined {
     lock: obj['lock'] === true,
     trash: obj['trash'] === true,
   }
+  return withAddedDate(obj, disc)
 }
 
 export function validateDisc(
@@ -154,6 +166,7 @@ function readDisc(obj: unknown, allowZeroSub: boolean, raw?: string) {
   const owner = location(obj['location'])
   const lock = obj['lock'] === true
   const trash = obj['trash'] === true
+  const addedDate = obj['addedDate']
 
   // All strings here are enum keys without JSON escapes. Compare tokens as
   // we go, including key order, whitespace and numeric spelling, without
@@ -217,6 +230,7 @@ function readDisc(obj: unknown, allowZeroSub: boolean, raw?: string) {
     match(String(lock))
     match(',"trash":')
     match(String(trash))
+    if (isTimestamp(addedDate)) match(`,"addedDate":${addedDate}`)
     match('}')
   }
   if (offset === raw?.length) return { disc: obj as IDisc, repaired: false }
@@ -231,7 +245,7 @@ function readDisc(obj: unknown, allowZeroSub: boolean, raw?: string) {
     lock,
     trash,
   }
-  return { disc, repaired: true }
+  return { disc: withAddedDate(obj, disc), repaired: true }
 }
 
 const discValidationBaseSchema = z.object({
