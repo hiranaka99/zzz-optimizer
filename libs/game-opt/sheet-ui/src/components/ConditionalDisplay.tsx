@@ -393,12 +393,13 @@ function NumConditional({
     <Box sx={{ px: 2 }}>
       {(labelEle || badgeEle) && (
         <Typography
+          component="div"
           sx={{
             display: 'flex',
             justifyContent: 'space-between',
           }}
         >
-          <span id={labelId}>{labelEle}</span> <Badge>{badgeEle}</Badge>
+          <div id={labelId}>{labelEle}</div> <Badge>{badgeEle}</Badge>
         </Typography>
       )}
       <CondSlider

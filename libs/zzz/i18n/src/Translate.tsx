@@ -27,7 +27,7 @@ function LinkedTooltip({
         <Translate ns={ns} key18={`${baseKey18}.name`} />
       </Typography>
       <Divider />
-      <Typography variant="body1">
+      <Typography variant="body1" component="div">
         <Translate ns={ns} key18={`${baseKey18}.desc`} />
       </Typography>
     </Suspense>
