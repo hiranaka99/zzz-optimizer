@@ -416,3 +416,23 @@ it('doesn’t add the Agent in the address while Live Import manages the roster'
   fireEvent.click(add)
   expect(database.chars.get('Billy')).toBeUndefined()
 }, 60000)
+
+it('keeps the open tab while it checks what another tab saved', async () => {
+  save(['Anby', 'Billy'], 'Anby')
+  const { teams } = stored()
+  teams.getOrCreate('Anby')
+  // The page waits until a squad with a target has been checked.
+  teams.setFrame0('Anby', { ref: { sheet: 'stat', name: 'atk', dim: 'final' } })
+  await open('/optimize/Anby')
+  await openBuildsTab(
+    await screen.findByRole('tab', { name: 'Optimize & Builds' }, slow)
+  )
+  await inOtherTab(({ database }) => database.chars.set('Billy', { level: 60 }))
+  await shows('Anby')
+  const builds = { name: 'Optimize & Builds', selected: true }
+  expect(await screen.findByRole('tab', builds)).toBeTruthy()
+  // An Agent without a squad starts on Setup.
+  await switchAgent('Anby', 'Billy')
+  const setup = { name: 'Setup', selected: true }
+  expect(await screen.findByRole('tab', setup)).toBeTruthy()
+}, 60000)

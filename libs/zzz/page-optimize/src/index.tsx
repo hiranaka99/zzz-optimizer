@@ -134,13 +134,18 @@ const SwitchCharacter = memo(function SwitchCharacter({
   )
 })
 
+type OpenAgent = {
+  characterKey: CharacterKey
+  tab: OptimizeTab
+  setTab: (tab: OptimizeTab) => void
+}
+
 const OptimizePageContent = memo(function OptimizePageContent({
   characterKey,
-}: {
-  characterKey: CharacterKey
-}) {
+  tab,
+  setTab,
+}: OpenAgent) {
   const { t } = useTranslation('page_optimize')
-  const [tab, setTab] = useState<OptimizeTab>('setup')
   const { database } = useDatabaseContext()
   const search = useMemo(
     () => createSearch({ database, characterKey, solver: createBuildSolver() }),
@@ -156,12 +161,12 @@ const OptimizePageContent = memo(function OptimizePageContent({
       setSeen(search.get().results)
       startTransition(() => setTab(tab))
     },
-    [search]
+    [search, setTab]
   )
   const startSearch = useCallback(() => {
     search.start()
     setTab('optimize')
-  }, [search])
+  }, [search, setTab])
   const destination = useRef<string>(undefined)
   const openSetup = useCallback(
     (section: string) => {
@@ -457,17 +462,26 @@ const frameConditionals = (team?: Team) => team?.frames[0]?.conditionals ?? []
 
 export default function PageOptimize() {
   const { database } = useDatabaseContext()
-  const { agent, owned, unknown } = useShownAgent()
+  const shown = useShownAgent()
+  return <OptimizeSession key={database.dbIndex} {...shown} />
+}
+
+function OptimizeSession({
+  agent,
+  owned,
+  unknown,
+}: ReturnType<typeof useShownAgent>) {
+  const [tab, setTab] = useState<OptimizeTab>('setup')
   return (
-    // On the outside, to keep its list open while new data is checked.
-    <EquipSession key={database.dbIndex} agent={agent}>
+    // Like the open tab, on the outside to stay while new data is checked.
+    <EquipSession agent={agent}>
       {unknown ? (
         <NotFound agent />
       ) : !agent ? (
         <AgentChoice />
       ) : owned ? (
         <ValidatedTeams>
-          <OptimizeWorkspace characterKey={agent} />
+          <OptimizeWorkspace characterKey={agent} tab={tab} setTab={setTab} />
         </ValidatedTeams>
       ) : (
         <AddAgent characterKey={agent} />
@@ -476,15 +490,17 @@ export default function PageOptimize() {
   )
 }
 
-function OptimizeWorkspace({ characterKey }: { characterKey: CharacterKey }) {
+function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
   const { database } = useDatabaseContext()
 
   const { t } = useTranslation(['charNames_gen', 'page_optimize', 'sheet'])
   const character = useCharacter(characterKey)
   const team = useTeam(characterKey)
   useEffect(() => {
-    if (!team) database.teams.getOrCreate(characterKey)
-  }, [characterKey, team, database.teams])
+    if (team) return
+    database.teams.getOrCreate(characterKey)
+    setTab('setup')
+  }, [characterKey, team, database.teams, setTab])
   useTitle(
     useMemo(() => {
       const charName = t(`charNames_gen:${characterKey}`)
@@ -521,6 +537,13 @@ function OptimizeWorkspace({ characterKey }: { characterKey: CharacterKey }) {
   )
 
   const conditionals = useStableTeamSlice(team, frameConditionals)
+  const content = (
+    <OptimizePageContent
+      characterKey={characterKey}
+      tab={tab}
+      setTab={setTab}
+    />
+  )
 
   return (
     <Box>
@@ -541,11 +564,9 @@ function OptimizeWorkspace({ characterKey }: { characterKey: CharacterKey }) {
                     <SetConditionalContext.Provider value={setConditional}>
                       <ThemeProvider theme={optimizeTheme}>
                         {shouldShowDevComponents ? (
-                          <DebugReadProvider>
-                            <OptimizePageContent characterKey={characterKey} />
-                          </DebugReadProvider>
+                          <DebugReadProvider>{content}</DebugReadProvider>
                         ) : (
-                          <OptimizePageContent characterKey={characterKey} />
+                          content
                         )}
                       </ThemeProvider>
                     </SetConditionalContext.Provider>
