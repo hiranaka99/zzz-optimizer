@@ -57,6 +57,9 @@ describe.each([
           windswept,
         ])
         expect(before.hits(main).dmg.size).toBeGreaterThan(5)
+        const emberburst = 'Sunbringer core_emberburst formula derivedDmg '
+        if (main === 'Sunbringer')
+          expect(before.hits(main).dmg.get(emberburst)).toBeGreaterThan(0)
         expectFactor(factor, after.hits(main), before.hits(main))
         expectFactor(1, after.hits('Billy'), before.hits('Billy'))
       }
