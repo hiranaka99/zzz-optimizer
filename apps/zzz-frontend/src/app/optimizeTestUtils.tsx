@@ -381,6 +381,21 @@ export async function renderOptimize(
   }
 }
 
+/** Picks another Agent on the Optimize page, also behind an open dialog. */
+export async function switchAgent(from: string, to: string) {
+  const wait = { timeout: 10000 }
+  const button = { hidden: true, name: from }
+  fireEvent.click(await screen.findByRole('button', button, wait))
+  const picker = within(
+    await screen.findByRole('dialog', { name: 'Select Character' }, wait)
+  )
+  const agent = await picker.findByRole('heading', { name: to }, wait)
+  await act(async () => {
+    fireEvent.click(agent.closest('button')!)
+  })
+  await screen.findByRole('button', { hidden: true, name: to }, wait)
+}
+
 /** The one status with a message. Live regions stay mounted while empty. */
 export function currentStatus() {
   const messages = screen

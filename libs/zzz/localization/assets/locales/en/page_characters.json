@@ -21,6 +21,10 @@
     "coreStat": "Core Stat",
     "notUnlocked": "Not Unlocked"
   },
+  "optimizeLink": {
+    "text": "Optimize",
+    "name": "Open {{name}} in Optimize"
+  },
   "characterEditor": {
     "done": "Done",
     "localSave": "Changes save automatically to this local database.",

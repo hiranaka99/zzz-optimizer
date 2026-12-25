@@ -4,19 +4,35 @@ import { serveBuild } from './server.mjs'
 
 const notes = 'Release notes from the test'
 
-/** Every page, with something that only this page shows. */
+/** Every page, with its name in the title and something that only it shows. */
 export const pages = {
-  Home: { path: '/', shows: (page) => page.getByText(notes) },
-  Discs: { path: '/discs', shows: button('Add disc') },
-  Characters: { path: '/characters', shows: button('Add Character') },
-  'W-Engines': { path: '/wengines', shows: button('Add W-Engine') },
+  Home: { path: '/', title: '', shows: (page) => page.getByText(notes) },
+  Discs: { path: '/discs', title: 'Discs', shows: button('Add disc') },
+  Characters: {
+    path: '/characters',
+    title: 'Characters',
+    shows: button('Add Character'),
+  },
+  'W-Engines': {
+    path: '/wengines',
+    title: 'W-Engines',
+    shows: button('Add W-Engine'),
+  },
   // The seeded target. It appears once the saved squads have been validated.
-  Optimize: { path: '/optimize', shows: button(/Basic Attack: Turbo Volt/) },
+  Optimize: {
+    path: '/optimize',
+    title: 'Optimize - Anby',
+    shows: button(/Basic Attack: Turbo Volt/),
+  },
   Settings: {
     path: '/settings',
+    title: 'Settings',
     shows: (page) => page.getByText('Current Database'),
   },
-} satisfies Record<string, { path: string; shows: (page: Page) => Locator }>
+} satisfies Record<
+  string,
+  { path: string; title: string; shows: (page: Page) => Locator }
+>
 export type PageName = keyof typeof pages
 export const pageNames = Object.keys(pages) as PageName[]
 
@@ -40,10 +56,10 @@ class Site {
     if (!this.problems.includes(line)) this.problems.push(line)
   }
 
-  /** Opens a page by its address, like a bookmark or a reload. */
-  async open(name: PageName) {
-    this.visiting = name
-    await this.page.goto(`${this.url}#${pages[name].path}`)
+  /** Opens a page by its address, or by one below it, like a bookmark or a reload. */
+  async open(name: PageName, address: string = pages[name].path) {
+    this.visiting = address === pages[name].path ? name : address
+    await this.page.goto(`${this.url}#${address}`)
     await this.expectShown(name)
   }
 
@@ -89,6 +105,9 @@ class Site {
       pages[name].shows(this.page),
       `${name} should appear`
     ).toBeVisible()
+    await expect(this.page).toHaveTitle(
+      [pages[name].title, 'Zenless Optimizer'].filter(Boolean).join(' - ')
+    )
     await this.settle()
   }
 

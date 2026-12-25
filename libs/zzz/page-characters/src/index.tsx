@@ -32,6 +32,7 @@ import {
   CommandBarCount,
   CommandBarSearch,
 } from '@genshin-optimizer/zzz/ui/command-bar'
+import { NotFound } from '@genshin-optimizer/zzz/ui/not-found'
 import {
   CharacterFilters,
   CharacterRarityToggle,
@@ -39,6 +40,7 @@ import {
   characterSortSx,
   ElementToggle,
 } from '@genshin-optimizer/zzz/ui/toggles'
+import { agentInAddress } from '@genshin-optimizer/zzz/util'
 import AddIcon from '@mui/icons-material/Add'
 import {
   Alert,
@@ -85,6 +87,15 @@ const numToShowMap = { xs: 3, sm: 6, md: 6, lg: 9, xl: 12 }
 const sortKeys = Object.keys(characterSortMap)
 
 export default function PageCharacter() {
+  const requestedKey = agentInAddress(useMatch('/characters/*')?.params['*'])
+  return requestedKey === null ? (
+    <NotFound agent />
+  ) : (
+    <Roster requestedKey={requestedKey} />
+  )
+}
+
+function Roster({ requestedKey }: { requestedKey: CharacterKey | undefined }) {
   const { t } = useTranslation(['page_characters', 'ui', 'charNames_gen'])
   const theme = useTheme()
   const compact = useMediaQuery(theme.breakpoints.down('md'))
@@ -94,10 +105,6 @@ export default function PageCharacter() {
   const navigate = useNavigate()
   const { state } = useLocation()
   const addButtonRef = useRef<HTMLButtonElement>(null)
-  const requestedKey = useMatch('/characters/*')?.params['*']?.replace(
-    /\/+$/,
-    ''
-  )
   const charKeys = useDataManagerKeys(database.chars)
   const characterKey = charKeys.find((key) => key === requestedKey)
   useEffect(() => {
@@ -396,6 +403,7 @@ export default function PageCharacter() {
                     : undefined
               }
               onClick={editCharacter}
+              optimizeLink
             />
           ))}
         </Box>

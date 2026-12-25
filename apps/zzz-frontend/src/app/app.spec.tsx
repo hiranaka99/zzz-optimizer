@@ -335,6 +335,23 @@ describe('App', () => {
       })
     })
 
+    it('names a page in the browser tab while it loads and when it fails', async () => {
+      const page = Promise.withResolvers<{ default: ComponentType }>()
+      const Slow = lazy(() => page.promise)
+      document.title = ''
+      await openApp('discs', (name) => () => {
+        if (name === 'discs') return <Slow />
+        throw new Error('Broken page')
+      })
+      expect(screen.getByRole('progressbar')).toBeTruthy()
+      expect(document.title).toBe('Discs - Zenless Optimizer')
+      await act(async () => page.resolve({ default: () => 'The discs page' }))
+      await screen.findByText('The discs page')
+      openPage('settings')
+      await screen.findByRole('alert')
+      expect(document.title).toBe('Settings - Zenless Optimizer')
+    })
+
     it('reloads once by itself, without a message, when the page cannot be loaded', async () => {
       const reload = stubReload()
       await openApp('discs', missingFile)
@@ -988,12 +1005,30 @@ describe('App', () => {
     const settleImports = () => act(() => vi.dynamicImportSettled())
     const openOptimize = async () => {
       await import('@genshin-optimizer/zzz/page-optimize')
-      openPage('optimize')
+      act(() => {
+        location.hash = '#/optimize/Anby'
+      })
       const tab = { name: 'Optimize & Builds' }
       await settleImports()
       fireEvent.click(await screen.findByRole('tab', tab, slow))
       await settleImports()
       await screen.findByRole('button', { name: 'Disc filters' }, slow)
+    }
+    // Picking an Agent would add them to the roster of this tab only.
+    const openChoice = async () => {
+      await import('@genshin-optimizer/zzz/page-optimize')
+      openPage('optimize')
+      await settleImports()
+      const dialog = await screen.findByRole('dialog', {}, slow)
+      const agent = { name: 'Anby' }
+      fireEvent.click(await within(dialog).findByRole('heading', agent, slow))
+      const add = { name: 'Add Anby' }
+      const button = await screen.findByRole<HTMLButtonElement>(
+        'button',
+        add,
+        slow
+      )
+      expect(button.disabled).toBe(true)
     }
     const openEditor = async () => {
       await import('@genshin-optimizer/zzz/formula-ui/roster-editor')
@@ -1030,7 +1065,7 @@ describe('App', () => {
         openOptimize,
         (db) => db.chars.getOrCreate('Anby'),
       ],
-      ['Optimize without any Agent', openOptimize, () => {}],
+      ['the Agent choice of Optimize without any Agent', openChoice, () => {}],
       [
         'the editor for an Agent with a saved target',
         openEditor,

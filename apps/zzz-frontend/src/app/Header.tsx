@@ -6,6 +6,7 @@ import { AnvilIcon } from '@genshin-optimizer/common/svgicons'
 import { Tally } from '@genshin-optimizer/common/ui'
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import { agentInAddress } from '@genshin-optimizer/zzz/util'
 import CalculateIcon from '@mui/icons-material/Calculate'
 import DiscFullIcon from '@mui/icons-material/DiscFull'
 import MenuIcon from '@mui/icons-material/Menu'
@@ -36,6 +37,18 @@ import { prefetchRoute } from './pages'
 function prefetchEvents(path: string) {
   const prefetch = () => prefetchRoute(path)
   return { onPointerEnter: prefetch, onFocus: prefetch }
+}
+
+/**
+ * Optimize goes on to the address of the Agent used last. From that address, it
+ * shouldn't end up in the history twice. Another tab can have used another Agent.
+ */
+function useReplacesEntry() {
+  const { database } = useDatabaseContext()
+  const lastUsed = useDataEntryBase(database.dbMeta, (meta) => meta.optCharKey)
+  const shown = agentInAddress(useMatch('/optimize/*')?.params['*'])
+  return (tab: string) =>
+    (tab === 'optimize' && shown && shown === lastUsed) || undefined
 }
 
 type ITab = {
@@ -133,7 +146,14 @@ export default function Header({ anchor }: { anchor: string }) {
   )
 }
 
-const maincontent = [discs, wengines, characters, optimize, settings] as const
+/** The pages with a tab in the header. They have the same names in the title. */
+export const headerTabs = [
+  discs,
+  wengines,
+  characters,
+  optimize,
+  settings,
+] as const
 
 function HeaderContent({ anchor }: { anchor: string }) {
   const theme = useTheme()
@@ -144,9 +164,12 @@ function HeaderContent({ anchor }: { anchor: string }) {
   } = useMatch({ path: '/:currentTab', end: false }) ?? {
     params: { currentTab: '' },
   }
-  if (isMobile)
-    return <MobileHeader anchor={anchor} currentTab={currentTab ?? ''} />
-  return <DesktopHeader anchor={anchor} currentTab={currentTab ?? ''} />
+  const tab =
+    !currentTab || headerTabs.some(({ value }) => value === currentTab)
+      ? (currentTab ?? '')
+      : false
+  if (isMobile) return <MobileHeader anchor={anchor} currentTab={tab} />
+  return <DesktopHeader anchor={anchor} currentTab={tab} />
 }
 
 function DesktopHeader({
@@ -154,12 +177,14 @@ function DesktopHeader({
   currentTab,
 }: {
   anchor: string
-  currentTab: string
+  /** False for an address without a tab. */
+  currentTab: string | false
 }) {
   const theme = useTheme()
   const showLabels = useMediaQuery(theme.breakpoints.up('lg'))
   const { t } = useTranslation(['ui', 'header'])
   const headerRef = useHeaderHeightVar()
+  const replacesEntry = useReplacesEntry()
   return (
     <AppBar
       ref={headerRef}
@@ -207,8 +232,7 @@ function DesktopHeader({
                 variant="h6"
                 sx={{ px: 1, fontWeight: 'Normal', fontSize: '1.125rem' }}
               >
-                Zenless Optimizer
-                {/* TODO: {t('pageTitle')} */}
+                {t('pageTitle')}
               </Typography>
               {shouldShowDevComponents && (
                 <Typography variant="body1">(Dev Mode)</Typography>
@@ -216,7 +240,7 @@ function DesktopHeader({
             </Box>
           }
         />
-        {maincontent.map(({ i18Key, value, to, icon, textSuffix }) => {
+        {headerTabs.map(({ i18Key, value, to, icon, textSuffix }) => {
           const tooltipIcon = showLabels ? (
             icon
           ) : (
@@ -231,6 +255,7 @@ function DesktopHeader({
               component={RouterLink}
               nativeButton={false}
               to={to}
+              replace={replacesEntry(value)}
               {...prefetchEvents(to)}
               icon={tooltipIcon as ReactElement<any>}
               iconPosition="start"
@@ -257,14 +282,13 @@ function DesktopHeader({
   )
 }
 
-const mobileContent = [discs, wengines, characters, optimize, settings] as const
-
 function MobileHeader({
   anchor,
   currentTab,
 }: {
   anchor: string
-  currentTab: string
+  /** False for an address without a tab. */
+  currentTab: string | false
 }) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -274,6 +298,7 @@ function MobileHeader({
 
   const { t } = useTranslation(['ui', 'header'])
   const headerRef = useHeaderHeightVar()
+  const replacesEntry = useReplacesEntry()
   return (
     <>
       <AppBar
@@ -328,18 +353,16 @@ function MobileHeader({
               to={'/'}
               {...prefetchEvents('/')}
               onClick={handleDrawerToggle}
-              label={
-                'Zenless Optimizer'
-                // <Typography>{t('pageTitle')}</Typography>
-              }
+              label={t('pageTitle')}
             />
-            {mobileContent.map(({ i18Key, value, to, icon, textSuffix }) => (
+            {headerTabs.map(({ i18Key, value, to, icon, textSuffix }) => (
               <Tab
                 key={value}
                 value={value}
                 component={RouterLink}
                 nativeButton={false}
                 to={to}
+                replace={replacesEntry(value)}
                 {...prefetchEvents(to)}
                 onClick={handleDrawerToggle}
                 icon={icon as ReactElement<any>}

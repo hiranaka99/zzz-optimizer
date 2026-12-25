@@ -11,6 +11,7 @@ import {
   openBuildsTab,
   renderOptimize,
   setupAnby,
+  switchAgent,
   targetTurboVolt,
 } from './optimizeTestUtils'
 
@@ -324,6 +325,25 @@ it('defers search controls until first visit and keeps a running search across S
   )
 }, 30000)
 
+it('ends a running search but keeps the open tab when the player switches Agents', async () => {
+  const { database } = await openSearch(1)
+  database.chars.getOrCreate('Nicole')
+  database.teams.getOrCreate('Nicole')
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  click(/^optimize$/i)
+  await vi.waitFor(() => expect(Worker).toHaveBeenCalled(), 10000)
+  const [worker] = Worker.mock.instances
+  act(() => worker.report(30))
+  expect(worker.terminate).not.toHaveBeenCalled()
+  await switchAgent('Anby', 'Nicole')
+  await afterSheets(() => expect(worker.terminate).toHaveBeenCalledOnce())
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(screen.getByRole('tab', { selected: true }).textContent).toMatch(
+    /Optimize & Builds/
+  )
+}, 30000)
+
 it('starts from Setup with the keyboard, keeps focus and says why an edit stopped the search', async () => {
   const { database, configId, unmount } = await openSearch(1, false)
   const Worker = vi.fn(BrowserWorker)
@@ -379,9 +399,6 @@ it('keeps searching while newly equipped gear loads its sheet, and says that a n
     screen.getByRole('progressbar', { name: 'Search progress' })
   )
   expect(worker.terminate).not.toHaveBeenCalled()
-  expect(
-    screen.getByRole('progressbar', { name: 'Search progress' })
-  ).toBeTruthy()
   await act(async () => {
     database.chars.getOrCreate('Nicole')
     database.teams.setTeammate('Anby', 'Nicole', 0)

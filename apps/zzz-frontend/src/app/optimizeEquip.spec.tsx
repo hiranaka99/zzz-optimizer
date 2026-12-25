@@ -586,6 +586,18 @@ it('keeps Undo through a new search, cancellation and failure, then replaces it 
   expect(screen.queryByRole('alert')).toBeNull()
 }, 30000)
 
+it('undoes the equip after a switch to another Agent', async () => {
+  const { database, oldEngine } = await openBuild(true)
+  equip()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  const undo = { name: /undo.*build 1.*Anby/i }
+  expect(await screen.findByRole('button', undo)).toBeTruthy()
+  await testUtils.switchAgent('Anby', 'Billy')
+  fireEvent.click(await screen.findByRole('button', undo))
+  await screen.findByText(/restored.*Anby/i)
+  expect(database.chars.get('Anby')?.equippedWengine).toBe(oldEngine)
+}, 30000)
+
 it.each(['switch', 'reload'])(
   'clears Undo on database %s',
   async (action) => {
@@ -1072,12 +1084,9 @@ it('keeps the list open when the new W-Engine takes away the target and its resu
 it.each(['Agent', 'database slot', 'lock'] as const)(
   'closes the list with a change of the %s',
   async (change) => {
-    const { database, view } = await openLocked()
+    const { view } = await openLocked()
     showSwaps()
-    if (change === 'Agent')
-      act(() => {
-        database.dbMeta.set({ optCharKey: 'Billy' })
-      })
+    if (change === 'Agent') await testUtils.switchAgent('Anby', 'Billy')
     if (change === 'database slot') view.switchDatabase(setupAnby({}).database)
     if (change === 'lock') {
       localStorage.removeItem('zzzLiveImportEnabled')

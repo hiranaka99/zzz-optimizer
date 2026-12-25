@@ -45,7 +45,7 @@ async function renderDiscs(database: ZzzDatabase) {
   const pages = (
     <Routes>
       <Route path="/discs" element={<PageDiscs />} />
-      <Route path="/optimize" element={<PageOptimize />} />
+      <Route path="/optimize/*" element={<PageOptimize />} />
     </Routes>
   )
   return render(app(database, pages, '/discs'))
@@ -284,15 +284,8 @@ it('shows the target of each row, looks up the squad and enemy, and opens Optimi
   )
 
   const link = screen.getByRole('link', { name: 'Open Billy in Optimize' })
-  const auxClick = (button: number) =>
-    fireEvent(link, new MouseEvent('auxclick', { bubbles: true, button }))
-  database.dbMeta.set({ optCharKey: 'Anby' })
-  auxClick(2)
-  expect(database.dbMeta.get().optCharKey).toBe('Anby')
-  // A middle click opens a new tab, which reads the saved Agent.
-  auxClick(1)
-  expect(database.dbMeta.get().optCharKey).toBe('Billy')
-  database.dbMeta.set({ optCharKey: 'Anby' })
+  // The browser opens it in a new tab as well, whichever Agent was used last.
+  expect(link.getAttribute('href')).toBe('/optimize/Billy')
   await act(async () => fireEvent.click(link))
   expect(database.dbMeta.get().optCharKey).toBe('Billy')
   expect(

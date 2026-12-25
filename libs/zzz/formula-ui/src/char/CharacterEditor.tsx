@@ -18,6 +18,7 @@ import {
   CharacterCompactMindscapeSelector,
   CoreDropdown,
   EquippedGrid,
+  OptimizeLink,
   SkillDropdown,
 } from '@genshin-optimizer/zzz/ui/character'
 import { statHighlightScope } from '@genshin-optimizer/zzz/ui/highlight'
@@ -40,10 +41,12 @@ import { DeleteCharacterButton } from './DeleteCharacterButton'
 type CharacterDisplayCardProps = {
   characterKey: CharacterKey
   onClose?: () => void
+  optimizeLink?: boolean
 }
 export function CharacterEditorContent({
   characterKey,
   onClose,
+  optimizeLink,
 }: CharacterDisplayCardProps) {
   const character = useCharacter(characterKey)
   const locked = useInventoryLocked()
@@ -56,7 +59,11 @@ export function CharacterEditorContent({
     >
       <CharacterContext.Provider value={character}>
         {/* Reset open menus and portaled edit dialogs when the link changes. */}
-        <Content key={String(locked)} onClose={onClose} />
+        <Content
+          key={String(locked)}
+          onClose={onClose}
+          optimizeLink={optimizeLink}
+        />
       </CharacterContext.Provider>
     </CardContent>
   )
@@ -105,7 +112,10 @@ function KeepGearSwitch({ characterKey }: { characterKey: CharacterKey }) {
   )
 }
 
-export function Content({ onClose }: { onClose?: () => void }) {
+export function Content({
+  onClose,
+  optimizeLink = false,
+}: Omit<CharacterDisplayCardProps, 'characterKey'>) {
   const { t } = useTranslation(['page_characters', 'ui'])
   const locked = useInventoryLocked()
   const { database } = useDatabaseContext()
@@ -154,6 +164,9 @@ export function Content({ onClose }: { onClose?: () => void }) {
             : t('characterEditor.localSave')}
         </Typography>
         <DeleteCharacterButton characterKey={characterKey} disabled={locked} />
+        {optimizeLink && (
+          <OptimizeLink characterKey={characterKey} sx={{ minHeight: 44 }} />
+        )}
         {onClose && (
           <Button
             onClick={onClose}
