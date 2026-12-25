@@ -10,6 +10,7 @@ import { z } from 'zod'
 import type { DiscIds, ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
 import type { ImportResult } from '../exim'
+import { savedStatSchema } from './OptConfigDataManager'
 import {
   conditionalSchema,
   correctTargetName,
@@ -40,6 +41,8 @@ const generatedBuildSchema = buildGearSchema.extend({
    * of the list's `hits`. Lists from before this was saved lack it.
    */
   hitValues: z.array(z.number()).optional().catch(undefined),
+  /** What the build had of the list's `secondStat` at that time. */
+  secondValue: z.number().optional().catch(undefined),
 })
 
 export type GeneratedBuild = z.infer<typeof generatedBuildSchema>
@@ -98,6 +101,8 @@ const searchResultsSchema = buildSearchSchema.extend({
   conditionals: z.array(conditionalSchema).optional().catch(undefined),
   /** The player ended the search early, so better builds may exist. */
   partial: z.literal(true).optional().catch(undefined),
+  /** The stat that decided between equally good builds, if one did. */
+  secondStat: savedStatSchema,
 })
 
 // A saved build is an entry with an Agent and one set of pieces. It has no
@@ -106,7 +111,9 @@ const savedBuildSchema = buildSearchSchema.extend({
   builds: z
     .array(buildGearSchema)
     .min(1)
-    .transform(([gear]) => [{ ...gear, value: 0, hitValues: undefined }]),
+    .transform(([gear]) => [
+      { ...gear, value: 0, hitValues: undefined, secondValue: undefined },
+    ]),
   agent: z.enum(allCharacterKeys),
   name: z.string().trim().catch(''),
   savedDate: dateSchema,
@@ -207,10 +214,12 @@ export class GeneratedBuildListDataManager extends DataManager<
       hits,
       ...rest
     } = result.data
+    const secondStat =
+      'secondStat' in result.data ? result.data.secondStat : undefined
 
     // Validate builds with database lookups
     const builds: GeneratedBuild[] = rawBuilds.map((build) => {
-      const { discIds: discIdsRaw, value, hitValues } = build
+      const { discIds: discIdsRaw, value, hitValues, secondValue } = build
       let wengineId = storedId(build.wengineId, 'wengines')
 
       // Validate wengineId exists in database
@@ -230,6 +239,7 @@ export class GeneratedBuildListDataManager extends DataManager<
         wengineId,
         value,
         ...(hits && hitValues?.length === hits.length && { hitValues }),
+        ...(secondStat && secondValue !== undefined && { secondValue }),
       }
     })
 

@@ -67,6 +67,7 @@ function fill(db: ZzzDatabase) {
   const builds = [
     {
       value: 7.5,
+      secondValue: 950,
       wengineId: wengineIds[2],
       discIds: {
         ...objKeyMap(allDiscSlotKeys, () => undefined),
@@ -93,6 +94,7 @@ function fill(db: ZzzDatabase) {
     critMode: 'crit',
     conditionals: [...conditionals],
     partial: true,
+    secondStat: { q: 'def', qt: 'initial' },
     targetAgent: 'Billy',
   })
   const optConfigId = db.optConfigs.new({
@@ -100,6 +102,7 @@ function fill(db: ZzzDatabase) {
       { tag: { q: 'hp' }, value: 100, isMax: true, disabled: true },
     ],
     maxBuildsToShow: 10,
+    secondStat: { q: 'anomProf', qt: 'final' },
     levelLow: 3,
     slot4: ['atk_'],
     setFilter4: ['SwingJazz'],
@@ -109,7 +112,7 @@ function fill(db: ZzzDatabase) {
     wEngineTypes: ['stun'],
     generatedBuildListId,
   })
-  const [{ value: _, ...gear }] = builds
+  const [{ value: _, secondValue: __, ...gear }] = builds
   db.generatedBuildList.saveBuild({
     agent: 'Anby',
     name: 'For bosses',
