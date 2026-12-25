@@ -177,7 +177,11 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        { title: ch('windBuildupAtk'), fieldValue: <WindBuildupShare /> },
+        {
+          title: ch('windBuildupAtk'),
+          fieldValue: <WindBuildupShare />,
+          metadata: cond.windBuildupAtk,
+        },
         { ...buffField('m4_buildup_atk_'), toFixed: 2 },
       ],
     },

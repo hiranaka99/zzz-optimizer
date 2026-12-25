@@ -1,5 +1,8 @@
 import type { Unit } from '@genshin-optimizer/common/util'
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
+import type {
+  Calculator,
+  IConditionalData,
+} from '@genshin-optimizer/game-opt/engine'
 import type { Tag } from '@genshin-optimizer/pando/engine'
 import type { ReactNode } from 'react'
 
@@ -32,6 +35,8 @@ export type TextField = {
   fieldValue: ReactNode
   toFixed?: number
   unit?: ReactNode
+  /** Set if `fieldValue` is a control for a conditional */
+  metadata?: IConditionalData
 }
 
 export type Field = TagField | TextField | MultiTagField

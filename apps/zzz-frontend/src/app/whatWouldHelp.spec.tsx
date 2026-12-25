@@ -44,12 +44,18 @@ afterEach(() => vi.unstubAllGlobals())
 
 const rolls = 'One more substat roll'
 
-/** Anby with a W-Engine and a hit that scales with ATK, CRIT and PEN. */
+/**
+ * Anby with a W-Engine and a hit that scales with ATK, CRIT and PEN. Everything
+ * is at its maximum, so that only discs are left to change.
+ */
 function setup() {
   const { database } = setupAnby({})
   targetTurboVolt(database)
+  const max = { basic: 12, dodge: 12, assist: 12, special: 12, chain: 12 }
+  database.chars.set('Anby', { ...max, core: 6, mindscape: 6 })
   database.wengines.new({
     ...initialWengine('DemaraBatteryMarkII'),
+    phase: 5,
     location: 'Anby',
   })
   const wear = (slotKey: DiscSlotKey, change?: Partial<ICachedDisc>) =>
