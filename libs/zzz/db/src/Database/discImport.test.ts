@@ -146,6 +146,122 @@ describe('identical discs in a file from another tool', () => {
   })
 })
 
+describe('a file without owners', () => {
+  const worn = { ...disc, location: 'Anby' } as const
+  const levelled: IDisc = {
+    ...disc,
+    level: 6,
+    substats: [...disc.substats, { key: 'def_', upgrades: 1 }],
+  }
+
+  it.each<[string, IDisc[], object, IDisc]>([
+    ['an identical spare', [disc, worn], disc, worn],
+    ['an older identical spare', [worn, disc], disc, worn],
+    [
+      'an identical spare with the lock of the file',
+      [locked, worn],
+      locked,
+      { ...worn, lock: true },
+    ],
+    [
+      'a spare that the disc may be an upgrade of',
+      [disc, worn],
+      levelled,
+      { ...levelled, location: 'Anby' },
+    ],
+  ])('keeps the disc of an Agent rather than %s', (_, stored, row, kept) => {
+    const db = withDiscs(...stored)
+    const { discs } = importFile(db, upload({ discs: [row] }, 'Scanner'))
+    expect(db.discs.values).toMatchObject([kept])
+    expect(db.discs.size).toBe(1)
+    expect(db.chars.get('Anby')?.equippedDiscs[4]).toBe(db.discs.keys[0])
+    expect(discs.unchanged.length + discs.upgraded.length).toBe(1)
+    expect(discs.remove).toMatchObject([{ location: '' }])
+  })
+
+  it.each<[string, Partial<IDisc>]>([
+    ['locked', { lock: true }],
+    ['marked as trash', { trash: true }],
+  ])('means the %s spare if nothing is deleted', (_, flags) => {
+    for (const row of [
+      { ...disc, ...flags },
+      { ...levelled, ...flags },
+    ]) {
+      const db = withDiscs({ ...disc, ...flags }, worn)
+      const before = db.discs.get('zzz_disc_1')
+      importFile(db, upload({ discs: [row] }, 'Scanner'), { keep: true })
+      expect(db.discs.values).toHaveLength(2)
+      expect(db.discs.get('zzz_disc_0')).toMatchObject(row)
+      expect(db.discs.get('zzz_disc_1')).toEqual(before)
+    }
+  })
+
+  it('leaves the locks alone if it lists every copy', () => {
+    const db = withDiscs(worn, locked, disc)
+    const before = byId(db)
+    for (const rows of [
+      [locked, disc, disc],
+      [disc, locked, disc],
+      [disc, disc, locked],
+    ]) {
+      importFile(db, upload({ discs: rows }, 'Scanner'))
+      expect(byId(db)).toEqual(before)
+    }
+  })
+})
+
+describe('a row without a lock value', () => {
+  const { lock: _, ...unknownLock } = disc
+  const file = (...discs: object[]) => upload({ discs }, 'Scanner')
+
+  it.each([undefined, null, 'yes'])(
+    'keeps the lock of the disc that it matches, here %s',
+    (lock) => {
+      for (const keep of [true, false])
+        for (const stored of [locked, disc]) {
+          const db = withDiscs({ ...stored, location: 'Anby' })
+          const before = byId(db)
+          for (const location of ['', 'Anby']) {
+            const row = { ...unknownLock, location, lock }
+            const { discs } = importFile(db, file(row), { keep })
+            expect(discs.unchanged).toHaveLength(1)
+            expect(byId(db)).toEqual(before)
+          }
+        }
+    }
+  )
+
+  it('keeps the lock of the disc that it upgrades', () => {
+    const db = withDiscs(locked)
+    const substats = [...disc.substats, { key: 'def_', upgrades: 1 }]
+    importFile(db, file({ ...unknownLock, level: 6, substats }))
+    expect(db.discs.values).toMatchObject([{ level: 6, lock: true }])
+  })
+
+  it('leaves the copy with the right lock to a row that has one', () => {
+    for (const stored of [
+      [locked, disc],
+      [disc, locked],
+    ]) {
+      const db = withDiscs(...stored)
+      const before = byId(db)
+      importFile(db, file(unknownLock, locked))
+      importFile(db, file(unknownLock, disc))
+      expect(byId(db)).toEqual(before)
+    }
+  })
+
+  it('adds a new disc as unlocked, and a lock in the file still counts', () => {
+    const db = withDiscs()
+    importFile(db, file(unknownLock))
+    expect(db.discs.values).toMatchObject([{ lock: false }])
+    importFile(db, file(locked))
+    expect(db.discs.values).toMatchObject([{ lock: true }])
+    importFile(db, file(disc))
+    expect(db.discs.values).toMatchObject([{ lock: false }])
+  })
+})
+
 it.each([['1'], ['disc_1'], [7]])(
   'stores a disc whose ID a reload cannot find under another one, here %s',
   (id) => {

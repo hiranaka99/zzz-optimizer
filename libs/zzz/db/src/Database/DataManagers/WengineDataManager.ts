@@ -15,6 +15,12 @@ import {
   takeKnownRows,
   type UploadedGear,
 } from '../exim'
+import {
+  copyRanks,
+  matchIdentical,
+  preferredCopy,
+  resolveOwners,
+} from './matchCopies'
 import { prioritizeLocation } from './prioritizeLocation'
 
 export function wengineStatsChanged(old: IWengine, wengine: IWengine) {
@@ -27,7 +33,7 @@ export function wengineStatsChanged(old: IWengine, wengine: IWengine) {
 }
 
 /** A valid W-Engine from a file. */
-type UploadedWengine = UploadedGear & { wengine: IWengine }
+type UploadedWengine = UploadedGear<IWengine>
 
 const sameAgent = (a: IWengine, b: IWengine) =>
   !!a.location && a.location === b.location
@@ -57,12 +63,10 @@ export class WengineDataManager extends EquipmentDataManager<
       result.rejectedIds.wengines.add((row as ICachedWengine | null)?.id)
     result.wengines.import = known.length + result.wengines.invalid.length
     const native = zood.source === zzzSource
-    const rows = known.map(
-      (row): UploadedWengine => ({
-        wengine: this.validate(row)!,
-        ...this.uploadedIds(row, native),
-      })
+    const rows = known.map((row) =>
+      this.uploadedGear(row, this.validate(row)!, native)
     )
+    resolveOwners(rows)
     this.mergeWengines(rows, known.some(namesOwner), result)
   }
   private mergeWengines(
@@ -74,7 +78,7 @@ export class WengineDataManager extends EquipmentDataManager<
     counts.beforeMerge = this.size
     const matches = result.ignoreDups
       ? new Map<UploadedWengine, ICachedWengine>()
-      : this.matchUpload(rows, hasEquipment)
+      : this.matchUpload(rows, hasEquipment, result.keepNotInImport)
     const matchedIds = new Set([...matches.values()].map(({ id }) => id))
     const unmatched = this.keys.filter((id) => !matchedIds.has(id))
     // Only a file with valid W-Engines can be a full inventory.
@@ -88,8 +92,9 @@ export class WengineDataManager extends EquipmentDataManager<
     const takenIds = new Set(this.keys)
     for (const { id } of rows) if (id) takenIds.add(id)
     for (const row of rows) {
-      const { wengine } = row
       const match = matches.get(row)
+      const wengine =
+        match && !row.hasLock ? { ...row.gear, lock: match.lock } : row.gear
       if (match)
         (wengineStatsChanged(match, wengine)
           ? counts.upgraded
@@ -119,7 +124,12 @@ export class WengineDataManager extends EquipmentDataManager<
     }
   }
   /** The stored copy that each W-Engine updates. Each copy is used once. */
-  private matchUpload(rows: UploadedWengine[], hasEquipment: boolean) {
+  private matchUpload(
+    rows: UploadedWengine[],
+    hasEquipment: boolean,
+    keepNotInImport: boolean
+  ) {
+    const ranks = copyRanks(hasEquipment, keepNotInImport)
     const matches = new Map<UploadedWengine, ICachedWengine>()
     const unmatched = new Map<WengineKey, Set<string>>()
     for (const { id, key } of this.values) {
@@ -127,46 +137,53 @@ export class WengineDataManager extends EquipmentDataManager<
       if (ids) ids.add(id)
       else unmatched.set(key, new Set([id]))
     }
-    // The smallest upgrade wins, then a free copy. A file without owners says
-    // nothing about free copies, so there an Agent's copy wins instead. Last,
-    // the lock decides, or identical copies would swap theirs on each upload.
-    const isBetter = (
-      a: ICachedWengine,
-      b: ICachedWengine,
-      { lock }: IWengine
-    ) =>
-      (a.level - b.level ||
-        a.modification - b.modification ||
-        a.phase - b.phase ||
-        (Number(!a.location) - Number(!b.location)) * (hasEquipment ? 1 : -1) ||
-        Number(a.lock === lock) - Number(b.lock === lock)) > 0
+    const take = (row: UploadedWengine, copy: ICachedWengine) => {
+      unmatched.get(copy.key)?.delete(copy.id)
+      matches.set(row, copy)
+    }
+    const copiesOf = ({ gear }: UploadedWengine) =>
+      this.findDups(gear, [...(unmatched.get(gear.key) ?? [])])
     // Better matches of the whole file go first, so that the order of the
     // file can't give a copy to the wrong W-Engine.
-    const passes: ((copy: ICachedWengine, row: UploadedWengine) => boolean)[] =
-      [
-        (copy, { id }) => copy.id === id,
-        (copy, { wengine }) =>
-          !wengineStatsChanged(copy, wengine) && sameAgent(copy, wengine),
-        (copy, { wengine }) => !wengineStatsChanged(copy, wengine),
-        (copy, { wengine }) => sameAgent(copy, wengine),
-        () => true,
-      ]
-    for (const accepts of passes)
+    const pass = (
+      accepts: (copy: ICachedWengine, row: UploadedWengine) => boolean
+    ) => {
       for (const row of rows) {
-        const ids = unmatched.get(row.wengine.key)
-        if (!ids?.size || matches.has(row)) continue
-        const { duplicated, upgraded } = this.findDups(row.wengine, [...ids])
-        const match = [...duplicated, ...upgraded]
+        if (matches.has(row)) continue
+        const { duplicated, upgraded } = copiesOf(row)
+        // The smallest upgrade goes first.
+        const candidates = [...duplicated, ...upgraded]
           .filter((copy) => accepts(copy, row))
-          .reduce<ICachedWengine | undefined>(
-            (best, copy) =>
-              best && !isBetter(copy, best, row.wengine) ? best : copy,
-            undefined
+          .sort(
+            (a, b) =>
+              b.level - a.level ||
+              b.modification - a.modification ||
+              b.phase - a.phase
           )
-        if (!match) continue
-        ids.delete(match.id)
-        matches.set(row, match)
+        const match = preferredCopy(
+          row,
+          candidates,
+          ranks,
+          (a, b) => !wengineStatsChanged(a, b)
+        )
+        if (match) take(row, match)
       }
+    }
+    pass((copy, { id }) => copy.id === id)
+    pass(
+      (copy, { gear }) =>
+        !wengineStatsChanged(copy, gear) && sameAgent(copy, gear)
+    )
+    matchIdentical(
+      rows.filter((row) => !matches.has(row)),
+      this.values.filter(({ key, id }) => unmatched.get(key)?.has(id)),
+      ranks,
+      ({ key, level, modification, phase }: IWengine) =>
+        `${key}:${level}:${modification}:${phase}`,
+      take
+    )
+    pass((copy, { gear }) => sameAgent(copy, gear))
+    pass(() => true)
     return matches
   }
   override toCache(

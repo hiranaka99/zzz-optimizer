@@ -228,6 +228,18 @@ describe('the Agents that hold W-Engines', () => {
     expect(db.chars.get('Anby')?.equippedWengine).toBe(id(1))
   })
 
+  it('keep the lock of theirs if a file without owners has the one of a spare', () => {
+    for (const phase of [1, 2]) {
+      const db = withEngines({ location: 'Anby' }, { lock: true })
+      const file = fileOf([{ ...engine, phase, lock: true }])
+      importEngines(db, file, { keep: true })
+      expect(db.wengines.values).toEqual([
+        { ...engine, location: 'Anby', id: id(0) },
+        { ...engine, phase, lock: true, id: id(1) },
+      ])
+    }
+  })
+
   it.each(['Nicole', 'NewAgent'])(
     'follow the file if one has an owner, here %s',
     (location) => {
@@ -250,6 +262,41 @@ describe('the Agents that hold W-Engines', () => {
       'Anby',
     ])
     expect(db.chars.get('Ben')?.equippedWengine).toBe('')
+  })
+})
+
+describe('a W-Engine without a lock value in the file', () => {
+  const { lock: _, ...unknownLock } = engine
+
+  it.each([undefined, null])('keeps the stored lock, here %s', (lock) => {
+    for (const keep of [true, false])
+      for (const phase of [1, 2]) {
+        const db = withEngines({ lock: true, location: 'Anby' })
+        const row = { ...unknownLock, phase, lock }
+        importEngines(db, fileOf([row]), { keep })
+        expect(db.wengines.values).toEqual([
+          { ...engine, phase, lock: true, location: 'Anby', id: id(0) },
+        ])
+      }
+  })
+
+  it('leaves the copy with the right lock to a row that has one', () => {
+    for (const rows of [
+      [engine, { ...engine, lock: true }],
+      [{ ...engine, lock: true }, engine],
+    ]) {
+      const db = withEngines(...rows)
+      const before = db.wengines.values
+      importEngines(db, fileOf([unknownLock, engine]))
+      importEngines(db, fileOf([unknownLock, { ...engine, lock: true }]))
+      expect(db.wengines.values).toEqual(before)
+    }
+  })
+
+  it('is added unlocked', () => {
+    const db = withEngines()
+    importEngines(db, fileOf([unknownLock]))
+    expect(db.wengines.values).toEqual([{ ...engine, id: id(0) }])
   })
 })
 
