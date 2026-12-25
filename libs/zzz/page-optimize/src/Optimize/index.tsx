@@ -79,6 +79,7 @@ import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { compactCount, LongSearchWarning } from './SearchSize'
 import { StatFilterCard } from './StatFilterCard'
 import { UpgradeCandidates } from './UpgradeCandidates'
+import { useBangbooEffect } from './useBangbooEffect'
 import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
 
@@ -157,6 +158,7 @@ function OptimizeWrapper({
     useTeam(characterKey),
     assumedConditionals
   )
+  const bangboo = useBangbooEffect()
   const luminizeNotices = useLuminizeTargetNotices()
   const perfectPitch = hits.filter(
     ({ ref }) => ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
@@ -225,6 +227,7 @@ function OptimizeWrapper({
     search.setInputs({
       hitMode,
       conditionals,
+      bangboo,
       target,
       optConfigId,
       filters: optConfig,
@@ -355,6 +358,7 @@ function OptimizeWrapper({
               <SearchAssumptions
                 critMode={hitMode}
                 conditionals={conditionals}
+                bangboo={bangboo}
                 wengineConditionals={wengineConditionals}
                 setConditionals={setConditionals}
                 openSetup={openSetup}

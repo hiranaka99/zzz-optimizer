@@ -11,6 +11,8 @@
     "target": "Target",
     "now": "now <strong>{{value}}</strong>",
     "squad": "Squad",
+    "bangboo": "Bangboo",
+    "bangbooOff": "Effect off",
     "enemy": "Enemy",
     "enemyChanged": "{{name}} (values changed)",
     "def": "DEF <strong>{{value}}</strong>",

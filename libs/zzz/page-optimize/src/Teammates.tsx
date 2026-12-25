@@ -53,10 +53,11 @@ import {
   useMemo,
   useState,
 } from 'react'
+import { BangbooSlot } from './Bangboo'
 
 const EXTRA_TEAMMATE_SLOTS = [1, 2] as const
 
-// This file does three things:
+// This file does three things for the squad, whose Bangboo has its own file:
 // - Pick which characters are teammates
 // - Scope sheet UI + conditionals to `src=teammate` → `dst=main`
 // - Render only the teammate buffs that actually affect the main unit
@@ -108,6 +109,7 @@ export function TeammatesSection() {
           onPick={setPickingSlot}
         />
       ))}
+      <BangbooSlot />
     </Box>
   )
 }

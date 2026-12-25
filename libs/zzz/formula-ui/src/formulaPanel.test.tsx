@@ -2,6 +2,7 @@ import { Calculator } from '@genshin-optimizer/game-opt/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
+  bangbooTagMapNodeEntries,
   conditionalEntries,
   discTagMapNodeEntries,
   enemy,
@@ -69,7 +70,8 @@ beforeAll(async () => {
       'SpectralGaze',
       'HailstormShrine',
       'DeepSeaVisitor',
-    ]
+    ],
+    ['Snap']
   )
 })
 afterEach(() => {
@@ -897,6 +899,25 @@ describe('stats in the formula panel', () => {
     const tooltip = screen.getByRole('tooltip', { hidden: true })
     expect(tooltip.textContent).toContain('CRIT Rate 29.0%')
     expect(tooltip.querySelector('button')).toBeNull()
+  })
+
+  it('names the Bangboo that raises a stat, its skill and what turns that on', () => {
+    // 10% at Lv. 10 (bangboo/54015.json in HakushinData c89ce79)
+    const { sources } = openPanel('Anby', basicHit, {
+      member: anbyGear,
+      team: [
+        ...bangbooTagMapNodeEntries({
+          key: 'Snap',
+          level: 60,
+          activeSkill: 10,
+          additionalAbility: 5,
+        }),
+        conditionalEntries('Snap', 'Anby', null)('superstar', 1),
+      ],
+    })
+    expect(sources('DMG Bonus 10%')).toEqual([
+      'Snap · Snap! Look at the Camera! Triggers a Dodge Counter, Quick Assist or Assist Follow-Up 10%',
+    ])
   })
 })
 

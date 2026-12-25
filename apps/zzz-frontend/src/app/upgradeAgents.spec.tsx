@@ -256,6 +256,7 @@ it('follows the disc filters of each Agent, and the default ones without a searc
 it('shows the target of each row, looks up the squad and enemy, and opens Optimize', async () => {
   const { database, add } = setup('Anby', 'Billy')
   database.teams.setTeammate('Billy', 'Anby', 0)
+  database.teams.setBangboo('Billy', 'Snap')
   database.teams.set('Billy', { enemyPreset: { ...heavyStriker, level: 50 } })
   database.teams.setTargetHit('Anby', {
     sheet: 'Anby',
@@ -278,7 +279,7 @@ it('shows the target of each row, looks up the squad and enemy, and opens Optimi
   expect(lookUp.getAttribute('aria-expanded')).toBe('true')
   const basis = (await screen.findByLabelText('What the numbers use'))
     .textContent
-  expect(basis).toContain('SquadBilly, Anby')
+  expect(basis).toContain('SquadBilly, AnbyBangbooSnap · Effect off')
   expect(basis).toMatch(
     /EnemyHeavy Striker \(values changed\) · DEF 953 · Not stunned/
   )

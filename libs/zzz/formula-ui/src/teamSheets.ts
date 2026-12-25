@@ -1,5 +1,9 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
+import type {
+  BangbooKey,
+  CharacterKey,
+  WengineKey,
+} from '@genshin-optimizer/zzz/consts'
 import {
   loadFormulaSheets,
   resetFormulaSheets,
@@ -7,6 +11,7 @@ import {
   teamSheetLoader,
 } from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
+import type { BangbooUISheet } from './bangboo/consts'
 import type { CharUISheet } from './char/consts'
 import { loadCharacterLabels } from './sheetLocales.mjs'
 
@@ -25,12 +30,18 @@ const engines = sheetLoader<WengineKey, UISheetElement>(
   (key) => import(`./wengine/sheets/${key}.tsx`),
   onLoad
 )
+const bangboos = sheetLoader<BangbooKey, BangbooUISheet>(
+  (key) => import(`./bangboo/sheets/${key}.tsx`),
+  onLoad
+)
 export const charSheets = chars.sheets
 export const wengineUiSheets = engines.sheets
+export const bangbooUiSheets = bangboos.sheets
 
 const loadSheets = teamSheetLoader(
   chars.request,
   engines.request,
+  bangboos.request,
   loadFormulaSheets
 )
 
@@ -46,9 +57,10 @@ export const loadedDiscs = discs.sheets
 
 export function loadTeamSheets(
   characterKeys: readonly CharacterKey[],
-  wengineKeys: readonly WengineKey[]
+  wengineKeys: readonly WengineKey[],
+  bangbooKeys: readonly BangbooKey[] = []
 ) {
-  const members = loadMembers(characterKeys, wengineKeys)
+  const members = loadMembers(characterKeys, wengineKeys, bangbooKeys)
   const documents = discs.request('disc')
   return documents ? Promise.all([members, documents]) : members
 }
@@ -57,6 +69,7 @@ export function loadTeamSheets(
 export function resetTeamSheets() {
   chars.reset()
   engines.reset()
+  bangboos.reset()
   discs.reset()
   sheetRevision++
   resetFormulaSheets()
@@ -64,15 +77,17 @@ export function resetTeamSheets() {
 
 function loadMembers(
   characterKeys: readonly CharacterKey[],
-  wengineKeys: readonly WengineKey[]
+  wengineKeys: readonly WengineKey[],
+  bangbooKeys: readonly BangbooKey[] = []
 ) {
-  const pending = loadSheets(characterKeys, wengineKeys)
+  const pending = loadSheets(characterKeys, wengineKeys, bangbooKeys)
   // Start the whole squad's text alongside the imports. Let useTranslation
   // suspend only consumers that actually need an outstanding response.
   if (pending)
     void i18n.loadNamespaces([
       ...characterKeys.map((key) => `char_${key}_gen`),
       ...wengineKeys.map((key) => `wengine_${key}_gen`),
+      ...bangbooKeys.map((key) => `bangboo_${key}_gen`),
     ])
   return pending
 }
@@ -80,9 +95,10 @@ function loadMembers(
 /** Suspend before exposing a calculator or documents for a partially loaded team. */
 export function readTeamSheets(
   characterKeys: readonly CharacterKey[],
-  wengineKeys: readonly WengineKey[]
+  wengineKeys: readonly WengineKey[],
+  bangbooKeys?: readonly BangbooKey[]
 ) {
-  const pending = loadTeamSheets(characterKeys, wengineKeys)
+  const pending = loadTeamSheets(characterKeys, wengineKeys, bangbooKeys)
   if (pending) throw pending
 }
 
@@ -91,11 +107,12 @@ export function readTeamSheets(
  * equipment documents never render here, so leave those out. */
 export function readRosterSheets(
   characterKeys: readonly CharacterKey[],
-  wengineKeys: readonly WengineKey[]
+  wengineKeys: readonly WengineKey[],
+  bangbooKeys?: readonly BangbooKey[]
 ) {
   const main = loadMembers(characterKeys.slice(0, 1), [])
   const teammates = loadSheets(characterKeys.slice(1), [])
-  const engines = loadFormulaSheets([], wengineKeys)
+  const engines = loadFormulaSheets([], wengineKeys, bangbooKeys)
   if (main || teammates || engines)
     throw Promise.all([main, teammates, engines])
 }

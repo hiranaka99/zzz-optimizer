@@ -309,5 +309,12 @@ function Basis({ agent, current }: { agent: AgentUpgrades; current: number }) {
   const { key } = agent.check
   const saved = useTeam(key)
   const team = useMemo(() => saved ?? initialTeam(key), [saved, key])
-  return <UpgradeBasis target={agent.target} current={current} team={team} />
+  return (
+    <UpgradeBasis
+      target={agent.target}
+      current={current}
+      team={team}
+      bangboo={agent.bangboo}
+    />
+  )
 }

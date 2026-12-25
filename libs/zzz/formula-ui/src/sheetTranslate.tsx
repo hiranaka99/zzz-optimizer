@@ -1,4 +1,5 @@
 import type {
+  BangbooKey,
   CharacterKey,
   DiscSetKey,
   WengineKey,
@@ -23,9 +24,10 @@ type Translated = [
 export function trans(typeKey: 'char', key: CharacterKey): Translated
 export function trans(typeKey: 'wengine', key: WengineKey): Translated
 export function trans(typeKey: 'disc', key: DiscSetKey): Translated
+export function trans(typeKey: 'bangboo', key: BangbooKey): Translated
 export function trans(
-  typeKey: 'char' | 'wengine' | 'disc',
-  key: CharacterKey | WengineKey | DiscSetKey
+  typeKey: 'char' | 'wengine' | 'disc' | 'bangboo',
+  key: CharacterKey | WengineKey | DiscSetKey | BangbooKey
 ): Translated {
   return [
     (strKey: string, values?: Record<string, string | number>) => (

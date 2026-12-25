@@ -5,7 +5,7 @@ import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
 // Keep authoring one file per item, but ship the small overrides together
 // with the lazy sheet UI. Generated descriptions stay on demand.
 const equipment = import.meta.glob<object>(
-  '../../localization/assets/locales/en/{disc,wengine}_*.json',
+  '../../localization/assets/locales/en/{bangboo,disc,wengine}_*.json',
   { eager: true, import: 'default' }
 )
 registerEnglish({
