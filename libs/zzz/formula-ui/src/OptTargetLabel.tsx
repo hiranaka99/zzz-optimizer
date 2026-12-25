@@ -1,3 +1,4 @@
+import type { TargetHit } from '@genshin-optimizer/zzz/db'
 import { Box, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import type { ResolvedOptTarget, ResolvedTargetHit } from './agentCalculator'
@@ -38,7 +39,7 @@ export function TargetHitLabel({
 export function HitStunned({
   hit: { stunned },
 }: {
-  hit: Pick<ResolvedTargetHit, 'stunned'>
+  hit: Pick<TargetHit, 'stunned'>
 }) {
   const { t } = useTranslation('page_optimize')
   return stunned === undefined

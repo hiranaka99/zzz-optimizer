@@ -47,6 +47,7 @@ function HitShares({
   const { t } = useTranslation('page_optimize')
   const titleId = useId()
   const shares = shareTexts(values)
+  const differ = hits.some(({ stunned }) => stunned !== undefined)
   const title = !base
     ? t('hitShares.title')
     : base.name
@@ -84,11 +85,23 @@ function HitShares({
           <Box
             key={i}
             component="li"
-            sx={{ display: 'flex', alignItems: 'center', gap: 0.75, py: 0.25 }}
+            sx={{
+              display: 'flex',
+              flexWrap: differ ? { xs: 'wrap', sm: 'nowrap' } : undefined,
+              alignItems: 'center',
+              columnGap: 0.75,
+              py: 0.25,
+            }}
           >
             {/* The label can only shrink in a flex box */}
             <Box
-              sx={{ display: 'flex', minWidth: 0, overflowWrap: 'anywhere' }}
+              sx={{
+                display: 'flex',
+                minWidth: 0,
+                overflowWrap: 'anywhere',
+                // It shrinks instead of wrapping the line
+                flex: differ ? { xs: '1 1 0', sm: '0 1 auto' } : undefined,
+              }}
             >
               {hit.ref ? (
                 <TargetHitLabel hit={hit} inline />
@@ -96,16 +109,29 @@ function HitShares({
                 t('hitShares.unknownHit')
               )}
             </Box>
-            {/* On phones the state goes below the count, to leave room for the label */}
             <Box
               component="span"
-              sx={{ flexShrink: 0, maxWidth: { xs: '6.5rem', sm: 'none' } }}
+              sx={differ ? { display: 'contents' } : { flexShrink: 0 }}
             >
-              {t('hitCount', { value: hit.count })}
-              {hit.stunned !== undefined && (
+              <Box component="span" sx={{ flexShrink: 0 }}>
+                {t('hitCount', { value: hit.count })}
+              </Box>
+              {differ && (
                 <>
                   {' '}
-                  <HitStunned hit={hit} />
+                  <Box
+                    component="span"
+                    sx={{
+                      color: 'text.secondary',
+                      flexShrink: 0,
+                      // On phones it has its own line, below the label
+                      order: { xs: 1, sm: 0 },
+                      flexBasis: { xs: '100%', sm: 'auto' },
+                      pl: { xs: 3, sm: 0 },
+                    }}
+                  >
+                    <HitStunned hit={hit} />
+                  </Box>
                 </>
               )}
             </Box>{' '}
