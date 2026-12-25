@@ -21,7 +21,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   addDisc,
-  openBuildsTab,
+  linkGame,
   renderOptimize,
   upgradeRows,
   upgradesChecked,
@@ -688,4 +688,84 @@ it('compares upgrade candidates by Ellen’s hit', async () => {
   expect(rows).toHaveLength(database.discs.keys.length - squads.length)
   const shown = rows.map((row) => row.match(/Gain([+-]?[\d.]+)%/)?.[1])
   expect(shown[0]).toBe(`+${valueString(gains[0], '%', 1).replace('%', '')}`)
+}, 60000)
+
+it('still names the hits of Ellen’s target in results from before the own one is used', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database } = setup({ chosen: true })
+  database.teams.setTargetHits(dealer, severalHits)
+  const first = await renderOptimize(database)
+  await search()
+  first.unmount()
+  database.teams.setTargetAgent(geared, undefined)
+  database.teams.setTeammate(geared, null, 0)
+  await renderOptimize(reload(database))
+  expect(await screen.findByText(/^Build 1: Ellen’s Total DMG/)).toBeTruthy()
+  const [shares] = await screen.findAllByRole('list', {
+    name: /^Share of each hit/,
+  })
+  const texts = within(shares)
+    .getAllByRole('listitem')
+    .map(({ textContent }) => textContent)
+  expect(texts).toHaveLength(2)
+  for (const text of texts) expect(text).toContain('Flash Freeze Trimming')
+}, 60000)
+
+it('lists the changed stats that the Agent whose gear changes has', async () => {
+  const { database } = setup()
+  const { chars, teams, generatedBuildList } = database
+  // Only a Rupture Agent has Sheer Force, so Ellen doesn't.
+  const rupture = 'Yixuan'
+  chars.getOrCreate(rupture)
+  teams.getOrCreate(rupture)
+  teams.setTeammate(rupture, dealer, 0)
+  teams.setTeammate(dealer, rupture, 1)
+  teams.setTargetAgent(rupture, dealer)
+  database.dbMeta.set({ optCharKey: rupture })
+  const atk = addDisc(database, '6', { mainStatKey: 'atk_', level: 15 })
+  generatedBuildList.saveBuild({
+    agent: rupture,
+    name: 'With ATK',
+    gear: { discIds: { '6': atk } as never },
+  })
+  await renderOptimize(database)
+  click('Expand With ATK')
+  const details = await screen.findByRole('region', { name: /^With ATK/ }, wait)
+  const stats = within(
+    await within(details).findByRole('list', { name: /^Changed stats/ })
+  )
+    .getAllByRole('listitem')
+    .map(({ textContent }) => textContent)
+  expect(stats).toContainEqual(expect.stringMatching(/^\s*Sheer Force.*→/))
+}, 60000)
+
+it('has Ellen’s hit in the list of swaps to make in the game', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database } = setup({ chosen: true })
+  // Live Import doesn't accept Lv. 15 discs with two substats.
+  for (const [id, { level, substats }] of database.discs.entries) {
+    if (level !== 15) continue
+    const [flat, crit] = substats
+    database.discs.set(id, {
+      substats: [
+        flat,
+        crit,
+        { key: 'pen', upgrades: 1 },
+        { key: 'anomProf', upgrades: 7 - crit.upgrades },
+      ],
+    })
+  }
+  const game = await linkGame(database)
+  await renderOptimize(database)
+  await search()
+  game.connect()
+  const [{ builds }] = database.generatedBuildList.values
+  click('Show swaps for build 1')
+  const swaps = within(await screen.findByRole('dialog'))
+  const ellen = await swaps.findByRole('group', { name: 'Ellen’s target' })
+  await waitFor(
+    () => expect(ellen.textContent).toContain(valueString(builds[0].value)),
+    wait
+  )
+  expect(swaps.queryByRole('group', { name: 'Soukaku' })).toBeNull()
 }, 60000)

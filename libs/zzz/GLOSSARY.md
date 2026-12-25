@@ -185,6 +185,9 @@ _Avoid_: Main Agent (they can be a teammate in the squad that is used)
 The Agent whose setup a Search uses: their squad, target, hit mode, conditionals, bonus stats and enemy. It is the **Geared Agent** unless the gear is for another squad member's target.
 _Avoid_: Damage dealer (their target can be anything)
 
+**Teammate's target**:
+Another squad member's **Target**, exactly as saved in that member's own setup, used for the **Geared Agent**'s Search. The member is then the **Setup owner**. The choice is saved with the Geared Agent's squad and stays saved while it can't be used, for example because the member left the squad. The Geared Agent's own target is kept and never replaces it silently.
+
 **Upgrade candidate**:
 A Drive Disc that could replace the one an Agent wears in the same slot, judged by what it does for their optimization target at its maximum level. Candidates follow the disc filters and gear rules of the Agent's Search, except for its level range. A disc the Agent already wears is one too until it is at its maximum level.
 _Avoid_: Better disc (it may turn out worse), recommendation

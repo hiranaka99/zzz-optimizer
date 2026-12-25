@@ -138,12 +138,7 @@ export const isSavedBuild = (
 /** The search that found a build, to tell the player where it is from. */
 export type BuildSearch = Pick<
   GeneratedBuildList,
-  | 'target'
-  | 'targetLabel'
-  | 'targetName'
-  | 'targetAgent'
-  | 'hits'
-  | 'buildDate'
+  'target' | 'targetLabel' | 'targetName' | 'targetAgent' | 'hits' | 'buildDate'
 >
 
 export type SavedBuild = SavedBuildFields & {
