@@ -1040,3 +1040,42 @@ it('treats a restored level as pristine even before the field loses focus', asyn
   expect(confirm).not.toHaveBeenCalled()
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+it('returns focus to an edited W-Engine without scrolling to its new place', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  db.wengines.set('high', {
+    ...initialWengine('TheBrimstone'),
+    level: 50,
+    modification: 4,
+  })
+  db.wengines.set('mid', {
+    ...initialWengine('StarlightEngine'),
+    level: 30,
+    modification: 2,
+  })
+  db.wengines.set('low', {
+    ...initialWengine('TheVault'),
+    level: 1,
+    modification: 0,
+  })
+  renderInventory(db)
+  const edit = screen.getByRole('button', { name: /^Edit The Vault,/ })
+  await act(async () => edit.focus())
+  fireEvent.click(edit)
+  const editor = within(
+    await screen.findByRole(
+      'dialog',
+      { name: 'Edit W-Engine' },
+      { timeout: 5000 }
+    )
+  )
+  const level = editor.getByRole('spinbutton', { name: 'Level' })
+  fireEvent.change(level, { target: { value: '60' } })
+  fireEvent.blur(level)
+  const focus = vi.spyOn(edit, 'focus')
+  fireEvent.click(editor.getByRole('button', { name: 'Save' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getAllByRole('listitem')[0].textContent).toContain('The Vault')
+  expect(document.activeElement).toBe(edit)
+  expect(focus.mock.calls).toEqual([[{ preventScroll: true }]])
+})

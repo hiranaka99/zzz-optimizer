@@ -68,10 +68,9 @@ function ShowingItem({
         ns={namespace}
         i18nKey="showingNum"
         count={numShowing}
-        value={total}
+        values={{ value: total }}
       >
-        Showing <b>{{ count: numShowing } as any}</b> out of{' '}
-        {{ value: total } as any} Items
+        Showing <b>{'{{count}}'}</b> out of {'{{value}}'} Items
       </Trans>
     </Typography>
   )

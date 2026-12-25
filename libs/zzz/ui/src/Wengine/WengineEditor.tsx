@@ -26,7 +26,7 @@ import {
   IconButton,
   Typography,
 } from '@mui/material'
-import { type JSX, Suspense, useId, useState } from 'react'
+import { type JSX, Suspense, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { StatDisplay } from '../Character/StatDisplay'
@@ -111,6 +111,22 @@ function DraftEditor({ initial, onSave, onClose }: DraftEditorProps) {
   )
 }
 
+/**
+ * Returns focus when the dialog around it closes. The dialog's own way would
+ * scroll the page to an edited W-Engine that moved to another place in the list.
+ */
+function ReturnFocus() {
+  useEffect(() => {
+    // This runs before the dialog takes the focus.
+    const previous = document.activeElement
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus({ preventScroll: true })
+    }
+  }, [])
+  return null
+}
+
 function WengineEditorBody({
   wengine,
   saved,
@@ -153,6 +169,7 @@ function WengineEditorBody({
   return (
     <ModalWrapper
       open
+      disableRestoreFocus
       onClose={onClose}
       containerProps={{
         maxWidth: 'md',
@@ -173,6 +190,7 @@ function WengineEditorBody({
             : undefined
         }
       >
+        <ReturnFocus />
         <Suspense fallback={null}>
           {showModal !== undefined && (
             <WengineSelectionModal
