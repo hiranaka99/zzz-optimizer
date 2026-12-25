@@ -225,8 +225,8 @@ Searches for the own target don't take this path. In the same runs, alternating
 with a build from before the second stat, they gave the same best scores. The
 times were faster in some cases and slower in others, which the load explains:
 
-| Discs |       1 hit |        3 hits | 3 hits, mixed |        5 hits |
-| ----: | ----------: | ------------: | ------------: | ------------: |
-|   500 | 0.07 → 0.07 |   0.16 → 0.15 |   0.18 → 0.15 |   0.40 → 0.35 |
-| 1,000 | 0.58 → 0.44 |   2.35 → 1.57 |   1.99 → 1.49 |   5.28 → 4.48 |
-| 2,000 | 1.84 → 2.14 |  8.49 → 11.39 |   9.13 → 7.55 | 22.12 → 17.85 |
+| Discs |       1 hit |       3 hits | 3 hits, mixed |        5 hits |
+| ----: | ----------: | -----------: | ------------: | ------------: |
+|   500 | 0.07 → 0.07 |  0.16 → 0.15 |   0.18 → 0.15 |   0.40 → 0.35 |
+| 1,000 | 0.58 → 0.44 |  2.35 → 1.57 |   1.99 → 1.49 |   5.28 → 4.48 |
+| 2,000 | 1.84 → 2.14 | 8.49 → 11.39 |   9.13 → 7.55 | 22.12 → 17.85 |

@@ -315,6 +315,11 @@ describe.each([
 
   it('limits the member’s own stat to its value in the setup that is used', async () => {
     const { storage, database, configId, search } = await start()
+    // A second stat would fill the list with other equal builds, which can leave
+    // out the one with the most ATK.
+    act(() => {
+      database.optConfigs.set(configId, { secondStat: null })
+    })
     const free = await search()
     const stats = await Promise.all(
       free.builds.map((build) => wearing(storage, build))
