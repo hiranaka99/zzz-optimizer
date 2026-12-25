@@ -147,7 +147,7 @@ export class EquipmentDataManager<
    * IDs match nothing.
    */
   protected uploadedGear(
-    row: { id?: unknown; lock?: unknown },
+    row: { id?: unknown; lock?: unknown; trash?: unknown },
     gear: StorageValue,
     native: boolean
   ): UploadedGear<StorageValue> {
@@ -155,6 +155,7 @@ export class EquipmentDataManager<
     return {
       gear,
       hasLock: typeof row.lock === 'boolean',
+      hasTrash: typeof row.trash === 'boolean',
       fileId,
       id: native && this.canReload(fileId) ? fileId : undefined,
     }

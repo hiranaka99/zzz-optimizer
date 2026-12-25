@@ -49,6 +49,14 @@ export function discStatsChanged(old: IDisc, disc: IDisc) {
   )
 }
 
+/** Keeps stored substats that a shorter file row left out. */
+function mergedSubstats(disc: IDisc, match: IDisc) {
+  if (disc.substats.length >= match.substats.length) return disc.substats
+  return match.level < disc.level
+    ? [...disc.substats, ...match.substats.slice(disc.substats.length)]
+    : match.substats
+}
+
 // Each exact signature starts one bucket. A shorter leading copy also
 // matches later discs with that prefix, but never the other way round.
 function duplicateBuckets(discs: readonly ICachedDisc[]) {
@@ -354,7 +362,7 @@ export class DiscDataManager extends EquipmentDataManager<
     const now = Date.now()
     let reused = false
     for (const row of valid) {
-      const { gear: disc, hasLock, id, fileId } = row
+      const { gear: disc, hasLock, hasTrash, id, fileId } = row
       let importDisc = disc
       let importId = id
       const matchedId = matchedIds.get(row)
@@ -367,8 +375,10 @@ export class DiscDataManager extends EquipmentDataManager<
         if (!importId) importId = match.id // always resolve some id
         importDisc = {
           ...disc,
+          substats: mergedSubstats(disc, match),
           location: hasEquipment ? disc.location : match.location,
           lock: hasLock ? disc.lock : match.lock,
+          trash: hasTrash ? disc.trash : match.trash,
           addedDate: match.addedDate ?? disc.addedDate,
         }
         // Duplicate matching permits shorter substat lists and ignores flags.
@@ -379,9 +389,9 @@ export class DiscDataManager extends EquipmentDataManager<
           importDisc.location === match.location &&
           importDisc.addedDate === match.addedDate &&
           importDisc.lock === match.lock &&
-          disc.trash === match.trash &&
-          disc.substats.length === match.substats.length &&
-          disc.substats.every(
+          importDisc.trash === match.trash &&
+          importDisc.substats.length === match.substats.length &&
+          importDisc.substats.every(
             (stat, i) => stat.upgrades === match.substats[i].upgrades
           )
         ) {
@@ -553,18 +563,59 @@ export class DiscDataManager extends EquipmentDataManager<
           bucket.copies(gear),
           unmatched
         )[kind]
-        // Without owners in the file, the Agents' discs go before the others.
-        const isFirst = ({ location }: ICachedDisc) => hasEquipment || location
+        // Without owners in the file, the Agents' discs go before the others,
+        // newest first so repeated uploads keep picking the same copy.
+        const ordered = hasEquipment
+          ? copies
+          : [
+              ...copies.filter(({ location }) => location).reverse(),
+              ...copies.filter(({ location }) => !location),
+            ]
         take(
           row,
-          preferredCopy(
-            row,
-            [...copies.filter(isFirst), ...copies.filter((c) => !isFirst(c))],
-            ranks,
-            (a, b) => !discStatsChanged(a, b)
-          )
+          preferredCopy(row, ordered, ranks, (a, b) => !discStatsChanged(a, b))
         )
       }
+    // Matched rows without IDs (e.g. a full row and a shorter prefix row
+    // matching identical stored copies) keep inventory order when swapping
+    // changes neither copy's final stats or flags, so repeated uploads stay in
+    // the same order.
+    const byGroup = new Map<string, UploadedDisc[]>()
+    for (const row of rows) {
+      if (row.id || !matched.has(row)) continue
+      const key = `${discGroup(row.gear)}:${row.gear.level}`
+      const group = byGroup.get(key)
+      if (group) group.push(row)
+      else byGroup.set(key, [row])
+    }
+    let positions: Map<string, number> | undefined
+    const mergedKey = (row: UploadedDisc, copy: ICachedDisc) => {
+      const { gear: disc, hasLock, hasTrash } = row
+      const substats = mergedSubstats(disc, copy)
+      return `${discKey({ ...disc, substats })}:${hasEquipment ? disc.location : copy.location}:${hasLock ? disc.lock : copy.lock}:${hasTrash ? disc.trash : copy.trash}`
+    }
+    for (const group of byGroup.values()) {
+      if (group.length < 2) continue
+      positions ??= new Map(this.keys.map((id, i) => [id, i]))
+      group.forEach((b, i) => {
+        for (const a of group.slice(0, i)) {
+          const idA = matched.get(a)!
+          const idB = matched.get(b)!
+          if (positions!.get(idA)! < positions!.get(idB)!) continue
+          const copyA = this.get(idA)!
+          const copyB = this.get(idB)!
+          if (
+            matches(a.gear, copyB, statMask(a.gear), statMask(copyB)) &&
+            matches(b.gear, copyA, statMask(b.gear), statMask(copyA)) &&
+            mergedKey(a, copyA) === mergedKey(b, copyA) &&
+            mergedKey(b, copyB) === mergedKey(a, copyB)
+          ) {
+            matched.set(a, idB)
+            matched.set(b, idA)
+          }
+        }
+      })
+    }
     return matched
   }
 

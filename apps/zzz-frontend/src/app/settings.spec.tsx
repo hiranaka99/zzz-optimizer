@@ -709,6 +709,49 @@ it.each([true, false])(
   }
 )
 
+it.each([true, false])(
+  'previews whose gear protection an upload turns on or off, and stores that (Delete items not in import: %s)',
+  {
+    timeout: 30000,
+  },
+  async (replace) => {
+    const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+    db.charMeta.set('Anby', { description: 'Mine' })
+    db.charMeta.set('Billy', { keepGear: true })
+    db.charMeta.set('JuFufu', { description: 'Mine', keepGear: true })
+    const source = new ZzzDatabase(2, new SandboxStorage())
+    source.charMeta.set('Anby', { description: 'Mine', keepGear: true })
+    source.charMeta.set('Billy', { keepGear: false })
+    source.charMeta.set('JuFufu', { description: 'Theirs' })
+    settings()
+    await previewUpload({ ...source.exportZOOD(), source: 'Scan' })
+    if (!replace)
+      fireEvent.click(screen.getByText('Delete items not in import'))
+    expect(previewSection('Squads:')).toEqual([
+      'Squads: 0',
+      'New: 0 / 0',
+      'Unchanged: 0 / 0',
+      'Replaced: 0 / 0',
+      'Merged Total: 0 -> 0',
+      ...(replace
+        ? [
+            'The import replaces the note of: Ju Fufu',
+            'The import turns on "Keep this Agent\'s gear" for: Anby',
+            'The import turns off "Keep this Agent\'s gear" for: Billy',
+          ]
+        : ['The import turns on "Keep this Agent\'s gear" for: Anby']),
+    ])
+    fireEvent.click(screen.getByText('Update Database'))
+    await waitFor(
+      () => expect(savedSlot(1).charMeta.get('Anby').keepGear).toBe(true),
+      slowWait
+    )
+    const saved = savedSlot(1)
+    expect(saved.charMeta.get('Billy').keepGear).toBe(!replace)
+    expect(saved.charMeta.get('JuFufu').keepGear).toBe(true)
+  }
+)
+
 it('names unknown Agents and W-Engines as invalid', async () => {
   settings()
   await previewUpload({

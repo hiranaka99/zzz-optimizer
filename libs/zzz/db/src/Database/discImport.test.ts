@@ -262,6 +262,114 @@ describe('a row without a lock value', () => {
   })
 })
 
+describe('a row without a trash value', () => {
+  const { trash: _, ...unknownTrash } = disc
+  const file = (...discs: object[]) => upload({ discs }, 'Scanner')
+
+  it.each([undefined, null, 'yes'])(
+    'keeps the trash mark of the disc that it matches, here %s',
+    (trashValue) => {
+      for (const keep of [true, false])
+        for (const stored of [trash, disc]) {
+          const db = withDiscs({ ...stored, location: 'Anby' })
+          const before = byId(db)
+          for (const location of ['', 'Anby']) {
+            const row = { ...unknownTrash, location, trash: trashValue }
+            const { discs } = importFile(db, file(row), { keep })
+            expect(discs.unchanged).toHaveLength(1)
+            expect(byId(db)).toEqual(before)
+          }
+        }
+    }
+  )
+
+  it('keeps the trash mark of the disc that it upgrades', () => {
+    const db = withDiscs(trash)
+    const substats = [...disc.substats, { key: 'def_', upgrades: 1 }]
+    importFile(db, file({ ...unknownTrash, level: 6, substats }))
+    expect(db.discs.values).toMatchObject([{ level: 6, trash: true }])
+  })
+
+  it('leaves the copy with the right trash mark to a row that has one', () => {
+    for (const stored of [
+      [trash, disc],
+      [disc, trash],
+    ]) {
+      const db = withDiscs(...stored)
+      const before = byId(db)
+      importFile(db, file(unknownTrash, trash))
+      importFile(db, file(unknownTrash, disc))
+      expect(byId(db)).toEqual(before)
+    }
+  })
+
+  it('adds a new disc as not trash, and a trash value in the file still counts', () => {
+    const db = withDiscs()
+    importFile(db, file(unknownTrash))
+    expect(db.discs.values).toMatchObject([{ trash: false }])
+    importFile(db, file(trash))
+    expect(db.discs.values).toMatchObject([{ trash: true }])
+    importFile(db, file(disc))
+    expect(db.discs.values).toMatchObject([{ trash: false }])
+  })
+})
+
+describe('a disc with fewer substats in the file', () => {
+  const partial: IDisc = { ...disc, substats: disc.substats.slice(0, 1) }
+  const file = (...discs: object[]) => upload({ discs }, 'Scanner')
+
+  it('keeps the stored substats when matching a same-level disc', () => {
+    for (const keep of [true, false]) {
+      const db = withDiscs({ ...disc, location: 'Anby' })
+      const before = byId(db)
+      const { discs } = importFile(db, file(partial), { keep })
+      expect(discs.unchanged).toHaveLength(1)
+      expect(byId(db)).toEqual(before)
+    }
+  })
+
+  it('keeps the stored substats even when flags or location change', () => {
+    const db = withDiscs(disc)
+    const { discs } = importFile(db, file({ ...partial, lock: true }), {
+      keep: true,
+    })
+    expect(discs.unchanged).toHaveLength(1)
+    expect(db.discs.values).toMatchObject([
+      { substats: disc.substats, lock: true },
+    ])
+  })
+
+  it('keeps trailing stored substats when matching an upgrade with fewer substats', () => {
+    const stored: IDisc = {
+      ...disc,
+      level: 0,
+      substats: [
+        { key: 'atk_', upgrades: 1 },
+        { key: 'crit_', upgrades: 1 },
+        { key: 'def_', upgrades: 1 },
+      ],
+    }
+    const db = withDiscs(stored)
+    const upgradedPartial: IDisc = {
+      ...disc,
+      level: 3,
+      substats: [{ key: 'atk_', upgrades: 2 }],
+    }
+    const { discs } = importFile(db, file(upgradedPartial), { keep: true })
+    expect(discs.upgraded).toHaveLength(1)
+    expect(db.discs.values).toMatchObject([
+      {
+        level: 3,
+        substats: [
+          { key: 'atk_', upgrades: 2 },
+          { key: 'crit_', upgrades: 1 },
+          { key: 'def_', upgrades: 1 },
+        ],
+      },
+    ])
+  })
+})
+
 it.each([['1'], ['disc_1'], [7]])(
   'stores a disc whose ID a reload cannot find under another one, here %s',
   (id) => {

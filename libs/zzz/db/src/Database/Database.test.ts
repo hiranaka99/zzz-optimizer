@@ -969,7 +969,7 @@ describe('Drive Disc import previews', () => {
 
   it('matches shorter scanner prefixes in copy order and refreshes candidates between options', () => {
     const active = new ZzzDatabase(1, new SandboxStorage())
-    const partial = { ...upgraded, substats: disc.substats }
+    const partial = { ...upgraded, substats: disc.substats, id: 'partial' }
     const older = active.discs.new(upgraded)
     const newer = active.discs.new(upgraded)
     // With an owner in the file, the newest free copy goes first.
@@ -982,16 +982,18 @@ describe('Drive Disc import previews', () => {
     const matched = (keep: boolean) => {
       const { importedDatabase, importResult } = scan(keep, false)
       expect(importResult.discs.unchanged).toHaveLength(1)
-      return importedDatabase.discs.values
-        .filter(({ substats }) => substats.length === partial.substats.length)
-        .filter(({ setKey }) => setKey === partial.setKey)
-        .map(({ id }) => id)
+      const id = importResult.discIds.get('partial')
+      // Shorter scanner rows keep the stored disc's substats (#839).
+      expect(importedDatabase.discs.get(id)?.substats).toEqual(
+        upgraded.substats
+      )
+      return id
     }
-    expect(matched(false)).toEqual([newer])
+    expect(matched(false)).toBe(newer)
     active.discs.set(newer, { location: 'Nicole' })
-    expect(matched(true)).toEqual([older])
+    expect(matched(true)).toBe(older)
     active.discs.set(newer, { location: '' })
-    expect(matched(false)).toEqual([newer])
+    expect(matched(false)).toBe(newer)
   })
 
   it('counts invalid scanner rows without consuming a copy, then uses each identical copy once', () => {
