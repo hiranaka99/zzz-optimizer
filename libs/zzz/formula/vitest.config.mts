@@ -19,10 +19,11 @@ export default defineConfig({
     watch: false,
     globals: true,
     environment: 'node',
-    // Loading the formulas takes longer than testing them, so local runs load them
-    // once per worker. Sheets loaded by one file then stay loaded for the next, so CI
-    // isolates every file to catch a test that doesn't load what it needs.
-    isolate: !!process.env['CI'],
+    // Loading the formulas takes longer than testing them, so load them once
+    // per worker. test-setup resets the runtime sheet registry between files so
+    // a test that forgets loadFormulaSheets still fails.
+    isolate: false,
+    setupFiles: ['src/test-setup.ts'],
     include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     reporters: ['default'],
     coverage: {
