@@ -55,7 +55,9 @@
     "discUpdated": "Disc updated",
     "discRemoved": "Disc deleted",
     "captureActiveHint": "Screen capture is active. Screenshots are taken every 5 seconds when idle. Valid scanned discs are automatically added or updated at the next capture.",
-    "capturePausedInvalid": "Resolve scan errors or clear to continue capture"
+    "capturePausedInvalid": "Resolve scan errors or clear to continue capture",
+    "scanLoadFailed": "Drive Disc scanning could not be loaded. Zenless Optimizer may have been updated, or you may be offline. Reload to try again.",
+    "scanFailed": "Could not scan the screenshot. Try again."
   },
   "slot": "Slot",
   "slotName": "Slot {{slotKey}}",

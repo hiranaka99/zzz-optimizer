@@ -507,6 +507,21 @@ describe('App', () => {
       await expectNoReload(reload, 1)
     })
 
+    it('shares the one-reload guard between a missing worker and a missing page', async () => {
+      const reload = stubReload()
+      const app = await openApp('discs', () => () => 'The discs page')
+      await screen.findByText('The discs page')
+      const { assetMissing } = await import('./reload.js')
+      expect(assetMissing()).toBe(true)
+      expect(reload).toHaveBeenCalledOnce()
+      // Reloading fires pagehide; the worker reload attempt must still be remembered.
+      closeApp(app)
+
+      await openApp('discs', missingFile)
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      await expectNoReload(reload, 1)
+    })
+
     it('shows the message without reloading while offline', async () => {
       const reload = stubReload()
       vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)

@@ -1,15 +1,22 @@
 const idleTimeout = 30_000
 const idle = new Map<Worker, ReturnType<typeof setTimeout>>()
 
-export function acquireWorker() {
+export class WorkerLoadError extends Error {
+  override name = 'WorkerLoadError'
+}
+
+export function acquireWorker(): { worker: Worker; warm: boolean } {
   for (const [worker, timer] of idle) {
     clearTimeout(timer)
     idle.delete(worker)
-    return worker
+    return { worker, warm: true }
   }
-  return new Worker(new URL('./workerHandle.ts', import.meta.url), {
-    type: 'module',
-  })
+  return {
+    worker: new Worker(new URL('./workerHandle.ts', import.meta.url), {
+      type: 'module',
+    }),
+    warm: false,
+  }
 }
 
 export function releaseWorker(worker: Worker, reusable: boolean) {

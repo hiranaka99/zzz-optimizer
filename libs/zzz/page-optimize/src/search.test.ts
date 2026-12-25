@@ -1,5 +1,5 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { objKeyMap, WorkerLoadError } from '@genshin-optimizer/common/util'
 import type { Progress } from '@genshin-optimizer/game-opt/solver'
 import {
   allDiscSlotKeys,
@@ -31,6 +31,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  sessionStorage.clear()
 })
 
 const agent = 'Anby'
@@ -976,6 +978,46 @@ it('tells a search that never started from one that broke off, and can retry', a
   await start()
   await finish()
   expect(search.get()).toMatchObject({ status: 'finished', current: true })
+})
+
+it('reloads once and reports searchLoadFailed for missing worker or dynamic sheet chunks even after progress', async () => {
+  const reload = vi.fn()
+  const address = location
+  vi.stubGlobal(
+    'location',
+    new Proxy({} as Location, {
+      get: (_, key) => {
+        if (key === 'reload') return reload
+        const value = Reflect.get(address, key, address)
+        return typeof value === 'function' ? value.bind(address) : value
+      },
+      set: (_, key, value) => Reflect.set(address, key, value, address),
+    })
+  )
+  const { render, start, search, searches } = setup()
+  render()
+  await start()
+  searches[0].report(progress(1))
+  searches[0].reject(new WorkerLoadError('Worker failed to load'))
+  await settle()
+  expect(reload).toHaveBeenCalledOnce()
+  expect(search.get().status).toBe('running')
+  await vi.advanceTimersByTimeAsync(10_000)
+  expect(search.get()).toMatchObject({
+    status: 'failed',
+    failure: 'searchLoadFailed',
+  })
+
+  await start()
+  searches[1].reject(
+    new TypeError('Failed to fetch dynamically imported module: /wengine.js')
+  )
+  await settle()
+  expect(reload).toHaveBeenCalledOnce()
+  expect(search.get()).toMatchObject({
+    status: 'failed',
+    failure: 'searchLoadFailed',
+  })
 })
 
 it.each(['first list', 'first config link', 'existing list'])(

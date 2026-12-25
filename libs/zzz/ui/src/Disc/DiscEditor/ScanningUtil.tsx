@@ -103,10 +103,21 @@ function createBatch({ createOcrWorker }: OcrModule) {
       loading--
     }
   }
+  function takeAvailable() {
+    while (available.length) {
+      const worker = available.pop()!
+      if (!worker.dead) return worker
+      workers--
+    }
+    return undefined
+  }
   void start()
   return {
     pending: 0,
     signal: controller.signal,
+    get alive() {
+      return workers > 0 && !controller.signal.aborted
+    },
     get loading() {
       return loading
     },
@@ -116,7 +127,7 @@ function createBatch({ createOcrWorker }: OcrModule) {
     },
     async recognize(png: ArrayBuffer) {
       const worker =
-        available.pop() ??
+        takeAvailable() ??
         (await new Promise<OcrWorker>((resolve, reject) => {
           waiting.push({ resolve, reject })
           if (!workers || (workers > loading && workers < capacity))
@@ -125,7 +136,13 @@ function createBatch({ createOcrWorker }: OcrModule) {
       try {
         return await worker.recognize(png)
       } finally {
-        release(worker)
+        if (worker.dead) {
+          workers--
+          if (!workers && waiting.length && !controller.signal.aborted)
+            void start()
+        } else {
+          release(worker)
+        }
       }
     },
   }
@@ -138,7 +155,7 @@ function takeIdle() {
   detach()
   window.removeEventListener('pagehide', discardIdleOcr)
   idle = undefined
-  return batch
+  return batch.alive ? batch : undefined
 }
 
 export function discardIdleOcr() {
@@ -203,7 +220,7 @@ export async function linesFromImage(
     if (--batch.pending === 0) {
       signal.removeEventListener('abort', batch.close)
       batches.delete(signal)
-      if (!batch.signal.aborted) keepWarm(batch, signal)
+      if (batch.alive) keepWarm(batch, signal)
     }
   }
 }

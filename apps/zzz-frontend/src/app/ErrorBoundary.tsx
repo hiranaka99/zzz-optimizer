@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react'
-import { isDialogOpen } from './reload'
+import { isDialogOpen, reloadTimeout } from './reload'
 
 type Props = {
   children: ReactNode
@@ -16,9 +16,6 @@ type State = {
   /** Whether to show the fallback. Set once `recover` has had its say. */
   settled?: boolean
 }
-
-/** The browser may never carry out a reload, so don't wait for it forever. */
-const reloadTimeout = 10_000
 
 export class ErrorBoundary extends Component<Props, State> {
   override state: State = {}

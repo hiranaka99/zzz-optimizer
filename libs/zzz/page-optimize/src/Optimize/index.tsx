@@ -46,6 +46,7 @@ import {
 } from '@genshin-optimizer/zzz/ui/components'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import RefreshIcon from '@mui/icons-material/Refresh'
 import {
   Alert,
   Box,
@@ -152,7 +153,7 @@ function OptimizeWrapper({
   targetRef,
   openSetup,
 }: Omit<OptimizeProps, 'active'>) {
-  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const { t } = useTranslation(['page_optimize', 'charNames_gen', 'ui'])
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
@@ -394,7 +395,23 @@ function OptimizeWrapper({
             )}
             {/* The app already shows why an outdated tab doesn't save. */}
             {failure && !(outdated && failure === 'searchSaveFailed') && (
-              <Alert severity="error">{t(failure)}</Alert>
+              <Alert
+                severity="error"
+                action={
+                  failure === 'searchLoadFailed' && (
+                    <Button
+                      color="inherit"
+                      size="small"
+                      startIcon={<RefreshIcon />}
+                      onClick={() => location.reload()}
+                    >
+                      {t('ui:error.reload')}
+                    </Button>
+                  )
+                }
+              >
+                {t(failure)}
+              </Alert>
             )}
             <Box
               sx={{

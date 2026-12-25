@@ -1,3 +1,4 @@
+import { isLoadError } from '@genshin-optimizer/common/util'
 import type { Progress } from '@genshin-optimizer/game-opt/solver'
 import {
   allDiscSlotKeys,
@@ -24,6 +25,7 @@ import type {
   LimitCheck,
   TargetFrame,
 } from '@genshin-optimizer/zzz/solver'
+import { assetMissing, reloadTimeout } from '@genshin-optimizer/zzz/util'
 
 /**
  * What a running Search can be stopped by, other than Cancel. When one edit
@@ -159,7 +161,11 @@ export type SearchSnapshot = {
   stopped?: StopReason
   /** Whose setup the reason is about, if not the Agent's own. */
   stoppedFor?: CharacterKey
-  failure?: 'searchStartFailed' | 'searchFailed' | 'searchSaveFailed'
+  failure?:
+    | 'searchStartFailed'
+    | 'searchLoadFailed'
+    | 'searchFailed'
+    | 'searchSaveFailed'
   results?: {
     count: number
     computed: number
@@ -218,6 +224,7 @@ export function createSearch({
   let startWaiting = false
   /** Owns the solver, from the start of a Search or a check until its end. */
   let work: symbol | undefined
+  let reloadTimer: ReturnType<typeof setTimeout> | undefined
   let savedList: ReturnType<typeof getSavedList>
   let stopping = false
 
@@ -242,6 +249,8 @@ export function createSearch({
     })
 
   function endWork() {
+    clearTimeout(reloadTimer)
+    reloadTimer = undefined
     work = undefined
     solver.cancel()
     if (snapshot.limits === 'checking') update({ limits: undefined })
@@ -301,8 +310,22 @@ export function createSearch({
       builds = await solver.findBuilds(args, (progress) => {
         if (work === own) update({ progress })
       })
-    } catch {
+    } catch (error) {
       if (work !== own) return
+      if (isLoadError(error)) {
+        if (assetMissing()) {
+          reloadTimer = setTimeout(() => {
+            if (work !== own) return
+            reloadTimer = undefined
+            work = undefined
+            enter({ status: 'failed', failure: 'searchLoadFailed' })
+          }, reloadTimeout)
+          return
+        }
+        work = undefined
+        enter({ status: 'failed', failure: 'searchLoadFailed' })
+        return
+      }
       work = undefined
       enter({
         status: 'failed',
