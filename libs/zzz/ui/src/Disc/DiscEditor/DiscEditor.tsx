@@ -52,6 +52,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../../Character/LocationAutocomplete'
 import { StatDisplay } from '../../Character/StatDisplay'
+import { GearMoveOutlet, useGearMoves } from '../../GearMove'
 import { DiscCardObj } from '../DiscCard'
 import { DiscMainStatGroup } from '../DiscMainStatGroup'
 import { DiscRarityDropdown } from '../DiscRarityDropdown'
@@ -145,6 +146,22 @@ function useDiscValidation(discFromProp: Partial<ICachedDisc>) {
   return { disc, matchDisc, validatedDisc, errors, setDisc, dirty }
 }
 
+/**
+ * Returns focus when the dialog around it closes. The dialog's own way would
+ * scroll the page to an edited disc that moved to another place in the list.
+ */
+function ReturnFocus() {
+  useEffect(() => {
+    // This runs before the dialog takes the focus.
+    const previous = document.activeElement
+    return () => {
+      if (previous instanceof HTMLElement)
+        previous.focus({ preventScroll: true })
+    }
+  }, [])
+  return null
+}
+
 export function DiscEditorBody({
   disc: discFromProp,
   pending,
@@ -163,7 +180,8 @@ export function DiscEditorBody({
   const { t } = useTranslation(['disc', 'discNames_gen', 'charNames_gen'])
   const titleId = useId()
   const { database } = useDatabaseContext()
-  const { pushSnackbar, saveDisc, setMoveContainer } = useDiscEditorSnackbar()
+  const { pushSnackbar } = useDiscEditorSnackbar()
+  const { saveDisc } = useGearMoves()
   const { disc, matchDisc, validatedDisc, setDisc, errors, dirty } =
     useDiscValidation(discFromProp)
   const {
@@ -377,6 +395,7 @@ export function DiscEditorBody({
     <Suspense fallback={false}>
       <ModalWrapper
         open
+        disableRestoreFocus
         onClose={onCloseModal}
         containerProps={{
           role: 'dialog',
@@ -405,6 +424,7 @@ export function DiscEditorBody({
             },
           }}
         >
+          <ReturnFocus />
           <CardHeader
             title={t('editor.title')}
             slotProps={{ title: { id: titleId, variant: 'h6' } }}
@@ -874,10 +894,7 @@ export function DiscEditorBody({
               </Button>
             )}
           </Box>
-          <Box
-            ref={setMoveContainer}
-            sx={{ '& .MuiSnackbar-root': { bottom: 'max(80px, 12dvh)' } }}
-          />
+          <GearMoveOutlet />
         </CardThemed>
       </ModalWrapper>
     </Suspense>

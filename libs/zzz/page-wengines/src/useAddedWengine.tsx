@@ -106,7 +106,9 @@ export function useAddedWengine(
               })}
             </span>{' '}
             {combined && t('inventory.assigned', { owner: combined.owner })}
-            {!combined && movement.summary && <div>{movement.summary}</div>}
+            {combined
+              ? combined.consequence && <div>{combined.consequence}</div>
+              : movement.summary}
             {(hidden || movement.undo) && (
               <div>
                 {hidden && (

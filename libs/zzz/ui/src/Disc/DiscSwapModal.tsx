@@ -9,7 +9,10 @@ import {
 import { filterFunction } from '@genshin-optimizer/common/util'
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import {
+  useDatabaseContext,
+  useDisplayDisc,
+} from '@genshin-optimizer/zzz/db-ui'
 import type { DiscFilterOption } from '@genshin-optimizer/zzz/util'
 import {
   discFilterConfigs,
@@ -28,9 +31,12 @@ import {
   Typography,
 } from '@mui/material'
 import { Suspense, useCallback, useMemo, useReducer } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { GearMoveOutlet } from '../GearMove'
 import { DiscCardObj } from './DiscCard'
 import { DiscFilterPanel } from './DiscFilterDisplay'
+import { DiscSortButton, useDiscSort } from './DiscSort'
 
 const numToShowMap = { xs: 2 * 3, sm: 2 * 3, md: 3 * 3, lg: 4 * 3, xl: 4 * 3 }
 
@@ -96,16 +102,27 @@ function DiscSwapModalBody({
       ),
     [allDiscs, slotKey]
   )
+  const compareDiscs = useDiscSort(useDisplayDisc())
   const discsIds = useMemo(() => {
     const filterFunc = filterFunction(filterOption, filterConfigs)
-    let discsIds = allDiscs.filter(filterFunc).map((disc) => disc.id)
+    let discsIds = allDiscs
+      .filter(filterFunc)
+      .sort(compareDiscs)
+      .map((disc) => disc.id)
     if (discId && database.discs.get(discId)) {
       // always show discId first if it exists
       discsIds = discsIds.filter((id) => id !== discId) // remove
       discsIds.unshift(discId) // add to beginnig
     }
     return discsIds
-  }, [filterOption, filterConfigs, allDiscs, discId, database.discs])
+  }, [
+    filterOption,
+    filterConfigs,
+    allDiscs,
+    compareDiscs,
+    discId,
+    database.discs,
+  ])
 
   const { numShow, setTriggerElement } = useInfScroll(
     numToShowMap[brPt],
@@ -130,8 +147,10 @@ function DiscSwapModalBody({
   }
   const setSwapDiscId = useCallback(
     (swapDiscId: string | null) => {
+      // The new piece can suspend the page to load its sheet. A dialog that is
+      // still open then hides the message about the swap from screen readers.
+      flushSync(onClose)
       onChangeId(swapDiscId)
-      onClose()
     },
     [onChangeId, onClose]
   )
@@ -194,6 +213,7 @@ function DiscSwapModalBody({
             }}
           >
             <ShowingAndSortOptionSelect showingTextProps={showingTextProps} />
+            <DiscSortButton />
           </Box>
           <Box
             sx={{
@@ -279,6 +299,7 @@ function DiscSwapModalBody({
             />
           )}
         </CardContent>
+        <GearMoveOutlet />
       </CardThemed>
     </ModalWrapper>
   )

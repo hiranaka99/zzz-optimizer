@@ -7,7 +7,7 @@ import {
   type DiscSetKey,
   statKeyTextMap,
 } from '@genshin-optimizer/zzz/consts'
-import type { BuildGear } from '@genshin-optimizer/zzz/db'
+import type { BuildEquipPlan, BuildGear } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
   type useDiscs,
@@ -29,6 +29,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Typography } from '@mui/material'
 import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
+import { TakenGear } from './TakenGear'
 
 /** The build that the other rows are compared with, instead of equipped gear. */
 export type PinnedBuild = {
@@ -47,6 +48,8 @@ export type BuildSummaryProps = BuildEquipment & {
   title: string
   /** The first column, with the title and what the build scores. */
   score: ReactNode
+  /** Says which Agents the build takes gear from. */
+  plan: BuildEquipPlan | undefined
   /** Shows the slots of each set, to tell equal scores apart. */
   tied?: boolean
   pinned?: PinnedBuild
@@ -88,6 +91,7 @@ export function BuildSummary({
   build,
   title,
   score,
+  plan,
   tied,
   pinned,
   keyStats,
@@ -95,7 +99,10 @@ export function BuildSummary({
 }: BuildSummaryProps) {
   return (
     <Box role="group" aria-label={title} sx={columnsSx}>
-      <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>{score}</Box>
+      <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>
+        {score}
+        <TakenGear plan={plan} />
+      </Box>
       <EquipmentSummary
         discs={discs}
         wengine={wengine}

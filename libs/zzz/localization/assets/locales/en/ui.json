@@ -30,6 +30,12 @@
   },
   "pageTitle": "Zenless Optimizer",
   "locked": "Locked",
+  "gearMove": {
+    "moved": "{{piece}} moved to {{owner}}.",
+    "movedFrom": "{{piece}} moved from {{from}} to {{owner}}.",
+    "nowHas": "{{agent}} now has {{piece}}.",
+    "undo": "Undo"
+  },
   "liveImport": {
     "lockedInventory": "Live Import manages this inventory. Turn off Live Import in Settings to edit equipment or upload a file. You can still plan and save builds."
   },
@@ -65,7 +71,10 @@
   "sortMap": {
     "name": "Name",
     "level": "Level",
-    "rarity": "Rarity"
+    "rarity": "Rarity",
+    "newest": "Newest",
+    "set": "Set",
+    "slot": "Slot"
   },
   "phase": "Phase {{value}}",
   "selectlevel": "Select level",

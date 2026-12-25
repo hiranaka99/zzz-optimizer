@@ -5,7 +5,7 @@ import upgrades from '../../../localization/assets/locales/en/upgrades.json'
 // package.json lists this module, as a build would leave this out otherwise.
 registerEnglish({ upgrades, page_optimize })
 
-export { AgentTargetProvider } from './AgentTargetProvider'
+export { AgentTargetProvider, loadTargetNames } from './AgentTargetProvider'
 export {
   type AgentCheck,
   type AgentUpgrades,

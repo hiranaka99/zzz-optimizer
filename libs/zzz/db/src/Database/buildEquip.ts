@@ -15,14 +15,19 @@ import type { BeforeCopyChange, BuildGear } from './DataManagers'
 export type Equipment = ICachedDisc | ICachedWengine
 type Slot = DiscSlotKey | 'wengine'
 
+export type { Slot as GearSlot }
+
+export const isDisc = (item: Equipment): item is ICachedDisc =>
+  'slotKey' in item
+
 function equipmentManager(db: ZzzDatabase, item: Equipment) {
-  return 'slotKey' in item ? db.discs : db.wengines
+  return isDisc(item) ? db.discs : db.wengines
 }
 
-const slotOf = (item: Equipment): Slot =>
-  'slotKey' in item ? item.slotKey : 'wengine'
+export const slotOf = (item: Equipment): Slot =>
+  isDisc(item) ? item.slotKey : 'wengine'
 
-function occupant(character: ICachedCharacter | undefined, slot: Slot) {
+export function occupant(character: ICachedCharacter | undefined, slot: Slot) {
   return slot === 'wengine'
     ? character?.equippedWengine
     : character?.equippedDiscs[slot]
@@ -97,6 +102,21 @@ export function planBuildEquip(
   }
   if (!items.length) return
   return { agent, build, allowEmptySlots, slots, items, kept, empty }
+}
+
+/**
+ * How many pieces a plan takes from each other Agent, in the order of its slots.
+ * Free pieces don't count. The plan's own Agent never gives any, as their worn
+ * pieces need no swap.
+ */
+export function takenPieces({
+  slots,
+}: BuildEquipPlan): ReadonlyMap<CharacterKey, number> {
+  const taken = new Map<CharacterKey, number>()
+  for (const { incoming } of slots)
+    if (incoming.location)
+      taken.set(incoming.location, (taken.get(incoming.location) ?? 0) + 1)
+  return taken
 }
 
 export type SwapProgress = {

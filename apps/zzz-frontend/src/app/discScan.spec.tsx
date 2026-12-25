@@ -320,6 +320,31 @@ it('captures Lv. 0 discs one after another without pausing', async () => {
   ])
 })
 
+it('dates each captured disc when it is added, but not one that it recognizes', async () => {
+  const { database, startCapture, nextCapture } = await openCapture()
+  const start = Date.now()
+  const dates = () =>
+    Object.fromEntries(
+      database.discs.values.map(({ setKey, addedDate }) => [setKey, addedDate])
+    )
+  setName = 'Swing Jazz'
+  await startCapture()
+  await nextCapture()
+  // Each capture saves the disc before it.
+  setName = 'Astral Voice'
+  await nextCapture()
+  setName = 'Swing Jazz'
+  await nextCapture()
+  await nextCapture()
+  const added = dates()
+  expect(added.SwingJazz).toBeGreaterThan(start)
+  expect(added.AstralVoice).toBe(added.SwingJazz! + 5_000)
+
+  await nextCapture()
+  expect(database.discs.size).toBe(2)
+  expect(dates()).toEqual(added)
+})
+
 it('pauses automatic capture on a Lv. 0 disc with too few substats', async () => {
   const { database, startCapture, nextCapture } = await openCapture()
 

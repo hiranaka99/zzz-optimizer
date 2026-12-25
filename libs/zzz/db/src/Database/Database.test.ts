@@ -19,6 +19,7 @@ import { applyBuildEquip, planBuildEquip } from './buildEquip'
 import { ZzzDatabase } from './Database'
 import { initialWengine } from './DataManagers/WengineDataManager'
 import { currentDBVersion } from './migrate'
+import { stopClock } from './uploadTestUtils'
 
 const testDatabaseJson = {
   format: 'ZOD',
@@ -823,6 +824,7 @@ describe('Drive Disc import previews', () => {
   })
 
   it('previews every option from the same unmodified scanner file and leaves canceled changes isolated', () => {
+    stopClock()
     const active = new ZzzDatabase(2, createTestSandboxStorage())
     const equipped = active.discs.new({ ...disc, location: 'AstraYao' })
     const missing = active.discs.new({ ...disc, setKey: 'SwingJazz' })

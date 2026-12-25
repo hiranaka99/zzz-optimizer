@@ -1,4 +1,5 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageCharacter from '@genshin-optimizer/zzz/page-characters'
@@ -11,13 +12,14 @@ import {
 // The editor imports its body on demand. Load it before the tests start.
 import '@genshin-optimizer/zzz/ui/disc-editor-body'
 import { DiscSwapModal } from '@genshin-optimizer/zzz/ui/disc-swap'
+import { GearMoveProvider } from '@genshin-optimizer/zzz/ui/gear-move'
 import {
   WengineEditor,
   WengineSelectionModal,
 } from '@genshin-optimizer/zzz/ui/wengine'
 import { WengineSwapModal } from '@genshin-optimizer/zzz/ui/wengine-swap'
 import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { type ReactNode, StrictMode, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -58,7 +60,7 @@ function page(database: ZzzDatabase, children: ReactNode) {
         <DatabaseContext.Provider
           value={{ database, databases: [database], setDatabase: () => {} }}
         >
-          {children}
+          <GearMoveProvider>{children}</GearMoveProvider>
         </DatabaseContext.Provider>
       </ThemeProvider>
     </I18nextProvider>
@@ -452,6 +454,87 @@ it('selects the exact disc ID even when it matches a slot number', async () => {
   expect(onClose).toHaveBeenCalledOnce()
 })
 
+it('sorts the discs to swap in the order of the Discs page, after the equipped one', async () => {
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01') })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  const add = (setKey: DiscSetKey, level: number) => {
+    vi.advanceTimersByTime(1000)
+    return db.discs.new({
+      setKey,
+      rarity: 'S',
+      slotKey: '4',
+      mainStatKey: 'hp_',
+      level,
+      substats: [],
+      location: '',
+      lock: false,
+      trash: false,
+    })
+  }
+  add('SwingJazz', 12)
+  add('PufferElectro', 9)
+  const equipped = add('ChaosJazz', 3)
+  add('AstralVoice', 15)
+  render(
+    page(
+      db,
+      <DiscSwapModal
+        show
+        disc={db.discs.get(equipped)}
+        slotKey="4"
+        onChangeId={vi.fn()}
+        onClose={vi.fn()}
+      />
+    )
+  )
+  await screen.findAllByAltText('Disc Piece Image')
+  const sets = () =>
+    screen.getAllByText(/^\[4\]/).map((name) => name.textContent!.slice(4))
+  expect(sets()).toEqual([
+    'Chaos Jazz',
+    'Astral Voice',
+    'Swing Jazz',
+    'Puffer Electro',
+  ])
+
+  const sort = within(screen.getByRole('group', { name: 'Sort by' }))
+  async function sortBy(from: string, to: string) {
+    fireEvent.click(sort.getByRole('button', { name: from }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: to }))
+    })
+  }
+  await sortBy('Level', 'Set')
+  expect(sets()).toEqual([
+    'Chaos Jazz',
+    'Swing Jazz',
+    'Puffer Electro',
+    'Astral Voice',
+  ])
+  fireEvent.click(sort.getByRole('button', { name: 'Descending' }))
+  expect(sets()).toEqual([
+    'Chaos Jazz',
+    'Astral Voice',
+    'Puffer Electro',
+    'Swing Jazz',
+  ])
+  expect(db.displayDisc.get()).toMatchObject({
+    sortType: 'set',
+    ascending: true,
+  })
+  await sortBy('Set', 'Newest')
+  fireEvent.click(sort.getByRole('button', { name: 'Ascending' }))
+  expect(sets()).toEqual([
+    'Chaos Jazz',
+    'Astral Voice',
+    'Puffer Electro',
+    'Swing Jazz',
+  ])
+})
+
 it('finds a swap candidate by display name and by the previous compact key', () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
   const selected = db.wengines.new(initialWengine('TheBrimstone'))
@@ -529,3 +612,173 @@ it('retains the W-Engine swap search across closes and still permits unequipping
   expect(onChangeId).toHaveBeenCalledWith('')
   expect(onClose).toHaveBeenCalled()
 })
+
+/** Opens the editor of Anby, who has gear that Billy's can replace. */
+async function openAgentEditor() {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  for (const [id, setKey, location] of [
+    ['own', 'SwingJazz', 'Anby'],
+    ['theirs', 'AstralVoice', 'Billy'],
+  ] as const)
+    db.discs.set(id, {
+      setKey,
+      rarity: 'S',
+      slotKey: '4',
+      mainStatKey: 'hp_',
+      level: 0,
+      substats: [
+        { key: 'atk_', upgrades: 1 },
+        { key: 'def_', upgrades: 1 },
+        { key: 'crit_', upgrades: 1 },
+      ],
+      location,
+      lock: false,
+      trash: false,
+    })
+  db.wengines.set('engine', {
+    ...initialWengine('SteamOven'),
+    location: 'Billy',
+  })
+  render(
+    page(
+      db,
+      <MemoryRouter initialEntries={['/characters/Anby']}>
+        <PageCharacter />
+      </MemoryRouter>
+    )
+  )
+  await screen.findByRole(
+    'button',
+    { name: 'Delete Character' },
+    { timeout: 60000 }
+  )
+  return db
+}
+const agentEditor = () => screen.getByRole('dialog', { name: 'Edit Anby' })
+
+function undoFromKeyboard(notice: HTMLElement) {
+  const undo = within(notice).getByRole('button', { name: 'Undo' })
+  act(() => undo.focus())
+  expect(document.activeElement).toBe(undo)
+  fireEvent.click(undo)
+}
+
+it('names who loses gear swapped in the Agent editor, and gives it back from within the dialog', async () => {
+  const db = await openAgentEditor()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Swap Drive Disc in slot 4' })
+  )
+  fireEvent.click(await screen.findByRole('button', { name: /Astral Voice/ }))
+  expect(db.chars.get('Billy')?.equippedDiscs[4]).toBe('own')
+  // The next swap dialog has the focus, so it has to have the message as well.
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Choose a Drive Disc for slot 5' })
+  )
+  const next = await screen.findByRole('dialog', {
+    name: 'Choose a Drive Disc for slot 5',
+  })
+  expect(within(next).getByRole('button', { name: 'Undo' })).toBeTruthy()
+  fireEvent.click(within(next).getAllByRole('button', { name: 'Close' })[0])
+  let notice = await within(agentEditor()).findByRole('alert')
+  expect(notice.textContent).toMatch(
+    /Astral Voice · Slot 4 · Lv. 0 moved from Billy to Anby\.Billy now has Swing Jazz · Slot 4 · Lv. 0\./
+  )
+  undoFromKeyboard(notice)
+  expect(db.chars.get('Anby')?.equippedDiscs[4]).toBe('own')
+  expect(db.chars.get('Billy')?.equippedDiscs[4]).toBe('theirs')
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: 'Swap Drive Disc in slot 4' })
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Choose a W-Engine' }))
+  fireEvent.click(await screen.findByText(wengineNames_gen.SteamOven))
+  await act(() => vi.dynamicImportSettled())
+  notice = await within(agentEditor()).findByRole('alert')
+  expect(notice.textContent).toMatch(
+    /Steam Oven moved from Billy to Anby\.Billy now has no W-Engine\./
+  )
+  undoFromKeyboard(notice)
+  expect(db.chars.get('Billy')?.equippedWengine).toBe('engine')
+  expect(db.chars.get('Anby')?.equippedWengine).toBe('')
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: 'Choose a W-Engine' })
+  )
+}, 70000)
+
+it('keeps one message within the topmost dialog for gear moved from the W-Engine dialogs', async () => {
+  const db = await openAgentEditor()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Swap Drive Disc in slot 4' })
+  )
+  fireEvent.click(await screen.findByRole('button', { name: /Astral Voice/ }))
+  expect(await within(agentEditor()).findByRole('alert')).toBeTruthy()
+
+  // The dialog stays open after a change of the owner.
+  fireEvent.click(screen.getByRole('button', { name: 'Choose a W-Engine' }))
+  const swap = await screen.findByRole('dialog', { name: 'Swap W-Engine' })
+  fireEvent.mouseDown(
+    await within(swap).findByRole('combobox', { name: /^Owner of Steam Oven/ })
+  )
+  fireEvent.click(await screen.findByRole('option', { name: 'Nicole' }))
+  expect(db.chars.get('Nicole')?.equippedWengine).toBe('engine')
+  const alerts = () => screen.getAllByRole('alert', { hidden: true })
+  expect(alerts()).toHaveLength(1)
+  expect(within(swap).getByRole('alert').textContent).toMatch(
+    /Steam Oven moved from Billy to Nicole\.Billy now has no W-Engine\./
+  )
+
+  fireEvent.click(
+    within(swap).getByRole('button', { name: /^Edit Steam Oven/ })
+  )
+  const owner = await screen.findByRole('combobox', { name: 'W-Engine owner' })
+  const editor = owner.closest<HTMLElement>('[role="dialog"]')!
+  expect(editor).not.toBe(swap)
+  fireEvent.mouseDown(owner)
+  fireEvent.click(await screen.findByRole('option', { name: 'Billy' }))
+  expect(db.chars.get('Billy')?.equippedWengine).toBe('engine')
+  expect(alerts()).toHaveLength(1)
+  const notice = within(editor).getByRole('alert')
+  expect(notice.textContent).toMatch(/Steam Oven moved from Nicole to Billy\./)
+  undoFromKeyboard(notice)
+  expect(db.chars.get('Nicole')?.equippedWengine).toBe('engine')
+  expect(editor.contains(document.activeElement)).toBe(true)
+}, 70000)
+
+it('shares the message of the Agent editor with its disc editor, and refuses an outdated Undo', async () => {
+  const db = await openAgentEditor()
+  const editButton = within(agentEditor())
+    .getByTestId('EditIcon')
+    .closest('button')!
+  fireEvent.click(editButton)
+  await act(() => vi.dynamicImportSettled())
+  const editor = await screen.findByRole('dialog', { name: 'Disc Editor' })
+  fireEvent.mouseDown(
+    within(editor).getByRole('combobox', { name: 'Disc owner' })
+  )
+  fireEvent.click(await screen.findByRole('option', { name: /^Billy/ }))
+  fireEvent.click(within(editor).getByRole('button', { name: 'Save Disc' }))
+  const notice = await within(agentEditor()).findByRole('alert')
+  expect(notice.textContent).toMatch(
+    /moved from Anby to Billy\.Anby now has Astral Voice/
+  )
+  act(() => {
+    db.discs.set('theirs', { location: '' })
+  })
+  undoFromKeyboard(notice)
+  expect(within(agentEditor()).getByRole('alert').textContent).toBe(
+    disc.move.stale
+  )
+  expect(db.discs.get('own')?.location).toBe('Billy')
+  expect(db.discs.get('theirs')?.location).toBe('')
+  expect(agentEditor().contains(document.activeElement)).toBe(true)
+}, 70000)

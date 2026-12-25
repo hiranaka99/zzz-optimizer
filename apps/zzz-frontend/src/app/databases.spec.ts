@@ -34,7 +34,7 @@ async function populate(active: Slot) {
     db.dbMeta.set({ name: `Inventory ${slot}` })
     db.wengines.new({ ...maxedDevWengine(allWengineKeys[0]), location: 'Anby' })
     for (let i = 0; i < slot; i++)
-      db.discs.new({
+      db.discs.set(`zzz_disc_${i}`, {
         setKey: 'FangedMetal',
         rarity: 'S',
         level: 0,
@@ -44,6 +44,8 @@ async function populate(active: Slot) {
         location: i === 0 ? 'Anby' : '',
         lock: false,
         trash: false,
+        // The slots share their discs.
+        addedDate: 1766620800000 + i,
       })
     await db.toExtraLocalDB()
   }

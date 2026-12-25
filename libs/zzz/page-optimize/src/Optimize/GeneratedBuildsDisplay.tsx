@@ -187,6 +187,7 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
       title={title}
       name={name}
       score={<ResultScore {...score} current={!previous} />}
+      plan={plan}
       tied={tied}
       pinned={pinned}
       discs={discs}

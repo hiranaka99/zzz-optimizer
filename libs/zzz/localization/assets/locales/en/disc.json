@@ -20,10 +20,6 @@
     "rarity": "Rarity",
     "level": "Level",
     "unknownPieceName": "Unknown Piece Name",
-    "curSubEff": "Current Roll Value",
-    "curSubEffDesc": "Every 3 disc upgrades, you get a substat roll. <strong>Roll Value</strong> calculates how high the substat rolled as a percentage.",
-    "maxSubEff": "Max. Roll Value",
-    "maxSubEffDesc": "The <strong>Maximum Substats Roll Value</strong> of a disc calculates the RV if the remaining upgrades rolled their maximum values.",
     "substat": {
       "selectSub": "Select Value",
       "error": {
@@ -34,7 +30,6 @@
       "RollCount_one": "{{count}} Roll",
       "RollCount_other": "{{count}} Rolls",
       "noStat": "No Value",
-      "eff": "RV: <1></1>",
       "noSubstat": "Empty",
       "substatFormat": "Substat {{value}}",
       "nextRolls": "Next rolls:"
@@ -67,9 +62,6 @@
   "discSlot": "Drive Disc slot {{slotKey}}",
   "setEffectNum": "{{setNum}}-Set",
   "discFilter": "Disc Filter",
-  "efficiencyFilter": {
-    "title": "Substats to use in Roll Value calculation"
-  },
   "filterLocation": {
     "location": "Characters",
     "inventory": "Inventory",
@@ -84,18 +76,14 @@
   },
   "move": {
     "occupied": "Replaces {{set}} · Lv. {{level}}",
-    "summary": "{{set}} · Slot {{slot}} · Lv. {{level}} moved to {{owner}}.",
-    "undo": "Undo",
+    "piece": "{{set}} · Slot {{slot}} · Lv. {{level}}",
+    "emptySlot": "{{agent}} now has nothing in slot {{slot}}.",
     "undone": "Equipment restored.",
     "failed": "Couldn’t save this disc. Check that it’s still in your inventory.",
     "stale": "Equipment changed again. Check the current discs before moving them."
   },
   "buttonHint": "Note: the red buttons above only apply to <1>filtered discs</1>",
-  "sortMap": {
-    "level": "Level",
-    "efficiency": "Current Roll Value",
-    "mefficiency": "Maximum Roll Value"
-  },
+  "sortBy": "Sort by",
   "mainStat": "Main Stat",
   "showingNum_one": "Showing <1>{{count}}</1> out of {{value}} Disc",
   "showingNum_other": "Showing <1>{{count}}</1> out of {{value}} Discs",
@@ -166,8 +154,7 @@
   },
   "subheadings": {
     "general": "General",
-    "inventory": "Inventory",
-    "rollvalue": "Roll Value"
+    "inventory": "Inventory"
   },
   "noActiveSets": "No Active Sets"
 }
