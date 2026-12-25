@@ -16,7 +16,12 @@ import {
   searchField,
   thrall,
 } from './enemyPickerTestUtils'
-import { openBuildsTab, renderOptimize, setupAnby } from './optimizeTestUtils'
+import {
+  openBuildsTab,
+  renderOptimize,
+  setupAnby,
+  switchAgent,
+} from './optimizeTestUtils'
 
 const tableLoaded = vi.hoisted(() => vi.fn())
 vi.mock('@genshin-optimizer/zzz/stats/enemies', async (original) => {
@@ -248,16 +253,12 @@ it('withdraws Undo once the enemy was edited or another Agent is shown', async (
 
   await pickEnemy('Dead End Butcher')
   expect(undo()).toBeTruthy()
-  await act(async () => {
-    database.dbMeta.set({ optCharKey: 'Billy' })
-  })
+  await switchAgent('Anby', 'Billy')
   await waitFor(() => expect(field('Enemy DEF').value).toBe('1'), {
     timeout: 10000,
   })
   expect(undo()).toBeNull()
-  await act(async () => {
-    database.dbMeta.set({ optCharKey: 'Anby' })
-  })
+  await switchAgent('Billy', 'Anby')
   await waitFor(() => expect(field('Enemy DEF').value).not.toBe('1'))
   expect(undo()).toBeNull()
   expect(savedEnemy(database, 'Billy').enemyDef).toBe(1)

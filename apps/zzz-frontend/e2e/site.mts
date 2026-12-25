@@ -40,10 +40,10 @@ class Site {
     if (!this.problems.includes(line)) this.problems.push(line)
   }
 
-  /** Opens a page by its address, like a bookmark or a reload. */
-  async open(name: PageName) {
-    this.visiting = name
-    await this.page.goto(`${this.url}#${pages[name].path}`)
+  /** Opens a page by its address, or by one below it, like a bookmark or a reload. */
+  async open(name: PageName, address: string = pages[name].path) {
+    this.visiting = address === pages[name].path ? name : address
+    await this.page.goto(`${this.url}#${address}`)
     await this.expectShown(name)
   }
 

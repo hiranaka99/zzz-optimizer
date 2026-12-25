@@ -40,6 +40,7 @@ import {
   CharacterSingleSelectionModal,
 } from '@genshin-optimizer/zzz/ui/character'
 import { CommandBar } from '@genshin-optimizer/zzz/ui/command-bar'
+import { NotFound } from '@genshin-optimizer/zzz/ui/not-found'
 import CheckIcon from '@mui/icons-material/Check'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import {
@@ -67,6 +68,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
+import { AddAgent, AgentChoice, useChooseAgent } from './AgentChoice'
 import { CharacterOptDisplay } from './CharacterOptDisplay'
 import { EnemyPickSession } from './Enemy/EnemyPickSession'
 import { EquipSession, UndoEquip } from './Optimize/EquipSession'
@@ -92,14 +94,9 @@ const SwitchCharacter = memo(function SwitchCharacter({
   characterKey: CharacterKey
 }) {
   const { t } = useTranslation('charNames_gen')
-  const { database } = useDatabaseContext()
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
   const [show, onShow, onHide] = useBoolState()
-  const setCharacterKey = useCallback(
-    (ck: CharacterKey | null) =>
-      database.dbMeta.set({ optCharKey: ck ?? undefined }),
-    [database.dbMeta]
-  )
+  const chooseAgent = useChooseAgent()
   return (
     <>
       <Button
@@ -130,7 +127,7 @@ const SwitchCharacter = memo(function SwitchCharacter({
         <CharacterSingleSelectionModal
           show={show}
           onHide={onHide}
-          onSelect={setCharacterKey}
+          onSelect={(key) => key !== characterKey && chooseAgent(key)}
         />
       </Suspense>
     </>
@@ -459,32 +456,38 @@ const teammateKeys = (team?: Team) =>
 const frameConditionals = (team?: Team) => team?.frames[0]?.conditionals ?? []
 
 export default function PageOptimize() {
+  const { database } = useDatabaseContext()
+  const { agent, owned, unknown } = useShownAgent()
   return (
     // On the outside, to keep its list open while new data is checked.
-    <EquipSession>
-      <ValidatedTeams>
-        <OptimizeWorkspace />
-      </ValidatedTeams>
+    <EquipSession key={database.dbIndex} agent={agent}>
+      {unknown ? (
+        <NotFound agent />
+      ) : !agent ? (
+        <AgentChoice />
+      ) : owned ? (
+        <ValidatedTeams>
+          <OptimizeWorkspace characterKey={agent} />
+        </ValidatedTeams>
+      ) : (
+        <AddAgent characterKey={agent} />
+      )}
     </EquipSession>
   )
 }
 
-function OptimizeWorkspace() {
+function OptimizeWorkspace({ characterKey }: { characterKey: CharacterKey }) {
   const { database } = useDatabaseContext()
-  const characterKey = useShownAgent()
 
   const { t } = useTranslation(['charNames_gen', 'page_optimize', 'sheet'])
   const character = useCharacter(characterKey)
-  useEffect(() => {
-    if (characterKey && !character) database.chars.getOrCreate(characterKey)
-  }, [characterKey, character, database.chars])
   const team = useTeam(characterKey)
   useEffect(() => {
-    if (characterKey && !team) database.teams.getOrCreate(characterKey)
+    if (!team) database.teams.getOrCreate(characterKey)
   }, [characterKey, team, database.teams])
   useTitle(
     useMemo(() => {
-      const charName = characterKey && t(`charNames_gen:${characterKey}`)
+      const charName = t(`charNames_gen:${characterKey}`)
       return charName ? `Optimize - ${charName}` : 'Optimize'
     }, [characterKey, t])
   )

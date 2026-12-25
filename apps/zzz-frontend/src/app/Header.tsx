@@ -38,6 +38,13 @@ function prefetchEvents(path: string) {
   return { onPointerEnter: prefetch, onFocus: prefetch }
 }
 
+/**
+ * The Optimize page goes on to the address of an Agent. From one of those, that
+ * shouldn't leave the same address in the history twice.
+ */
+const replacesEntry = (value: string, currentTab: string | false) =>
+  (value === 'optimize' && value === currentTab) || undefined
+
 type ITab = {
   i18Key: string
   icon: ReactNode
@@ -144,9 +151,12 @@ function HeaderContent({ anchor }: { anchor: string }) {
   } = useMatch({ path: '/:currentTab', end: false }) ?? {
     params: { currentTab: '' },
   }
-  if (isMobile)
-    return <MobileHeader anchor={anchor} currentTab={currentTab ?? ''} />
-  return <DesktopHeader anchor={anchor} currentTab={currentTab ?? ''} />
+  const tab =
+    !currentTab || maincontent.some(({ value }) => value === currentTab)
+      ? (currentTab ?? '')
+      : false
+  if (isMobile) return <MobileHeader anchor={anchor} currentTab={tab} />
+  return <DesktopHeader anchor={anchor} currentTab={tab} />
 }
 
 function DesktopHeader({
@@ -154,7 +164,8 @@ function DesktopHeader({
   currentTab,
 }: {
   anchor: string
-  currentTab: string
+  /** False for an address without a tab. */
+  currentTab: string | false
 }) {
   const theme = useTheme()
   const showLabels = useMediaQuery(theme.breakpoints.up('lg'))
@@ -231,6 +242,7 @@ function DesktopHeader({
               component={RouterLink}
               nativeButton={false}
               to={to}
+              replace={replacesEntry(value, currentTab)}
               {...prefetchEvents(to)}
               icon={tooltipIcon as ReactElement<any>}
               iconPosition="start"
@@ -264,7 +276,8 @@ function MobileHeader({
   currentTab,
 }: {
   anchor: string
-  currentTab: string
+  /** False for an address without a tab. */
+  currentTab: string | false
 }) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -340,6 +353,7 @@ function MobileHeader({
                 component={RouterLink}
                 nativeButton={false}
                 to={to}
+                replace={replacesEntry(value, currentTab)}
                 {...prefetchEvents(to)}
                 onClick={handleDrawerToggle}
                 icon={icon as ReactElement<any>}

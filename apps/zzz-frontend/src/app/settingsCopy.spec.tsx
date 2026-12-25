@@ -707,7 +707,10 @@ it.each(['Upload', 'Delete'])(
     view.unmount()
     const copy = localStorage.getItem('zzz_extraDatabaseCopy_1')
 
-    const optimize = await renderOptimize(savedSlot(1))
+    const slot = savedSlot(1)
+    slot.chars.getOrCreate('Anby')
+    slot.dbMeta.set({ optCharKey: 'Anby' })
+    const optimize = await renderOptimize(slot)
     optimize.unmount()
     // The page needs an Agent, a squad and search settings.
     const opened = savedSlot(1)

@@ -164,6 +164,7 @@ it.each(['Nicole', 'Anby'] as const)(
 
 it('allows changing the Optimize agent and choosing or clearing a teammate other than the main agent', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
+  database.chars.getOrCreate('Anby')
   database.dbMeta.set({ optCharKey: 'Anby' })
   database.displayCharacter.set({
     specialtyType: [getCharStat('Anby').specialty],

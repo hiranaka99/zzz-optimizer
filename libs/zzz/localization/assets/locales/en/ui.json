@@ -41,6 +41,13 @@
     "reload": "Reload",
     "download": "Download database"
   },
+  "notFound": {
+    "title": "Page not found",
+    "address": "There is nothing at this address.",
+    "agent": "There is no Agent with the name in this address.",
+    "characters": "Open Characters",
+    "optimize": "Open Optimize"
+  },
   "unlocked": "Unlocked",
   "reset": "Reset",
   "filters": "Filters",

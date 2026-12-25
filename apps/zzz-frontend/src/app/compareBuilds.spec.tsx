@@ -7,7 +7,12 @@ import { type BuildGear, initialWengine } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
+import {
+  renderOptimize,
+  setupAnby,
+  switchAgent,
+  targetTurboVolt,
+} from './optimizeTestUtils'
 
 // The first render imports Anby's sheets and the Optimize panel.
 beforeAll(async () => {
@@ -234,9 +239,9 @@ it('follows a baseline that is renamed or loses a piece, but not to another Agen
   expect(text('Whole')).toMatch(/W-Engine changed.*No slot changes/)
 
   database.chars.getOrCreate('Billy')
-  act(() => database.dbMeta.set({ optCharKey: 'Billy' }))
+  await switchAgent('Anby', 'Billy')
   await waitFor(() => expect(screen.queryByText(/^Comparing with/)).toBeNull())
-  act(() => database.dbMeta.set({ optCharKey: 'Anby' }))
+  await switchAgent('Billy', 'Anby')
   fireEvent.click(await screen.findByRole('tab', { name: /Optimize & Builds/ }))
   await waitFor(() => expect(text('Build 1')).toMatch(/Changed|slots changed/))
   expect(screen.queryByText(/^Comparing with/)).toBeNull()

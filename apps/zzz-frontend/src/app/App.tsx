@@ -8,6 +8,7 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import '@genshin-optimizer/zzz/i18n' // import to load translations
 import { theme } from '@genshin-optimizer/zzz/theme'
+import { NotFound } from '@genshin-optimizer/zzz/ui/not-found'
 import {
   Alert,
   Box,
@@ -110,7 +111,7 @@ function WindowMessage({ error }: { error?: unknown }) {
 function PageScrollTop() {
   const { pathname } = useLocation()
   const isPhone = useMediaQuery(theme.breakpoints.down('sm'))
-  return isPhone && pathname === '/optimize' ? null : <ScrollTop />
+  return isPhone && pageOf(pathname) === '/optimize' ? null : <ScrollTop />
 }
 
 function InventoryNotice() {
@@ -125,6 +126,7 @@ function InventoryNotice() {
 function Content() {
   const { t } = useTranslation('ui')
   const { database } = useDatabaseContext()
+  const slot = database.dbIndex
   const locked = useInventoryLocked()
   const location = useLocation()
   const { pathname } = location
@@ -172,13 +174,35 @@ function Content() {
               {locked && pathname !== '/settings' && pathname !== '/' && (
                 <InventoryNotice />
               )}
-              <Routes key={database.dbIndex}>
-                <Route index element={<PageHome />} />
-                <Route path="/discs" element={<PageDiscs />} />
-                <Route path="/optimize" element={<PageOptimize />} />
-                <Route path="/characters/*" element={<CharactersRoute />} />
-                <Route path="/wengines" element={<PageWengines />} />
-                <Route path="/settings" element={<PageSettings />} />
+              <Routes>
+                <Route index element={<PageHome key={slot} />} />
+                <Route
+                  caseSensitive
+                  path="/discs"
+                  element={<PageDiscs key={slot} />}
+                />
+                {/* Decides itself what a switch of the database changes. */}
+                <Route
+                  caseSensitive
+                  path="/optimize/*"
+                  element={<PageOptimize />}
+                />
+                <Route
+                  caseSensitive
+                  path="/characters/*"
+                  element={<CharactersRoute key={slot} />}
+                />
+                <Route
+                  caseSensitive
+                  path="/wengines"
+                  element={<PageWengines key={slot} />}
+                />
+                <Route
+                  caseSensitive
+                  path="/settings"
+                  element={<PageSettings key={slot} />}
+                />
+                <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
           </ErrorBoundary>

@@ -1,6 +1,6 @@
 import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import { initialTeam } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext, useTeam } from '@genshin-optimizer/zzz/db-ui'
+import { useTeam } from '@genshin-optimizer/zzz/db-ui'
 import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
 import { OptTargetSelectedLabel } from '@genshin-optimizer/zzz/formula-ui'
 import {
@@ -23,6 +23,7 @@ import {
   type Upgrade,
 } from '@genshin-optimizer/zzz/solver'
 import { useCharacterNames } from '@genshin-optimizer/zzz/ui/character'
+import { optimizeAddress } from '@genshin-optimizer/zzz/util'
 import CloseIcon from '@mui/icons-material/Close'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
@@ -232,12 +233,9 @@ type Row = { agent: AgentUpgrades; upgrade: Upgrade }
 const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
   const { t } = useTranslation('upgrades')
   const { names } = useCharacterNames()
-  const { database } = useDatabaseContext()
   const [open, setOpen] = useState(false)
   const basisId = useId()
   const { key } = agent.check
-  // Optimize opens the Agent that was chosen there last, also in a new tab.
-  const chooseAgent = () => database.dbMeta.set({ optCharKey: key })
   const { ref, tag } = agent.target
   if (!ref || !tag) return null
   return (
@@ -291,12 +289,7 @@ const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
               variant="text"
               color="inherit"
               component={Link}
-              to="/optimize"
-              onClick={chooseAgent}
-              onAuxClick={({ button }) => {
-                // The middle one, which opens a new tab
-                if (button === 1) chooseAgent()
-              }}
+              to={optimizeAddress(key)}
               sx={{ textDecoration: 'underline' }}
             >
               {t('row.open', { agent: names[key] })}

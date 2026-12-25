@@ -1,3 +1,4 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   type BuildEquipChange,
   type BuildGear,
@@ -28,7 +29,6 @@ import {
 import { useTranslation } from 'react-i18next'
 import { focusSelectedTab } from '../optimizeSections'
 import { optimizeTheme } from '../optimizeTheme'
-import { useShownAgent } from '../useShownAgent'
 import { SwapList, type SwapListProps } from './SwapList'
 
 type LastEquip = {
@@ -54,7 +54,13 @@ export const EquipActionsContext = createContext<{
 } | null>(null)
 export const EquipContext = createContext<EquipState | null>(null)
 
-export function EquipSession({ children }: { children: ReactNode }) {
+export function EquipSession({
+  agent,
+  children,
+}: {
+  agent: CharacterKey | undefined
+  children: ReactNode
+}) {
   const { t } = useTranslation('ui')
   const { database } = useDatabaseContext()
   const [session, setSession] = useState<
@@ -69,7 +75,6 @@ export function EquipSession({ children }: { children: ReactNode }) {
     }
   >()
   const locked = useInventoryLocked()
-  const agent = useShownAgent()
   if (
     swaps &&
     (!locked ||
