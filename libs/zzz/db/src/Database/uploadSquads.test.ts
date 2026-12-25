@@ -3,6 +3,7 @@ import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
 import type { DiscIds } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import { defaultOptConfig } from './DataManagers/OptConfigDataManager'
+import type { TargetHit } from './DataManagers/TeamDataManager'
 import { getTeamTarget } from './DataManagers/TeamDataManager'
 import { content, importFile, newDatabase } from './uploadTestUtils'
 
@@ -390,7 +391,7 @@ it.each([true, false])(
   'brings the Stunned state of each hit with a new squad (keep: %s)',
   (keep) => {
     const other = newDatabase()
-    const hit = (name: string, stunned: boolean) => ({
+    const hit = (name: string, stunned: boolean): TargetHit => ({
       ref: { sheet: 'Anby', name, dim: 'standardDmg' },
       count: 2,
       stunned,
