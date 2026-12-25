@@ -2,7 +2,16 @@ import {
   createTestDBStorage,
   SandboxStorage,
 } from '@genshin-optimizer/common/database'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  discSlotToMainStatKeys,
+  type LocationKey,
+} from '@genshin-optimizer/zzz/consts'
+import {
+  type ICachedDisc,
+  initialWengine,
+  loadLiveImport,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageDiscs from '@genshin-optimizer/zzz/page-discs'
 import PageWengine from '@genshin-optimizer/zzz/page-wengines'
@@ -1648,4 +1657,341 @@ describe('W-Engine controls on narrow screens', () => {
       getContrastRatio(getComputedStyle(filters).color, 'rgb(22, 25, 35)')
     ).toBeGreaterThanOrEqual(4.5)
   })
+})
+
+describe('Disc order', () => {
+  type SortedDisc = Pick<IDisc, 'setKey' | 'slotKey' | 'level'>
+  const newDisc = (sorted: SortedDisc): IDisc => ({
+    ...sorted,
+    rarity: 'S',
+    mainStatKey: discSlotToMainStatKeys[sorted.slotKey][0],
+    substats: [],
+    location: '',
+    lock: false,
+    trash: false,
+  })
+  const mixed: Record<string, SortedDisc> = {
+    zzz_disc_0: { setKey: 'SwingJazz', slotKey: '4', level: 0 },
+    zzz_disc_1: { setKey: 'AstralVoice', slotKey: '6', level: 9 },
+    zzz_disc_2: { setKey: 'SwingJazz', slotKey: '1', level: 15 },
+    zzz_disc_3: { setKey: 'PufferElectro', slotKey: '2', level: 12 },
+  }
+  function savedDiscs() {
+    const storage = new SandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    for (const [id, sorted] of Object.entries(mixed))
+      db.discs.set(id, newDisc(sorted))
+    return { db, storage }
+  }
+  /** Each visible disc as "set name, slot, level", in the shown order. */
+  const shown = () =>
+    screen.getAllByRole('listitem').map((card) => {
+      const [, level, name, slot] =
+        /^Level (\d+)Rank S(.+)Slot (\d)/.exec(card.textContent!) ?? []
+      return `${name} ${slot} Lv${level}`
+    })
+  const sortGroup = () => within(screen.getByRole('group', { name: 'Sort by' }))
+  async function sortBy(from: string, to: string) {
+    fireEvent.click(sortGroup().getByRole('button', { name: from }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: to }))
+    })
+  }
+  const reverse = () =>
+    fireEvent.click(
+      sortGroup().getByRole('button', { name: /^(Ascending|Descending)$/ })
+    )
+
+  it('shows the highest level first and reverses it', () => {
+    render(page(savedDiscs().db))
+    const byLevel = [
+      'Swing Jazz 1 Lv15',
+      'Puffer Electro 2 Lv12',
+      'Astral Voice 6 Lv9',
+      'Swing Jazz 4 Lv0',
+    ]
+    expect(shown()).toEqual(byLevel)
+    reverse()
+    expect(shown()).toEqual([...byLevel].reverse())
+  })
+
+  it('sorts by slot and by set in both directions', async () => {
+    render(page(savedDiscs().db))
+    await sortBy('Level', 'Slot')
+    const bySlot = [
+      'Astral Voice 6 Lv9',
+      'Swing Jazz 4 Lv0',
+      'Puffer Electro 2 Lv12',
+      'Swing Jazz 1 Lv15',
+    ]
+    expect(shown()).toEqual(bySlot)
+    reverse()
+    expect(shown()).toEqual([...bySlot].reverse())
+    await sortBy('Slot', 'Set')
+    // Two discs of the same set stay ordered by level in both directions.
+    expect(shown()).toEqual([
+      'Astral Voice 6 Lv9',
+      'Puffer Electro 2 Lv12',
+      'Swing Jazz 1 Lv15',
+      'Swing Jazz 4 Lv0',
+    ])
+    reverse()
+    expect(shown()).toEqual([
+      'Swing Jazz 1 Lv15',
+      'Swing Jazz 4 Lv0',
+      'Puffer Electro 2 Lv12',
+      'Astral Voice 6 Lv9',
+    ])
+  })
+
+  it('keeps equal discs in the same order, whatever the inventory order is', () => {
+    const equal: [id: string, SortedDisc, LocationKey][] = [
+      [
+        'zzz_disc_10',
+        { setKey: 'AstralVoice', slotKey: '1', level: 9 },
+        'Anby',
+      ],
+      ['zzz_disc_1', { setKey: 'SwingJazz', slotKey: '1', level: 9 }, 'Billy'],
+      ['zzz_disc_3', { setKey: 'AstralVoice', slotKey: '2', level: 9 }, 'Ben'],
+      [
+        'zzz_disc_2',
+        { setKey: 'AstralVoice', slotKey: '1', level: 9 },
+        'Nicole',
+      ],
+    ]
+    const owners = () =>
+      screen
+        .getAllByRole<HTMLInputElement>('combobox')
+        .map((input) => input.value)
+    for (const inventory of [equal, [...equal].reverse()]) {
+      const db = new ZzzDatabase(1, createTestDBStorage())
+      for (const [id, sorted, location] of inventory)
+        db.discs.set(id, { ...newDisc(sorted), location })
+      const { unmount } = render(page(db))
+      expect(owners()).toEqual(['Nicole', 'Anby', 'Ben', 'Billy'])
+      reverse()
+      expect(owners()).toEqual(['Nicole', 'Anby', 'Ben', 'Billy'])
+      unmount()
+    }
+  })
+
+  it('remembers the order after a reload and when the filters are reset', async () => {
+    const { db, storage } = savedDiscs()
+    const { unmount } = render(page(db))
+    await sortBy('Level', 'Slot')
+    reverse()
+    unmount()
+
+    render(page(new ZzzDatabase(1, storage)))
+    const bySlot = [
+      'Swing Jazz 1 Lv15',
+      'Puffer Electro 2 Lv12',
+      'Swing Jazz 4 Lv0',
+      'Astral Voice 6 Lv9',
+    ]
+    expect(shown()).toEqual(bySlot)
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Slot' })).getByRole('button', {
+        name: 'Slot 3',
+      })
+    )
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
+    expect(shown()).toEqual(bySlot)
+  })
+
+  it('orders sets by their name in the chosen language', async () => {
+    const translations = i18n.cloneInstance({ forkResourceStore: true })
+    translations.addResourceBundle('de', 'disc', disc)
+    translations.addResourceBundle('de', 'discNames_gen', {
+      ...discNames_gen,
+      SwingJazz: 'Ähnlich',
+    })
+    const { db } = savedDiscs()
+    db.displayDisc.set({ sortType: 'set', ascending: true })
+    render(page(db, undefined, translations))
+    expect(shown()[0]).toBe('Astral Voice 6 Lv9')
+    await act(async () => {
+      await translations.changeLanguage('de')
+    })
+    expect(shown()).toEqual([
+      'Ähnlich 1 Lv15',
+      'Ähnlich 4 Lv0',
+      'Astral Voice 6 Lv9',
+      'Puffer Electro 2 Lv12',
+    ])
+  })
+
+  it('shows the last disc added in the editor first under Newest, and discs without a date last', async () => {
+    const { db, storage } = savedDiscs()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    async function addInEditor(date: string, added: Partial<ICachedDisc>) {
+      vi.setSystemTime(date)
+      const { unmount } = render(
+        page(
+          db,
+          <DiscEditorSnackbarProvider>
+            <DiscEditor show disc={added} onShow={vi.fn()} onClose={vi.fn()} />
+          </DiscEditorSnackbarProvider>
+        )
+      )
+      await act(() => vi.dynamicImportSettled())
+      fireEvent.click(await screen.findByRole('button', { name: 'Add Disc' }))
+      unmount()
+    }
+    const substats = (['pen', 'def', 'atk'] as const).map((key) => ({
+      key,
+      upgrades: 1,
+    }))
+    const chaos = newDisc({ setKey: 'ChaosJazz', slotKey: '4', level: 0 })
+    const punk = newDisc({ setKey: 'ProtoPunk', slotKey: '5', level: 0 })
+    await addInEditor('2026-12-01', { ...chaos, substats })
+    await addInEditor('2026-12-02', { ...punk, substats })
+    // A copy is a new disc, so it doesn't have the date of the original.
+    const original = db.discs.values.find((d) => d.setKey === 'ChaosJazz')!
+    await addInEditor('2026-12-03', { ...original, id: 'removed' })
+
+    const dated = ['Chaos Jazz 4 Lv0', 'Proto Punk 5 Lv0', 'Chaos Jazz 4 Lv0']
+    const undated = [
+      'Swing Jazz 1 Lv15',
+      'Puffer Electro 2 Lv12',
+      'Astral Voice 6 Lv9',
+      'Swing Jazz 4 Lv0',
+    ]
+    const { unmount } = render(page(db))
+    await sortBy('Level', 'Newest')
+    expect(shown()).toEqual([...dated, ...undated])
+    unmount()
+
+    render(page(new ZzzDatabase(1, storage)))
+    expect(shown()).toEqual([...dated, ...undated])
+    reverse()
+    expect(shown()).toEqual([...undated, ...dated])
+  })
+
+  it('groups the new discs of an upload and of a Live Import update under Newest', async () => {
+    await loadLiveImport()
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    vi.useFakeTimers({ toFake: ['Date'] })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    // Live Import only takes discs that the game can have.
+    const [undated, chaos, punk, disco, soul] = (
+      [
+        { setKey: 'SwingJazz', slotKey: '1', level: 3 },
+        { setKey: 'ChaosJazz', slotKey: '4', level: 0 },
+        { setKey: 'ProtoPunk', slotKey: '5', level: 3 },
+        { setKey: 'ShockstarDisco', slotKey: '4', level: 0 },
+        { setKey: 'SoulRock', slotKey: '6', level: 3 },
+      ] as const
+    ).map((sorted) => ({
+      ...newDisc(sorted),
+      substats: (['pen', 'def', 'atk', 'anomProf'] as const).map((key) => ({
+        key,
+        upgrades: 1,
+      })),
+    }))
+    db.discs.set('zzz_disc_0', undated)
+    vi.setSystemTime('2026-12-01')
+    db.importZOOD(
+      {
+        format: 'ZOD',
+        source: 'Scanner',
+        version: 1,
+        discs: [chaos, punk],
+      } as Parameters<typeof db.importZOOD>[0],
+      true,
+      false
+    )
+    vi.setSystemTime('2026-12-02')
+    const update = {
+      protocolVersion: 1,
+      type: 'snapshot',
+      runId: 'run-1',
+      captureSession: 1,
+      seq: 1,
+      account: {
+        status: 'verified',
+        id: 'America:10000001',
+        region: 'America',
+        uid: 10000001,
+      },
+      agents: [],
+      discs: [undated, chaos, punk, disco, soul].map((row, i) => ({
+        ...row,
+        id: `disc:${i + 1}`,
+      })),
+      wengines: [],
+    }
+    const review = db.liveImport.preview(update, 'auto')
+    if (typeof review === 'string') throw Error(review)
+    expect(db.liveImport.apply(update, review)).toBe('applied')
+
+    db.displayDisc.set({ sortType: 'newest' })
+    render(page(db))
+    expect(shown()).toEqual([
+      'Soul Rock 6 Lv3',
+      'Shockstar Disco 4 Lv0',
+      'Proto Punk 5 Lv3',
+      'Chaos Jazz 4 Lv0',
+      'Swing Jazz 1 Lv3',
+    ])
+  })
+
+  it('starts at the first disc in a new order, but not when a disc is added or changed', async () => {
+    const { db } = savedDiscs()
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockReturnValue()
+    const scrollY = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(1200)
+    try {
+      render(page(db))
+      act(() => {
+        db.discs.new(newDisc({ setKey: 'ChaosJazz', slotKey: '5', level: 13 }))
+        db.discs.set('zzz_disc_2', { level: 10 })
+      })
+      expect(shown()).toEqual([
+        'Chaos Jazz 5 Lv13',
+        'Puffer Electro 2 Lv12',
+        'Swing Jazz 1 Lv10',
+        'Astral Voice 6 Lv9',
+        'Swing Jazz 4 Lv0',
+      ])
+      expect(scrollTo).not.toHaveBeenCalled()
+      reverse()
+      expect(scrollTo.mock.calls).toEqual([[0, 0]])
+      await sortBy('Level', 'Slot')
+      expect(scrollTo).toHaveBeenCalledTimes(2)
+    } finally {
+      scrollTo.mockRestore()
+      scrollY.mockRestore()
+    }
+  })
+
+  it('returns focus to an edited disc without scrolling to its new place', async () => {
+    const { db } = savedDiscs()
+    render(page(db, <PageDiscs />))
+    const edit = (
+      await screen.findAllByRole('button', { name: 'Edit Disc' })
+    )[3]
+    act(() => edit.focus())
+    fireEvent.click(edit)
+    await act(() => vi.dynamicImportSettled())
+    const editor = within(
+      await screen.findByRole('dialog', {}, { timeout: 10000 })
+    )
+    act(() => {
+      db.discs.set('zzz_disc_0', { level: 15 })
+    })
+    const focus = vi.spyOn(edit, 'focus')
+    await act(async () => {
+      fireEvent.click(editor.getByRole('button', { name: 'Close disc editor' }))
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(shown()[1]).toBe('Swing Jazz 4 Lv15')
+    expect(document.activeElement).toBe(edit)
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]])
+  }, 20000)
 })

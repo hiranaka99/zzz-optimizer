@@ -1232,7 +1232,7 @@ it('still ticks a piece whose level the first sync corrects downwards', async ()
 it('keeps a piece listed as gone when a new one takes its ID', async () => {
   const { database, discIds, oldDisc, game } = await openLocked()
   showSwaps()
-  const { id, ...disc } = database.discs.get(discIds[6])!
+  const { id, addedDate, ...disc } = database.discs.get(discIds[6])!
   game.sync({ [id]: null, [oldDisc]: null })
   const gone = reviewRows()[5]
   expect(gone).toMatch(/No longer in the game/)

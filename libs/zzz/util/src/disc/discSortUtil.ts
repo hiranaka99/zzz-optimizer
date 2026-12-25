@@ -25,9 +25,6 @@ export type DiscFilterOption = {
   showEquipped: boolean
   showInventory: boolean
   locked: Array<'locked' | 'unlocked'>
-  rvLow: number
-  rvHigh: number
-  useMaxRV: boolean
   lines: Array<1 | 2 | 3 | 4>
   excluded?: Array<'excluded' | 'included'>
 }
@@ -45,9 +42,6 @@ export function initialDiscFilterOption(): DiscFilterOption {
     showEquipped: true,
     showInventory: true,
     locked: ['locked', 'unlocked'],
-    rvLow: 0,
-    rvHigh: 900,
-    useMaxRV: false,
     lines: [1, 2, 3, 4],
     excluded: ['excluded', 'included'],
   }
@@ -78,14 +72,6 @@ export function discFilterConfigs({
       filter.length ? filter.includes(disc.mainStatKey) : true,
     levelLow: (disc, filter) => filter <= disc.level,
     levelHigh: (disc, filter) => filter >= disc.level,
-    // When RV is set to 0/900, allow all, just incase someone is doing some teehee haha with negative substats or stupid rolls
-    rvLow: () => {
-      return true
-    },
-    rvHigh: () => {
-      return true
-    },
-    useMaxRV: () => true,
     rarity: (disc, filter) => filter.includes(disc.rarity),
     substats: (disc, filter) => {
       for (const filterKey of filter)

@@ -57,6 +57,47 @@ describe('Database', () => {
       filterOption: { showEquipped: false },
     })
   })
+  test('sorts discs by the highest level when no known order is stored', () => {
+    const byLevel = { sortType: 'level', ascending: false }
+    expect(database.displayDisc.get()).toMatchObject(byLevel)
+
+    // Written by earlier versions, with settings that no longer exist.
+    dbStorage.set('zzz_display_disc', {
+      filterOption: {
+        ...database.displayDisc.get().filterOption,
+        discSetKeys: ['SwingJazz'],
+        levelLow: 9,
+        rvLow: 100,
+        rvHigh: 500,
+        useMaxRV: true,
+      },
+      ascending: true,
+      sortType: 'mefficiency',
+      effFilter: ['atk_'],
+    })
+    const old = new ZzzDatabase(dbIndex, dbStorage).displayDisc.get()
+    expect(old).toMatchObject(byLevel)
+    expect(old.filterOption).toEqual({
+      ...database.displayDisc.get().filterOption,
+      discSetKeys: ['SwingJazz'],
+      levelLow: 9,
+    })
+    expect(old).not.toHaveProperty('effFilter')
+  })
+  test('resetting the disc filters keeps the order', () => {
+    database.displayDisc.set((state) => {
+      state.filterOption.levelLow = 9
+      state.sortType = 'set'
+      state.ascending = true
+    })
+    database.displayDisc.set({ action: 'reset' })
+    const reloaded = new ZzzDatabase(dbIndex, dbStorage)
+    expect(reloaded.displayDisc.get()).toMatchObject({
+      sortType: 'set',
+      ascending: true,
+      filterOption: { levelLow: 0 },
+    })
+  })
   test('DataEntry.set', () => {
     expect(database.dbMeta.get().name).toEqual('Database 1')
 

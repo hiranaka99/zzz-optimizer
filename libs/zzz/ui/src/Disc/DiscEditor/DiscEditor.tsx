@@ -146,6 +146,22 @@ function useDiscValidation(discFromProp: Partial<ICachedDisc>) {
   return { disc, matchDisc, validatedDisc, errors, setDisc, dirty }
 }
 
+/**
+ * Returns focus when the dialog around it closes. The dialog's own way would
+ * scroll the page to an edited disc that moved to another place in the list.
+ */
+function ReturnFocus() {
+  useEffect(() => {
+    // This runs before the dialog takes the focus.
+    const previous = document.activeElement
+    return () => {
+      if (previous instanceof HTMLElement)
+        previous.focus({ preventScroll: true })
+    }
+  }, [])
+  return null
+}
+
 export function DiscEditorBody({
   disc: discFromProp,
   pending,
@@ -379,6 +395,7 @@ export function DiscEditorBody({
     <Suspense fallback={false}>
       <ModalWrapper
         open
+        disableRestoreFocus
         onClose={onCloseModal}
         containerProps={{
           role: 'dialog',
@@ -407,6 +424,7 @@ export function DiscEditorBody({
             },
           }}
         >
+          <ReturnFocus />
           <CardHeader
             title={t('editor.title')}
             slotProps={{ title: { id: titleId, variant: 'h6' } }}

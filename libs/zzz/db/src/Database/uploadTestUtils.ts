@@ -1,5 +1,5 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import { expect } from 'vitest'
+import { expect, onTestFinished, vi } from 'vitest'
 import { zzzSource } from '../Interfaces'
 import { ZzzDatabase } from './Database'
 import { currentDBVersion } from './migrate'
@@ -47,6 +47,14 @@ function unordered(db: ZzzDatabase) {
   return data
 }
 
+/** Two runs of an import then give their new discs the same date. */
+export function stopClock() {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+}
+
 export type UploadOptions = { keep?: boolean; ignoreDups?: boolean }
 
 /** Imports the file, and checks that the preview and a reload agree with it. */
@@ -55,12 +63,16 @@ export function importFile(
   file: Parameters<ZzzDatabase['importZOOD']>[0],
   { keep = false, ignoreDups = false }: UploadOptions = {}
 ) {
+  // Otherwise each would give new discs a date of its own.
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now())
   const { importedDatabase, importResult } = db.previewZOOD(
     file,
     keep,
     ignoreDups
   )
-  expect(db.importZOOD(file, keep, ignoreDups)).toEqual(importResult)
+  const result = db.importZOOD(file, keep, ignoreDups)
+  clock.mockRestore()
+  expect(result).toEqual(importResult)
   expect(content(importedDatabase)).toEqual(content(db))
   // Only confirming a preview saves the order of the discs.
   expect(unordered(new ZzzDatabase(1, db.storage))).toEqual(unordered(db))
