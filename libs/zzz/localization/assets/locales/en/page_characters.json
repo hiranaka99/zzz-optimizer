@@ -17,9 +17,7 @@
     "edit": "Edit {{name}}",
     "description": "Level {{level}} of {{cap}}. Mindscape {{mindscape}}. Basic Attack {{basic}}, Dodge {{dodge}}, Assist {{assist}}, Special Attack {{special}}, Chain Attack {{chain}}, Core Skill {{core}}.",
     "protected": "Protected",
-    "protectedDescription": "Other agents’ searches leave their gear out.",
-    "coreStat": "Core Stat",
-    "notUnlocked": "Not Unlocked"
+    "protectedDescription": "Other agents’ searches leave their gear out."
   },
   "optimizeLink": {
     "text": "Optimize",

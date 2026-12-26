@@ -32,7 +32,7 @@ const sheet: UISheetElement = {
     {
       type: 'conditional',
       conditional: {
-        label: ch('cond1'),
+        label: ch('cond2'),
         metadata: cond.exSpecialUsed,
         fields: [
           tagToTagField(buff.impact_.tag),

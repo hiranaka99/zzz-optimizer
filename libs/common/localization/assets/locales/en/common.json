@@ -1,36 +1,5 @@
 {
-  "social": {
-    "paypal": "PayPal",
-    "patreon": "Patreon",
-    "discord": "Discord"
-  },
-  "link": {
-    "download": "Download Link",
-    "discord": "Discord Invite Link"
-  },
-  "unselect": "Deselect",
   "inventory": "Inventory",
-  "ascending": "Ascending",
-  "descending": "Descending",
-  "sortBy": "Sort By: ",
-  "loading": "Loading...",
-  "edit": "Edit",
-  "error": "Error",
-  "reset": "Reset",
-  "info": "Info",
-  "close": "Close",
-  "delete": "Delete",
-  "clear": "Clear",
-  "randomize": "Randomize",
-  "locked": "Locked",
-  "unlocked": "Unlocked",
-  "excluded": "Excluded",
-  "included": "Included",
-  "selectlevel": "Select Level",
-  "gender": {
-    "F": "Female",
-    "M": "Male"
-  },
   "storage": {
     "title": "Storage Usage",
     "info": "Zenless Optimizer stores your databases in your browser. The active database uses extra space for a working copy. If you approach the 5 MB storage limit, changes may fail to save or data may be lost without warning.",

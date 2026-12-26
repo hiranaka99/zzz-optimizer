@@ -1,5 +1,4 @@
 {
-  "char": "Character",
   "opt": "Optimize",
   "optShortcut": "Ctrl+Enter",
   "cancel": "Cancel",
@@ -615,7 +614,6 @@
   "workers": "Workers",
   "worker_one": "{{count}} worker",
   "worker_other": "{{count}} workers",
-  "removeTeammate": "Remove Teammate",
   "allowRainbow": "Allow rainbow builds",
   "allowRainbowDesc": "When off, only efficient 4:2 layouts are considered, which greatly reduces search space and is recommended for large builds. Disc set rules apply either way.",
   "recommended": "Recommended",

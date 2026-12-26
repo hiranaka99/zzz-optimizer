@@ -19,20 +19,9 @@
     "setLevel": "Set level to {{level}}",
     "rarity": "Rarity",
     "level": "Level",
-    "unknownPieceName": "Unknown Piece Name",
     "substat": {
-      "selectSub": "Select Value",
-      "error": {
-        "noCalc": "Cannot calculate stat rolls.",
-        "noOverRoll": "Substat cannot be rolled more than {{value}} times."
-      },
-      "noRoll": "No Rolls",
-      "RollCount_one": "{{count}} Roll",
-      "RollCount_other": "{{count}} Rolls",
-      "noStat": "No Value",
       "noSubstat": "Empty",
-      "substatFormat": "Substat {{value}}",
-      "nextRolls": "Next rolls:"
+      "substatFormat": "Substat {{value}}"
     },
     "preview": "Disc Preview",
     "dupeDisc": "Duplicate disc detected",
@@ -41,7 +30,6 @@
     "btnSave": "Save Disc",
     "btnAdd": "Add Disc",
     "btnClear": "Clear",
-    "btnRandom": "Randomize",
     "btnUpdate": "Update Disc",
     "uploadBtn": "Upload Screenshot (or Ctrl-V)",
     "clearPrompt": "Discard unsaved changes to this disc?",
@@ -65,16 +53,10 @@
   "setEffectNum": "{{setNum}}-Set",
   "discFilter": "Disc Filter",
   "filterLocation": {
-    "location": "Characters",
-    "inventory": "Inventory",
-    "currentlyEquipped": "Currently Equipped"
+    "location": "Characters"
   },
   "button": {
-    "unequipDisc": "Unequip Disc",
-    "unequipDiscs": "Unequip Discs",
-    "deleteDiscs": "Delete Discs",
-    "lockDiscs": "Lock Discs",
-    "unlockDiscs": "Unlock Discs"
+    "unequipDisc": "Unequip Disc"
   },
   "move": {
     "occupied": "Replaces {{set}} · Lv. {{level}}",
@@ -84,7 +66,6 @@
     "failed": "Couldn’t save this disc. Check that it’s still in your inventory.",
     "stale": "Equipment changed again. Check the current discs before moving them."
   },
-  "buttonHint": "Note: the red buttons above only apply to <1>filtered discs</1>",
   "sortBy": "Sort by",
   "mainStat": "Main Stat",
   "showingNum_one": "Showing <1>{{count}}</1> out of {{value}} Disc",
@@ -97,8 +78,6 @@
     "set": "Disc Set",
     "sets": "Disc Sets"
   },
-  "substat_one": "{{count}} substat",
-  "substat_other": "{{count}} substats",
   "sub_one": "{{count}} sub",
   "sub_other": "{{count}} subs",
   "addNew": "Add New Disc",
@@ -132,7 +111,6 @@
   "duplicateGroup": "{{set}} · {{slot}} · {{count}} copies",
   "duplicateCopy": "Copy {{number}}",
   "noDupAlert": "There are no duplicate discs in your inventory.",
-  "cantDeleteLock": "Cannot delete disc because it is locked",
   "equippedDiscs": "All Equipped Discs",
   "unequippedDiscs": "All Unequipped Discs",
   "inventory": {
