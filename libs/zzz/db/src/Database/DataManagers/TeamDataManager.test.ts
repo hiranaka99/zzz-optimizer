@@ -384,6 +384,97 @@ describe('TeamDataManager', () => {
     })
   })
 
+  describe('rows of a squad that this version can’t read', () => {
+    const key = 'Anby'
+    const ref = { sheet: key, name: 'standardDmgInst', dim: 'standardDmg' }
+    const conditional = {
+      sheet: 'SwingJazz',
+      condKey: 'chain_or_ult',
+      src: key,
+      dst: null,
+      condValue: 1,
+    }
+    const bonusStat = { tag: { q: 'atk', qt: 'combat' }, value: 4 }
+    const enemyStat = { tag: { q: 'defRed_' }, value: 2 }
+    const frame = {
+      ref,
+      multiplier: 2,
+      bonusStats: [bonusStat],
+      conditionals: [conditional],
+      enemyStats: [enemyStat],
+    }
+    /** The squad after a reload, and after another one from what that saved. */
+    function load(frames: unknown[], bangboo?: object) {
+      const storage = createTestSandboxStorage()
+      storage.set(`zzz_team_${key}`, {
+        teammates: [{ characterKey: key }],
+        frames,
+        bangboo,
+      })
+      const { teams } = new ZzzDatabase(1, storage, validation)
+      const team = teams.get(key)!
+      expect(new ZzzDatabase(1, storage, validation).teams.get(key)).toEqual(
+        team
+      )
+      return team
+    }
+
+    it.each([
+      ['a bonus stat', 'bonusStats', { value: 1 }],
+      ['a setting', 'conditionals', { ...conditional, dst: undefined }],
+      ['an enemy stat', 'enemyStats', { tag: null, value: 1 }],
+    ] as const)('lose only %s', (_name, list, row) => {
+      const [expected] = load([frame]).frames
+      expect(expected[list]).toHaveLength(1)
+      const team = load([{ ...frame, [list]: [row, ...frame[list]] }])
+      expect(team.frames).toEqual([expected])
+    })
+
+    it('keep a bonus stat without its unknown damage type', () => {
+      const tag = { q: 'dmg_', qt: 'combat', damageType1: 'basic' }
+      const { frames } = load([
+        {
+          ...frame,
+          bonusStats: [
+            bonusStat,
+            { tag: { ...tag, damageType2: 'unknown' }, value: 3 },
+          ],
+        },
+      ])
+      expect(frames[0].bonusStats).toEqual([
+        { ...bonusStat, disabled: false },
+        { tag, value: 3, disabled: false },
+      ])
+    })
+
+    it.each([
+      ['no dimension', { ...ref, dim: undefined }, undefined],
+      ['no text as its name', { ...ref, name: 5 }, undefined],
+      ['an unknown damage type', { ...ref, damageType2: 'unknown' }, ref],
+    ])(
+      'keep the settings and other hits next to a target with %s',
+      (_name, broken, expected) => {
+        const [first, second] = load([frame, frame]).frames
+        expect(second.ref).toEqual(ref)
+        const { frames } = load([{ ...frame, ref: broken }, frame])
+        expect(frames).toEqual([{ ...first, ref: expected }, second])
+      }
+    )
+
+    it('lose only the hit that is no object', () => {
+      expect(load([frame, null]).frames).toEqual(load([frame]).frames)
+    })
+
+    it('lose only the broken setting of a Bangboo', () => {
+      const setting = { src: key, condKey: 'superstar', condValue: 1 }
+      const { condKey: _, ...broken } = setting
+      const bangboo = (conditionals: object[]) =>
+        load([frame], { key: 'Snap', conditionals }).bangboo!.conditionals
+      expect(bangboo([setting])).toHaveLength(1)
+      expect(bangboo([broken, setting])).toEqual(bangboo([setting]))
+    })
+  })
+
   it.each([
     ['Aria', 'momentOfDelusion'],
     ['NangongYu', 'coreBuff'],
