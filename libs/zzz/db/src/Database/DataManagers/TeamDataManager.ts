@@ -3,6 +3,7 @@ import {
   zodClampedNumber,
   zodEnum,
   zodEnumWithDefault,
+  zodReadableRows,
 } from '@genshin-optimizer/common/database'
 import {
   deepFreeze,
@@ -125,18 +126,6 @@ export const bonusStatDamageTypes: BonusStatDamageType[] = [
   'vortex',
 ] as const
 
-/** A list without the rows that can't be read, so that the others stay. */
-const readableRows = <T extends z.ZodType>(row: T) =>
-  z
-    .array(z.unknown())
-    .catch([])
-    .transform((rows) =>
-      rows.flatMap((raw): z.output<T>[] => {
-        const { success, data } = row.safeParse(raw)
-        return success ? [data] : []
-      })
-    )
-
 const enemyStatsSet = new Set(enemyStatKeys)
 const attributes = new Set(allAttributeKeys)
 const bonusStatsSet = new Set(bonusStatKeys)
@@ -199,9 +188,9 @@ const optFrameSchema = z.object({
   ref: z.unknown().optional(),
   multiplier: z.number().positive().catch(1),
   critMode: zodEnumWithDefault(critModeKeys, 'avg'),
-  bonusStats: readableRows(bonusStatSchema),
-  conditionals: readableRows(conditionalSchema),
-  enemyStats: readableRows(enemyStatSchema),
+  bonusStats: zodReadableRows(bonusStatSchema),
+  conditionals: zodReadableRows(conditionalSchema),
+  enemyStats: zodReadableRows(enemyStatSchema),
   /** The name of the target, if this is its first entry. */
   description: z.string().optional().catch(undefined),
   /**
@@ -280,7 +269,7 @@ const bangbooSchema = z.object({
    * The settings of its sheet for each Agent. Those of an Agent who left the
    * squad stay, in case they come back.
    */
-  conditionals: readableRows(
+  conditionals: zodReadableRows(
     conditionalSchema.pick({ src: true, condKey: true, condValue: true })
   ),
 })
@@ -290,7 +279,7 @@ export type TeamBangboo = z.infer<typeof bangbooSchema>
 
 const teamSchema = z.object({
   teammates: z.array(z.unknown()).catch([]),
-  frames: readableRows(optFrameSchema),
+  frames: zodReadableRows(optFrameSchema),
   enemyDef: z.number().catch(953),
   enemyStunMultiplier: z.number().catch(150),
   enemyPreset: enemyPresetSchema.optional().catch(undefined),

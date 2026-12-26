@@ -1,4 +1,7 @@
-import { zodTypedRecord } from '@genshin-optimizer/common/database'
+import {
+  zodReadableRows,
+  zodTypedRecord,
+} from '@genshin-optimizer/common/database'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   allBangbooKeys,
@@ -21,14 +24,14 @@ import {
 } from './TeamDataManager'
 
 // JSON omits unequipped slots when their value is undefined.
-const discIdValueSchema = z.string().optional()
+const gearIdSchema = z.string().optional().catch(undefined)
 const discIdsSchema = zodTypedRecord(
   allDiscSlotKeys,
-  discIdValueSchema
+  gearIdSchema
 ) as z.ZodType<DiscIds>
 
 const buildGearSchema = z.object({
-  wengineId: z.string().optional(),
+  wengineId: gearIdSchema,
   discIds: discIdsSchema,
 })
 
@@ -104,7 +107,7 @@ const bangbooEffectSchema = z.object({
 export type BangbooEffect = z.infer<typeof bangbooEffectSchema>
 
 const searchResultsSchema = buildSearchSchema.extend({
-  builds: z.array(generatedBuildSchema).catch([]),
+  builds: zodReadableRows(generatedBuildSchema),
   // What the search assumed. Lists from before these were saved lack them.
   critMode: z.enum(critModeKeys).optional().catch(undefined),
   /** Only those that were on. */

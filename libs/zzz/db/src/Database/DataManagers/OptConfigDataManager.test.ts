@@ -58,6 +58,28 @@ describe('OptConfigDataManager', () => {
     }
   )
 
+  it('loses only the stat filters and the result ID that it can’t read', () => {
+    const storage = createTestSandboxStorage()
+    const filter = {
+      tag: { q: 'atk', qt: 'final' },
+      value: 3000,
+      isMax: false,
+      disabled: false,
+    }
+    const id = 'zzz_optConfig_0'
+    storage.set(id, {
+      statFilters: [{ value: 1 }, filter, null],
+      maxBuildsToShow: 10,
+      generatedBuildListId: 5,
+    })
+    for (let load = 0; load < 2; load++)
+      expect(new ZzzDatabase(1, storage).optConfigs.get(id)).toMatchObject({
+        statFilters: [filter],
+        maxBuildsToShow: 10,
+        generatedBuildListId: undefined,
+      })
+  })
+
   it('should remove invalid generatedBuildListId', () => {
     const invalid = {
       statFilters: [],

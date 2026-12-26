@@ -2,6 +2,7 @@ import {
   zodBoolean,
   zodFilteredArray,
   zodNumericLiteralWithDefault,
+  zodReadableRows,
 } from '@genshin-optimizer/common/database'
 import {
   removeUndefinedFields,
@@ -90,7 +91,7 @@ export type StatFilter = z.infer<typeof statFilterSchema>
 export type StatFilters = StatFilter[]
 
 const optConfigSchema = z.object({
-  statFilters: z.array(statFilterSchema).catch([]),
+  statFilters: zodReadableRows(statFilterSchema),
   maxBuildsToShow: zodNumericLiteralWithDefault(
     maxBuildsToShowList,
     maxBuildsToShowDefault
@@ -125,7 +126,7 @@ const optConfigSchema = z.object({
   >,
   useEquippedWengine: zodBoolean(),
 
-  generatedBuildListId: z.string().optional(),
+  generatedBuildListId: z.string().optional().catch(undefined),
 })
 
 export type OptConfig = z.infer<typeof optConfigSchema>
