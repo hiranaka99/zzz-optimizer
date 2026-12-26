@@ -1,15 +1,30 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
+import {
+  allDiscSetKeys,
+  discMaxLevel,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import {
-  applyDiscRules,
   discSchema,
-  parseDisc,
   parseStoredDisc,
   validateDisc,
 } from '@genshin-optimizer/zzz/zood'
 import { ZzzDatabase } from '../Database'
 import { validateDiscBasedOnRarity } from './DiscDataManager'
+
+// A plain version of the rules that the fast readers must match.
+function applyDiscRules(disc: IDisc): IDisc | undefined {
+  const { slotKey, rarity } = disc
+  const mainStats = discSlotToMainStatKeys[slotKey]
+  const mainStatKey = mainStats.includes(disc.mainStatKey)
+    ? disc.mainStatKey
+    : mainStats[0]
+  const substats = disc.substats.filter(({ key, upgrades }) => key && upgrades)
+  if (substats.some(({ key }) => key === mainStatKey)) return undefined
+  const level = disc.level > discMaxLevel[rarity] ? 0 : disc.level
+  return { ...disc, level, mainStatKey, substats }
+}
 
 describe('DiscDataManager', () => {
   let database: ZzzDatabase
@@ -120,7 +135,6 @@ describe('DiscDataManager', () => {
     }
     for (const row of rows) {
       const parsed = discSchema.safeParse(row)
-      expect(parseDisc(row)).toStrictEqual(parsed.data)
       const raw = JSON.stringify(row)
       if (raw !== undefined) {
         // Storage sees JSON's normalization of -0 and non-finite numbers,
@@ -132,15 +146,13 @@ describe('DiscDataManager', () => {
             stored.success ? applyDiscRules(stored.data) : undefined
           )
       }
-      for (const allowZero of [false, true]) {
-        expect(validateDisc(row, allowZero)).toStrictEqual(
-          parsed.success ? applyDiscRules(parsed.data, allowZero) : undefined
-        )
-      }
+      expect(validateDisc(row)).toStrictEqual(
+        parsed.success ? applyDiscRules(parsed.data) : undefined
+      )
     }
   })
 
-  it('reviews each copy with its later duplicates in match order, excluding upgrades', () => {
+  it('groups the copies of a disc, but not discs that differ or are upgrades', () => {
     discs.set('first', disc)
     discs.set('other', { ...disc, setKey: 'SwingJazz' })
     discs.set('equipped', { ...disc, location: 'Nicole' })
@@ -161,57 +173,21 @@ describe('DiscDataManager', () => {
       substats: [...disc.substats].reverse(),
     })
 
-    // Worked example of the original review. Later copies in the same
-    // location come first (newest first), then the other locations in order.
-    const ids = discs
-      .findDuplicateGroups()
-      .map((group) => group.map((d) => d.id))
-    expect(ids).toEqual([
-      ['first', 'spare', 'locked', 'equipped', 'secondAgent'],
+    expect(discs.duplicateCopyIds).toEqual([
+      ['first', 'equipped', 'locked', 'spare', 'secondAgent'],
       ['other', 'otherCopy'],
-      ['equipped', 'locked', 'spare', 'secondAgent'],
-      ['locked', 'spare', 'secondAgent'],
-      ['spare', 'secondAgent'],
     ])
   })
 
-  it('reviews a supplied inventory snapshot with partial leaders and exact-length copies in order', () => {
-    discs.set('full', disc)
-    discs.set('partial', { ...disc, substats: disc.substats.slice(0, 3) })
-    discs.set('next', disc)
-    discs.set('final', disc)
-    const snapshot = discs.values
-    discs.remove('next')
-    expect(
-      discs
-        .findDuplicateGroups(snapshot)
-        .map((row) => row.map((copy) => copy.id))
-    ).toEqual([
-      ['full', 'final', 'next'],
-      ['partial', 'final', 'next'],
-      ['next', 'final'],
-    ])
-  })
-
-  it('keeps duplicates and upgrades separate and prefers matching locations among eligible IDs', () => {
+  it('keeps duplicates and upgrades separate and prefers matching locations', () => {
     const lower = { ...disc, level: 2, substats: disc.substats.slice(0, 3) }
     discs.set('stored', disc)
     discs.set('equipped', { ...disc, location: 'Anby' })
-    discs.set('omitted', disc)
     discs.set('lowerEquipped', { ...lower, location: 'Nicole' })
     discs.set('lowerStored', lower)
     discs.set('noExtraRoll', { ...disc, level: 2 })
     discs.set('otherSlot', { ...lower, slotKey: '6' })
-    const eligible = new Set([
-      'equipped',
-      'lowerEquipped',
-      'missing',
-      'stored',
-      'noExtraRoll',
-      'lowerStored',
-      'otherSlot',
-    ])
-    const { duplicated, upgraded } = discs.findDups(disc, eligible)
+    const { duplicated, upgraded } = discs.findDups(disc)
     expect(duplicated.map((d) => d.id)).toEqual(['stored', 'equipped'])
     expect(upgraded.map((d) => d.id)).toEqual(['lowerStored', 'lowerEquipped'])
   })
@@ -279,18 +255,14 @@ describe('DiscDataManager', () => {
   it('reflects edits and equipment changes when duplicate review reopens', () => {
     const id = discs.new(disc)
     const copy = discs.new(disc)
-    expect(discs.findDuplicateGroups()).toHaveLength(1)
+    expect(discs.duplicateCopyIds).toEqual([[id, copy]])
     discs.set(copy, { lock: true, location: 'Anby' })
-    expect(discs.findDuplicateGroups()[0][1]).toMatchObject({
-      id: copy,
-      lock: true,
-      location: 'Anby',
-    })
+    expect(discs.duplicateCopyIds).toEqual([[id, copy]])
     discs.set(copy, { setKey: 'SwingJazz' })
-    expect(discs.findDuplicateGroups()).toEqual([])
+    expect(discs.duplicateCopyIds).toEqual([])
     discs.set(copy, { setKey: 'AstralVoice' })
     discs.remove(id)
-    expect(discs.findDuplicateGroups()).toEqual([])
+    expect(discs.duplicateCopyIds).toEqual([])
     expect(discs.keys).toEqual([copy])
   })
 

@@ -48,10 +48,6 @@ describe('the second stat of an Agent’s searches', () => {
             current.teams.get('AstraYao')!.teammates[0].optConfigId!
           )
         ).toEqual(expected)
-      // Exported settings bring it along too.
-      const copy = db.optConfigs.import(db.optConfigs.export(optConfigId))
-      expect(chosen(db, copy)).toEqual(expected)
-      expect(chosen(db, db.optConfigs.duplicate(optConfigId))).toEqual(expected)
     }
   )
 

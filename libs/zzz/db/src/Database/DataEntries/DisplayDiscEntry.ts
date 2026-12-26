@@ -34,11 +34,6 @@ const filterOptionSchema = z.object({
   locked: zodFilteredArray(['locked', 'unlocked'] as const),
   lines: zodFilteredArray([1, 2, 3, 4] as const),
 })
-export type FilterOption = z.infer<typeof filterOptionSchema>
-
-export function initialFilterOption(): FilterOption {
-  return filterOptionSchema.parse({})
-}
 
 const displayDiscSchema = z.object({
   filterOption: zodObjectSchema(filterOptionSchema),

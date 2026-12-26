@@ -117,7 +117,6 @@ export const DiscInventory = memo(function DiscInventory({
   const locked = useInventoryLocked()
   const { moveDisc, moveNotice } = useDiscMove()
   const discDisplayState = useDisplayDisc()
-  const filterConfigs = useMemo(() => discFilterConfigs(), [])
   const deferredDiscDisplayState = useDeferredValue(discDisplayState)
   const allDiscs = useInventoryDiscs()
   const totalDiscsNum = allDiscs.length
@@ -131,8 +130,10 @@ export const DiscInventory = memo(function DiscInventory({
   )
   const discs = useMemo(
     () =>
-      sortedDiscs.filter(filterFunction(deferredFilterOption, filterConfigs)),
-    [sortedDiscs, deferredFilterOption, filterConfigs]
+      sortedDiscs.filter(
+        filterFunction(deferredFilterOption, discFilterConfigs)
+      ),
+    [sortedDiscs, deferredFilterOption]
   )
 
   // A new order starts at the first disc. Added and changed discs move to

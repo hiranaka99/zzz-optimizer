@@ -6,9 +6,7 @@ import {
 } from '@genshin-optimizer/common/database'
 import type {
   DiscMainStatKey,
-  DiscRarityKey,
   DiscSlotKey,
-  DiscSubStatKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
   allDiscMainStatKeys,
@@ -51,40 +49,6 @@ export const discSchema = z.object({
 
 export type ISubstat = z.infer<typeof substatSchema>
 export type IDisc = z.infer<typeof discSchema>
-
-export function parseSubstats(
-  substats: ISubstat[],
-  _rarity: DiscRarityKey,
-  allowZeroSub = false
-): ISubstat[] {
-  return substats
-    .filter((sub) => sub.key !== '' && (allowZeroSub || sub.upgrades > 0))
-    .map((sub) => ({
-      key: sub.key as DiscSubStatKey,
-      upgrades: sub.upgrades,
-    }))
-}
-
-export function applyDiscRules(
-  data: IDisc,
-  allowZeroSub = false
-): IDisc | undefined {
-  const { slotKey, rarity } = data
-  let { level, mainStatKey } = data
-
-  if (level > discMaxLevel[rarity]) level = 0
-
-  const plausibleMainStats = discSlotToMainStatKeys[slotKey]
-  if (!plausibleMainStats.includes(mainStatKey)) {
-    mainStatKey = plausibleMainStats[0]
-  }
-
-  const substats = parseSubstats(data.substats, rarity, allowZeroSub)
-
-  if (substats.find((sub) => sub.key === mainStatKey)) return undefined
-
-  return { ...data, level, mainStatKey, substats }
-}
 
 function enumParser<T extends string>(
   allowed: ReadonlySet<unknown>,
@@ -137,20 +101,6 @@ function hasUnknownDiscValue(obj: Record<string, unknown>) {
   return false
 }
 
-function parseSubstatArray(input: unknown): ISubstat[] {
-  if (!Array.isArray(input)) return []
-  const stats: ISubstat[] = []
-  for (const row of input) {
-    // zodArray catches errors on the whole array, not each object.
-    if (!isRecord(row)) return []
-    stats.push({
-      key: substatKey(row['key']),
-      upgrades: boundedNumber(row['upgrades'], 0, 6),
-    })
-  }
-  return stats
-}
-
 /** Like discSchema, sets no date on a disc that has none. */
 function withAddedDate(obj: Record<string, unknown>, disc: IDisc): IDisc {
   if ('addedDate' in obj) {
@@ -160,28 +110,8 @@ function withAddedDate(obj: Record<string, unknown>, disc: IDisc): IDisc {
   return disc
 }
 
-/** Fast equivalent of discSchema for individual inventory records. */
-export function parseDisc(obj: unknown): IDisc | undefined {
-  if (!isRecord(obj)) return undefined
-  const disc: IDisc = {
-    setKey: setKey(obj['setKey']),
-    slotKey: slotKey(obj['slotKey']),
-    level: boundedNumber(obj['level'], 0, 15),
-    rarity: rarity(obj['rarity']),
-    mainStatKey: mainStatKey(obj['mainStatKey']),
-    substats: parseSubstatArray(obj['substats']),
-    location: location(obj['location']),
-    lock: obj['lock'] === true,
-    trash: obj['trash'] === true,
-  }
-  return withAddedDate(obj, disc)
-}
-
-export function validateDisc(
-  obj: unknown,
-  allowZeroSub = false
-): IDisc | undefined {
-  return readDisc(obj, allowZeroSub)?.disc
+export function validateDisc(obj: unknown): IDisc | undefined {
+  return readDisc(obj)?.disc
 }
 
 export type StoredDiscResult =
@@ -198,10 +128,10 @@ export function parseStoredDisc(raw: string): StoredDiscResult | undefined {
   }
   if (!isRecord(obj)) return undefined
   if (hasUnknownDiscValue(obj)) return { unknown: true }
-  return readDisc(obj, false, raw)
+  return readDisc(obj, raw)
 }
 
-function readDisc(obj: unknown, allowZeroSub: boolean, raw?: string) {
+function readDisc(obj: unknown, raw?: string) {
   if (!isRecord(obj)) return undefined
   const set = setKey(obj['setKey'])
   const slot = slotKey(obj['slotKey'])
@@ -255,7 +185,7 @@ function readDisc(obj: unknown, allowZeroSub: boolean, raw?: string) {
       }
       const key = substatKey(row['key'])
       const upgrades = boundedNumber(row['upgrades'], 0, 6)
-      if (!key || (!allowZeroSub && !upgrades)) continue
+      if (!key || !upgrades) continue
       if (key === main) conflict = true
       if (raw !== undefined) {
         match(count ? ',{"key":"' : '{"key":"')

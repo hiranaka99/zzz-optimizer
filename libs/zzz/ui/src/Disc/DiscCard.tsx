@@ -10,14 +10,13 @@ import {
   toPercent,
 } from '@genshin-optimizer/common/util'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
-import type { DiscRarityKey, LocationKey } from '@genshin-optimizer/zzz/consts'
+import type { DiscRarityKey } from '@genshin-optimizer/zzz/consts'
 import {
   getDiscMainStatVal,
   getDiscSubStatBaseVal,
   rarityColor,
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext, useDisc } from '@genshin-optimizer/zzz/db-ui'
 import type { IDisc, ISubstat } from '@genshin-optimizer/zzz/zood'
 import Edit from '@mui/icons-material/Edit'
 import {
@@ -33,59 +32,19 @@ import type { Theme } from '@mui/system'
 import type { JSX, ReactNode } from 'react'
 import { memo, Suspense, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { LocationName } from '../Character/LocationName'
 import { StatDisplay } from '../Character/StatDisplay'
 import { ZCard } from '../Components'
 import { DiscSetTooltip } from '../GameTooltip'
-import { type DiscInventoryLabels, DiscSetName } from './DiscTrans'
+import { DiscSetName } from './DiscTrans'
 
-export const DiscCard = memo(function DiscCard({
-  discId,
-  onEdit,
-}: {
-  key: string //remount when id changes
-  discId: string
-  onEdit?: (id: string) => void
-}) {
-  const { database } = useDatabaseContext()
-  const disc = useDisc(discId)
-  const onEditCB = useCallback(() => onEdit?.(discId), [discId, onEdit])
-  const onDelete = useCallback(() => {
-    database.discs.remove(discId)
-  }, [database.discs, discId])
-  const setLocation = useCallback(
-    (location: LocationKey) => database.discs.set(discId, { location }),
-    [database.discs, discId]
-  )
-  const onLockToggle = useCallback(
-    () => database.discs.set(discId, { lock: !disc?.lock }),
-    [database.discs, discId, disc?.lock]
-  )
-  if (!disc) return null
-  return (
-    <DiscCardObj
-      disc={disc}
-      onEdit={onEditCB}
-      onDelete={onDelete}
-      setLocation={setLocation}
-      onLockToggle={onLockToggle}
-    />
-  )
-})
 export const DiscCardObj = memo(function DiscCardObj({
-  labels,
   disc,
   onClick,
   onEdit,
-  setLocation,
   extraButtons,
 }: {
-  labels?: DiscInventoryLabels
   onEdit?: () => void
-  onDelete?: () => void
-  onLockToggle?: () => void
-  setLocation?: (lk: LocationKey) => void
   extraButtons?: JSX.Element
 } & (
   | { disc: IDisc; onClick?: undefined }
@@ -110,21 +69,6 @@ export const DiscCardObj = memo(function DiscCardObj({
     ),
     []
   )
-
-  // const ele = allElementalDamageKeys.find((e) => mainStatKey.startsWith(e))
-  // TODO: requires individual disc set piece names/desc added to sheets
-  // const slotName = <DiscSetSlotName setKey={setKey} slotKey={slotKey} />
-  // const slotDesc = <DiscSetSlotDesc setKey={setKey} slotKey={slotKey} />
-  // const slotDescTooltip = slotDesc && (
-  //   <InfoTooltip
-  //     title={
-  //       <Box>
-  //         <Typography variant="h6">{slotName}</Typography>
-  //         <Typography>{slotDesc}</Typography>
-  //       </Box>
-  //     }
-  //   />
-  // )
 
   return (
     <Suspense
@@ -168,8 +112,7 @@ export const DiscCardObj = memo(function DiscCardObj({
                       maxWidth: '100%',
                     }}
                   >
-                    [{slotKey}]{' '}
-                    {labels?.names[setKey] ?? <DiscSetName setKey={setKey} />}
+                    [{slotKey}] <DiscSetName setKey={setKey} />
                   </Typography>
                 </DiscSetTooltip>
                 <DiscSetTooltip setKey={setKey}>
@@ -223,7 +166,6 @@ export const DiscCardObj = memo(function DiscCardObj({
                     </Box>
                   </Box>
                 </DiscSetTooltip>
-                {/* Main stats */}
               </CardContent>
             </CardThemed>
             <Stack spacing={1} sx={{ pt: 1 }}>
@@ -285,17 +227,7 @@ export const DiscCardObj = memo(function DiscCardObj({
           }}
         >
           <Box sx={{ flexGrow: 1 }}>
-            {setLocation ? (
-              <LocationAutocomplete
-                aria-label={
-                  labels && `${labels.location} ${labels.slots[slotKey]}`
-                }
-                locKey={location}
-                setLocKey={setLocation}
-              />
-            ) : (
-              <LocationName location={location} />
-            )}
+            <LocationName location={location} />
           </Box>
           <Box
             sx={{
@@ -306,38 +238,7 @@ export const DiscCardObj = memo(function DiscCardObj({
               '& .MuiButton-root': { minWidth: 0, height: '100%' },
             }}
           >
-            {onEdit &&
-              (labels ? (
-                <Button
-                  color="info"
-                  size="small"
-                  title={labels.edit}
-                  aria-label={labels.edit}
-                  onClick={onEdit}
-                >
-                  <Edit />
-                </Button>
-              ) : (
-                <EditDiscButton onEdit={onEdit} />
-              ))}
-            {/* {!!onDelete && (
-              <BootstrapTooltip
-                title={lock ? t('cantDeleteLock') : ''}
-                placement="top"
-              >
-                <span>
-                  <Button
-                    color="error"
-                    size="small"
-                    onClick={onDelete}
-                    disabled={lock}
-                    sx={{ top: '1px' }}
-                  >
-                    <DeleteForever />
-                  </Button>
-                </span>
-              </BootstrapTooltip>
-            )} */}
+            {onEdit && <EditDiscButton onEdit={onEdit} />}
             {extraButtons}
           </Box>
         </Box>

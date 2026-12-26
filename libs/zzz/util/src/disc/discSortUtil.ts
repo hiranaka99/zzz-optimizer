@@ -26,7 +26,6 @@ export type DiscFilterOption = {
   showInventory: boolean
   locked: Array<'locked' | 'unlocked'>
   lines: Array<1 | 2 | 3 | 4>
-  excluded?: Array<'excluded' | 'included'>
 }
 
 export function initialDiscFilterOption(): DiscFilterOption {
@@ -43,51 +42,44 @@ export function initialDiscFilterOption(): DiscFilterOption {
     showInventory: true,
     locked: ['locked', 'unlocked'],
     lines: [1, 2, 3, 4],
-    excluded: ['excluded', 'included'],
   }
 }
 
-export function discFilterConfigs({
-  excludedIds = [],
-}: {
-  excludedIds?: readonly string[]
-} = {}): FilterConfigs<keyof DiscFilterOption, IDisc & { id: string }> {
-  const excluded = new Set(excludedIds)
-  return {
-    locked: (disc, filter) => {
-      if (!filter.includes('locked') && disc.lock) return false
-      if (!filter.includes('unlocked') && !disc.lock) return false
-      return true
-    },
-    locations: (disc, filter, filters) =>
-      disc.location && !filters['showEquipped']
-        ? filter.includes(disc.location)
-        : true,
-    showEquipped: () => true, // Per character filtering is applied in `locations`
-    showInventory: (disc, filter) => (!disc.location ? filter : true),
-    discSetKeys: (disc, filter) =>
-      filter.length ? filter.includes(disc.setKey) : true,
-    slotKeys: (disc, filter) => filter.includes(disc.slotKey),
-    mainStatKeys: (disc, filter) =>
-      filter.length ? filter.includes(disc.mainStatKey) : true,
-    levelLow: (disc, filter) => filter <= disc.level,
-    levelHigh: (disc, filter) => filter >= disc.level,
-    rarity: (disc, filter) => filter.includes(disc.rarity),
-    substats: (disc, filter) => {
-      for (const filterKey of filter)
-        if (
-          filterKey &&
-          !disc.substats.some((substat) => substat.key === filterKey)
-        )
-          return false
-      return true
-    },
-    lines: (disc, filter) => {
-      let count = 0
-      for (const stat of disc.substats) if (stat.upgrades) count++
-      return count === 0 || filter.includes(count)
-    },
-    excluded: (disc, filter) =>
-      filter.includes(excluded.has(disc.id) ? 'excluded' : 'included'),
-  }
+export const discFilterConfigs: FilterConfigs<
+  keyof DiscFilterOption,
+  IDisc & { id: string }
+> = {
+  locked: (disc, filter) => {
+    if (!filter.includes('locked') && disc.lock) return false
+    if (!filter.includes('unlocked') && !disc.lock) return false
+    return true
+  },
+  locations: (disc, filter, filters) =>
+    disc.location && !filters['showEquipped']
+      ? filter.includes(disc.location)
+      : true,
+  showEquipped: () => true, // Per character filtering is applied in `locations`
+  showInventory: (disc, filter) => (!disc.location ? filter : true),
+  discSetKeys: (disc, filter) =>
+    filter.length ? filter.includes(disc.setKey) : true,
+  slotKeys: (disc, filter) => filter.includes(disc.slotKey),
+  mainStatKeys: (disc, filter) =>
+    filter.length ? filter.includes(disc.mainStatKey) : true,
+  levelLow: (disc, filter) => filter <= disc.level,
+  levelHigh: (disc, filter) => filter >= disc.level,
+  rarity: (disc, filter) => filter.includes(disc.rarity),
+  substats: (disc, filter) => {
+    for (const filterKey of filter)
+      if (
+        filterKey &&
+        !disc.substats.some((substat) => substat.key === filterKey)
+      )
+        return false
+    return true
+  },
+  lines: (disc, filter) => {
+    let count = 0
+    for (const stat of disc.substats) if (stat.upgrades) count++
+    return count === 0 || filter.includes(count)
+  },
 }

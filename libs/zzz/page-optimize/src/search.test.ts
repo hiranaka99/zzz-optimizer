@@ -265,7 +265,11 @@ const counted: [string, StopReason, (test: Setup) => void][] = [
     'config',
     'setup',
     ({ database, optConfigId, render }) =>
-      render({ optConfigId: database.optConfigs.duplicate(optConfigId) }),
+      render({
+        optConfigId: database.optConfigs.new(
+          database.optConfigs.get(optConfigId)
+        ),
+      }),
   ],
   [
     'active stat limit',

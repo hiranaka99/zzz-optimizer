@@ -10,7 +10,6 @@ import {
   allLocationKeys,
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import { useInventoryDiscs } from '@genshin-optimizer/zzz/db-ui'
 import type { DiscFilterOption } from '@genshin-optimizer/zzz/util'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
 import LockIcon from '@mui/icons-material/Lock'
@@ -39,19 +38,16 @@ import { DiscSetMultiAutocomplete } from './DiscSetMultiAutocomplete'
 import { SubstatMultiAutocomplete } from './SubstatMultiAutocomplete'
 
 const lockedValues = ['locked', 'unlocked'] as const
-const excludedValues = ['excluded', 'included'] as const
 
 const rarityHandler = handleMultiSelect([...allDiscRarityKeys])
 const lineHandler = handleMultiSelect([1, 2, 3, 4])
 const lockedHandler = handleMultiSelect([...lockedValues])
-const excludedHandler = handleMultiSelect([...excludedValues])
-interface DiscFilterDisplayProps {
+
+interface DiscFilterPanelProps {
   filterOption: DiscFilterOption
   filterOptionDispatch: (option: Partial<DiscFilterOption>) => void
   filteredIds: string[]
   disableSlotFilter?: boolean
-  enableExclusionFilter?: boolean
-  excludedIds?: string[]
   /** 1 stacks every group in one column, e.g. inside a narrow drawer */
   columns?: 1 | 2
 }
@@ -65,20 +61,14 @@ export function useDiscFilterTotals({
   filteredIds,
   slotKeys,
   disableSlotFilter = false,
-  excludedIds,
 }: {
   allDiscs: readonly ICachedDisc[]
   filteredIds: string[]
   slotKeys: DiscSlotKey[]
   disableSlotFilter?: boolean | undefined
-  excludedIds?: string[] | undefined
 }) {
   const swapSlot = disableSlotFilter ? slotKeys[0] : undefined
   const filtered = useMemo(() => new Set(filteredIds), [filteredIds])
-  const exclusions = useMemo(
-    () => (excludedIds?.length ? new Set(excludedIds) : undefined),
-    [excludedIds]
-  )
   return useMemo(() => {
     const catKeys = {
       rarityTotal: allDiscRarityKeys,
@@ -90,7 +80,6 @@ export function useDiscFilterTotals({
       mainStatTotal: allDiscMainStatKeys,
       subStatTotal: allDiscSubStatKeys,
       locationTotal: [...allLocationKeys, ''],
-      excludedTotal: ['excluded', 'included'],
     } as const
     return bulkCatTotal(catKeys, (ctMap) =>
       allDiscs.forEach((disc) => {
@@ -101,7 +90,6 @@ export function useDiscFilterTotals({
         const lock = disc.lock ? 'locked' : 'unlocked'
         const lns = disc.substats.length
         const equipped = location ? 'equipped' : 'unequipped'
-        const excluded = exclusions?.has(id) ? 'excluded' : 'included'
         const current = filtered.has(id)
         ctMap['rarityTotal'][rarity].total++
         ctMap['slotTotal'][slotKey].total++
@@ -117,7 +105,6 @@ export function useDiscFilterTotals({
           if (current) ctMap['subStatTotal'][subKey].current++
         })
         if (location) ctMap['locationTotal'][location].total++
-        ctMap['excludedTotal'][excluded].total++
 
         if (current) {
           ctMap['rarityTotal'][rarity].current++
@@ -128,29 +115,22 @@ export function useDiscFilterTotals({
           ctMap['setTotal'][setKey].current++
           ctMap['mainStatTotal'][mainStatKey].current++
           if (location) ctMap['locationTotal'][location].current++
-          ctMap['excludedTotal'][excluded].current++
         }
       })
     )
-  }, [allDiscs, disableSlotFilter, exclusions, swapSlot, filtered])
-}
-
-export function DiscFilterDisplay(props: DiscFilterDisplayProps) {
-  return <DiscFilterPanel {...props} allDiscs={useInventoryDiscs()} />
+  }, [allDiscs, disableSlotFilter, swapSlot, filtered])
 }
 
 export function DiscFilterPanel({
   allDiscs,
   filteredIds,
-  excludedIds,
   ...props
-}: DiscFilterDisplayProps & { allDiscs: readonly ICachedDisc[] }) {
+}: DiscFilterPanelProps & { allDiscs: readonly ICachedDisc[] }) {
   const totals = useDiscFilterTotals({
     allDiscs,
     filteredIds,
     slotKeys: props.filterOption.slotKeys,
     disableSlotFilter: props.disableSlotFilter,
-    excludedIds,
   })
   return <DiscFilterControls {...props} totals={totals} />
 }
@@ -159,10 +139,9 @@ export const DiscFilterControls = memo(function DiscFilterControls({
   filterOption,
   filterOptionDispatch,
   disableSlotFilter = false,
-  enableExclusionFilter = false,
   columns = 2,
   totals,
-}: Omit<DiscFilterDisplayProps, 'filteredIds' | 'excludedIds'> & {
+}: Omit<DiscFilterPanelProps, 'filteredIds'> & {
   totals: ReturnType<typeof useDiscFilterTotals>
 }) {
   const { t } = useTranslation(['disc', 'ui'])
@@ -181,7 +160,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
     showInventory,
     locked = [...lockedValues],
     lines = [],
-    excluded = [...excludedValues],
   } = filterOption
 
   const {
@@ -194,7 +172,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
     mainStatTotal,
     subStatTotal,
     locationTotal,
-    excludedTotal,
   } = totals
   return (
     <Box
@@ -353,7 +330,7 @@ export const DiscFilterControls = memo(function DiscFilterControls({
             <Trans t={t} i18nKey="subheadings.inventory" />
             <Stack spacing={1}>
               <Divider sx={{ bgcolor: 'contentNormal.light' }} />
-              {/* exclusion + locked */}
+              {/* Locked */}
               <SolidToggleButtonGroup fullWidth value={locked} size="small">
                 {lockedValues.map((v, i) => (
                   <ToggleButton
@@ -375,30 +352,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
                   </ToggleButton>
                 ))}
               </SolidToggleButtonGroup>
-              {/* Excluded from optimization */}
-              {enableExclusionFilter && (
-                <SolidToggleButtonGroup fullWidth value={excluded} size="small">
-                  {excludedValues.map((v, i) => (
-                    <ToggleButton
-                      key={v}
-                      value={v}
-                      sx={{ display: 'flex', gap: 1 }}
-                      onClick={() =>
-                        filterOptionDispatch({
-                          excluded: excludedHandler(excluded, v),
-                        })
-                      }
-                    >
-                      {/* {i ? <OptimizationIcon /> : <ExcludeIcon />} */}
-                      <Trans i18nKey={`ui:${v}`} t={t} />
-                      <Chip
-                        label={excludedTotal[i ? 'included' : 'excluded']}
-                        size="small"
-                      />
-                    </ToggleButton>
-                  ))}
-                </SolidToggleButtonGroup>
-              )}
               {/* All inventory toggle */}
               <Button
                 startIcon={<BusinessCenterIcon />}

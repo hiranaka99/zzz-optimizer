@@ -5,7 +5,6 @@ import { allSpecialtyKeys } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
   CharacterContext,
-  useDatabaseContext,
   useDisc,
   useDiscs,
   useWengine,
@@ -175,7 +174,6 @@ const EquippedDiscSlot = memo(function EquippedDiscSlot({
   setDisc: (slotKey: DiscSlotKey, id: string | null) => void
   onEdit: (id: string) => void
 }) {
-  const { database } = useDatabaseContext()
   function change(id: string | null) {
     setDisc(slotKey, id)
   }
@@ -192,7 +190,6 @@ const EquippedDiscSlot = memo(function EquippedDiscSlot({
             />
           }
           onEdit={() => onEdit(disc.id)}
-          onLockToggle={() => database.discs.set(disc.id, { lock: !disc.lock })}
         />
       ) : (
         <DiscSwapCard slotKey={slotKey} onChangeId={change} />

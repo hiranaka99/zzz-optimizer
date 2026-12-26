@@ -207,7 +207,6 @@ describe('a backup', () => {
 it('does not tell apart discs that only differ in their date', () => {
   const { db, dated, undated } = setup()
   expect(db.discs.duplicateCopyIds).toEqual([[dated, undated]])
-  expect(db.discs.findDuplicateGroups()).toHaveLength(1)
   const { duplicated } = db.discs.findDups({ ...disc, addedDate: day(5) })
   expect(duplicated).toHaveLength(2)
 
