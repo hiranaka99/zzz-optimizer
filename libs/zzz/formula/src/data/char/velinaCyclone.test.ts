@@ -2,27 +2,16 @@ import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
-  charTagMapNodeEntries,
   conditionalEntries,
   discTagMapNodeEntries,
   enemy,
-  loadFormulaSheets,
   own,
   ownBuff,
   type TagMapNodeEntries,
-  teamData,
   toTag,
   withMember,
-  zzzCalculatorWithEntries,
 } from '../..'
-import type { CritMode } from './testSquad'
-
-beforeAll(async () => {
-  await loadFormulaSheets(
-    ['Velina', 'Anby', 'Piper', 'Roxy', 'Remielle', 'Miyabi'],
-    []
-  )
-})
+import { type CritMode, neutralEnemy, squadCalculator } from './testSquad'
 
 const wind = 'SweepingCyclone_0'
 const converted = 'SweepingCyclone_1'
@@ -38,32 +27,16 @@ function squad({
   mates = [] as CharacterKey[],
   extras = [] as TagMapNodeEntries,
 } = {}) {
-  const members: CharacterKey[] = [...mates, 'Velina']
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((key) =>
-      withMember(
-        key,
-        ...charTagMapNodeEntries({
-          key,
-          level: 60,
-          promotion: 5,
-          potential: 0,
-          core: 6,
-          basic: 1,
-          dodge: 1,
-          special,
-          assist: 1,
-          chain: 1,
-          mindscape: key === 'Velina' ? mindscape : 0,
-        })
-      )
-    ),
-    own.common.critMode.add(critMode),
-    enemy.common.unstun_.add(1),
-    ...extras,
-    conditionalEntries('Velina', 'Velina', null)('chromaticTint', tint),
-  ]).withTag({ src: 'Velina', dst: 'Velina' })
+  const skills = { basic: 1, dodge: 1, special, assist: 1, chain: 1 }
+  const calc = squadCalculator(
+    [
+      ...mates.map((key) => ({ key, skills })),
+      { key: 'Velina', mindscape, skills, conds: { chromaticTint: tint } },
+    ],
+    extras,
+    critMode,
+    neutralEnemy
+  ).withTag({ src: 'Velina', dst: 'Velina' })
   const targets = calc.listFormulas(own.listing.formulas)
   function hit(name: string, dim = 'standardDmg') {
     const target = targets.find(({ tag }) => tag.name === name && tag.q === dim)

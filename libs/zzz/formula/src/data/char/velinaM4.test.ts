@@ -1,67 +1,34 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { beforeAll, expect, it } from 'vitest'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  loadFormulaSheets,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '../..'
-
-// Phoenix's trigger covers Wind, so Velina lists another Agent's Abloom too
-const squadMembers: CharacterKey[] = ['Velina', 'Anby', 'Phoenix']
-beforeAll(async () => {
-  await loadFormulaSheets(squadMembers, [])
-})
+import { expect, it } from 'vitest'
+import { own } from '../..'
+import { squad as buildSquad } from './testSquad'
 
 function squad(
   mindscape: number,
-  selections: Record<string, number> = {},
-  members = squadMembers
+  conds: Record<string, number> = {},
+  // Phoenix's trigger covers Wind, so Velina lists another Agent's Abloom too
+  mates: CharacterKey[] = ['Anby', 'Phoenix']
 ) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((key) =>
-      withMember(
-        key,
-        ...charTagMapNodeEntries({
-          key,
-          level: 60,
-          promotion: 5,
-          mindscape: key === 'Velina' ? mindscape : 0,
-          potential: 0,
-          core: 6,
-          basic: 1,
-          dodge: 1,
-          assist: 1,
-          special: 1,
-          chain: 1,
-        })
-      )
-    ),
-    own.common.critMode.add('nonCrit'),
-    enemy.common.unstun_.add(1),
-    conditionalEntries('Phoenix', 'Phoenix', null)('basicAbloom', 1),
-    ...Object.entries(selections).map(([name, value]) =>
-      conditionalEntries('Velina', 'Velina', null)(name, value)
-    ),
+  const { calc, initial, final } = buildSquad([
+    { key: 'Velina', mindscape, conds },
+    ...mates.map((key) => ({
+      key,
+      conds: key === 'Phoenix' ? { basicAbloom: 1 } : undefined,
+    })),
   ])
-  const view = calc.withTag({ src: 'Velina', dst: 'Velina' })
-  const targets = view.listFormulas(own.listing.formulas)
   return {
-    atk: view.compute(own.final.atk).val,
-    initial: view.compute(own.initial.atk).val,
-    teammate: calc.withTag({ src: 'Anby', dst: 'Anby' }).compute(own.final.atk)
-      .val,
+    atk: final('Velina', 'atk'),
+    initial: initial('Velina', 'atk'),
+    teammate: final('Anby', 'atk'),
     damage(name: string) {
-      const target = targets.find(
-        ({ tag }) =>
-          tag.name === name &&
-          (tag.q === 'standardDmg' || tag.q === 'anomalyDmg')
-      )
+      const view = calc.withTag({ src: 'Velina', dst: 'Velina' })
+      const target = view
+        .listFormulas(own.listing.formulas)
+        .find(
+          ({ tag }) =>
+            tag.name === name &&
+            (tag.q === 'standardDmg' || tag.q === 'anomalyDmg')
+        )
       if (!target) throw new Error(`Missing target ${name}`)
       return view.compute(target).val
     },
@@ -138,7 +105,7 @@ it('ignores retained selections below M4 and restores them on unlock', () => {
 it("does not apply Velina's live or stored bonus to Vortex", () => {
   // Anby has to be the only one who can supply it
   const vortex = (selections?: Record<string, number>) =>
-    squad(4, selections, ['Velina', 'Anby']).damage('vortexDmgInst_electric')
+    squad(4, selections, ['Anby']).damage('vortexDmgInst_electric')
   const baseline = vortex()
   expect(vortex({ exSpecialAtk: 1 })).toBe(baseline)
   expect(vortex({ windBuildupAtk: 1 })).toBe(baseline)

@@ -1,27 +1,15 @@
 import { objMap } from '@genshin-optimizer/common/util'
-import { compileTagMapValues } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import {
-  charTagMapNodeEntries,
-  discTagMapNodeEntries,
-  teamData,
-  wengineTagMapNodeEntries,
-  withMember,
-} from '..'
-import { Calculator } from '../calculator'
-import { enableDebugValues, keys, values } from '.'
+import { squadCalculator } from './char/testSquad'
+import { gearEntries } from './testGear'
 import {
   conditionalEntries,
-  convert,
   type DmgTag,
   damageTypes,
   own,
-  ownTag,
   skillTypes,
   type Tag,
 } from './util'
-
-enableDebugValues()
 
 type Stat =
   | 'anomBuildup_'
@@ -187,49 +175,22 @@ function setup(
   { wearer, conds = {} }: Pick<SharedBonus, 'wearer' | 'conds'>,
   equipped = true
 ) {
-  const character = (key: CharacterKey) =>
-    charTagMapNodeEntries({
-      key,
-      level: 60,
-      promotion: 5,
-      mindscape: 0,
-      potential: 0,
-      basic: 0,
-      dodge: 0,
-      special: 0,
-      assist: 0,
-      chain: 0,
-      core: 0,
-    })
-  const gear =
-    key in wengines
-      ? wengineTagMapNodeEntries({
-          key: key as keyof typeof wengines,
-          level: 60,
-          modification: 5,
-          phase: 5,
-        })
-      : discTagMapNodeEntries({}, { [key]: 4 })
-  const calc = new Calculator(
-    keys,
-    values,
-    compileTagMapValues(keys, [
-      ...teamData([wearer, teammate]),
-      ...withMember(wearer, ...character(wearer), ...(equipped ? gear : [])),
-      ...withMember(teammate, ...character(teammate)),
-      ...Object.entries(conds).map(([name, value]) =>
-        conditionalEntries(key, wearer, null)(name, value)
-      ),
-    ])
+  const base = { core: 0, skills: 0 }
+  const calc = squadCalculator(
+    [
+      { ...base, key: wearer, stats: equipped ? gearEntries(key, 5) : [] },
+      { ...base, key: teammate },
+    ],
+    Object.entries(conds).map(([name, value]) =>
+      conditionalEntries(key, wearer, null)(name, value)
+    )
   )
   const wearerCalc = calc.withTag({ src: wearer, dst: wearer })
   return {
     stat: (member: CharacterKey, stat: Stat, hit: Tag) =>
       calc
         .withTag({ src: member, dst: member })
-        .compute(
-          convert(ownTag, { et: 'own', src: member }).final[stat].withTag(hit)
-        ).val,
+        .compute(own.final[stat].withTag(hit)).val,
     rows: wearerCalc
       .listFormulas(own.listing.buffs)
       .filter(({ tag }) => tag.sheet === key)

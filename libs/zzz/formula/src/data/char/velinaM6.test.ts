@@ -1,24 +1,12 @@
 import { read } from '@genshin-optimizer/pando/engine'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { beforeAll, expect, it } from 'vitest'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  loadFormulaSheets,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '../..'
+import { expect, it } from 'vitest'
+import { conditionalEntries, own } from '../..'
 import { Phoenix, Roxy, Velina } from '../../meta'
+import { squadCalculator } from './testSquad'
 
 const members = ['Velina', 'Roxy'] as const
 type WindAgent = (typeof members)[number]
-
-beforeAll(async () => {
-  await loadFormulaSheets([...members, 'Anby', 'Phoenix'], [])
-})
 
 function calculator(
   mindscape: number,
@@ -26,53 +14,26 @@ function calculator(
   seconds?: number,
   team: readonly (WindAgent | 'Anby' | 'Phoenix')[] = members
 ) {
-  return zzzCalculatorWithEntries([
-    ...teamData(team),
-    ...team.flatMap((key) =>
-      withMember(
-        key,
-        ...charTagMapNodeEntries({
-          key,
-          level: 60,
-          promotion: 5,
-          core: 6,
-          potential: 0,
-          mindscape: key === 'Velina' ? mindscape : 0,
-          basic: 11,
-          dodge: 11,
-          special: 11,
-          chain: 11,
-          assist: 11,
-        })
-      )
-    ),
-    own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
-    enemy.common.unstun_.add(1),
+  const setup = {
+    Velina: {
+      mindscape,
+      conds: {
+        // Keep Velina's Vortex available even when Roxy sets Windswept.
+        vortexOwner: Number(getCharacterMeta('Velina').id),
+        ...(seconds !== undefined && { previousWindsweptSeconds: seconds }),
+      },
+    },
     // A Wind Abloom that isn't Velina's own, when Phoenix is in the squad
-    conditionalEntries('Phoenix', 'Phoenix', null)('basicAbloom', 1),
-    // Keep Velina's Vortex available even when Roxy sets Windswept.
-    conditionalEntries(
-      'Velina',
-      'Velina',
-      null
-    )(
-      Velina.conditionals.vortexOwner.name,
-      Number(getCharacterMeta('Velina').id)
-    ),
-    ...windswept.map((key) =>
+    Phoenix: { conds: { basicAbloom: 1 } },
+    Roxy: {},
+    Anby: {},
+  }
+  return squadCalculator(
+    team.map((key) => ({ key, ...setup[key] })),
+    windswept.map((key) =>
       conditionalEntries('anomaly', key, null)('windswept', 1)
-    ),
-    ...(seconds === undefined
-      ? []
-      : [
-          conditionalEntries(
-            'Velina',
-            'Velina',
-            null
-          )(Velina.conditionals.previousWindsweptSeconds.name, seconds),
-        ]),
-  ])
+    )
+  )
 }
 
 function squad(...args: Parameters<typeof calculator>) {

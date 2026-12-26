@@ -1,33 +1,9 @@
 import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { beforeAll, expect, it } from 'vitest'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  loadFormulaSheets,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '../..'
-
-beforeAll(async () => {
-  await loadFormulaSheets(
-    [
-      'Velina',
-      'Soldier11',
-      'Anby',
-      'Nicole',
-      'Piper',
-      'Soukaku',
-      'Miyabi',
-      'Roxy',
-    ],
-    []
-  )
-})
+import { expect, it } from 'vitest'
+import { conditionalEntries, enemy, own } from '../..'
+import { neutralEnemy, squadCalculator } from './testSquad'
 
 function squad(
   contributor: CharacterKey,
@@ -49,43 +25,34 @@ function squad(
     fireRes?: number
   } = {}
 ) {
-  const members: CharacterKey[] = ['Velina', contributor]
-  if (owner) members.push('Roxy')
-  const choose = conditionalEntries('Velina', 'Velina', null)
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((key) =>
-      withMember(
-        key,
-        ...charTagMapNodeEntries({
-          key,
-          level: key === 'Velina' ? 60 : 1,
-          promotion: key === 'Velina' ? 5 : 0,
-          core: key === 'Velina' ? core : 0,
-          mindscape: key === 'Velina' ? mindscape : 0,
-          potential: 0,
-          basic: 1,
-          dodge: 1,
-          special: 1,
-          assist: 1,
-          chain: 1,
-        })
-      )
-    ),
-    own.common.critMode.add('nonCrit'),
-    enemy.common.unstun_.add(1),
-    enemy.common.res_.fire.add(fireRes),
-    conditionalEntries('anomaly', 'Velina', null)('anomTimePassed', elapsed),
-    conditionalEntries(
-      'anomaly',
-      contributor,
-      null
-    )('vortexWindsweptFirst', +windFirst),
-    ...(spend ? [choose('spendWindbite', 1)] : []),
-    ...(owner
-      ? [choose('vortexOwner', Number(getCharacterMeta(owner).id))]
-      : []),
-  ])
+  const mate = { level: 1, promotion: 0, core: 0, skills: 1 }
+  const calc = squadCalculator(
+    [
+      {
+        key: 'Velina',
+        core,
+        mindscape,
+        skills: 1,
+        conds: {
+          ...(spend && { spendWindbite: 1 }),
+          ...(owner && { vortexOwner: Number(getCharacterMeta(owner).id) }),
+        },
+      },
+      { key: contributor, ...mate },
+      ...(owner ? [{ key: 'Roxy' as const, ...mate }] : []),
+    ],
+    [
+      enemy.common.res_.fire.add(fireRes),
+      conditionalEntries('anomaly', 'Velina', null)('anomTimePassed', elapsed),
+      conditionalEntries(
+        'anomaly',
+        contributor,
+        null
+      )('vortexWindsweptFirst', +windFirst),
+    ],
+    'nonCrit',
+    neutralEnemy
+  )
   const formula = (key: CharacterKey, name: string) =>
     calc
       .withTag({ src: key, dst: key })

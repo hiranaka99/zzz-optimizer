@@ -1,50 +1,22 @@
 import { read } from '@genshin-optimizer/pando/engine'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
 import {
-  charTagMapNodeEntries,
-  enemy,
-  loadFormulaSheets,
   own,
   ownBuff,
   type TagMapNodeEntries,
   teamBuff,
-  teamData,
   toTag,
   wengineTagMapNodeEntries,
-  withMember,
-  zzzCalculatorWithEntries,
 } from '../..'
+import { squadCalculator } from './testSquad'
 
 const key = 'Velina'
-beforeAll(async () => {
-  await loadFormulaSheets([key], ['JoyauDore'])
-})
 
-function velina(stats: TagMapNodeEntries = [], mindscape = 0) {
-  return zzzCalculatorWithEntries([
-    ...teamData([key]),
-    ...withMember(
-      key,
-      ...charTagMapNodeEntries({
-        key,
-        level: 60,
-        promotion: 5,
-        mindscape,
-        potential: 0,
-        basic: 1,
-        dodge: 1,
-        special: 1,
-        assist: 1,
-        chain: 1,
-        core: 6,
-      }),
-      ...stats
-    ),
-    own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
-    enemy.common.unstun_.add(1),
-  ]).withTag({ src: key, dst: key })
-}
+const velina = (stats: TagMapNodeEntries = [], mindscape = 0) =>
+  squadCalculator([{ key, mindscape, skills: 1, stats }]).withTag({
+    src: key,
+    dst: key,
+  })
 
 // Worked examples from #141 (CNPRODWin3.4.0).
 it('keeps fractional Breeze in Bloom steps with a level 1 Joyau Dore', () => {

@@ -1,3 +1,4 @@
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import { compileTagMapValues, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { charTagMapNodeEntries, teamData, withMember } from '../..'
@@ -25,9 +26,12 @@ export type SquadMember = {
   mindscape?: number
   /** Potential level: 0 is the base kit, 1+ the enhanced kit */
   potential?: number
-  skills?: Partial<
-    Record<'basic' | 'dodge' | 'special' | 'assist' | 'chain', number>
-  >
+  /** One level for all, or the levels that differ from 11 */
+  skills?:
+    | number
+    | Partial<
+        Record<'basic' | 'dodge' | 'special' | 'assist' | 'chain', number>
+      >
   core?: number
   /** Extra entries for this member, e.g. `ownBuff.initial.hp.add(1000)` */
   stats?: TagMapNodeEntries
@@ -46,6 +50,15 @@ export const contaminated = (
     null
   )('contaminatedAttribute', contaminatedAttributes.indexOf(attribute) + 1)
 
+const lv60Enemy = [
+  enemy.common.def.add(953),
+  enemy.common.res_.fire.add(0.1),
+  enemyDebuff.common.stun_.add(1.5),
+  enemyDebuff.common.unstun_.add(1),
+]
+/** No DEF or RES, so a hit deals exactly its multiple of the Agent's stats */
+export const neutralEnemy = [enemyDebuff.common.unstun_.add(1)]
+
 /**
  * A squad in member order. Unset fields default to Lv60, M0, Potential Lv. 0,
  * skills 11, Core 6
@@ -54,7 +67,8 @@ export const contaminated = (
 export function squadCalculator(
   members: readonly SquadMember[],
   extra: TagMapNodeEntries = [],
-  critMode: CritMode = 'avg'
+  critMode: CritMode = 'avg',
+  target: TagMapNodeEntries = lv60Enemy
 ) {
   const data: TagMapNodeEntries = [
     ...teamData(members.map(({ key }) => key)),
@@ -78,12 +92,11 @@ export function squadCalculator(
             key,
             mindscape,
             potential,
-            basic: 11,
-            dodge: 11,
-            special: 11,
-            assist: 11,
-            chain: 11,
-            ...skills,
+            ...objKeyMap(
+              ['basic', 'dodge', 'special', 'assist', 'chain'],
+              (skill) =>
+                typeof skills === 'number' ? skills : (skills[skill] ?? 11)
+            ),
             core,
           }),
           ...stats
@@ -94,10 +107,7 @@ export function squadCalculator(
       ]
     ),
     own.common.critMode.add(critMode),
-    enemy.common.def.add(953),
-    enemy.common.res_.fire.add(0.1),
-    enemyDebuff.common.stun_.add(1.5),
-    enemyDebuff.common.unstun_.add(1),
+    ...target,
     ...extra,
   ]
   return new Calculator(keys, values, compileTagMapValues(keys, data))

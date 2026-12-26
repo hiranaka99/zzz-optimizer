@@ -1,67 +1,27 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { beforeAll, describe, expect, it } from 'vitest'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  loadFormulaSheets,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '../..'
-
-beforeAll(async () => {
-  await loadFormulaSheets(
-    ['Phoenix', 'Piper', 'Alice', 'Burnice', 'Vivian', 'Miyabi'],
-    []
-  )
-})
-
-type Conds = Partial<Record<CharacterKey, Record<string, number>>>
+import { describe, expect, it } from 'vitest'
+import { own } from '../..'
+import { type CritMode, squadCalculator } from './testSquad'
 
 function squad(
   members: CharacterKey[],
-  conds: Conds = {},
+  conds: Partial<Record<CharacterKey, Record<string, number>>> = {},
   {
-    critMode = 'nonCrit' as 'nonCrit' | 'crit',
+    critMode = 'nonCrit' as CritMode,
     mindscape = {} as Partial<Record<CharacterKey, number>>,
     potential = 0,
   } = {}
 ) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((key) =>
-      withMember(
-        key,
-        ...charTagMapNodeEntries({
-          key,
-          level: 60,
-          promotion: 5,
-          potential,
-          basic: 1,
-          dodge: 1,
-          special: 1,
-          assist: 1,
-          chain: 1,
-          core: 6,
-          mindscape: mindscape[key] ?? 0,
-        })
-      )
-    ),
-    own.common.critMode.add(critMode),
-    enemy.common.def.add(953),
-    enemy.common.unstun_.add(1),
-    ...Object.entries(conds).flatMap(([sheet, values]) =>
-      Object.entries(values).map(([name, value]) =>
-        conditionalEntries(
-          sheet as CharacterKey,
-          sheet as CharacterKey,
-          null
-        )(name, value)
-      )
-    ),
-  ])
+  const calc = squadCalculator(
+    members.map((key) => ({
+      key,
+      potential,
+      mindscape: mindscape[key],
+      conds: conds[key],
+    })),
+    [],
+    critMode
+  )
   const view = (key: CharacterKey) => calc.withTag({ src: key, dst: key })
   const listed = (key: CharacterKey) =>
     view(key).listFormulas(own.listing.formulas)

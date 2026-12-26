@@ -1,47 +1,16 @@
 import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import {
-  charTagMapNodeEntries,
   conditionalEntries,
-  enemyDebuff,
   formulaCatalog,
-  loadFormulaSheets,
   own,
   ownBuff,
   squadWindsweptDuration,
   type TagMapNodeEntries,
-  teamData,
   withMember,
-  zzzCalculatorWithEntries,
 } from '../..'
-
-beforeAll(async () => {
-  await loadFormulaSheets(
-    [
-      'Roxy',
-      'Soldier11',
-      'Anby',
-      'Nicole',
-      'Piper',
-      'Soukaku',
-      'Miyabi',
-      'Burnice',
-      'Rina',
-      'Corin',
-      'Kafka',
-      'Phoenix',
-      'Alice',
-      'Aria',
-      'Sunna',
-      'Promeia',
-      'Jane',
-      'Manato',
-      'Claret',
-    ],
-    []
-  )
-})
+import { neutralEnemy, squadCalculator } from '../char/testSquad'
 
 function squad(
   key: CharacterKey,
@@ -87,31 +56,22 @@ function timingCalculator(
   mindscape = 0
 ) {
   const key = members[0]
-  return zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((member) =>
-      withMember(
-        member,
-        ...charTagMapNodeEntries({
-          key: member,
-          level: 1,
-          promotion: 0,
-          core: 0,
-          potential: 0,
-          mindscape: member === key ? mindscape : 0,
-          basic: 1,
-          dodge: 1,
-          special: 1,
-          assist: 1,
-          chain: 1,
-        })
-      )
-    ),
-    own.common.critMode.add('nonCrit'),
-    ...extra,
-    enemyDebuff.common.unstun_.add(1),
-    conditionalEntries('anomaly', key, null)('anomTimePassed', elapsed),
-  ]).withTag({ src: key, dst: key })
+  return squadCalculator(
+    members.map((member) => ({
+      key: member,
+      level: 1,
+      promotion: 0,
+      core: 0,
+      skills: 1,
+      mindscape: member === key ? mindscape : 0,
+    })),
+    [
+      ...extra,
+      conditionalEntries('anomaly', key, null)('anomTimePassed', elapsed),
+    ],
+    'nonCrit',
+    neutralEnemy
+  ).withTag({ src: key, dst: key })
 }
 
 // ZZZ 3.4, #141 multiplier table. At level 1 with neutral factors and no DEF,

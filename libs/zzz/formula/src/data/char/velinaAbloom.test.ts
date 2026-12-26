@@ -1,28 +1,18 @@
 import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import {
-  charTagMapNodeEntries,
   conditionalEntries,
   enemy,
-  loadFormulaSheets,
   own,
   ownBuff,
   type TagMapNodeEntries,
-  teamData,
   toTag,
   wengineTagMapNodeEntries,
   withMember,
-  zzzCalculatorWithEntries,
 } from '../..'
-
-beforeAll(async () => {
-  await loadFormulaSheets(
-    ['Velina', 'Piper', 'Vivian', 'Roxy', 'Severian', 'Promeia', 'Phoenix'],
-    ['JoyauDore']
-  )
-})
+import { neutralEnemy, type SquadMember, squadCalculator } from './testSquad'
 
 function squad({
   mates = [] as CharacterKey[],
@@ -41,66 +31,57 @@ function squad({
   windRes = 0.3,
   extra = [] as TagMapNodeEntries,
 } = {}) {
-  const members: CharacterKey[] = ['Velina', ...mates]
-  const select = conditionalEntries('Velina', 'Velina', null)
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((key) =>
-      withMember(
-        key,
-        ...charTagMapNodeEntries({
-          key,
-          level: 60,
-          promotion: 5,
-          potential: 0,
-          basic: 1,
-          dodge: 1,
-          special: 1,
-          assist: 1,
-          chain: 1,
-          core: key === 'Velina' ? core : 6,
-          mindscape: key === 'Velina' ? mindscape : 0,
-        }),
-        ...(key === 'Promeia' ? [ownBuff.initial.anomMas.add(mastery)] : []),
-        ...(joyauDoreStacks !== undefined && key === 'Velina'
-          ? wengineTagMapNodeEntries({
-              key: 'JoyauDore',
-              level: 60,
-              modification: 5,
-              phase: 1,
-            })
-          : [])
-      )
-    ),
-    own.common.critMode.add('avg'),
-    enemy.common.def.add(def),
-    enemy.common.unstun_.add(1),
-    enemy.common.res_.wind.add(windRes),
-    ...extra,
-    ...windswept.map((src) =>
-      conditionalEntries('anomaly', src, null)('windswept', 1)
-    ),
-    select('windAbloom', event),
-    select(
-      'windContributor',
-      contributor ? Number(getCharacterMeta(contributor).id) : 0
-    ),
-    select('windBuildupAtk', stored),
-    select('exSpecialAtk', live),
-    select('previousWindsweptSeconds', seconds),
-    select('chromaticTint', tint),
-    conditionalEntries(
-      'JoyauDore',
-      'Velina',
-      null
-    )('windExSpecialUsed', joyauDoreStacks ?? 0),
-    ...(mates.includes('Vivian')
-      ? [conditionalEntries('Vivian', 'Vivian', null)('abloom', 1)]
-      : []),
-    ...(mates.includes('Phoenix')
-      ? [conditionalEntries('Phoenix', 'Phoenix', null)('basicAbloom', 1)]
-      : []),
-  ])
+  const mateSetup: Partial<Record<CharacterKey, Partial<SquadMember>>> = {
+    Promeia: { stats: [ownBuff.initial.anomMas.add(mastery)] },
+    Vivian: { conds: { abloom: 1 } },
+    Phoenix: { conds: { basicAbloom: 1 } },
+  }
+  const calc = squadCalculator(
+    [
+      {
+        key: 'Velina',
+        core,
+        mindscape,
+        stats:
+          joyauDoreStacks === undefined
+            ? []
+            : wengineTagMapNodeEntries({
+                key: 'JoyauDore',
+                level: 60,
+                modification: 5,
+                phase: 1,
+              }),
+        conds: {
+          windAbloom: event,
+          windContributor: contributor
+            ? Number(getCharacterMeta(contributor).id)
+            : 0,
+          windBuildupAtk: stored,
+          exSpecialAtk: live,
+          previousWindsweptSeconds: seconds,
+          chromaticTint: tint,
+        },
+      },
+      ...mates.map((key) => ({ key, ...mateSetup[key] })),
+    ],
+    [
+      ...windswept.map((src) =>
+        conditionalEntries('anomaly', src, null)('windswept', 1)
+      ),
+      conditionalEntries(
+        'JoyauDore',
+        'Velina',
+        null
+      )('windExSpecialUsed', joyauDoreStacks ?? 0),
+      ...extra,
+    ],
+    'avg',
+    [
+      ...neutralEnemy,
+      enemy.common.def.add(def),
+      enemy.common.res_.wind.add(windRes),
+    ]
+  )
   function damage(name: string, key: CharacterKey = 'Velina') {
     const view = calc.withTag({ src: key, dst: key })
     const target = view

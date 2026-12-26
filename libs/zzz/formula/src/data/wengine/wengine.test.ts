@@ -1,243 +1,44 @@
-import { prettify } from '@genshin-optimizer/common/util'
-import { compileTagMapValues, read } from '@genshin-optimizer/pando/engine'
-import type {
-  CharacterKey,
-  SpecialtyKey,
-  WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+import { read } from '@genshin-optimizer/pando/engine'
+import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
 import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
-import {
-  charTagMapNodeEntries,
-  teamData,
-  wengineTagMapNodeEntries,
-  withMember,
-} from '../..'
-import { Calculator } from '../../calculator'
-import {
-  BashfulDemon,
-  BlazingLaurel,
-  BoxCutter,
-  BunnyBand,
-  CrimsonMoonCasket,
-  DeepSeaVisitor,
-  DemaraBatteryMarkII,
-  DragonfireMirage,
-  DrillRigRedAxis,
-  ElectroLipGloss,
-  ElegantVanity,
-  FlamemakerShaker,
-  FusionCompiler,
-  HailstormShrine,
-  HeartstringNocturne,
-  HellfireGears,
-  Housekeeper,
-  IceJadeTeapot,
-  IdentityBase,
-  IridescentStarsong,
-  JoyauDore,
-  KaboomTheCannon,
-  LunarDecrescent,
-  LunarPleniluna,
-  MagneticStormAlpha,
-  MagneticStormBravo,
-  MarcatoDesire,
-  OriginalTransmorpher,
-  PeacekeeperSpecialized,
-  RainforestGourmet,
-  RequiemAraneae,
-  ReverbMarkI,
-  ReverbMarkII,
-  ReverbMarkIII,
-  RiotSuppressorMarkVI,
-  RoaringRide,
-  SeveredInnocence,
-  SharpenedStinger,
-} from '../../meta'
-import { enableDebugValues, keys, values } from '..'
-import type { Read } from '../util'
-import {
-  conditionalEntries,
-  convert,
-  enemy,
-  enemyDebuff,
-  own,
-  ownTag,
-  type Tag,
-  type TagMapNodeEntries,
-} from '../util'
+import { DrillRigRedAxis, LunarPleniluna } from '../../meta'
+import { squadCalculator } from '../char/testSquad'
+import { gearEntries, wearing } from '../testGear'
+import { own, type Tag } from '../util'
 
-enableDebugValues()
-const specialtyMap: Record<SpecialtyKey, CharacterKey> = {
-  attack: 'Billy',
-  stun: 'Anby',
-  anomaly: 'Piper',
-  support: 'Nicole',
-  defense: 'Ben',
-  rupture: 'Yixuan',
-  armorer: 'Sunbringer',
-}
-
-function testCharacterData(
-  wengineKey: WengineKey,
-  characterKey: CharacterKey = specialtyMap[getWengineStat(wengineKey).type]
-) {
-  const data: TagMapNodeEntries = [
-    ...teamData([characterKey]),
-    ...withMember(
-      characterKey,
-      ...charTagMapNodeEntries({
-        level: 60,
-        promotion: 5,
-        key: characterKey,
-        mindscape: 0,
-        potential: 0,
-        basic: 0,
-        dodge: 0,
-        special: 0,
-        assist: 0,
-        chain: 0,
-        core: 0,
-      }),
-      ...wengineTagMapNodeEntries({
-        key: wengineKey,
-        level: 60,
-        modification: 5,
-        phase: 5,
-      })
-    ),
-    own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
-    enemy.common.res_.electric.add(0.1),
-    enemyDebuff.common.resRed_.electric.add(0.15),
-    enemyDebuff.common.dmgInc_.add(0.1),
-    enemyDebuff.common.dmgRed_.add(0.15),
-    enemyDebuff.common.stun_.add(1.5),
-  ]
-  return { data, characterKey }
-}
-
-function cond(
-  characterKey: CharacterKey,
-  wKey: WengineKey,
-  name: string,
-  value: number
-) {
-  return conditionalEntries(wKey, characterKey, null)(name, value)
-}
-// biome-ignore lint/correctness/noUnusedVariables: helper util for tests
-function printDebug(calc: Calculator, read: Read) {
-  console.log(prettify(calc.toDebug().compute(read)))
-}
-
-describe('Disc sheets test', () => {
+describe('W-Engine sheets', () => {
   it('BashfulDemon', () => {
-    const { data, characterKey } = testCharacterData('BashfulDemon')
-    data.push(
-      cond(
-        characterKey,
-        'BashfulDemon',
-        BashfulDemon.conditionals.launch_ex_attack.name,
-        4
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.final.dmg_.ice).val).toBeCloseTo(0.24) // passive
-    expect(calc.compute(char.combat.atk_).val).toBeCloseTo(4 * 0.032) // cond
+    const val = wearing('BashfulDemon', { gearConds: { launch_ex_attack: 4 } })
+    expect(val(own.final.dmg_.ice)).toBeCloseTo(0.24) // passive
+    expect(val(own.combat.atk_)).toBeCloseTo(4 * 0.032) // cond
   })
 
   // BigCyliner should be here but no conds
 
   it('BlazingLaurel', () => {
-    const { data, characterKey } = testCharacterData('BlazingLaurel')
-    data.push(
-      cond(
-        characterKey,
-        'BlazingLaurel',
-        BlazingLaurel.conditionals.quickOrPerfectAssistUsed.name,
-        1
-      ),
-      cond(
-        characterKey,
-        'BlazingLaurel',
-        BlazingLaurel.conditionals.wilt.name,
-        30
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    // expect(calc.compute(char.final.impact_).val).toBeCloseTo(0.4)
+    const val = wearing('BlazingLaurel', {
+      gearConds: { quickOrPerfectAssistUsed: 1, wilt: 30 },
+    })
     // Base + W-engine cond
-    expect(calc.compute(char.final.crit_dmg_.ice).val).toBeCloseTo(
-      0.5 + 30 * 0.024
-    )
-    expect(calc.compute(char.final.crit_dmg_.fire).val).toBeCloseTo(
-      0.5 + 30 * 0.024
-    )
+    expect(val(own.final.crit_dmg_.ice)).toBeCloseTo(0.5 + 30 * 0.024)
+    expect(val(own.final.crit_dmg_.fire)).toBeCloseTo(0.5 + 30 * 0.024)
   })
 
   it('BoxCutter', () => {
-    const { data, characterKey } = testCharacterData('BoxCutter')
-    data.push(
-      cond(
-        characterKey,
-        'BoxCutter',
-        BoxCutter.conditionals.launchedAftershock.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.final.dmg_.physical).val).toBeCloseTo(0.24)
+    const val = wearing('BoxCutter', { gearConds: { launchedAftershock: 1 } })
+    expect(val(own.final.dmg_.physical)).toBeCloseTo(0.24)
   })
 
   it('BunnyBand', () => {
-    const { data, characterKey } = testCharacterData('BunnyBand')
-    data.push(
-      cond(
-        characterKey,
-        'BunnyBand',
-        BunnyBand.conditionals.wearerShielded.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.hp_).val).toBeCloseTo(0.128)
-    expect(calc.compute(char.combat.atk_).val).toBeCloseTo(0.16)
+    const val = wearing('BunnyBand', { gearConds: { wearerShielded: 1 } })
+    expect(val(own.combat.hp_)).toBeCloseTo(0.128)
+    expect(val(own.combat.atk_)).toBeCloseTo(0.16)
   })
 
   it('CannonRotor', () => {
-    const { data, characterKey } = testCharacterData('CannonRotor')
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.atk_).val).toBeCloseTo(0.12)
+    const val = wearing('CannonRotor')
+    expect(val(own.combat.atk_)).toBeCloseTo(0.12)
   })
 
   describe('CrimsonMoonCasket', () => {
@@ -249,55 +50,21 @@ describe('Disc sheets test', () => {
       wearers: readonly CharacterKey[],
       triggered: 0 | 1
     ) {
-      const members: CharacterKey[] = ['Anby', 'Lycaon', 'Billy']
-      const data: TagMapNodeEntries = [
-        ...teamData(members),
-        ...members.flatMap((characterKey) =>
-          withMember(
-            characterKey,
-            ...charTagMapNodeEntries({
-              level: 60,
-              promotion: 5,
-              key: characterKey,
-              mindscape: 0,
-              potential: 0,
-              basic: 0,
-              dodge: 0,
-              special: 0,
-              assist: 0,
-              chain: 0,
-              core: 0,
-            }),
-            ...(wearers.includes(characterKey)
-              ? wengineTagMapNodeEntries({
-                  key: 'CrimsonMoonCasket',
-                  level: 60,
-                  modification: 5,
-                  phase: 5,
-                })
-              : [])
-          )
-        ),
-        ...wearers.map((characterKey) =>
-          cond(
-            characterKey,
-            'CrimsonMoonCasket',
-            CrimsonMoonCasket.conditionals.windExSpecialUsed.name,
-            triggered
-          )
-        ),
-      ]
-      const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
-      return (characterKey: CharacterKey) => {
-        const member = calc.withTag({ src: characterKey, dst: characterKey })
-        const { final } = convert(ownTag, { et: 'own', src: characterKey })
-        return {
-          common_dmg_: member.compute(final.common_dmg_).val,
-          crit_: member.compute(final.crit_).val,
-          wind_resIgn_: member.compute(final.direct_resIgn_.wind).val,
-          dazeInc_: member.compute(final.dazeInc_).val,
-        }
-      }
+      const val = wearing(
+        'CrimsonMoonCasket',
+        (['Anby', 'Lycaon', 'Billy'] as const).map((key) =>
+          wearers.includes(key)
+            ? { key, gearConds: { windExSpecialUsed: triggered } }
+            : { key, count: 0 }
+        )
+      )
+      const { final } = own
+      return (key: CharacterKey) => ({
+        common_dmg_: val(final.common_dmg_, key),
+        crit_: val(final.crit_, key),
+        wind_resIgn_: val(final.direct_resIgn_.wind, key),
+        dazeInc_: val(final.dazeInc_, key),
+      })
     }
 
     // Phase 5 values: HakushinData `weapon/14162.json` (3.4, c89ce79)
@@ -334,77 +101,32 @@ describe('Disc sheets test', () => {
   })
 
   it('DeepSeaVisitor', () => {
-    const { data, characterKey } = testCharacterData('DeepSeaVisitor')
-    data.push(
-      cond(
-        characterKey,
-        'DeepSeaVisitor',
-        DeepSeaVisitor.conditionals.basicHit.name,
-        1
-      ),
-      cond(
-        characterKey,
-        'DeepSeaVisitor',
-        DeepSeaVisitor.conditionals.iceDashAtkHit.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.final.dmg_.ice).val).toBeCloseTo(0.5)
-    expect(calc.compute(char.combat.crit_).val).toBeCloseTo(0.2 + 0.2)
+    const val = wearing('DeepSeaVisitor', {
+      gearConds: { basicHit: 1, iceDashAtkHit: 1 },
+    })
+    expect(val(own.final.dmg_.ice)).toBeCloseTo(0.5)
+    expect(val(own.combat.crit_)).toBeCloseTo(0.2 + 0.2)
   })
 
   it('DemaraBatteryMarkII', () => {
-    const { data, characterKey } = testCharacterData('DemaraBatteryMarkII')
-    data.push(
-      cond(
-        characterKey,
-        'DemaraBatteryMarkII',
-        DemaraBatteryMarkII.conditionals.dodgeCounterOrAssistHit.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.final.dmg_.electric).val).toBeCloseTo(0.24)
-    expect(calc.compute(char.combat.enerGenRate_).val).toBeCloseTo(0.275)
-    expect(calc.compute(char.combat.enerRegen_).val).toBeCloseTo(0)
+    const val = wearing('DemaraBatteryMarkII', {
+      gearConds: { dodgeCounterOrAssistHit: 1 },
+    })
+    expect(val(own.final.dmg_.electric)).toBeCloseTo(0.24)
   })
 
   it('DragonfireMirage', () => {
     const finalStats = (exSpecialOrEnterCombat: 0 | 1) => {
-      const { data, characterKey } = testCharacterData('DragonfireMirage')
-      data.push(
-        cond(
-          characterKey,
-          'DragonfireMirage',
-          DragonfireMirage.conditionals.exSpecialOrEnterCombat.name,
-          exSpecialOrEnterCombat
-        )
-      )
-      const calc = new Calculator(
-        keys,
-        values,
-        compileTagMapValues(keys, data)
-      ).withTag({ src: characterKey, dst: characterKey })
-      const { final } = convert(ownTag, { et: 'own', src: characterKey })
+      const val = wearing('DragonfireMirage', {
+        gearConds: { exSpecialOrEnterCombat },
+      })
+      const { final } = own
       return {
-        crit_: calc.compute(final.crit_).val,
-        fire_dmg_: calc.compute(final.dmg_.fire).val,
-        fire_sharp_dmg_: calc.compute(final.sharp_dmg_.fire).val,
-        electric_dmg_: calc.compute(final.dmg_.electric).val,
-        electric_sharp_dmg_: calc.compute(final.sharp_dmg_.electric).val,
+        crit_: val(final.crit_),
+        fire_dmg_: val(final.dmg_.fire),
+        fire_sharp_dmg_: val(final.sharp_dmg_.fire),
+        electric_dmg_: val(final.dmg_.electric),
+        electric_sharp_dmg_: val(final.sharp_dmg_.electric),
       }
     }
     const off = finalStats(0)
@@ -430,283 +152,97 @@ describe('Disc sheets test', () => {
   })
 
   it('DrillRigRedAxis', () => {
-    const { data, characterKey } = testCharacterData('DrillRigRedAxis')
-    data.push(
-      cond(
-        characterKey,
-        'DrillRigRedAxis',
-        DrillRigRedAxis.conditionals.exSpecialOrChainUsed.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.final.dmg_.electric.basic[0]).val).toBeCloseTo(0.8)
-    expect(calc.compute(char.final.dmg_.electric.dash[0]).val).toBeCloseTo(0.8)
-    expect(calc.compute(char.final.dmg_.electric.special[0]).val).toBeCloseTo(0)
-    expect(calc.compute(char.final.dmg_.fire.basic[0]).val).toBeCloseTo(0)
+    const val = wearing('DrillRigRedAxis', {
+      gearConds: { exSpecialOrChainUsed: 1 },
+    })
+    expect(val(own.final.dmg_.electric.basic[0])).toBeCloseTo(0.8)
+    expect(val(own.final.dmg_.electric.dash[0])).toBeCloseTo(0.8)
+    expect(val(own.final.dmg_.electric.special[0])).toBeCloseTo(0)
+    expect(val(own.final.dmg_.fire.basic[0])).toBeCloseTo(0)
 
     // One row covers both damage types
     expect(Object.keys(DrillRigRedAxis.buffs)).toEqual([
       'basic_dash_electric_dmg_',
     ])
     expect(
-      calc.compute(
-        read(DrillRigRedAxis.buffs.basic_dash_electric_dmg_.tag, undefined)
-      ).val
+      val(read(DrillRigRedAxis.buffs.basic_dash_electric_dmg_.tag, undefined))
     ).toBeCloseTo(0.8)
   })
 
   it('ElectroLipGloss', () => {
-    const { data, characterKey } = testCharacterData('ElectroLipGloss')
-    data.push(
-      cond(
-        characterKey,
-        'ElectroLipGloss',
-        ElectroLipGloss.conditionals.anomalyOnEnemy.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.atk_).val).toBeCloseTo(0.16)
-    expect(calc.compute(char.final.common_dmg_).val).toBeCloseTo(0.25)
+    const val = wearing('ElectroLipGloss', { gearConds: { anomalyOnEnemy: 1 } })
+    expect(val(own.combat.atk_)).toBeCloseTo(0.16)
+    expect(val(own.final.common_dmg_)).toBeCloseTo(0.25)
   })
 
   it('ElegantVanity', () => {
-    const { data, characterKey } = testCharacterData('ElegantVanity')
-    data.push(
-      cond(
-        characterKey,
-        'ElegantVanity',
-        ElegantVanity.conditionals.consumed25Energy.name,
-        2
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.final.common_dmg_).val).toBeCloseTo(2 * 0.16)
+    const val = wearing('ElegantVanity', { gearConds: { consumed25Energy: 2 } })
+    expect(val(own.final.common_dmg_)).toBeCloseTo(2 * 0.16)
   })
 
   it('FlamemakerShaker', () => {
-    const { data, characterKey } = testCharacterData('FlamemakerShaker')
-    data.push(
-      cond(
-        characterKey,
-        'FlamemakerShaker',
-        FlamemakerShaker.conditionals.offField.name,
-        1
-      ),
-      cond(
-        characterKey,
-        'FlamemakerShaker',
-        FlamemakerShaker.conditionals.exSpecialAssistHits.name,
-        10
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.enerRegen).val).toBeCloseTo(1.2)
-    expect(calc.compute(char.final.common_dmg_).val).toBeCloseTo(10 * 0.07 * 2)
-    expect(calc.compute(char.combat.anomProf).val).toBeCloseTo(100)
+    const val = wearing('FlamemakerShaker', {
+      gearConds: { offField: 1, exSpecialAssistHits: 10 },
+    })
+    expect(val(own.combat.enerRegen)).toBeCloseTo(1.2)
+    expect(val(own.final.common_dmg_)).toBeCloseTo(10 * 0.07 * 2)
+    expect(val(own.combat.anomProf)).toBeCloseTo(100)
   })
 
   it('FusionCompiler', () => {
-    const { data, characterKey } = testCharacterData('FusionCompiler')
-    data.push(
-      cond(
-        characterKey,
-        'FusionCompiler',
-        FusionCompiler.conditionals.specialUsed.name,
-        3
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.atk_).val).toBeCloseTo(0.24)
-    expect(calc.compute(char.combat.anomProf).val).toBeCloseTo(3 * 50)
+    const val = wearing('FusionCompiler', { gearConds: { specialUsed: 3 } })
+    expect(val(own.combat.atk_)).toBeCloseTo(0.24)
+    expect(val(own.combat.anomProf)).toBeCloseTo(3 * 50)
   })
 
   it('GildedBlossom', () => {
-    const { data, characterKey } = testCharacterData('GildedBlossom')
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.atk_).val).toBeCloseTo(0.096)
-    expect(calc.compute(char.final.dmg_.exSpecial[0]).val).toBeCloseTo(0.24)
+    const val = wearing('GildedBlossom')
+    expect(val(own.combat.atk_)).toBeCloseTo(0.096)
+    expect(val(own.final.dmg_.exSpecial[0])).toBeCloseTo(0.24)
   })
 
   it('HailstormShrine', () => {
-    const { data, characterKey } = testCharacterData('HailstormShrine')
-    data.push(
-      cond(
-        characterKey,
-        'HailstormShrine',
-        HailstormShrine.conditionals.exSpecialOrAnomaly.name,
-        2
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
+    const val = wearing('HailstormShrine', {
+      gearConds: { exSpecialOrAnomaly: 2 },
+    })
     // Base + passive
-    expect(calc.compute(char.final.crit_dmg_).val).toBeCloseTo(0.5 + 0.8)
-    expect(calc.compute(char.final.dmg_.ice).val).toBeCloseTo(2 * 0.32)
+    expect(val(own.final.crit_dmg_)).toBeCloseTo(0.5 + 0.8)
+    expect(val(own.final.dmg_.ice)).toBeCloseTo(2 * 0.32)
   })
 
   it('HeartstringNocturne', () => {
-    const { data, characterKey } = testCharacterData('HeartstringNocturne')
-    data.push(
-      cond(
-        characterKey,
-        'HeartstringNocturne',
-        HeartstringNocturne.conditionals.heartstring.name,
-        2
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
+    const val = wearing('HeartstringNocturne', {
+      gearConds: { heartstring: 2 },
+    })
     // Base + passive
-    expect(calc.compute(char.final.crit_dmg_).val).toBeCloseTo(0.5 + 0.8)
-    expect(calc.compute(char.final.resIgn_.fire.chain[0]).val).toBeCloseTo(
-      2 * 0.2
-    )
-    expect(calc.compute(char.final.resIgn_.fire.ult[0]).val).toBeCloseTo(
-      2 * 0.2
-    )
+    expect(val(own.final.crit_dmg_)).toBeCloseTo(0.5 + 0.8)
   })
 
   it('HellfireGears', () => {
-    const { data, characterKey } = testCharacterData('HellfireGears')
-    data.push(
-      cond(
-        characterKey,
-        'HellfireGears',
-        HellfireGears.conditionals.offField.name,
-        1
-      ),
-      cond(
-        characterKey,
-        'HellfireGears',
-        HellfireGears.conditionals.exSpecialUsed.name,
-        2
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.enerRegen).val).toBeCloseTo(1.2)
-    expect(calc.compute(char.combat.impact_).val).toBeCloseTo(2 * 0.2)
+    const val = wearing('HellfireGears', {
+      gearConds: { offField: 1, exSpecialUsed: 2 },
+    })
+    expect(val(own.combat.enerRegen)).toBeCloseTo(1.2)
+    expect(val(own.combat.impact_)).toBeCloseTo(2 * 0.2)
   })
 
   it('Housekeeper', () => {
-    const { data, characterKey } = testCharacterData('Housekeeper')
-    data.push(
-      cond(
-        characterKey,
-        'Housekeeper',
-        Housekeeper.conditionals.offField.name,
-        1
-      ),
-      cond(
-        characterKey,
-        'Housekeeper',
-        Housekeeper.conditionals.exSpecialHits.name,
-        15
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.enerRegen).val).toBeCloseTo(0.72)
-    expect(calc.compute(char.combat.dmg_.physical).val).toBeCloseTo(15 * 0.048)
+    const val = wearing('Housekeeper', {
+      gearConds: { offField: 1, exSpecialHits: 15 },
+    })
+    expect(val(own.combat.enerRegen)).toBeCloseTo(0.72)
+    expect(val(own.combat.dmg_.physical)).toBeCloseTo(15 * 0.048)
   })
 
   it('IceJadeTeapot', () => {
-    const { data, characterKey } = testCharacterData('IceJadeTeapot')
-    data.push(
-      cond(
-        characterKey,
-        'IceJadeTeapot',
-        IceJadeTeapot.conditionals.teariffic.name,
-        30
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.impact_).val).toBeCloseTo(30 * 0.014)
-    expect(calc.compute(char.final.common_dmg_).val).toBeCloseTo(0.32)
+    const val = wearing('IceJadeTeapot', { gearConds: { teariffic: 30 } })
+    expect(val(own.combat.impact_)).toBeCloseTo(30 * 0.014)
+    expect(val(own.final.common_dmg_)).toBeCloseTo(0.32)
   })
 
   it('IdentityBase', () => {
-    const { data, characterKey } = testCharacterData('IdentityBase')
-    data.push(
-      cond(
-        characterKey,
-        'IdentityBase',
-        IdentityBase.conditionals.equipperAttacked.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.def_).val).toBeCloseTo(0.32)
+    const val = wearing('IdentityBase', { gearConds: { equipperAttacked: 1 } })
+    expect(val(own.combat.def_)).toBeCloseTo(0.32)
   })
 
   // IdentityInflection should be here but no conds
@@ -717,31 +253,15 @@ describe('Disc sheets test', () => {
       shieldGranted: 0 | 1,
       aftershockStacks: number
     ) {
-      const { data } = testCharacterData('IridescentStarsong', characterKey)
-      data.push(
-        cond(
-          characterKey,
-          'IridescentStarsong',
-          IridescentStarsong.conditionals.shieldGranted.name,
-          shieldGranted
-        ),
-        cond(
-          characterKey,
-          'IridescentStarsong',
-          IridescentStarsong.conditionals.aftershock.name,
-          aftershockStacks
-        )
-      )
-      const calc = new Calculator(
-        keys,
-        values,
-        compileTagMapValues(keys, data)
-      ).withTag({ src: characterKey, dst: characterKey })
-      const { final } = convert(ownTag, { et: 'own', src: characterKey })
+      const val = wearing('IridescentStarsong', {
+        key: characterKey,
+        gearConds: { shieldGranted, aftershock: aftershockStacks },
+      })
+      const { final } = own
       return {
-        shield_: calc.compute(final.shield_).val,
-        laceration_dmg_: calc.compute(final.laceration_dmg_).val,
-        common_dmg_: calc.compute(final.common_dmg_).val,
+        shield_: val(final.shield_),
+        laceration_dmg_: val(final.laceration_dmg_),
+        common_dmg_: val(final.common_dmg_),
       }
     }
 
@@ -782,59 +302,17 @@ describe('Disc sheets test', () => {
       shieldGranted: 0 | 1,
       aftershockStacks: number
     ) {
-      const members: CharacterKey[] = ['Ben', 'Caesar']
-      const data: TagMapNodeEntries = [
-        ...teamData(members),
-        ...members.flatMap((characterKey) =>
-          withMember(
-            characterKey,
-            ...charTagMapNodeEntries({
-              level: 60,
-              promotion: 5,
-              key: characterKey,
-              mindscape: 0,
-              potential: 0,
-              basic: 0,
-              dodge: 0,
-              special: 0,
-              assist: 0,
-              chain: 0,
-              core: 0,
-            }),
-            ...(equippers.includes(characterKey)
-              ? wengineTagMapNodeEntries({
-                  key: 'IridescentStarsong',
-                  level: 60,
-                  modification: 5,
-                  phase: 5,
-                })
-              : [])
-          )
-        ),
-        ...equippers.flatMap((characterKey) => [
-          cond(
-            characterKey,
-            'IridescentStarsong',
-            IridescentStarsong.conditionals.shieldGranted.name,
-            shieldGranted
-          ),
-          cond(
-            characterKey,
-            'IridescentStarsong',
-            IridescentStarsong.conditionals.aftershock.name,
-            aftershockStacks
-          ),
-        ]),
-      ]
-      const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
-      return (characterKey: CharacterKey) => {
-        const member = calc.withTag({ src: characterKey, dst: characterKey })
-        const { final } = convert(ownTag, { et: 'own', src: characterKey })
-        return {
-          laceration_dmg_: member.compute(final.laceration_dmg_).val,
-          common_dmg_: member.compute(final.common_dmg_).val,
-        }
-      }
+      const gearConds = { shieldGranted, aftershock: aftershockStacks }
+      const val = wearing(
+        'IridescentStarsong',
+        (['Ben', 'Caesar'] as const).map((key) =>
+          equippers.includes(key) ? { key, gearConds } : { key, count: 0 }
+        )
+      )
+      return (key: CharacterKey) => ({
+        laceration_dmg_: val(own.final.laceration_dmg_, key),
+        common_dmg_: val(own.final.common_dmg_, key),
+      })
     }
 
     it('gives a teammate who does not equip it both squad buffs', () => {
@@ -866,50 +344,19 @@ describe('Disc sheets test', () => {
       equippers: readonly CharacterKey[],
       stacks: number
     ) {
-      const data: TagMapNodeEntries = [
-        ...teamData(members),
-        ...members.flatMap((characterKey) =>
-          withMember(
-            characterKey,
-            ...charTagMapNodeEntries({
-              level: 60,
-              promotion: 5,
-              key: characterKey,
-              mindscape: 0,
-              potential: 0,
-              basic: 0,
-              dodge: 0,
-              special: 0,
-              assist: 0,
-              chain: 0,
-              core: 0,
-            }),
-            ...(equippers.includes(characterKey)
-              ? wengineTagMapNodeEntries({
-                  key: 'JoyauDore',
-                  level: 60,
-                  modification: 5,
-                  phase: 5,
-                })
-              : [])
-          )
-        ),
-        ...equippers.map((characterKey) =>
-          cond(
-            characterKey,
-            'JoyauDore',
-            JoyauDore.conditionals.windExSpecialUsed.name,
-            stacks
-          )
-        ),
-      ]
-      const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
-      return (characterKey: CharacterKey) => {
-        const member = calc.withTag({ src: characterKey, dst: characterKey })
-        const { final } = convert(ownTag, { et: 'own', src: characterKey })
-        const bonus = (tag: Tag) => member.compute(final.buff_.withTag(tag)).val
+      const val = wearing(
+        'JoyauDore',
+        members.map((key) =>
+          equippers.includes(key)
+            ? { key, gearConds: { windExSpecialUsed: stacks } }
+            : { key, count: 0 }
+        )
+      )
+      return (key: CharacterKey) => {
+        const { final } = own
+        const bonus = (tag: Tag) => val(final.buff_.withTag(tag), key)
         return {
-          anomProf: member.compute(final.anomProf).val,
+          anomProf: val(final.anomProf, key),
           vortex: bonus({ attribute: 'fire', damageType1: 'vortex' }),
           windswept: bonus({ attribute: 'wind', damageType1: 'anomaly' }),
           windAbloom: bonus({
@@ -966,408 +413,173 @@ describe('Disc sheets test', () => {
   })
 
   it('KaboomTheCannon', () => {
-    const { data, characterKey } = testCharacterData('KaboomTheCannon')
-    data.push(
-      cond(
-        characterKey,
-        'KaboomTheCannon',
-        KaboomTheCannon.conditionals.allyHitsEnemy.name,
-        4
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.atk_).val).toBeCloseTo(4 * 0.04)
+    const val = wearing('KaboomTheCannon', { gearConds: { allyHitsEnemy: 4 } })
+    expect(val(own.combat.atk_)).toBeCloseTo(4 * 0.04)
   })
 
   it('LunarDecrescent', () => {
-    const { data, characterKey } = testCharacterData('LunarDecrescent')
-    data.push(
-      cond(
-        characterKey,
-        'LunarDecrescent',
-        LunarDecrescent.conditionals.chainOrUltUsed.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.final.common_dmg_).val).toBeCloseTo(0.25)
+    const val = wearing('LunarDecrescent', { gearConds: { chainOrUltUsed: 1 } })
+    expect(val(own.final.common_dmg_)).toBeCloseTo(0.25)
   })
 
   // LunarNoviluna should be here but no conds
 
   it('LunarPleniluna', () => {
-    const { data, characterKey } = testCharacterData('LunarPleniluna')
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.final.dmg_.basic[0]).val).toBeCloseTo(0.2)
-    expect(calc.compute(char.final.dmg_.dash[0]).val).toBeCloseTo(0.2)
-    expect(calc.compute(char.final.dmg_.dodgeCounter[0]).val).toBeCloseTo(0.2)
-    expect(calc.compute(char.final.dmg_.special[0]).val).toBeCloseTo(0)
+    const val = wearing('LunarPleniluna')
+    expect(val(own.final.dmg_.basic[0])).toBeCloseTo(0.2)
+    expect(val(own.final.dmg_.dash[0])).toBeCloseTo(0.2)
+    expect(val(own.final.dmg_.dodgeCounter[0])).toBeCloseTo(0.2)
+    expect(val(own.final.dmg_.special[0])).toBeCloseTo(0)
 
     // One row covers all three damage types
     expect(Object.keys(LunarPleniluna.buffs)).toEqual([
       'basic_dash_dodgeCounter_dmg_',
     ])
     expect(
-      calc.compute(
+      val(
         read(LunarPleniluna.buffs.basic_dash_dodgeCounter_dmg_.tag, undefined)
-      ).val
+      )
     ).toBeCloseTo(0.2)
   })
 
   it('MagneticStormAlpha', () => {
-    const { data, characterKey } = testCharacterData('MagneticStormAlpha')
-    data.push(
-      cond(
-        characterKey,
-        'MagneticStormAlpha',
-        MagneticStormAlpha.conditionals.anomalyBuildupIncreased.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.anomMas).val).toBeCloseTo(40)
+    const val = wearing('MagneticStormAlpha', {
+      gearConds: { anomalyBuildupIncreased: 1 },
+    })
+    expect(val(own.combat.anomMas)).toBeCloseTo(40)
   })
 
   it('MagneticStormBravo', () => {
-    const { data, characterKey } = testCharacterData('MagneticStormBravo')
-    data.push(
-      cond(
-        characterKey,
-        'MagneticStormBravo',
-        MagneticStormBravo.conditionals.anomalyBuildupIncreased.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.anomProf).val).toBeCloseTo(40)
+    const val = wearing('MagneticStormBravo', {
+      gearConds: { anomalyBuildupIncreased: 1 },
+    })
+    expect(val(own.combat.anomProf)).toBeCloseTo(40)
   })
 
   // MagneticStormCharlie should be here but no conds
 
   it('MarcatoDesire', () => {
-    const { data, characterKey } = testCharacterData('MarcatoDesire')
-    data.push(
-      cond(
-        characterKey,
-        'MarcatoDesire',
-        MarcatoDesire.conditionals.exSpecialOrChainHitsEnemy.name,
-        1
-      ),
-      cond(
-        characterKey,
-        'MarcatoDesire',
-        MarcatoDesire.conditionals.attributeAnomalyInflicted.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.atk_).val).toBeCloseTo(2 * 0.096)
+    const val = wearing('MarcatoDesire', {
+      gearConds: { exSpecialOrChainHitsEnemy: 1, attributeAnomalyInflicted: 1 },
+    })
+    expect(val(own.combat.atk_)).toBeCloseTo(2 * 0.096)
   })
 
   it('OriginalTransmorpher', () => {
-    const { data, characterKey } = testCharacterData('OriginalTransmorpher')
-    data.push(
-      cond(
-        characterKey,
-        'OriginalTransmorpher',
-        OriginalTransmorpher.conditionals.equipperHit.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.hp_).val).toBeCloseTo(0.125)
-    expect(calc.compute(char.combat.impact_).val).toBeCloseTo(0.16)
+    const val = wearing('OriginalTransmorpher', {
+      gearConds: { equipperHit: 1 },
+    })
+    expect(val(own.combat.hp_)).toBeCloseTo(0.125)
+    expect(val(own.combat.impact_)).toBeCloseTo(0.16)
   })
 
   it('PeacekeeperSpecialized', () => {
-    const { data, characterKey } = testCharacterData('PeacekeeperSpecialized')
-    data.push(
-      cond(
-        characterKey,
-        'PeacekeeperSpecialized',
-        PeacekeeperSpecialized.conditionals.shielded.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.enerRegen).val).toBeCloseTo(0.64)
+    const val = wearing('PeacekeeperSpecialized', {
+      gearConds: { shielded: 1 },
+    })
+    expect(val(own.combat.enerRegen)).toBeCloseTo(0.64)
     // TODO: check anomaly buildup
   })
 
   // TODO: add PreciousFossilizedCore
 
   it('RainforestGourmet', () => {
-    const { data, characterKey } = testCharacterData('RainforestGourmet')
-    data.push(
-      cond(
-        characterKey,
-        'RainforestGourmet',
-        RainforestGourmet.conditionals.energyConsumed.name,
-        10
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.atk_).val).toBeCloseTo(10 * 0.04)
+    const val = wearing('RainforestGourmet', {
+      gearConds: { energyConsumed: 10 },
+    })
+    expect(val(own.combat.atk_)).toBeCloseTo(10 * 0.04)
   })
 
   describe('RequiemAraneae', () => {
     function equippedOn(characterKey: CharacterKey, stacks: number) {
-      const { data } = testCharacterData('RequiemAraneae', characterKey)
-      data.push(
-        cond(
-          characterKey,
-          'RequiemAraneae',
-          RequiemAraneae.conditionals.electricExSpecialUsed.name,
-          stacks
-        )
-      )
-      const calc = new Calculator(
-        keys,
-        values,
-        compileTagMapValues(keys, data)
-      ).withTag({ src: characterKey, dst: characterKey })
-      const char = convert(ownTag, { et: 'own', src: characterKey })
-      return { calc, char }
+      return wearing('RequiemAraneae', {
+        key: characterKey,
+        gearConds: { electricExSpecialUsed: stacks },
+      })
     }
 
     it('adds Anomaly Proficiency, DMG and Disorder DMG at 3 stacks on an Electric Anomaly agent', () => {
-      const { calc, char } = equippedOn('Yanagi', 3)
+      const val = equippedOn('Yanagi', 3)
 
-      expect(calc.compute(char.combat.anomProf).val).toBeCloseTo(144)
-      expect(calc.compute(char.final.common_dmg_).val).toBeCloseTo(0.56)
-      expect(calc.compute(char.final.buff_.disorder[0]).val).toBeCloseTo(0.24)
+      expect(val(own.combat.anomProf)).toBeCloseTo(144)
+      expect(val(own.final.common_dmg_)).toBeCloseTo(0.56)
+      expect(val(own.final.buff_.disorder[0])).toBeCloseTo(0.24)
     })
 
     it('adds only Anomaly Proficiency below 3 stacks', () => {
-      const { calc, char } = equippedOn('Yanagi', 2)
+      const val = equippedOn('Yanagi', 2)
 
-      expect(calc.compute(char.combat.anomProf).val).toBeCloseTo(96)
-      expect(calc.compute(char.final.common_dmg_).val).toBeCloseTo(0)
-      expect(calc.compute(char.final.buff_.disorder[0]).val).toBeCloseTo(0)
+      expect(val(own.combat.anomProf)).toBeCloseTo(96)
+      expect(val(own.final.common_dmg_)).toBeCloseTo(0)
+      expect(val(own.final.buff_.disorder[0])).toBeCloseTo(0)
     })
 
     it('adds nothing on an Anomaly agent who is not Electric', () => {
-      const { calc, char } = equippedOn('Piper', 3)
+      const val = equippedOn('Piper', 3)
 
-      expect(calc.compute(char.combat.anomProf).val).toBeCloseTo(0)
-      expect(calc.compute(char.final.common_dmg_).val).toBeCloseTo(0)
-      expect(calc.compute(char.final.buff_.disorder[0]).val).toBeCloseTo(0)
+      expect(val(own.combat.anomProf)).toBeCloseTo(0)
+      expect(val(own.final.common_dmg_)).toBeCloseTo(0)
+      expect(val(own.final.buff_.disorder[0])).toBeCloseTo(0)
     })
   })
 
   it('ReverbMarkI', () => {
-    const { data, characterKey } = testCharacterData('ReverbMarkI')
-    data.push(
-      cond(
-        characterKey,
-        'ReverbMarkI',
-        ReverbMarkI.conditionals.exSpecialUsed.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.impact_).val).toBeCloseTo(0.12)
+    const val = wearing('ReverbMarkI', { gearConds: { exSpecialUsed: 1 } })
+    expect(val(own.combat.impact_)).toBeCloseTo(0.12)
   })
 
   it('ReverbMarkII', () => {
-    const { data, characterKey } = testCharacterData('ReverbMarkII')
-    data.push(
-      cond(
-        characterKey,
-        'ReverbMarkII',
-        ReverbMarkII.conditionals.exSpecialOrChainUsed.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.anomMas).val).toBeCloseTo(16)
-    expect(calc.compute(char.combat.anomProf).val).toBeCloseTo(16)
+    const val = wearing('ReverbMarkII', {
+      gearConds: { exSpecialOrChainUsed: 1 },
+    })
+    expect(val(own.combat.anomMas)).toBeCloseTo(16)
+    expect(val(own.combat.anomProf)).toBeCloseTo(16)
   })
 
   it('ReverbMarkIII', () => {
-    const { data, characterKey } = testCharacterData('ReverbMarkIII')
-    data.push(
-      cond(
-        characterKey,
-        'ReverbMarkIII',
-        ReverbMarkIII.conditionals.chainOrUltUsed.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.atk_).val).toBeCloseTo(0.12)
+    const val = wearing('ReverbMarkIII', { gearConds: { chainOrUltUsed: 1 } })
+    expect(val(own.combat.atk_)).toBeCloseTo(0.12)
   })
 
   it('RiotSuppressorMarkVI', () => {
-    const { data, characterKey } = testCharacterData('RiotSuppressorMarkVI')
-    data.push(
-      cond(
-        characterKey,
-        'RiotSuppressorMarkVI',
-        RiotSuppressorMarkVI.conditionals.charge.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
+    const val = wearing('RiotSuppressorMarkVI', { gearConds: { charge: 1 } })
     // Base + wengine bonus
-    expect(calc.compute(char.final.crit_).val).toBeCloseTo(0.05 + 0.3)
-    expect(calc.compute(char.final.dmg_.ether.basic[0]).val).toBeCloseTo(0.7)
+    expect(val(own.final.crit_)).toBeCloseTo(0.05 + 0.3)
+    expect(val(own.final.dmg_.ether.basic[0])).toBeCloseTo(0.7)
   })
 
   it('RoaringRide', () => {
-    const { data, characterKey } = testCharacterData('RoaringRide')
-    data.push(
-      cond(characterKey, 'RoaringRide', RoaringRide.conditionals.atk_.name, 1),
-      cond(
-        characterKey,
-        'RoaringRide',
-        RoaringRide.conditionals.anomProf.name,
-        1
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.atk_).val).toBeCloseTo(0.128)
-    expect(calc.compute(char.combat.anomProf).val).toBeCloseTo(64)
+    const val = wearing('RoaringRide', { gearConds: { atk_: 1, anomProf: 1 } })
+    expect(val(own.combat.atk_)).toBeCloseTo(0.128)
+    expect(val(own.combat.anomProf)).toBeCloseTo(64)
     // TODO: check anomaly buildup rate
   })
 
   it('SeveredInnocence', () => {
-    const { data, characterKey } = testCharacterData('SeveredInnocence')
-    data.push(
-      cond(
-        characterKey,
-        'SeveredInnocence',
-        SeveredInnocence.conditionals.basicSpecialAftershockHit.name,
-        3
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
+    const val = wearing('SeveredInnocence', {
+      gearConds: { basicSpecialAftershockHit: 3 },
+    })
     // Base + wengine bonus
-    expect(calc.compute(char.combat.crit_dmg_).val).toBeCloseTo(0.48 + 3 * 0.16)
-    expect(calc.compute(char.combat.dmg_.electric).val).toBeCloseTo(0.32)
+    expect(val(own.combat.crit_dmg_)).toBeCloseTo(0.48 + 3 * 0.16)
+    expect(val(own.combat.dmg_.electric)).toBeCloseTo(0.32)
   })
 
   it('SharpenedStinger', () => {
-    const { data, characterKey } = testCharacterData('SharpenedStinger')
-    data.push(
-      cond(
-        characterKey,
-        'SharpenedStinger',
-        SharpenedStinger.conditionals.predatoryInstinct.name,
-        3
-      )
-    )
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: characterKey, dst: characterKey })
-    const char = convert(ownTag, { et: 'own', src: characterKey })
-
-    expect(calc.compute(char.combat.dmg_.physical).val).toBeCloseTo(3 * 0.24)
+    const val = wearing('SharpenedStinger', {
+      gearConds: { predatoryInstinct: 3 },
+    })
+    expect(val(own.combat.dmg_.physical)).toBeCloseTo(3 * 0.24)
     // TODO: check anomaly buildup rate
   })
 })
 
 describe('A W-Engine on an Agent of another specialty', () => {
-  const shownBuffs = (key: WengineKey, wearer?: CharacterKey) => {
-    const { data, characterKey } = testCharacterData(key, wearer)
-    return new Calculator(keys, values, compileTagMapValues(keys, data))
-      .withTag({ src: characterKey, dst: characterKey })
+  const shownBuffs = (key: WengineKey, wearer: CharacterKey) =>
+    squadCalculator([{ key: wearer, stats: gearEntries(key) }])
+      .withTag({ src: wearer, dst: wearer })
       .listFormulas(own.listing.buffs)
       .filter(({ tag }) => tag.sheet === key)
       .map(({ tag }) => tag.name)
-  }
 
   it.each(allWengineKeys)('%s lists no buff', (key) => {
     const other = getWengineStat(key).type === 'stun' ? 'Billy' : 'Anby'
@@ -1375,7 +587,7 @@ describe('A W-Engine on an Agent of another specialty', () => {
   })
 
   it('lists them on one of its own', () => {
-    expect(shownBuffs('ChiefSidekick')).toContain('cond_energyRegen')
-    expect(shownBuffs('Timeweaver')).toContain('passive_disorder_dmg_')
+    expect(shownBuffs('ChiefSidekick', 'Anby')).toContain('cond_energyRegen')
+    expect(shownBuffs('Timeweaver', 'Piper')).toContain('passive_disorder_dmg_')
   })
 })

@@ -1,17 +1,7 @@
-import { beforeAll, expect, it } from 'vitest'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  loadFormulaSheets,
-  own,
-  ownBuff,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '../..'
-import { Velina, Yanagi } from '../../meta'
+import { expect, it } from 'vitest'
+import { conditionalEntries, enemy, own, ownBuff } from '../..'
 import { listedTargetValue } from './listedTargetValue'
+import { squadCalculator } from './testSquad'
 
 // #276: Yanagi's EX Polarity Disorder on Velina's Windswept. Tea Party,
 // M1's Wind RES ignore and M6's stored Windswept bonus reach Windswept but
@@ -22,12 +12,6 @@ import { listedTargetValue } from './listedTargetValue'
 //   filter that M1 uses.
 // - M6: inferred from the dump's Wind check. No M6 store was measured.
 //   https://github.com/hiranaka99/zzz-optimizer/issues/276#issuecomment-7885215317
-const members = ['Velina', 'Yanagi'] as const
-
-beforeAll(async () => {
-  await loadFormulaSheets(members, [])
-})
-
 type Options = {
   mindscape?: number
   /** Flat ATK on Velina, who contributed the Wind buildup */
@@ -38,60 +22,41 @@ type Options = {
   previousWindsweptSeconds?: number
 }
 
-const yanagiCondition = conditionalEntries('Yanagi', 'Yanagi', null)
-
 function squad({
-  mindscape = 0,
+  mindscape,
   velinaAtk = 0,
   yanagiAp = 0,
   previousWindsweptSeconds,
 }: Options = {}) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((key) =>
-      withMember(
-        key,
-        ...charTagMapNodeEntries({
-          key,
-          level: 60,
-          promotion: 5,
-          potential: 0,
-          core: 6,
-          basic: 1,
-          dodge: 1,
-          // Special 12 as in the captures: 5 + 2.25 × 12 = 32× Yanagi's AP.
-          special: 12,
-          assist: 1,
-          chain: 1,
-          mindscape: key === 'Velina' ? mindscape : 0,
-        })
-      )
-    ),
-    ...withMember('Velina', ownBuff.combat.atk.add(velinaAtk)),
-    ...withMember('Yanagi', ownBuff.combat.anomProf.add(yanagiAp)),
-    own.common.critMode.add('nonCrit'),
-    // Synthetic enemy: the assertions use ratios and differences, and 30%
-    // Wind RES makes M1's ignore visible on Windswept.
-    enemy.common.def.add(953),
-    enemy.common.unstun_.add(1),
-    enemy.common.res_.wind.add(0.3),
-    conditionalEntries('anomaly', 'Velina', null)('windswept', 1),
-    yanagiCondition(Yanagi.conditionals.exSpecial_used.name, 1),
-    // 1 selects the EX Special version of Polarity Disorder.
-    yanagiCondition(Yanagi.conditionals.polarityDisorder.name, 1),
-    ...(previousWindsweptSeconds === undefined
-      ? []
-      : [
-          conditionalEntries(
-            'Velina',
-            'Velina',
-            null
-          )(
-            Velina.conditionals.previousWindsweptSeconds.name,
-            previousWindsweptSeconds
-          ),
-        ]),
-  ])
+  const calc = squadCalculator(
+    [
+      {
+        key: 'Velina',
+        mindscape,
+        stats: [ownBuff.combat.atk.add(velinaAtk)],
+        conds: {
+          ...(previousWindsweptSeconds !== undefined && {
+            previousWindsweptSeconds,
+          }),
+        },
+      },
+      {
+        key: 'Yanagi',
+        // Special 12 as in the captures: 5 + 2.25 × 12 = 32× Yanagi's AP.
+        skills: { special: 12 },
+        stats: [ownBuff.combat.anomProf.add(yanagiAp)],
+        // 1 selects the EX Special version of Polarity Disorder.
+        conds: { exSpecial_used: 1, polarityDisorder: 1 },
+      },
+    ],
+    [
+      // The assertions use ratios and differences, and 30% Wind RES makes M1's
+      // ignore visible on Windswept.
+      enemy.common.res_.wind.add(0.3),
+      conditionalEntries('anomaly', 'Velina', null)('windswept', 1),
+    ],
+    'nonCrit'
+  )
   return {
     atk: calc.withTag({ src: 'Velina', dst: 'Velina' }).compute(own.final.atk)
       .val,

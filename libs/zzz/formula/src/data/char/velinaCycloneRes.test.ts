@@ -1,49 +1,14 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { beforeAll, expect, it } from 'vitest'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  listTeammateTeamBuffReads,
-  loadFormulaSheets,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '../..'
+import { expect, it } from 'vitest'
+import { listTeammateTeamBuffReads } from '../..'
 import { listedTargetValue } from './listedTargetValue'
-
-beforeAll(async () => {
-  await loadFormulaSheets(['Velina', 'Anby', 'Piper', 'Roxy'], [])
-})
+import { squadCalculator } from './testSquad'
 
 function squad(active: string[] = [], ...mates: CharacterKey[]) {
-  const members: CharacterKey[] = ['Velina', ...mates]
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((key) =>
-      withMember(
-        key,
-        ...charTagMapNodeEntries({
-          key,
-          level: 60,
-          promotion: 5,
-          mindscape: 0,
-          potential: 0,
-          core: 6,
-          basic: 1,
-          dodge: 1,
-          assist: 1,
-          special: 1,
-          chain: 1,
-        })
-      )
-    ),
-    own.common.critMode.add('nonCrit'),
-    enemy.common.unstun_.add(1),
-    ...active.map((name) =>
-      conditionalEntries('Velina', 'Velina', null)(name, 1)
-    ),
+  const conds = Object.fromEntries(active.map((name) => [name, 1]))
+  const calc = squadCalculator([
+    { key: 'Velina', conds },
+    ...mates.map((key) => ({ key })),
   ])
   function target(key: CharacterKey, name = 'anomalyBuildupInst') {
     return listedTargetValue(calc, key, name)

@@ -1,20 +1,7 @@
-import { compileTagMapValues } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { charTagMapNodeEntries, teamData, withMember } from '..'
-import { Calculator } from '../calculator'
-import { data, keys, values } from '.'
 import { sheetSettings } from './testFormulas'
-import { type GearKey, gearEntries } from './testGear'
-import {
-  conditionalEntries,
-  enemyDebuff,
-  own,
-  ownBuff,
-  type Read,
-  type TagMapNodeEntries,
-} from './util'
-
-Object.assign(values, compileTagMapValues(keys, data))
+import { type GearKey, wearing } from './testGear'
+import { enemyDebuff, own, ownBuff, type Read } from './util'
 
 type Wearer = {
   key: CharacterKey
@@ -30,39 +17,19 @@ function gearConds(gear: GearKey, conds?: Wearer['conds']) {
 
 /** Billy, who doesn't wear `gear`, in a squad with its `wearers` */
 function squadWearing(gear: GearKey, wearers: readonly Wearer[]) {
-  const members = [...wearers.map(({ key }) => key), 'Billy'] as CharacterKey[]
-  const entries: TagMapNodeEntries = [
-    ...teamData(members),
-    ...members.flatMap((key) => {
-      const wearer = wearers.find((wearer) => wearer.key === key)
-      return withMember(
+  const val = wearing(
+    gear,
+    [
+      ...wearers.map(({ key, conds, crit_ = 0 }) => ({
         key,
-        ...charTagMapNodeEntries({
-          level: 60,
-          promotion: 5,
-          key,
-          mindscape: 0,
-          potential: 0,
-          basic: 0,
-          dodge: 0,
-          special: 0,
-          assist: 0,
-          chain: 0,
-          core: 0,
-        }),
-        ownBuff.initial.crit_.add(wearer?.crit_ ?? 0),
-        ...(wearer ? gearEntries(gear) : [])
-      )
-    }),
-    ...wearers.flatMap(({ key, conds }) =>
-      gearConds(gear, conds).map(([name, value]) =>
-        conditionalEntries(gear, key, null)(name, value)
-      )
-    ),
-  ]
-  const calc = new Calculator(keys, values, compileTagMapValues(keys, entries))
-  return (read: Read, member: CharacterKey = 'Billy') =>
-    calc.withTag({ src: member, dst: member }).compute(read).val
+        stats: [ownBuff.initial.crit_.add(crit_)],
+        gearConds: Object.fromEntries(gearConds(gear, conds)),
+      })),
+      { key: 'Billy', count: 0 },
+    ],
+    1
+  )
+  return (read: Read, member: CharacterKey = 'Billy') => val(read, member)
 }
 
 const stun = ['Koleda', 'Lighter'] as const // Both Fire, for Chief Sidekick

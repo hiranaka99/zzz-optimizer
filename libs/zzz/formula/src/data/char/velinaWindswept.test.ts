@@ -1,21 +1,13 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import {
-  charTagMapNodeEntries,
   conditionalEntries,
   enemy,
   listTeammateTeamBuffReads,
-  loadFormulaSheets,
   own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
 } from '../..'
 import { listedTargetValue } from './listedTargetValue'
-
-beforeAll(async () => {
-  await loadFormulaSheets(['Velina', 'Anby', 'Piper', 'Roxy'], [])
-})
+import { squadCalculator } from './testSquad'
 
 function squad(mindscape: number, ...mates: CharacterKey[]) {
   return buildSquad(mindscape, ['Velina', ...mates])
@@ -26,34 +18,18 @@ function buildSquad(
   members: CharacterKey[],
   windsweptSources: CharacterKey[] = []
 ) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((key) =>
-      withMember(
-        key,
-        ...charTagMapNodeEntries({
-          key,
-          level: 60,
-          promotion: 5,
-          potential: 0,
-          core: 6,
-          basic: 1,
-          dodge: 1,
-          special: 1,
-          assist: 1,
-          chain: 1,
-          mindscape: key === 'Velina' ? mindscape : 0,
-        })
-      )
-    ),
-    own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
-    enemy.common.unstun_.add(1),
-    enemy.common.res_.wind.add(0.3),
-    ...windsweptSources.map((src) =>
-      conditionalEntries('anomaly', src, null)('windswept', 1)
-    ),
-  ])
+  const calc = squadCalculator(
+    members.map((key) => ({
+      key,
+      mindscape: key === 'Velina' ? mindscape : 0,
+    })),
+    [
+      enemy.common.res_.wind.add(0.3),
+      ...windsweptSources.map((src) =>
+        conditionalEntries('anomaly', src, null)('windswept', 1)
+      ),
+    ]
+  )
   function targetValue(key: CharacterKey, name: string) {
     return listedTargetValue(calc, key, name)
   }

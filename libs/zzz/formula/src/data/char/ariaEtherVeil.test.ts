@@ -1,48 +1,17 @@
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  loadFormulaSheets,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '../..'
+import { conditionalEntries } from '../..'
+import { squad as buildSquad } from './testSquad'
 
 const members = ['Anby', 'Aria', 'Piper'] as const
-beforeAll(async () => {
-  await loadFormulaSheets([...members], [])
-})
 
 function squad(...active: string[]) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((key) =>
-      withMember(
-        key,
-        ...charTagMapNodeEntries({
-          key,
-          level: 60,
-          promotion: 5,
-          mindscape: 2,
-          potential: 0,
-          basic: 1,
-          dodge: 1,
-          special: 1,
-          assist: 1,
-          chain: 1,
-          core: 6,
-        })
-      )
-    ),
-    ...active.map((name) => conditionalEntries('Aria', 'Aria', null)(name, 1)),
-  ])
-  return members.map((key) => {
-    const member = calc.withTag({ src: key, dst: key })
-    return {
-      initial: member.compute(own.initial.atk).val,
-      final: member.compute(own.final.atk).val,
-    }
-  })
+  const { initial, final } = buildSquad(
+    members.map((key) => ({ key, mindscape: 2 })),
+    active.map((name) => conditionalEntries('Aria', 'Aria', null)(name, 1))
+  )
+  return members.map((key) => ({
+    initial: initial(key, 'atk'),
+    final: final(key, 'atk'),
+  }))
 }
 
 // ZZZ 3.4 char_Aria_gen.json chain.Ultimate100Energy and ZenlessData e3945772
