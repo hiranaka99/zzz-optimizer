@@ -1,0 +1,175 @@
+// WARNING: Generated file, do not modify
+export const buffs = {
+  core_common_dmg_: {
+    sheet: 'Billy',
+    name: 'core_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Billy',
+      name: 'core_common_dmg_',
+    },
+  },
+  ability_ult_dmg_: {
+    sheet: 'Billy',
+    name: 'ability_ult_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dmg_',
+      sheet: 'Billy',
+      damageType1: 'ult',
+      name: 'ability_ult_dmg_',
+    },
+  },
+  m2_dodgeCounter_dmg_: {
+    sheet: 'Billy',
+    name: 'm2_dodgeCounter_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dmg_',
+      sheet: 'Billy',
+      damageType1: 'dodgeCounter',
+      name: 'm2_dodgeCounter_dmg_',
+    },
+  },
+  m4_exSpecial_crit_: {
+    sheet: 'Billy',
+    name: 'm4_exSpecial_crit_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_',
+      sheet: 'Billy',
+      damageType1: 'exSpecial',
+      name: 'm4_exSpecial_crit_',
+    },
+  },
+  m6_common_dmg_: {
+    sheet: 'Billy',
+    name: 'm6_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Billy',
+      name: 'm6_common_dmg_',
+    },
+  },
+} as const
+export const conditionals = {
+  crouchingShot: { sheet: 'Billy', name: 'crouchingShot', type: 'bool' },
+  m4_proximity: {
+    sheet: 'Billy',
+    name: 'm4_proximity',
+    type: 'list',
+    list: ['within20', 'within15', 'within10', 'within5'],
+  },
+  m6_stacks: {
+    sheet: 'Billy',
+    name: 'm6_stacks',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 5,
+  },
+  ult_dmg_stacks: {
+    sheet: 'Billy',
+    name: 'ult_dmg_stacks',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 2,
+  },
+} as const
+export const formulas = {
+  standardDmgInst: {
+    sheet: 'Billy',
+    name: 'standardDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Billy',
+      attribute: 'physical',
+      name: 'standardDmgInst',
+    },
+  },
+  catsGaze: {
+    sheet: 'Billy',
+    name: 'catsGaze',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Billy',
+      attribute: 'physical',
+      name: 'catsGaze',
+    },
+  },
+  anomalyDmgInst: {
+    sheet: 'Billy',
+    name: 'anomalyDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Billy',
+      attribute: 'physical',
+      damageType1: 'anomaly',
+      name: 'anomalyDmgInst',
+    },
+  },
+  disorderDmgInst_physical: {
+    sheet: 'Billy',
+    name: 'disorderDmgInst_physical',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Billy',
+      attribute: 'physical',
+      damageType1: 'disorder',
+      name: 'disorderDmgInst_physical',
+    },
+  },
+  vortexDmgInst_physical: {
+    sheet: 'Billy',
+    name: 'vortexDmgInst_physical',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Billy',
+      attribute: 'physical',
+      damageType1: 'vortex',
+      name: 'vortexDmgInst_physical',
+    },
+  },
+  anomalyBuildupInst: {
+    sheet: 'Billy',
+    name: 'anomalyBuildupInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomBuildup',
+      sheet: 'Billy',
+      attribute: 'physical',
+      name: 'anomalyBuildupInst',
+    },
+  },
+  dazeInst: {
+    sheet: 'Billy',
+    name: 'dazeInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'dazeBuildup',
+      sheet: 'Billy',
+      attribute: 'physical',
+      name: 'dazeInst',
+    },
+  },
+} as const

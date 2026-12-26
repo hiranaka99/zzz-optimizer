@@ -1,0 +1,215 @@
+// WARNING: Generated file, do not modify
+export const buffs = {
+  core_atk: {
+    sheet: 'Sunna',
+    name: 'core_atk',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'atk',
+      sheet: 'Sunna',
+      name: 'core_atk',
+    },
+  },
+  etherVeil_atk: {
+    sheet: 'Sunna',
+    name: 'etherVeil_atk',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'atk',
+      sheet: 'Sunna',
+      name: 'etherVeil_atk',
+    },
+  },
+  ability_stun_: {
+    sheet: 'Sunna',
+    name: 'ability_stun_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'stun_',
+      sheet: 'Sunna',
+      name: 'ability_stun_',
+    },
+  },
+  m1_defRed_: {
+    sheet: 'Sunna',
+    name: 'm1_defRed_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'defRed_',
+      sheet: 'Sunna',
+      name: 'm1_defRed_',
+    },
+  },
+  m2_atk_: {
+    sheet: 'Sunna',
+    name: 'm2_atk_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'atk_',
+      sheet: 'Sunna',
+      name: 'm2_atk_',
+    },
+  },
+  m4_common_dmg_: {
+    sheet: 'Sunna',
+    name: 'm4_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Sunna',
+      name: 'm4_common_dmg_',
+    },
+  },
+  m6_crit_dmg_: {
+    sheet: 'Sunna',
+    name: 'm6_crit_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_dmg_',
+      sheet: 'Sunna',
+      name: 'm6_crit_dmg_',
+    },
+  },
+  m6_catsGazeDmg_: {
+    sheet: 'Sunna',
+    name: 'm6_catsGazeDmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Sunna',
+      name: 'm6_catsGazeDmg_',
+    },
+  },
+} as const
+export const conditionals = {
+  afterUltimate: { sheet: 'Sunna', name: 'afterUltimate', type: 'bool' },
+  angelicChordination: {
+    sheet: 'Sunna',
+    name: 'angelicChordination',
+    type: 'bool',
+  },
+  catsGazeStacks: {
+    sheet: 'Sunna',
+    name: 'catsGazeStacks',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 3,
+  },
+  daydreamersCounterpoint: {
+    sheet: 'Sunna',
+    name: 'daydreamersCounterpoint',
+    type: 'bool',
+  },
+  etherVeil: { sheet: 'Sunna', name: 'etherVeil', type: 'bool' },
+  focusedCreation: { sheet: 'Sunna', name: 'focusedCreation', type: 'bool' },
+  otherEtherVeil: { sheet: 'Sunna', name: 'otherEtherVeil', type: 'bool' },
+} as const
+export const formulas = {
+  standardDmgInst: {
+    sheet: 'Sunna',
+    name: 'standardDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Sunna',
+      attribute: 'physical',
+      name: 'standardDmgInst',
+    },
+  },
+  catsGaze: {
+    sheet: 'Sunna',
+    name: 'catsGaze',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Sunna',
+      attribute: 'physical',
+      name: 'catsGaze',
+    },
+  },
+  anomalyDmgInst: {
+    sheet: 'Sunna',
+    name: 'anomalyDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Sunna',
+      attribute: 'physical',
+      damageType1: 'anomaly',
+      name: 'anomalyDmgInst',
+    },
+  },
+  disorderDmgInst_physical: {
+    sheet: 'Sunna',
+    name: 'disorderDmgInst_physical',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Sunna',
+      attribute: 'physical',
+      damageType1: 'disorder',
+      name: 'disorderDmgInst_physical',
+    },
+  },
+  vortexDmgInst_physical: {
+    sheet: 'Sunna',
+    name: 'vortexDmgInst_physical',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Sunna',
+      attribute: 'physical',
+      damageType1: 'vortex',
+      name: 'vortexDmgInst_physical',
+    },
+  },
+  anomalyBuildupInst: {
+    sheet: 'Sunna',
+    name: 'anomalyBuildupInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomBuildup',
+      sheet: 'Sunna',
+      attribute: 'physical',
+      name: 'anomalyBuildupInst',
+    },
+  },
+  dazeInst: {
+    sheet: 'Sunna',
+    name: 'dazeInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'dazeBuildup',
+      sheet: 'Sunna',
+      attribute: 'physical',
+      name: 'dazeInst',
+    },
+  },
+  ultimate_heal: {
+    sheet: 'Sunna',
+    name: 'ultimate_heal',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'heal',
+      sheet: 'Sunna',
+      name: 'ultimate_heal',
+    },
+  },
+} as const

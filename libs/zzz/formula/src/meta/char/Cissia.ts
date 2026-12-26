@@ -1,0 +1,217 @@
+// WARNING: Generated file, do not modify
+export const buffs = {
+  core_electric_defIgn_: {
+    sheet: 'Cissia',
+    name: 'core_electric_defIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'direct_defIgn_',
+      sheet: 'Cissia',
+      attribute: 'electric',
+      name: 'core_electric_defIgn_',
+    },
+  },
+  core_corrodeBone_addlMult_: {
+    sheet: 'Cissia',
+    name: 'core_corrodeBone_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Cissia',
+      name: 'core_corrodeBone_addlMult_',
+    },
+  },
+  core_corrodeBone_dazeInc_: {
+    sheet: 'Cissia',
+    name: 'core_corrodeBone_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'Cissia',
+      name: 'core_corrodeBone_dazeInc_',
+    },
+  },
+  corrodeBone_crit_: {
+    sheet: 'Cissia',
+    name: 'corrodeBone_crit_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_',
+      sheet: 'Cissia',
+      name: 'corrodeBone_crit_',
+    },
+  },
+  m1_electric_resIgn_: {
+    sheet: 'Cissia',
+    name: 'm1_electric_resIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'direct_resIgn_',
+      sheet: 'Cissia',
+      attribute: 'electric',
+      name: 'm1_electric_resIgn_',
+    },
+  },
+  m1_corrodeBone_electric_resIgn_: {
+    sheet: 'Cissia',
+    name: 'm1_corrodeBone_electric_resIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'resIgn_',
+      sheet: 'Cissia',
+      attribute: 'electric',
+      name: 'm1_corrodeBone_electric_resIgn_',
+    },
+  },
+  m2_serpentsKiss_dmg_: {
+    sheet: 'Cissia',
+    name: 'm2_serpentsKiss_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Cissia',
+      name: 'm2_serpentsKiss_dmg_',
+    },
+  },
+  etherVeil_crit_dmg_: {
+    sheet: 'Cissia',
+    name: 'etherVeil_crit_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_dmg_',
+      sheet: 'Cissia',
+      name: 'etherVeil_crit_dmg_',
+    },
+  },
+  ability_crit_dmg_: {
+    sheet: 'Cissia',
+    name: 'ability_crit_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_dmg_',
+      sheet: 'Cissia',
+      name: 'ability_crit_dmg_',
+    },
+  },
+  ability_self_crit_dmg_: {
+    sheet: 'Cissia',
+    name: 'ability_self_crit_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_dmg_',
+      sheet: 'Cissia',
+      name: 'ability_self_crit_dmg_',
+    },
+  },
+} as const
+export const conditionals = {
+  corrodeBone: {
+    sheet: 'Cissia',
+    name: 'corrodeBone',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 3,
+  },
+  etherVeil: { sheet: 'Cissia', name: 'etherVeil', type: 'bool' },
+  venom: { sheet: 'Cissia', name: 'venom', type: 'bool' },
+} as const
+export const formulas = {
+  standardDmgInst: {
+    sheet: 'Cissia',
+    name: 'standardDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Cissia',
+      attribute: 'electric',
+      name: 'standardDmgInst',
+    },
+  },
+  catsGaze: {
+    sheet: 'Cissia',
+    name: 'catsGaze',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Cissia',
+      attribute: 'electric',
+      name: 'catsGaze',
+    },
+  },
+  anomalyDmgInst: {
+    sheet: 'Cissia',
+    name: 'anomalyDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Cissia',
+      attribute: 'electric',
+      damageType1: 'anomaly',
+      name: 'anomalyDmgInst',
+    },
+  },
+  disorderDmgInst_electric: {
+    sheet: 'Cissia',
+    name: 'disorderDmgInst_electric',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Cissia',
+      attribute: 'electric',
+      damageType1: 'disorder',
+      name: 'disorderDmgInst_electric',
+    },
+  },
+  vortexDmgInst_electric: {
+    sheet: 'Cissia',
+    name: 'vortexDmgInst_electric',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Cissia',
+      attribute: 'electric',
+      damageType1: 'vortex',
+      name: 'vortexDmgInst_electric',
+    },
+  },
+  anomalyBuildupInst: {
+    sheet: 'Cissia',
+    name: 'anomalyBuildupInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomBuildup',
+      sheet: 'Cissia',
+      attribute: 'electric',
+      name: 'anomalyBuildupInst',
+    },
+  },
+  dazeInst: {
+    sheet: 'Cissia',
+    name: 'dazeInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'dazeBuildup',
+      sheet: 'Cissia',
+      attribute: 'electric',
+      name: 'dazeInst',
+    },
+  },
+} as const

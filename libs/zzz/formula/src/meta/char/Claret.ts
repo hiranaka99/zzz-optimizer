@@ -1,0 +1,221 @@
+// WARNING: Generated file, do not modify
+export const buffs = {
+  core_initial_crit_: {
+    sheet: 'Claret',
+    name: 'core_initial_crit_',
+    tag: {
+      et: 'display',
+      qt: 'initial',
+      q: 'crit_',
+      sheet: 'Claret',
+      name: 'core_initial_crit_',
+    },
+  },
+  core_crit_: {
+    sheet: 'Claret',
+    name: 'core_crit_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_',
+      sheet: 'Claret',
+      name: 'core_crit_',
+    },
+  },
+  core_gashBuildup_: {
+    sheet: 'Claret',
+    name: 'core_gashBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'gashBuildup_',
+      sheet: 'Claret',
+      name: 'core_gashBuildup_',
+    },
+  },
+  core_basic_dmg_: {
+    sheet: 'Claret',
+    name: 'core_basic_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dmg_',
+      sheet: 'Claret',
+      damageType1: 'basic',
+      name: 'core_basic_dmg_',
+    },
+  },
+  ability_laceration_dmg_: {
+    sheet: 'Claret',
+    name: 'ability_laceration_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'laceration_dmg_',
+      sheet: 'Claret',
+      name: 'ability_laceration_dmg_',
+    },
+  },
+  m1_gashBuildup_: {
+    sheet: 'Claret',
+    name: 'm1_gashBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'gashBuildup_',
+      sheet: 'Claret',
+      name: 'm1_gashBuildup_',
+    },
+  },
+  m1_maim_mult_: {
+    sheet: 'Claret',
+    name: 'm1_maim_mult_',
+    tag: {
+      et: 'display',
+      qt: 'dmg',
+      q: 'mv_mult_',
+      sheet: 'Claret',
+      damageType1: 'maim',
+      name: 'm1_maim_mult_',
+    },
+  },
+  m2_electric_resIgn_: {
+    sheet: 'Claret',
+    name: 'm2_electric_resIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'direct_resIgn_',
+      sheet: 'Claret',
+      attribute: 'electric',
+      name: 'm2_electric_resIgn_',
+    },
+  },
+  m4_basic_dmg_: {
+    sheet: 'Claret',
+    name: 'm4_basic_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dmg_',
+      sheet: 'Claret',
+      damageType1: 'basic',
+      name: 'm4_basic_dmg_',
+    },
+  },
+  m4_chain_dmg_: {
+    sheet: 'Claret',
+    name: 'm4_chain_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dmg_',
+      sheet: 'Claret',
+      damageType1: 'chain',
+      name: 'm4_chain_dmg_',
+    },
+  },
+  m4_ult_dmg_: {
+    sheet: 'Claret',
+    name: 'm4_ult_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dmg_',
+      sheet: 'Claret',
+      damageType1: 'ult',
+      name: 'm4_ult_dmg_',
+    },
+  },
+} as const
+export const conditionals = {
+  crimsonInscription: {
+    sheet: 'Claret',
+    name: 'crimsonInscription',
+    type: 'bool',
+  },
+  lacerationTriggered: {
+    sheet: 'Claret',
+    name: 'lacerationTriggered',
+    type: 'bool',
+  },
+  perfectDodge: { sheet: 'Claret', name: 'perfectDodge', type: 'bool' },
+  remnantEdge: { sheet: 'Claret', name: 'remnantEdge', type: 'bool' },
+} as const
+export const formulas = {
+  sharpDmgInst: {
+    sheet: 'Claret',
+    name: 'sharpDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'sharpDmg',
+      sheet: 'Claret',
+      attribute: 'electric',
+      name: 'sharpDmgInst',
+    },
+  },
+  anomalyDmgInst: {
+    sheet: 'Claret',
+    name: 'anomalyDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Claret',
+      attribute: 'electric',
+      damageType1: 'anomaly',
+      name: 'anomalyDmgInst',
+    },
+  },
+  disorderDmgInst_electric: {
+    sheet: 'Claret',
+    name: 'disorderDmgInst_electric',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Claret',
+      attribute: 'electric',
+      damageType1: 'disorder',
+      name: 'disorderDmgInst_electric',
+    },
+  },
+  vortexDmgInst_electric: {
+    sheet: 'Claret',
+    name: 'vortexDmgInst_electric',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Claret',
+      attribute: 'electric',
+      damageType1: 'vortex',
+      name: 'vortexDmgInst_electric',
+    },
+  },
+  anomalyBuildupInst: {
+    sheet: 'Claret',
+    name: 'anomalyBuildupInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomBuildup',
+      sheet: 'Claret',
+      attribute: 'electric',
+      name: 'anomalyBuildupInst',
+    },
+  },
+  dazeInst: {
+    sheet: 'Claret',
+    name: 'dazeInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'dazeBuildup',
+      sheet: 'Claret',
+      attribute: 'electric',
+      name: 'dazeInst',
+    },
+  },
+} as const

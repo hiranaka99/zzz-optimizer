@@ -1,0 +1,247 @@
+// WARNING: Generated file, do not modify
+export const buffs = {
+  tempered_dmg_: {
+    sheet: 'Sigrid',
+    name: 'tempered_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Sigrid',
+      name: 'tempered_dmg_',
+    },
+  },
+  successfulBlock_dazeInc_: {
+    sheet: 'Sigrid',
+    name: 'successfulBlock_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'Sigrid',
+      name: 'successfulBlock_dazeInc_',
+    },
+  },
+  core_stunned_mult_: {
+    sheet: 'Sigrid',
+    name: 'core_stunned_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'direct_stun_',
+      sheet: 'Sigrid',
+      name: 'core_stunned_mult_',
+    },
+  },
+  core_crit_: {
+    sheet: 'Sigrid',
+    name: 'core_crit_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_',
+      sheet: 'Sigrid',
+      name: 'core_crit_',
+    },
+  },
+  ability_atk: {
+    sheet: 'Sigrid',
+    name: 'ability_atk',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'atk',
+      sheet: 'Sigrid',
+      name: 'ability_atk',
+    },
+  },
+  ability_contamination_common_dmg_: {
+    sheet: 'Sigrid',
+    name: 'ability_contamination_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Sigrid',
+      name: 'ability_contamination_common_dmg_',
+    },
+  },
+  m1_atk_: {
+    sheet: 'Sigrid',
+    name: 'm1_atk_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'atk_',
+      sheet: 'Sigrid',
+      name: 'm1_atk_',
+    },
+  },
+  m1_overflow_addlMult_: {
+    sheet: 'Sigrid',
+    name: 'm1_overflow_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Sigrid',
+      name: 'm1_overflow_addlMult_',
+    },
+  },
+  m2_pen_: {
+    sheet: 'Sigrid',
+    name: 'm2_pen_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'pen_',
+      sheet: 'Sigrid',
+      name: 'm2_pen_',
+    },
+  },
+  m4_common_dmg_: {
+    sheet: 'Sigrid',
+    name: 'm4_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Sigrid',
+      name: 'm4_common_dmg_',
+    },
+  },
+  m6_stage1_addlMult_: {
+    sheet: 'Sigrid',
+    name: 'm6_stage1_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Sigrid',
+      name: 'm6_stage1_addlMult_',
+    },
+  },
+  m6_stage2_addlMult_: {
+    sheet: 'Sigrid',
+    name: 'm6_stage2_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Sigrid',
+      name: 'm6_stage2_addlMult_',
+    },
+  },
+  m6_stage3_addlMult_: {
+    sheet: 'Sigrid',
+    name: 'm6_stage3_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Sigrid',
+      name: 'm6_stage3_addlMult_',
+    },
+  },
+} as const
+export const conditionals = {
+  aerialPatrolSpear: {
+    sheet: 'Sigrid',
+    name: 'aerialPatrolSpear',
+    type: 'bool',
+  },
+  contamination: { sheet: 'Sigrid', name: 'contamination', type: 'bool' },
+  overflow: { sheet: 'Sigrid', name: 'overflow', type: 'bool' },
+  skyKnight: { sheet: 'Sigrid', name: 'skyKnight', type: 'bool' },
+  successfulBlock: { sheet: 'Sigrid', name: 'successfulBlock', type: 'bool' },
+  tempered: { sheet: 'Sigrid', name: 'tempered', type: 'bool' },
+} as const
+export const formulas = {
+  standardDmgInst: {
+    sheet: 'Sigrid',
+    name: 'standardDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Sigrid',
+      attribute: 'ice',
+      name: 'standardDmgInst',
+    },
+  },
+  catsGaze: {
+    sheet: 'Sigrid',
+    name: 'catsGaze',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Sigrid',
+      attribute: 'ice',
+      name: 'catsGaze',
+    },
+  },
+  anomalyDmgInst: {
+    sheet: 'Sigrid',
+    name: 'anomalyDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Sigrid',
+      attribute: 'ice',
+      damageType1: 'anomaly',
+      name: 'anomalyDmgInst',
+    },
+  },
+  disorderDmgInst_ice: {
+    sheet: 'Sigrid',
+    name: 'disorderDmgInst_ice',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Sigrid',
+      attribute: 'ice',
+      damageType1: 'disorder',
+      name: 'disorderDmgInst_ice',
+    },
+  },
+  vortexDmgInst_ice: {
+    sheet: 'Sigrid',
+    name: 'vortexDmgInst_ice',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Sigrid',
+      attribute: 'ice',
+      damageType1: 'vortex',
+      name: 'vortexDmgInst_ice',
+    },
+  },
+  anomalyBuildupInst: {
+    sheet: 'Sigrid',
+    name: 'anomalyBuildupInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomBuildup',
+      sheet: 'Sigrid',
+      attribute: 'ice',
+      name: 'anomalyBuildupInst',
+    },
+  },
+  dazeInst: {
+    sheet: 'Sigrid',
+    name: 'dazeInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'dazeBuildup',
+      sheet: 'Sigrid',
+      attribute: 'ice',
+      name: 'dazeInst',
+    },
+  },
+} as const

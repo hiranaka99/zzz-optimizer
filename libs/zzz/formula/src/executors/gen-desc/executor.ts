@@ -155,15 +155,18 @@ export default async function runExecutor(
 
   const root = path.join(workspaceRoot, outputPath)
   const files: Record<string, string> = {}
-  const metadata = Object.entries({ formulas, buffs, conditionals })
+  const metadata = Object.entries({ buffs, conditionals, formulas })
   for (const [type, keys] of Object.entries(sheetKeys)) {
     for (const key of keys) {
-      for (const [name, sheets] of metadata) {
-        files[path.join(root, type, key, `${name}.ts`)] = `
+      files[path.join(root, type, `${key}.ts`)] = `
 // WARNING: Generated file, do not modify
-export const ${name} = ${JSON.stringify(sheets[key] ?? {})} as const
+${metadata
+  .map(
+    ([name, sheets]) =>
+      `export const ${name} = ${JSON.stringify(sheets[key] ?? {})} as const`
+  )
+  .join('\n')}
 `
-      }
     }
   }
   // Saved teams can refer to unloaded sheets. Keep validation independent of

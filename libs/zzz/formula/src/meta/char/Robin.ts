@@ -1,0 +1,240 @@
+// WARNING: Generated file, do not modify
+export const buffs = {
+  guardianAria_def: {
+    sheet: 'Robin',
+    name: 'guardianAria_def',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'def',
+      sheet: 'Robin',
+      name: 'guardianAria_def',
+    },
+  },
+  core_common_dmg_: {
+    sheet: 'Robin',
+    name: 'core_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Robin',
+      name: 'core_common_dmg_',
+    },
+  },
+  ability_atk: {
+    sheet: 'Robin',
+    name: 'ability_atk',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'atk',
+      sheet: 'Robin',
+      name: 'ability_atk',
+    },
+  },
+  exSpecial_flat_dmg: {
+    sheet: 'Robin',
+    name: 'exSpecial_flat_dmg',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'flat_dmg',
+      sheet: 'Robin',
+      name: 'exSpecial_flat_dmg',
+    },
+  },
+  m1_defIgn_: {
+    sheet: 'Robin',
+    name: 'm1_defIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'direct_defIgn_',
+      sheet: 'Robin',
+      name: 'm1_defIgn_',
+    },
+  },
+  m2_resIgn_: {
+    sheet: 'Robin',
+    name: 'm2_resIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'direct_resIgn_',
+      sheet: 'Robin',
+      name: 'm2_resIgn_',
+    },
+  },
+  m4_common_dmg_: {
+    sheet: 'Robin',
+    name: 'm4_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Robin',
+      name: 'm4_common_dmg_',
+    },
+  },
+  m6_sharp_dmg_: {
+    sheet: 'Robin',
+    name: 'm6_sharp_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'sharp_dmg_',
+      sheet: 'Robin',
+      name: 'm6_sharp_dmg_',
+    },
+  },
+  m6_exSpecial_crit_: {
+    sheet: 'Robin',
+    name: 'm6_exSpecial_crit_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_',
+      sheet: 'Robin',
+      name: 'm6_exSpecial_crit_',
+    },
+  },
+} as const
+export const conditionals = {
+  accentBeat: { sheet: 'Robin', name: 'accentBeat', type: 'bool' },
+  aftershock: { sheet: 'Robin', name: 'aftershock', type: 'bool' },
+  guardianAria: { sheet: 'Robin', name: 'guardianAria', type: 'bool' },
+  rousingAria: { sheet: 'Robin', name: 'rousingAria', type: 'bool' },
+} as const
+export const formulas = {
+  standardDmgInst: {
+    sheet: 'Robin',
+    name: 'standardDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Robin',
+      attribute: 'ether',
+      name: 'standardDmgInst',
+    },
+  },
+  anomalyDmgInst: {
+    sheet: 'Robin',
+    name: 'anomalyDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Robin',
+      attribute: 'ether',
+      damageType1: 'anomaly',
+      name: 'anomalyDmgInst',
+    },
+  },
+  disorderDmgInst_ether: {
+    sheet: 'Robin',
+    name: 'disorderDmgInst_ether',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Robin',
+      attribute: 'ether',
+      damageType1: 'disorder',
+      name: 'disorderDmgInst_ether',
+    },
+  },
+  vortexDmgInst_ether: {
+    sheet: 'Robin',
+    name: 'vortexDmgInst_ether',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Robin',
+      attribute: 'ether',
+      damageType1: 'vortex',
+      name: 'vortexDmgInst_ether',
+    },
+  },
+  anomalyBuildupInst: {
+    sheet: 'Robin',
+    name: 'anomalyBuildupInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomBuildup',
+      sheet: 'Robin',
+      attribute: 'ether',
+      name: 'anomalyBuildupInst',
+    },
+  },
+  dazeInst: {
+    sheet: 'Robin',
+    name: 'dazeInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'dazeBuildup',
+      sheet: 'Robin',
+      attribute: 'ether',
+      name: 'dazeInst',
+    },
+  },
+  allVoices_shield: {
+    sheet: 'Robin',
+    name: 'allVoices_shield',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'shield',
+      sheet: 'Robin',
+      name: 'allVoices_shield',
+    },
+  },
+  songsInHarmony_shield: {
+    sheet: 'Robin',
+    name: 'songsInHarmony_shield',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'shield',
+      sheet: 'Robin',
+      name: 'songsInHarmony_shield',
+    },
+  },
+  seismicChorus_shield: {
+    sheet: 'Robin',
+    name: 'seismicChorus_shield',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'shield',
+      sheet: 'Robin',
+      name: 'seismicChorus_shield',
+    },
+  },
+  starglow_shield: {
+    sheet: 'Robin',
+    name: 'starglow_shield',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'shield',
+      sheet: 'Robin',
+      name: 'starglow_shield',
+    },
+  },
+  core_maxShield: {
+    sheet: 'Robin',
+    name: 'core_maxShield',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'shield',
+      sheet: 'Robin',
+      name: 'core_maxShield',
+    },
+  },
+} as const

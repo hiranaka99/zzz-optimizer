@@ -1,0 +1,225 @@
+// WARNING: Generated file, do not modify
+export const buffs = {
+  common_dmg_: {
+    sheet: 'AstraYao',
+    name: 'common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'AstraYao',
+      name: 'common_dmg_',
+    },
+  },
+  crit_dmg_: {
+    sheet: 'AstraYao',
+    name: 'crit_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_dmg_',
+      sheet: 'AstraYao',
+      name: 'crit_dmg_',
+    },
+  },
+  core_atk: {
+    sheet: 'AstraYao',
+    name: 'core_atk',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'atk',
+      sheet: 'AstraYao',
+      name: 'core_atk',
+    },
+  },
+  m1_resRed_: {
+    sheet: 'AstraYao',
+    name: 'm1_resRed_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'resRed_',
+      sheet: 'AstraYao',
+      name: 'm1_resRed_',
+    },
+  },
+  m4_attack_quickAssist_extraDmg: {
+    sheet: 'AstraYao',
+    name: 'm4_attack_quickAssist_extraDmg',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'flat_dmg',
+      sheet: 'AstraYao',
+      damageType1: 'quickAssist',
+      name: 'm4_attack_quickAssist_extraDmg',
+    },
+  },
+  m4_anomaly_quickAssist_anomBuildup_: {
+    sheet: 'AstraYao',
+    name: 'm4_anomaly_quickAssist_anomBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomBuildup_',
+      sheet: 'AstraYao',
+      damageType1: 'quickAssist',
+      name: 'm4_anomaly_quickAssist_anomBuildup_',
+    },
+  },
+  m4_stun_quickAssist_dazeInc_: {
+    sheet: 'AstraYao',
+    name: 'm4_stun_quickAssist_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'AstraYao',
+      damageType1: 'quickAssist',
+      name: 'm4_stun_quickAssist_dazeInc_',
+    },
+  },
+  m6_crit_: {
+    sheet: 'AstraYao',
+    name: 'm6_crit_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_',
+      sheet: 'AstraYao',
+      name: 'm6_crit_',
+    },
+  },
+  m6_mv_mult_: {
+    sheet: 'AstraYao',
+    name: 'm6_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'dmg',
+      q: 'mv_mult_',
+      sheet: 'AstraYao',
+      name: 'm6_mv_mult_',
+    },
+  },
+  m6_capriccio_crit_: {
+    sheet: 'AstraYao',
+    name: 'm6_capriccio_crit_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_',
+      sheet: 'AstraYao',
+      name: 'm6_capriccio_crit_',
+    },
+  },
+} as const
+export const conditionals = {
+  attack_hits: {
+    sheet: 'AstraYao',
+    name: 'attack_hits',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 3,
+  },
+  graceful_andante: {
+    sheet: 'AstraYao',
+    name: 'graceful_andante',
+    type: 'bool',
+  },
+  idyllic_cadenza: { sheet: 'AstraYao', name: 'idyllic_cadenza', type: 'bool' },
+  precise_assist_triggered: {
+    sheet: 'AstraYao',
+    name: 'precise_assist_triggered',
+    type: 'bool',
+  },
+} as const
+export const formulas = {
+  standardDmgInst: {
+    sheet: 'AstraYao',
+    name: 'standardDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'AstraYao',
+      attribute: 'ether',
+      name: 'standardDmgInst',
+    },
+  },
+  anomalyDmgInst: {
+    sheet: 'AstraYao',
+    name: 'anomalyDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'AstraYao',
+      attribute: 'ether',
+      damageType1: 'anomaly',
+      name: 'anomalyDmgInst',
+    },
+  },
+  disorderDmgInst_ether: {
+    sheet: 'AstraYao',
+    name: 'disorderDmgInst_ether',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'AstraYao',
+      attribute: 'ether',
+      damageType1: 'disorder',
+      name: 'disorderDmgInst_ether',
+    },
+  },
+  vortexDmgInst_ether: {
+    sheet: 'AstraYao',
+    name: 'vortexDmgInst_ether',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'AstraYao',
+      attribute: 'ether',
+      damageType1: 'vortex',
+      name: 'vortexDmgInst_ether',
+    },
+  },
+  anomalyBuildupInst: {
+    sheet: 'AstraYao',
+    name: 'anomalyBuildupInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomBuildup',
+      sheet: 'AstraYao',
+      attribute: 'ether',
+      name: 'anomalyBuildupInst',
+    },
+  },
+  dazeInst: {
+    sheet: 'AstraYao',
+    name: 'dazeInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'dazeBuildup',
+      sheet: 'AstraYao',
+      attribute: 'ether',
+      name: 'dazeInst',
+    },
+  },
+  ultimate_heal: {
+    sheet: 'AstraYao',
+    name: 'ultimate_heal',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'heal',
+      sheet: 'AstraYao',
+      name: 'ultimate_heal',
+    },
+  },
+} as const

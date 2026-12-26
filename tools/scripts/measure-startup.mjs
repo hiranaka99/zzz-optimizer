@@ -261,7 +261,7 @@ if (process.argv.includes('--check')) {
           // UI metadata remains per entity. W-Engine stat maps are shared
           // between a formula group and UI sheets for the same specialty.
           const meta = path.match(
-            /\/zzz\/formula\/src\/meta\/(char|wengine|bangboo)\/(\w+)\//
+            /\/zzz\/formula\/src\/meta\/(char|wengine|bangboo)\/(?!index\.)(\w+)\.ts$/
           )
           if (meta)
             assert(meta[1] === kind && meta[2] === key, `${source} loads ${id}`)
@@ -347,12 +347,12 @@ if (process.argv.includes('--check')) {
     .map(normalizePath)
     .filter((id) => id.includes('/zzz/formula/src/'))
   assert(
-    !formulaFiles.some((id) => /\/(buffs|formulas|calculator)\.ts$/.test(id)),
+    !formulaFiles.some((id) => /\/(meta\/\w+\/\w+|calculator)\.ts$/.test(id)),
     'Formula listings, buffs or calculator reached startup'
   )
   checkModules(
     home.union(roster),
-    /\/zzz\/formula\/src\/meta\/(formulaCatalog|targetIndex|conditionalCatalog|(?:.*\/)?conditionals)\.ts$/,
+    /\/zzz\/formula\/src\/meta\/(formulaCatalog|targetIndex|conditionalCatalog|\w+\/\w+)\.ts$/,
     'Saved formula catalog loaded before validation'
   )
   // Post-#780 baseline after trimming Settings upload/copy and Optimize default

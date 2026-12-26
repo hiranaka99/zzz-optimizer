@@ -1,0 +1,228 @@
+// WARNING: Generated file, do not modify
+export const buffs = {
+  core_mirage_ult_crit_dmg_: {
+    sheet: 'Pyrois',
+    name: 'core_mirage_ult_crit_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_dmg_',
+      sheet: 'Pyrois',
+      damageType1: 'ult',
+      name: 'core_mirage_ult_crit_dmg_',
+    },
+  },
+  core_sunflare_enerGenRate_: {
+    sheet: 'Pyrois',
+    name: 'core_sunflare_enerGenRate_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'enerGenRate_',
+      sheet: 'Pyrois',
+      name: 'core_sunflare_enerGenRate_',
+    },
+  },
+  core_sunflare_common_dmg_: {
+    sheet: 'Pyrois',
+    name: 'core_sunflare_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Pyrois',
+      name: 'core_sunflare_common_dmg_',
+    },
+  },
+  ability_crit_dmg_: {
+    sheet: 'Pyrois',
+    name: 'ability_crit_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_dmg_',
+      sheet: 'Pyrois',
+      name: 'ability_crit_dmg_',
+    },
+  },
+  m1_crit_: {
+    sheet: 'Pyrois',
+    name: 'm1_crit_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_',
+      sheet: 'Pyrois',
+      name: 'm1_crit_',
+    },
+  },
+  m4_dazeInc_: {
+    sheet: 'Pyrois',
+    name: 'm4_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'Pyrois',
+      name: 'm4_dazeInc_',
+    },
+  },
+  core_contamination_addlMult_: {
+    sheet: 'Pyrois',
+    name: 'core_contamination_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Pyrois',
+      name: 'core_contamination_addlMult_',
+    },
+  },
+  core_totalize_addlMult_: {
+    sheet: 'Pyrois',
+    name: 'core_totalize_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Pyrois',
+      name: 'core_totalize_addlMult_',
+    },
+  },
+  m6_radiantEdge_addlMult_: {
+    sheet: 'Pyrois',
+    name: 'm6_radiantEdge_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Pyrois',
+      name: 'm6_radiantEdge_addlMult_',
+    },
+  },
+  m6_contamination_addlMult_: {
+    sheet: 'Pyrois',
+    name: 'm6_contamination_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Pyrois',
+      name: 'm6_contamination_addlMult_',
+    },
+  },
+} as const
+export const conditionals = {
+  contamination: { sheet: 'Pyrois', name: 'contamination', type: 'bool' },
+  mirage: { sheet: 'Pyrois', name: 'mirage', type: 'bool' },
+  radiantEdgeStacks: {
+    sheet: 'Pyrois',
+    name: 'radiantEdgeStacks',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 3,
+  },
+  sunflare: { sheet: 'Pyrois', name: 'sunflare', type: 'bool' },
+  sunsHaloShield: { sheet: 'Pyrois', name: 'sunsHaloShield', type: 'bool' },
+} as const
+export const formulas = {
+  standardDmgInst: {
+    sheet: 'Pyrois',
+    name: 'standardDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Pyrois',
+      attribute: 'ether',
+      name: 'standardDmgInst',
+    },
+  },
+  catsGaze: {
+    sheet: 'Pyrois',
+    name: 'catsGaze',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Pyrois',
+      attribute: 'ether',
+      name: 'catsGaze',
+    },
+  },
+  anomalyDmgInst: {
+    sheet: 'Pyrois',
+    name: 'anomalyDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Pyrois',
+      attribute: 'ether',
+      damageType1: 'anomaly',
+      name: 'anomalyDmgInst',
+    },
+  },
+  disorderDmgInst_ether: {
+    sheet: 'Pyrois',
+    name: 'disorderDmgInst_ether',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Pyrois',
+      attribute: 'ether',
+      damageType1: 'disorder',
+      name: 'disorderDmgInst_ether',
+    },
+  },
+  vortexDmgInst_ether: {
+    sheet: 'Pyrois',
+    name: 'vortexDmgInst_ether',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Pyrois',
+      attribute: 'ether',
+      damageType1: 'vortex',
+      name: 'vortexDmgInst_ether',
+    },
+  },
+  anomalyBuildupInst: {
+    sheet: 'Pyrois',
+    name: 'anomalyBuildupInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomBuildup',
+      sheet: 'Pyrois',
+      attribute: 'ether',
+      name: 'anomalyBuildupInst',
+    },
+  },
+  dazeInst: {
+    sheet: 'Pyrois',
+    name: 'dazeInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'dazeBuildup',
+      sheet: 'Pyrois',
+      attribute: 'ether',
+      name: 'dazeInst',
+    },
+  },
+  m4_shield: {
+    sheet: 'Pyrois',
+    name: 'm4_shield',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'shield',
+      sheet: 'Pyrois',
+      name: 'm4_shield',
+    },
+  },
+} as const

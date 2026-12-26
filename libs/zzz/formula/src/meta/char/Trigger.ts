@@ -1,0 +1,205 @@
+// WARNING: Generated file, do not modify
+export const buffs = {
+  core_stun_: {
+    sheet: 'Trigger',
+    name: 'core_stun_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'stun_',
+      sheet: 'Trigger',
+      name: 'core_stun_',
+    },
+  },
+  core_unstun_: {
+    sheet: 'Trigger',
+    name: 'core_unstun_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'unstun_',
+      sheet: 'Trigger',
+      name: 'core_unstun_',
+    },
+  },
+  ability_aftershock_dazeInc_: {
+    sheet: 'Trigger',
+    name: 'ability_aftershock_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'Trigger',
+      damageType1: 'aftershock',
+      name: 'ability_aftershock_dazeInc_',
+    },
+  },
+  m1_stun_: {
+    sheet: 'Trigger',
+    name: 'm1_stun_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'stun_',
+      sheet: 'Trigger',
+      name: 'm1_stun_',
+    },
+  },
+  m1_unstun_: {
+    sheet: 'Trigger',
+    name: 'm1_unstun_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'unstun_',
+      sheet: 'Trigger',
+      name: 'm1_unstun_',
+    },
+  },
+  m2_crit_dmg_: {
+    sheet: 'Trigger',
+    name: 'm2_crit_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_dmg_',
+      sheet: 'Trigger',
+      name: 'm2_crit_dmg_',
+    },
+  },
+  m6_armor_break_rounds_dmg_: {
+    sheet: 'Trigger',
+    name: 'm6_armor_break_rounds_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Trigger',
+      name: 'm6_armor_break_rounds_dmg_',
+    },
+  },
+} as const
+export const conditionals = {
+  aftershock_hit: { sheet: 'Trigger', name: 'aftershock_hit', type: 'bool' },
+  hunters_gaze: {
+    sheet: 'Trigger',
+    name: 'hunters_gaze',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 4,
+  },
+} as const
+export const formulas = {
+  standardDmgInst: {
+    sheet: 'Trigger',
+    name: 'standardDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Trigger',
+      attribute: 'electric',
+      name: 'standardDmgInst',
+    },
+  },
+  anomalyDmgInst: {
+    sheet: 'Trigger',
+    name: 'anomalyDmgInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Trigger',
+      attribute: 'electric',
+      damageType1: 'anomaly',
+      name: 'anomalyDmgInst',
+    },
+  },
+  disorderDmgInst_electric: {
+    sheet: 'Trigger',
+    name: 'disorderDmgInst_electric',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Trigger',
+      attribute: 'electric',
+      damageType1: 'disorder',
+      name: 'disorderDmgInst_electric',
+    },
+  },
+  vortexDmgInst_electric: {
+    sheet: 'Trigger',
+    name: 'vortexDmgInst_electric',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Trigger',
+      attribute: 'electric',
+      damageType1: 'vortex',
+      name: 'vortexDmgInst_electric',
+    },
+  },
+  anomalyBuildupInst: {
+    sheet: 'Trigger',
+    name: 'anomalyBuildupInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomBuildup',
+      sheet: 'Trigger',
+      attribute: 'electric',
+      name: 'anomalyBuildupInst',
+    },
+  },
+  dazeInst: {
+    sheet: 'Trigger',
+    name: 'dazeInst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'dazeBuildup',
+      sheet: 'Trigger',
+      attribute: 'electric',
+      name: 'dazeInst',
+    },
+  },
+  m4_disconnect_dmg: {
+    sheet: 'Trigger',
+    name: 'm4_disconnect_dmg',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Trigger',
+      attribute: 'electric',
+      name: 'm4_disconnect_dmg',
+    },
+  },
+  m4_disconnect_daze: {
+    sheet: 'Trigger',
+    name: 'm4_disconnect_daze',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'dazeBuildup',
+      sheet: 'Trigger',
+      attribute: 'electric',
+      name: 'm4_disconnect_daze',
+    },
+  },
+  m6_armor_break_rounds_dmg: {
+    sheet: 'Trigger',
+    name: 'm6_armor_break_rounds_dmg',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Trigger',
+      attribute: 'electric',
+      name: 'm6_armor_break_rounds_dmg',
+    },
+  },
+} as const
