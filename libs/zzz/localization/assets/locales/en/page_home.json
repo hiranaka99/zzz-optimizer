@@ -7,8 +7,7 @@
     "title": "Quick Links",
     "buttons": {
       "patchNotes": {
-        "title": "Patch Notes",
-        "tooltip": "All of ZO's patch notes"
+        "title": "Patch Notes"
       }
     }
   },

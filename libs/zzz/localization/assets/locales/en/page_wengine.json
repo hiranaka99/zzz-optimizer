@@ -69,12 +69,6 @@
     "owner": "W-Engine owner",
     "save": "Save"
   },
-  "button": {
-    "deleteWengines": "Delete W-Engines",
-    "lockWengines": "Lock W-Engines",
-    "unlockWengines": "Unlock W-Engines"
-  },
-  "buttonHint": "The red buttons apply only to <1>filtered W-Engines</1>.",
   "equippedWengine": "All equipped W-Engines",
   "wengineInInv": "Unequipped W-Engines",
   "chooseOwners": "Choose agents to narrow the equipped results. This leaves unequipped W-Engines unchanged.",
@@ -84,8 +78,6 @@
     "agents": "Agents",
     "inventory": "Inventory"
   },
-  "refinement": "Refinement <1>{{rank}}</1>",
-  "tcBuild": "TC Build",
   "card": {
     "level": "Lv.{{value}}",
     "owner": "Owner of {{name}}, Level {{level}}, Phase {{phase}}",

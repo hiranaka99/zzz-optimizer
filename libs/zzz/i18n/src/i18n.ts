@@ -7,7 +7,7 @@ import header from '../../localization/assets/locales/en/header.json'
 import ui from '../../localization/assets/locales/en/ui.json'
 
 // Non-English common.json files in libs/common/localization/assets/locales.
-const translatedCommon = new Set(['de', 'fr', 'ko', 'pt', 'th', 'vi'])
+const translatedCommon = new Set(['de', 'fr', 'ko', 'pt', 'vi'])
 
 export const languageCodeList = [
   'chs',

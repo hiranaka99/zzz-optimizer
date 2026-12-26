@@ -115,7 +115,6 @@
   "uploadCard": {
     "error": {
       "jsonParse": "Could not parse Database JSON.",
-      "sroInvalid": "Invalid SRO Database file.",
       "unknown": "An unknown error occurred.",
       "databaseChanged": "Your saved databases changed while the upload was saving, so nothing was uploaded. Check the preview, then select Update Database again.",
       "liveImport": "Live Import now manages this inventory, so nothing was uploaded. Turn off Live Import in Settings to upload a file."
