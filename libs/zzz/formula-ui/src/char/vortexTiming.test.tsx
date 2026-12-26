@@ -1,10 +1,4 @@
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  DocumentDisplay,
-  SetConditionalContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
 import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
@@ -19,31 +13,19 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
-import { beforeAll, expect, it } from 'vitest'
-import ariaGenerated from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
-import ariaEnglish from '../../../localization/assets/locales/en/char_Aria.json'
-import english from '../../../localization/assets/locales/en/sheet.json'
+import { expect, it } from 'vitest'
 import { joinCatalogRows } from '../catalogListing'
 import { TagTitle } from '../components/TagTitle'
 import { formulaText } from '../formulaText'
-import { charSheets, loadTeamSheets } from '../teamSheets'
+import { charSheets } from '../teamSheets'
 import { AnomalyTiming } from './AnomalyTiming'
+import { condValues, Sheet, setupSheets } from './sheetTestUtils'
 
-beforeAll(async () => {
-  await loadTeamSheets(
-    ['Soldier11', 'Sunbringer', 'Roxy', 'Aria', 'Nicole'],
-    []
-  )
-  i18n.addResourceBundle('en', 'char_Aria_gen', ariaGenerated)
-  i18n.addResourceBundle('en', 'char_Aria', ariaEnglish)
-  i18n.addResourceBundle('en', 'sheet', english)
-})
+setupSheets('Soldier11', 'Sunbringer', 'Roxy', 'Aria', 'Nicole')
 
+// Level 1, without DEF or CRITs, which the expected values below rely on
 function calculator(
   members: CharacterKey[],
   conditions: TagMapNodeEntries = []
@@ -68,7 +50,7 @@ function calculator(
   ]).withTag({ src: key, dst: key })
 }
 
-function Sheet({
+function TimingSheet({
   members = ['Soldier11', 'Roxy'],
   name = 'vortexDmgInst_fire',
 }: {
@@ -77,17 +59,11 @@ function Sheet({
 }) {
   const key = members[0]
   const [values, setValues] = useState<Record<string, number>>({})
-  const active = Object.entries(values).map(([condKey, condValue]) => ({
-    sheet: 'anomaly' as const,
-    src: key,
-    dst: null,
-    condKey,
-    condValue,
-  }))
+  const active = condValues(key, values, 'anomaly')
   const calc = calculator(
     members,
-    active.map(({ sheet, src, dst, condKey, condValue }) =>
-      conditionalEntries(sheet, src, dst)(condKey, condValue)
+    Object.entries(values).map(([name, value]) =>
+      conditionalEntries('anomaly', key, null)(name, value)
     )
   )
   const target = joinCatalogRows(key, calc.listFormulas(own.listing.formulas))
@@ -96,34 +72,29 @@ function Sheet({
   const result = calc.compute(target)
   const tooltip = formulaText(result as never)
   return (
-    <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calc as Calculator}>
-        <TagContext.Provider value={{ src: key, dst: key }}>
-          <ConditionalValuesContext.Provider value={active}>
-            <SetConditionalContext.Provider
-              value={(sheet, name, src, dst, value) => {
-                expect([sheet, src, dst]).toEqual(['anomaly', key, null])
-                setValues({ ...values, [name]: value })
-              }}
-            >
-              <AnomalyTiming />
-              {key === 'Aria' &&
-                charSheets.Aria!.core!.documents.map((document, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: The Core documents have a fixed order.
-                  <DocumentDisplay key={i} document={document} />
-                ))}
-              <TagTitle tag={target.tag} />
-              <output>{result.val}</output>
-              {tooltip.deps.map((row, i) => (
-                <div key={i}>
-                  {row.name} {row.formula}
-                </div>
-              ))}
-            </SetConditionalContext.Provider>
-          </ConditionalValuesContext.Provider>
-        </TagContext.Provider>
-      </CalcContext.Provider>
-    </ThemeProvider>
+    <Sheet
+      agent={key}
+      calc={calc}
+      values={active}
+      update={(sheet, name, src, dst, value) => {
+        expect([sheet, src, dst]).toEqual(['anomaly', key, null])
+        setValues({ ...values, [name]: value })
+      }}
+    >
+      <AnomalyTiming />
+      {key === 'Aria' &&
+        charSheets.Aria!.core!.documents.map((document, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: The Core documents have a fixed order.
+          <DocumentDisplay key={i} document={document} />
+        ))}
+      <TagTitle tag={target.tag} />
+      <output>{result.val}</output>
+      {tooltip.deps.map((row, i) => (
+        <div key={i}>
+          {row.name} {row.formula}
+        </div>
+      ))}
+    </Sheet>
   )
 }
 
@@ -138,10 +109,10 @@ function setElapsed(seconds: number) {
 // 3.4 char_Aria_gen.json ability and Aria.json abilityParams[2].
 it('shows Collaborative Stage changing with the squad on Aria’s sheet', () => {
   const name = 'disorderDmgInst_ether'
-  const view = render(<Sheet members={['Aria']} name={name} />)
+  const view = render(<TimingSheet members={['Aria']} name={name} />)
   expect(view.container.textContent).toContain('Collaborative Stage inactive')
   expect(view.getByText('0s')).toBeTruthy()
-  view.rerender(<Sheet members={['Aria', 'Nicole']} name={name} />)
+  view.rerender(<TimingSheet members={['Aria', 'Nicole']} name={name} />)
   expect(view.container.textContent).toContain('Collaborative Stage active')
   expect(view.getByText('Corruption duration increase')).toBeTruthy()
   expect(view.getByText('3s')).toBeTruthy()
@@ -161,10 +132,10 @@ it.each(['Aria', 'Nicole'] as const)(
       undefined
     )
     const factor = source === 'Nicole' ? 93 * 0.93 : 124 * 1.61
-    const view = render(<Sheet members={[source]} name={name} />)
+    const view = render(<TimingSheet members={[source]} name={name} />)
     expect(view.getByText('Ether Disorder Damage')).toBeTruthy()
     function check(members: CharacterKey[], times: [number, number, number][]) {
-      view.rerender(<Sheet members={members} name={name} />)
+      view.rerender(<TimingSheet members={members} name={name} />)
       for (const [elapsed, remaining, percent] of times) {
         setElapsed(elapsed)
         expect(view.container.textContent).toContain(
@@ -221,7 +192,7 @@ it.each([
   'uses %s’s own Burn for Fire Disorder on a shared Fire squad',
   (source, teammate, factor, atFiveSeconds) => {
     const view = render(
-      <Sheet members={[source, teammate]} name="disorderDmgInst_fire" />
+      <TimingSheet members={[source, teammate]} name="disorderDmgInst_fire" />
     )
     for (const [elapsed, percent] of [
       [5, atFiveSeconds],
@@ -240,7 +211,7 @@ it.each([
 )
 
 it('compares both application orders with the Fire Vortex Optimize target and tooltip', () => {
-  const view = render(<Sheet />)
+  const view = render(<TimingSheet />)
   setElapsed(5)
   expect(view.getByText('Fire Vortex Damage')).toBeTruthy()
   function check(multiplier: string, remaining: string, damage: number) {
@@ -269,10 +240,10 @@ it('compares both application orders with the Fire Vortex Optimize target and to
 // cited in formula/src/data/common/vortexTiming.ts. Soldier11's Vortex is Fire.
 it('shows Windswept lasting longer only while Roxy’s Additional Ability is active', () => {
   const name = 'vortexDmgInst_ether'
-  const view = render(<Sheet members={['Nicole']} name={name} />)
+  const view = render(<TimingSheet members={['Nicole']} name={name} />)
   expect(view.getByText('Windswept lasts 30s.')).toBeTruthy()
-  view.rerender(<Sheet members={['Nicole', 'Roxy']} name={name} />)
+  view.rerender(<TimingSheet members={['Nicole', 'Roxy']} name={name} />)
   expect(view.getByText('Windswept lasts 30s.')).toBeTruthy()
-  view.rerender(<Sheet members={['Soldier11', 'Roxy']} />)
+  view.rerender(<TimingSheet members={['Soldier11', 'Roxy']} />)
   expect(view.getByText('Windswept lasts 50s.')).toBeTruthy()
 })

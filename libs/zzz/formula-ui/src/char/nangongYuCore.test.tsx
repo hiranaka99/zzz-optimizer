@@ -1,19 +1,14 @@
-import { render } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import {
-  label,
-  nangongYuSheet,
-  setupNangongYuSheet,
-} from './nangongYuTestFixture'
+import { label, renderSheet, Sheet, setupSheets } from './sheetTestUtils'
 
-setupNangongYuSheet()
+setupSheets('NangongYu')
 
 const settingLabel =
   'Hit an enemy with Basic Attack: Adorable Explosive Impact or an EX Special Attack in the last 30s'
 
 // ZZZ 3.4 Core F text, HakushinData c89ce79, character/1511.json:1472
 it('shows the Core Passive stats, and the 30s buff only while its setting is on', () => {
-  const view = render(nangongYuSheet({ core: 6 }))
+  const view = renderSheet('NangongYu')
   const row = (title: string) =>
     view.getByText(title).closest('li')!.textContent
   expect(row('Anomaly Proficiency')).toContain('120')
@@ -28,7 +23,7 @@ it('shows the Core Passive stats, and the 30s buff only while its setting is on'
   }
   for (const title of Object.keys(buffs))
     expect(view.queryByText(title)).toBeNull()
-  view.rerender(nangongYuSheet({ core: 6, conds: { coreBuff: 1 } }))
+  view.rerender(<Sheet agent="NangongYu" setup={{ conds: { coreBuff: 1 } }} />)
   for (const [title, value] of Object.entries(buffs))
     expect(row(title)).toMatch(new RegExp(`${value}(\\.0)?%`))
 })

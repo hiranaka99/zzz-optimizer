@@ -1,55 +1,8 @@
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { render } from '@testing-library/react'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import burniceGen from '../../../dm-localization/assets/locales/en/char_Burnice_gen.json'
-import graceGen from '../../../dm-localization/assets/locales/en/char_Grace_gen.json'
-import vivianGen from '../../../dm-localization/assets/locales/en/char_Vivian_gen.json'
-import burnice from '../../../localization/assets/locales/en/char_Burnice.json'
-import grace from '../../../localization/assets/locales/en/char_Grace.json'
-import vivian from '../../../localization/assets/locales/en/char_Vivian.json'
-import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
-import { loadTeamSheets } from '../teamSheets'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { expect, it } from 'vitest'
+import { renderSheet, setupSheets } from './sheetTestUtils'
 
-beforeAll(async () => {
-  await loadTeamSheets(['Vivian', 'Burnice', 'Grace'], [])
-  i18n.addResourceBundle('en', 'char_Vivian', vivian)
-  i18n.addResourceBundle('en', 'char_Vivian_gen', vivianGen)
-  i18n.addResourceBundle('en', 'char_Burnice', burnice)
-  i18n.addResourceBundle('en', 'char_Burnice_gen', burniceGen)
-  i18n.addResourceBundle('en', 'char_Grace', grace)
-  i18n.addResourceBundle('en', 'char_Grace_gen', graceGen)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-})
-afterAll(() => {
-  vi.unstubAllGlobals()
-})
+setupSheets('Vivian', 'Burnice', 'Grace')
 
 /** The text of `key`'s sheet with one of its settings at `value` */
 function sheetText(
@@ -57,48 +10,13 @@ function sheetText(
   value: number,
   { setting = 'abloom', mindscape = 2 } = {}
 ) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData([key]),
-    ...withMember(
-      key,
-      ...charTagMapNodeEntries({
-        ...initialCharacterData(key),
-        level: 60,
-        promotion: 5,
-        core: 6,
-        mindscape,
-        // Burnice's and Grace's Abloom need Potential Lv. 1
-        potential: 1,
-      })
-    ),
-    own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
-    enemy.common.unstun_.add(1),
-    conditionalEntries(key, key, null)(setting, value),
-  ])
-  const { container } = render(
-    <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calc as Calculator}>
-        <TagContext.Provider value={{ src: key, dst: key }}>
-          <SetConditionalContext.Provider value={vi.fn()}>
-            <ConditionalValuesContext.Provider
-              value={[
-                {
-                  sheet: key,
-                  src: key,
-                  dst: null,
-                  condKey: setting,
-                  condValue: value,
-                },
-              ]}
-            >
-              <CharMechanicsGroupedDisplay charKey={key} />
-            </ConditionalValuesContext.Provider>
-          </SetConditionalContext.Provider>
-        </TagContext.Provider>
-      </CalcContext.Provider>
-    </ThemeProvider>
-  )
+  const { container } = renderSheet(key, {
+    mindscape,
+    // Burnice's and Grace's Abloom need Potential Lv. 1
+    potential: 1,
+    skillLevel: 1,
+    conds: { [setting]: value },
+  })
   return container.textContent!.replace(/\s+/g, ' ')
 }
 

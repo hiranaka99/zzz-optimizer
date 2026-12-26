@@ -3,15 +3,15 @@ import {
   own,
   ownBuff,
 } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { fireEvent, render } from '@testing-library/react'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Lucia_gen.json'
-import english from '../../../localization/assets/locales/en/char_Lucia.json'
+import { fireEvent } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { calc, type Setup } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import {
+  renderSheet,
+  section,
+  sectionRows,
+  setupSheets,
+} from './sheetTestUtils'
 
 const key = 'Lucia'
 const toggles = {
@@ -21,11 +21,7 @@ const toggles = {
 } as const
 type Teammate = keyof typeof toggles
 
-setupVelinaSheet([key, 'Yidhari', 'Aria', 'Cissia'])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Lucia_gen', generated)
-  i18n.addResourceBundle('en', 'char_Lucia', english)
-})
+setupSheets(key, 'Yidhari', 'Aria', 'Cissia')
 
 type SheetSetup = {
   mindscape: number
@@ -46,33 +42,19 @@ function openSheet({ mindscape, conds = {}, veils = [] }: SheetSetup) {
   }
   const hp = calc(key, setup).compute(own.initial.hp).val
   const update = vi.fn()
-  const view = render(
-    <VelinaSheet
-      main={key}
-      calc={calc(key, {
-        ...setup,
-        member: [ownBuff.initial.hp.add(20_000 - hp)],
-      })}
-      values={Object.entries(conds).map(([condKey, condValue]) => ({
-        sheet: key,
-        condKey,
-        src: key,
-        dst: null,
-        condValue,
-      }))}
-      update={update}
-    >
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
+  const view = renderSheet(
+    key,
+    {
+      ...setup,
+      member: [ownBuff.initial.hp.add(20_000 - hp)],
+    },
+    update
   )
   return {
     view,
     update,
     /** The rows below one section heading, e.g. `Harmony CRIT DMG30%` */
-    rows: (heading: string) =>
-      [...view.container.querySelectorAll('li')]
-        .filter((row) => section(view, row) === heading)
-        .map((row) => row.textContent),
+    rows: (heading: string) => sectionRows(view, heading),
   }
 }
 
@@ -133,7 +115,7 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
       })
       expect(rows(m6)).toEqual(m6Rows)
       expect(rows(m2)).toEqual(
-        isWellspring ? ['Harmony DMG Bonus15%', ' Sheer DMG15%'] : []
+        isWellspring ? ['Harmony DMG Bonus15%', 'Sheer DMG15%'] : []
       )
     }
   )
@@ -143,7 +125,7 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
   })
 
   it.each([
-    { toggle: 'etherVeil', hp: [' Combat HP%5%'] },
+    { toggle: 'etherVeil', hp: ['Combat HP%5%'] },
     { toggle: 'otherEtherVeil', hp: [] },
   ])('shows the Core Passive Max HP $hp with $toggle on', ({ toggle, hp }) => {
     expect(

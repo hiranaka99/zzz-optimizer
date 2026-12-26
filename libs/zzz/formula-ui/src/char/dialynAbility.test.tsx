@@ -3,17 +3,17 @@ import { own, ownBuff } from '@genshin-optimizer/zzz/formula'
 import { within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { calc } from '../formulaTestUtils'
-import { section } from './cissiaTestFixture'
-import { dialynSheet, key, setupDialynSheet } from './dialynTestFixture'
+import { renderSheet, section, setupSheets } from './sheetTestUtils'
 
-setupDialynSheet(['Billy', 'Yixuan', 'Nicole'])
+const key = 'Dialyn'
+setupSheets(key, 'Billy', 'Yixuan', 'Nicole')
 
 const ability = 'Additional Ability: External Line'
 const title =
   'EX Special Attack: Rock, Scissors, and Paper! Base DMG from the previous squad member'
 
 const sheet = (squad: CharacterKey[]) =>
-  dialynSheet({
+  renderSheet(key, {
     squad,
     squadMember: {
       Billy: [ownBuff.combat.atk.add(5000)],

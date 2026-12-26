@@ -1,15 +1,15 @@
 import { render } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { label } from './nangongYuTestFixture'
-import {
-  setupStarlightBillySheet,
-  starlightBillySheet,
-} from './starlightBillyTestFixture'
+import { label, Sheet, setupSheets } from './sheetTestUtils'
 
-setupStarlightBillySheet()
+setupSheets('StarlightBilly')
 
-const billySheet = (mindscape: number, exSpecialHit: number) =>
-  starlightBillySheet({ mindscape, conds: { exSpecialHit } })
+const billySheet = (mindscape: number, exSpecialHit: number) => (
+  <Sheet
+    agent="StarlightBilly"
+    setup={{ mindscape, conds: { exSpecialHit } }}
+  />
+)
 
 const setting = label('Hit an enemy with an EX Special Attack in the last 45s')
 const value = label('Physical Direct DMG RES Ignore')

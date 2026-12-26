@@ -804,7 +804,7 @@ describe('stats in the formula panel', () => {
         ]),
       { timeout: 10000 }
     )
-  }, 20000)
+  })
 
   it('updates the names with the language', async () => {
     const { sources } = openPanel('Anby', basicHit, setup)

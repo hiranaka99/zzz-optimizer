@@ -39,7 +39,7 @@ import {
   waitFor,
 } from '@testing-library/react'
 import { Profiler, type ReactNode, Suspense, useEffect, useState } from 'react'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import anby from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import aria from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
 import lucia from '../../../dm-localization/assets/locales/en/char_Lucia_gen.json'
@@ -71,19 +71,6 @@ import { BuildCalcProvider, CharCalcProvider } from './CharCalcProvider'
 import { CharStatsDisplay } from './CharStatsDisplay'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { useLuminizeTargetNotices } from './OrdinaryLuminizeStatus'
-
-beforeAll(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-})
-afterAll(() => {
-  vi.unstubAllGlobals()
-})
 
 function setup(
   key: CharacterKey = 'Anby',
@@ -1121,8 +1108,7 @@ it.each([
     check(base * 1.25 * (attack ? 1 : 2.8))
     act(() => teams.setTargetSettings(key, { critMode: 'crit' }))
     check(base * 1.25 * (attack ? 2 : 2.8))
-  },
-  20000
+  }
 )
 
 // 3.4 stats/Data/Characters/{Jane,Anby}.json; test bonuses and RES are synthetic.
@@ -1205,8 +1191,7 @@ it.each([
     view = render(<Comparison />, { wrapper: reopened.wrapper })
     await view.findByRole('banner', {}, { timeout: 10000 })
     expect(score('Electric')).toEqual(reordered)
-  },
-  20000
+  }
 )
 
 // https://github.com/hiranaka99/zzz-optimizer/issues/263#issuecomment-7891927539
@@ -1307,8 +1292,7 @@ it.each([
       estimate: false,
       status: true,
     })
-  },
-  20_000
+  }
 )
 
 // 3.4 stats/Data/Characters/{Billy,Ben}.json and Wengine/{CannonRotor,BigCylinder}.json.
@@ -2254,7 +2238,7 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
     )
   )
   expect(score.result.current).toBeCloseTo(tick * 6.3525 * 1.75, 6)
-}, 20000)
+})
 
 it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy reload', async () => {
   await loadTeamSheets(['Remielle', 'Jane', 'Yanagi'], [])
@@ -2342,7 +2326,7 @@ it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy 
     expect(view.getByText(english[name]).closest('li')!.textContent).toContain(
       '0'
     )
-}, 20000)
+})
 
 it('lists enabled custom bonus stats apart from the default stats', async () => {
   const key = 'Anby'

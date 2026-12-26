@@ -1,85 +1,34 @@
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
+import { own } from '@genshin-optimizer/zzz/formula'
 import { render } from '@testing-library/react'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Phoenix_gen.json'
-import english from '../../../localization/assets/locales/en/char_Phoenix.json'
-import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
+import { expect, it } from 'vitest'
 import {
   dimReadForDisplay,
   joinCatalogRows,
   refFromJoinedRow,
 } from '../catalogListing'
+import { calc, type Setup } from '../formulaTestUtils'
 import { formulaText } from '../formulaText'
-import { loadTeamSheets } from '../teamSheets'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { renderSheet, setupSheets } from './sheetTestUtils'
 
-beforeAll(async () => {
-  await loadTeamSheets(['Phoenix', 'Piper', 'Zhao'], [])
-  i18n.addResourceBundle('en', 'char_Phoenix', english)
-  i18n.addResourceBundle('en', 'char_Phoenix_gen', generated)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-})
-afterAll(() => {
-  vi.unstubAllGlobals()
-})
+setupSheets('Phoenix', 'Piper', 'Zhao')
 
 const settings = ['basicAbloom', 'ultAbloom', 'm4Abloom']
 const phoenixHits = ['basicAbloomDmg', 'ultAbloomDmg', 'm4AbloomDmg']
 
-function squad(on: string[]) {
-  const members: CharacterKey[] = ['Phoenix', 'Piper', 'Zhao']
-  return zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((key) =>
-      withMember(
-        key,
-        ...charTagMapNodeEntries({
-          ...initialCharacterData(key),
-          level: 60,
-          promotion: 5,
-          core: 6,
-          mindscape: 6,
-        })
-      )
-    ),
-    own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
-    enemy.common.unstun_.add(1),
-    ...on.map((name) =>
-      conditionalEntries('Phoenix', 'Phoenix', null)(name, 1)
-    ),
-  ])
-}
+const setup = (on: string[]): Setup => ({
+  mindscape: 6,
+  skillLevel: 1,
+  squad: ['Piper', 'Zhao'],
+  squadMindscape: { Piper: 6, Zhao: 6 },
+  conds: Object.fromEntries(on.map((name) => [name, 1])),
+})
+/** The squad as Piper's page shows it */
+const piper = (on: string[]) =>
+  calc('Phoenix', setup(on)).withTag({ src: 'Piper', dst: 'Piper' })
 
 it('lists Phoenix’s hits for a teammate with the teammate’s attribute', () => {
   const listed = (on: string[]) => {
-    const view = squad(on).withTag({ src: 'Piper', dst: 'Piper' })
+    const view = piper(on)
     return joinCatalogRows('Piper', view.listFormulas(own.listing.formulas))
   }
   const teammates = (rows: ReturnType<typeof listed>) =>
@@ -106,7 +55,7 @@ it('lists Phoenix’s hits for a teammate with the teammate’s attribute', () =
 })
 
 it('names the Base DMG of a teammate’s hit in its tooltip', () => {
-  const view = squad(settings).withTag({ src: 'Piper', dst: 'Piper' })
+  const view = piper(settings)
   const hit = view
     .listFormulas(own.listing.formulas)
     .find(({ tag }) => tag.name === 'm4AbloomDmg')!
@@ -119,29 +68,7 @@ it('names the Base DMG of a teammate’s hit in its tooltip', () => {
 })
 
 it('shows each multiplier, bonus and hit next to its setting', () => {
-  const calc = squad(settings)
-  const key = 'Phoenix'
-  const { container } = render(
-    <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calc as Calculator}>
-        <TagContext.Provider value={{ src: key, dst: key }}>
-          <SetConditionalContext.Provider value={vi.fn()}>
-            <ConditionalValuesContext.Provider
-              value={settings.map((condKey) => ({
-                sheet: key,
-                src: key,
-                dst: null,
-                condKey,
-                condValue: 1,
-              }))}
-            >
-              <CharMechanicsGroupedDisplay charKey={key} />
-            </ConditionalValuesContext.Provider>
-          </SetConditionalContext.Provider>
-        </TagContext.Provider>
-      </CalcContext.Provider>
-    </ThemeProvider>
-  )
+  const { container } = renderSheet('Phoenix', setup(settings))
   // Skill level 5, two each from Mindscapes 3 and 5: 225% + 4 × 20% and
   // 300% + 4 × 27%
   const text = container.textContent!.replace(/\s+/g, ' ')

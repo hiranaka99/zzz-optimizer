@@ -1,25 +1,14 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import {
-  initialCharacterData,
-  type TeamConditional,
-} from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
+import type { TeamConditional } from '@genshin-optimizer/zzz/db'
+import { conditionalEntries, own } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Velina_gen.json'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
-
-setupVelinaSheet(['Velina'])
+import { calc } from '../formulaTestUtils'
+import { Sheet, setupSheets } from './sheetTestUtils'
 
 const key = 'Velina'
+setupSheets(key)
 const label = 'Previous Windswept remaining time (seconds)'
 const buildup = 'Wind Anomaly Buildup against Windswept enemies'
 const damage = 'New Windswept DMG Bonus'
@@ -39,29 +28,22 @@ it('shows fractional seconds and separate bonuses matching the Optimize targets,
   }
   function sheetAt(mindscape: number) {
     const active = [...saved.values()]
-    const calc = zzzCalculatorWithEntries([
-      ...teamData([key]),
-      ...withMember(
-        key,
-        ...charTagMapNodeEntries({
-          ...initialCharacterData(key),
-          promotion: 5,
-          mindscape,
-        })
-      ),
-      own.common.critMode.add('avg'),
-      enemy.common.def.add(953),
-      enemy.common.unstun_.add(1),
-      ...active.map(({ sheet, condKey, src, dst, condValue }) =>
+    const member = calc(key, {
+      mindscape,
+      team: active.map(({ sheet, condKey, src, dst, condValue }) =>
         conditionalEntries(sheet, src, dst)(condKey, condValue)
       ),
-    ])
-    const member = calc.withTag({ src: key, dst: key })
+    })
     const targets = member.listFormulas(own.listing.formulas)
     const value = (name: string) =>
       member.compute(targets.find(({ tag }) => tag.name === name)!).val
     const sheet = (
-      <VelinaSheet calc={calc} values={active} update={setConditional} />
+      <Sheet
+        agent={key}
+        calc={member}
+        values={active}
+        update={setConditional}
+      />
     )
     return {
       sheet,

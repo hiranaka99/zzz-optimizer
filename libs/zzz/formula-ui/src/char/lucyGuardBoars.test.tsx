@@ -1,32 +1,15 @@
 import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { ownBuff } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Lucy_gen.json'
-import english from '../../../localization/assets/locales/en/char_Lucy.json'
-import {
-  addSourceNames,
-  calc,
-  hitTag,
-  openPanel,
-  type Setup,
-  text,
-} from '../formulaTestUtils'
+import { calc, hitTag, openPanel, type Setup, text } from '../formulaTestUtils'
 import { formulaText } from '../formulaText'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { renderSheet, sectionRows, setupSheets } from './sheetTestUtils'
 
 const key: CharacterKey = 'Lucy'
 
-setupVelinaSheet([key, 'Soldier11'])
-beforeAll(() => {
-  addSourceNames()
-  i18n.addResourceBundle('en', 'char_Lucy_gen', generated)
-  i18n.addResourceBundle('en', 'char_Lucy', english)
-})
+setupSheets(key, 'Soldier11')
 
 // Soldier 11 (Fire) unlocks her Additional Ability. The boars inherit neither
 // the DMG Bonus and PEN, nor the in-combat CRIT stats.
@@ -46,14 +29,8 @@ const setup: Setup = {
 
 /** The rows of a section of her sheet, e.g. `Guard boars' CRIT Rate40%` */
 function sheetRows(name: string, changes: Setup = {}) {
-  const view = render(
-    <VelinaSheet main={key} calc={calc(key, { ...setup, ...changes })}>
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
-  const rows = [...view.container.querySelectorAll('li')]
-    .filter((row) => section(view, row) === name)
-    .map((row) => row.textContent)
+  const view = renderSheet(key, { ...setup, ...changes })
+  const rows = sectionRows(view, name)
   view.unmount()
   return rows
 }

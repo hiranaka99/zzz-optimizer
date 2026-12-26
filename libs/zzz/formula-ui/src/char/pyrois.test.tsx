@@ -1,104 +1,33 @@
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-  type SetConditionalFunc,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { fireEvent, render, within } from '@testing-library/react'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Pyrois_gen.json'
-import english from '../../../localization/assets/locales/en/char_Pyrois.json'
-import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
-import { loadTeamSheets } from '../teamSheets'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
+import { conditionalEntries } from '@genshin-optimizer/zzz/formula'
+import { fireEvent, within } from '@testing-library/react'
+import { beforeAll, expect, it, vi } from 'vitest'
+import { renderSheet, setupSheets } from './sheetTestUtils'
 
-beforeAll(async () => {
-  await loadTeamSheets(['Pyrois', 'Anby'], [])
-  i18n.addResourceBundle('en', 'char_Pyrois', english)
-  i18n.addResourceBundle('en', 'char_Pyrois_gen', generated)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+const key = 'Pyrois'
+setupSheets(key, 'Anby')
+beforeAll(() => {
   // Include zero-value rows so a locked field cannot pass just because it has no effect.
   vi.stubEnv('NODE_ENV', 'development')
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
 })
 
-afterAll(() => {
-  vi.unstubAllGlobals()
-  vi.unstubAllEnvs()
-})
-
-function renderSheet(mindscape: number) {
-  const key = 'Pyrois'
-  const members = [key, 'Anby'] as const
-  // Keep the effects selected even below their unlock levels.
-  const active = [
-    'mirage',
-    'sunflare',
-    'contamination',
-    'sunsHaloShield',
-    'radiantEdgeStacks',
-  ].map((condKey) => ({
-    sheet: key,
-    src: key,
-    dst: null,
-    condKey,
-    condValue: 1,
-  }))
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((member) =>
-      withMember(
-        member,
-        ...charTagMapNodeEntries({
-          ...initialCharacterData(member),
-          promotion: 5,
-          mindscape: member === key ? mindscape : 0,
-        })
-      )
-    ),
-    own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
-    enemy.common.stun_.add(1.5),
-    enemy.common.unstun_.add(1),
-    conditionalEntries('enemy', key, null)('isStunned', 1),
-    ...active.map(({ condKey, condValue }) =>
-      conditionalEntries(key, key, null)(condKey, condValue)
-    ),
-  ])
+function pyroisSheet(mindscape: number) {
   const setConditional = vi.fn<SetConditionalFunc>()
-  const view = render(
-    <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calc as Calculator}>
-        <TagContext.Provider value={{ src: key, dst: key }}>
-          <ConditionalValuesContext.Provider value={active}>
-            <SetConditionalContext.Provider value={setConditional}>
-              <CharMechanicsGroupedDisplay charKey={key} />
-            </SetConditionalContext.Provider>
-          </ConditionalValuesContext.Provider>
-        </TagContext.Provider>
-      </CalcContext.Provider>
-    </ThemeProvider>
-  )
+  const setup = {
+    mindscape,
+    skillLevel: 1,
+    squad: ['Anby' as const],
+    // Keep the effects selected even below their unlock levels.
+    conds: {
+      mirage: 1,
+      sunflare: 1,
+      contamination: 1,
+      sunsHaloShield: 1,
+      radiantEdgeStacks: 1,
+    },
+    team: [conditionalEntries('enemy', key, null)('isStunned', 1)],
+  }
+  const view = renderSheet(key, setup, setConditional)
   function expectField(label: string | RegExp, value: string, unlock = 0) {
     if (mindscape < unlock) {
       expect(view.queryByText(label)).toBeNull()
@@ -130,7 +59,7 @@ function renderSheet(mindscape: number) {
 }
 
 it('shows Mirage, Sunflare, Totalize and Glorious Legion at M0', () => {
-  const { expectControl, expectField } = renderSheet(0)
+  const { expectControl, expectField } = pyroisSheet(0)
   expectControl('Mirage is active', 'mirage')
   expectField('Ultimate CRIT DMG against Stunned enemies', '40%')
   expectControl('Sunflare is active', 'sunflare')
@@ -144,7 +73,7 @@ it('shows Mirage, Sunflare, Totalize and Glorious Legion at M0', () => {
 it.each([0, 1, 2, 3, 4, 5, 6])(
   'shows only the three named Special Attacks at M%i',
   (mindscape) => {
-    const { view } = renderSheet(mindscape)
+    const { view } = pyroisSheet(mindscape)
     const headings = view
       .getAllByRole('heading')
       .map(({ textContent }) => textContent)
@@ -162,7 +91,7 @@ it.each([0, 1, 2, 3, 4, 5, 6])(
 it.each([0, 1, 3, 4, 5, 6])(
   'shows only unlocked controls and fields at M%i while keeping the descriptions',
   (mindscape) => {
-    const { view, expectControl, expectField } = renderSheet(mindscape)
+    const { view, expectControl, expectField } = pyroisSheet(mindscape)
     const text = view.container.textContent
     expectControl('Enemy is affected by Contamination', 'contamination')
     expectField('Unbound Swordstorm heavy hit bonus from Core Passive', '900%')

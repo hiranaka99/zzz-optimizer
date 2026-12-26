@@ -1,32 +1,18 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { own, ownBuff } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, describe, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Manato_gen.json'
-import english from '../../../localization/assets/locales/en/char_Manato.json'
+import { describe, expect, it } from 'vitest'
 import { calc } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { renderSheet, section, setupSheets } from './sheetTestUtils'
 
 const key = 'Manato'
 
-setupVelinaSheet([key, 'JuFufu', 'Lucia'])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Manato_gen', generated)
-  i18n.addResourceBundle('en', 'char_Manato', english)
-})
+setupSheets(key, 'JuFufu', 'Lucia')
 
 /** The heal rows on Manato's sheet at 20,000 final Max HP */
 function healRows(squad: CharacterKey[]) {
   const hp = calc(key, { squad }).compute(own.final.hp).val
   const member = [ownBuff.combat.hp.add(20_000 - hp)]
-  const view = render(
-    <VelinaSheet main={key} calc={calc(key, { squad, member })}>
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+  const view = renderSheet(key, { squad, member })
   return view.queryAllByText(/Healing( per Remnant Flame)?$/).map((title) => ({
     section: section(view, title),
     row: title.closest('li')?.textContent,

@@ -1,28 +1,17 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
+import { own } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, render, within } from '@testing-library/react'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { beforeAll, expect, it, vi } from 'vitest'
+import { calc } from '../formulaTestUtils'
+import { Sheet, setupSheets } from './sheetTestUtils'
 
-setupVelinaSheet(['Velina'])
+const key = 'Velina'
+setupSheets(key)
 // Include zero-value rows so locked fields cannot pass just because they have no effect.
 beforeAll(() => {
   vi.stubEnv('NODE_ENV', 'development')
 })
-afterAll(() => {
-  vi.unstubAllEnvs()
-})
 
-const key = 'Velina'
 const now = 'EX Special Attack started within the last 40s'
 const stored = 'Velina’s Wind buildup with M4 active (%)'
 
@@ -31,37 +20,15 @@ function sheet(
   selections: Record<string, number>,
   update: SetConditionalFunc
 ) {
-  const values = Object.entries(selections).map(([condKey, condValue]) => ({
-    sheet: key,
-    src: key,
-    dst: null,
-    condKey,
-    condValue,
-  }))
-  const calc = zzzCalculatorWithEntries([
-    ...teamData([key]),
-    ...withMember(
-      key,
-      ...charTagMapNodeEntries({
-        ...initialCharacterData(key),
-        promotion: 5,
-        mindscape,
-      })
-    ),
-    own.common.critMode.add('nonCrit'),
-    enemy.common.unstun_.add(1),
-    ...values.map(({ condKey, condValue }) =>
-      conditionalEntries(key, key, null)(condKey, condValue)
-    ),
-  ])
-  const view = calc.withTag({ src: key, dst: key })
+  const setup = { mindscape, conds: selections }
+  const view = calc(key, setup)
   const targets = view.listFormulas(own.listing.formulas)
   const damage = (name: string) =>
     view.compute(targets.find(({ tag }) => tag.name === name)!).val
   return {
     direct: damage('standardDmgInst'),
     wind: damage('anomalyDmgInst'),
-    content: <VelinaSheet calc={calc} values={values} update={update} />,
+    content: <Sheet agent={key} setup={setup} calc={view} update={update} />,
   }
 }
 

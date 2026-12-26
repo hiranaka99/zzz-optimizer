@@ -1,56 +1,17 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Promeia_gen.json'
-import english from '../../../localization/assets/locales/en/char_Promeia.json'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { expect, it } from 'vitest'
+import { renderSheet, rows, setupSheets } from './sheetTestUtils'
 
 const key = 'Promeia'
-setupVelinaSheet([key, 'Piper', 'Ellen'])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Promeia_gen', generated)
-  i18n.addResourceBundle('en', 'char_Promeia', english)
-})
+setupSheets(key, 'Piper', 'Ellen')
 
 /** Promeia's sheet with both Additional Ability settings on */
-function sheet(mindscape: number, teammate: CharacterKey) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData([key, teammate]),
-    ...([key, teammate] as const).flatMap((member) =>
-      withMember(
-        member,
-        ...charTagMapNodeEntries({
-          ...initialCharacterData(member),
-          level: 60,
-          promotion: 5,
-          core: 6,
-          mindscape: member === key ? mindscape : 0,
-        })
-      )
-    ),
-    own.common.critMode.add('nonCrit'),
-    ...['exSpecialUsed', 'presumptionOfGuilt'].map((name) =>
-      conditionalEntries(key, key, null)(name, 1)
-    ),
-  ])
-  return render(
-    <VelinaSheet main={key} calc={calc}>
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
-}
+const sheet = (mindscape: number, teammate: CharacterKey) =>
+  renderSheet(key, {
+    mindscape,
+    squad: [teammate],
+    conds: { exSpecialUsed: 1, presumptionOfGuilt: 1 },
+  })
 
 const buildup = 'Ice Anomaly Buildup Rate'
 const defIgn = 'Squad Abloom DEF ignore'

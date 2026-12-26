@@ -1,9 +1,15 @@
 import { fireEvent } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { rows, section } from './cissiaTestFixture'
-import { key, koledaSheet, setupKoledaSheet } from './koledaTestFixture'
+import {
+  renderSheet,
+  rows,
+  section,
+  sectionRows,
+  setupSheets,
+} from './sheetTestUtils'
 
-setupKoledaSheet()
+const key = 'Koleda'
+setupSheets(key)
 
 const boilingFurnace = 'EX Special Attack: Boiling Furnace'
 const m1 = 'Beat of the Hammer'
@@ -17,7 +23,7 @@ it.each([
   'offers the quick-use setting under the EX Special Attack at Mindscape $mindscape',
   ({ mindscape, sections }) => {
     const update = vi.fn()
-    const view = koledaSheet({ potential: 1, mindscape, update })
+    const view = renderSheet(key, { potential: 1, mindscape }, update)
     const settings = view.getAllByText(toggle)
     expect(settings.map((el) => section(view, el))).toEqual(sections)
     fireEvent.click(settings[0])
@@ -38,7 +44,7 @@ it.each([
 ])(
   'shows the 15% Daze of the explosions at Mindscape $mindscape with quick use $quick_use',
   ({ mindscape, quick_use, explosion, teamwork }) => {
-    const view = koledaSheet({ mindscape, quick_use })
+    const view = renderSheet(key, { mindscape, conds: { quick_use } })
     const values = (title: string) =>
       rows(view, title)
         .filter((row) => row.section === m1)
@@ -49,9 +55,7 @@ it.each([
     expect(
       values('Special and EX Special Attack Explosion (Teamwork) Daze Increase')
     ).toEqual(teamwork)
-    const m1Rows = [...view.container.querySelectorAll('li')].filter(
-      (row) => section(view, row) === m1
-    )
+    const m1Rows = sectionRows(view, m1)
     expect(m1Rows).toHaveLength(explosion.length + teamwork.length)
   }
 )
@@ -61,7 +65,7 @@ it.each([
 // (HakushinData c89ce79, character/1101.json)
 it('shows the 10% Daze of each Explosion when it applies', () => {
   const shown = (potential: number, quick_use: number) => {
-    const view = koledaSheet({ potential, quick_use })
+    const view = renderSheet(key, { potential, conds: { quick_use } })
     const result = {
       explosion: rows(view, 'Explosion Daze Increase'),
       teamwork: rows(view, 'Explosion (Teamwork) Daze Increase'),

@@ -1,19 +1,9 @@
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  enemy,
-  own,
-  ownBuff,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { render, within } from '@testing-library/react'
+import { ownBuff } from '@genshin-optimizer/zzz/formula'
+import { within } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { renderSheet, setupSheets } from './sheetTestUtils'
 
-const key = 'Velina'
-setupVelinaSheet([key])
+setupSheets('Velina')
 
 // Worked examples in #141. At 2.87 only the DMG bonus has reached its cap.
 it.each([
@@ -23,18 +13,9 @@ it.each([
 ] as const)(
   'shows both Breeze in Bloom fields at %f initial Energy Regen',
   (regen, dmg, mastery) => {
-    const calc = zzzCalculatorWithEntries([
-      ...teamData([key]),
-      ...withMember(
-        key,
-        ...charTagMapNodeEntries(initialCharacterData(key)),
-        ownBuff.initial.enerRegen.add(regen - 1.2)
-      ),
-      own.common.critMode.add('avg'),
-      enemy.common.def.add(953),
-      enemy.common.unstun_.add(1),
-    ])
-    const view = render(<VelinaSheet calc={calc} />)
+    const view = renderSheet('Velina', {
+      member: [ownBuff.initial.enerRegen.add(regen - 1.2)],
+    })
 
     function expectField(label: string, value: string) {
       const row = view.getByText(label).closest('li')!

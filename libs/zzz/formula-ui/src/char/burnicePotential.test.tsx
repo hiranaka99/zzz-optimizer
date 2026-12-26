@@ -1,59 +1,27 @@
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { beforeAll, describe, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Burnice_gen.json'
-import english from '../../../localization/assets/locales/en/char_Burnice.json'
+import { describe, expect, it } from 'vitest'
 import { useTeammateBuffDisplayData } from '../teammate'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { Sheet, setupSheets } from './sheetTestUtils'
 
 const key: CharacterKey = 'Burnice'
 const mate: CharacterKey = 'Piper'
 
-setupVelinaSheet([key, mate])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Burnice_gen', generated)
-  i18n.addResourceBundle('en', 'char_Burnice', english)
-})
+setupSheets(key, mate)
 
-function show(main: CharacterKey, potential: number, children: ReactNode) {
-  const member = (key: CharacterKey, potential = 0) =>
-    withMember(
-      key,
-      ...charTagMapNodeEntries({
-        ...initialCharacterData(key),
-        level: 60,
-        promotion: 5,
-        core: 6,
-        potential,
-      })
-    )
-  const calc = zzzCalculatorWithEntries([
-    ...teamData([key, mate]),
-    ...member(key, potential),
-    ...member(mate),
-    own.common.critMode.add('nonCrit'),
-    enemy.common.unstun_.add(1),
-    conditionalEntries(key, key, null)('abloom', 1),
-  ])
+/** What Burnice's sheet shows, or `children` on the page of `main` */
+function show(potential: number, main = key, children?: ReactNode) {
   const view = render(
-    <VelinaSheet main={main} calc={calc}>
+    <Sheet
+      agent={key}
+      setup={{ squad: [mate], potential, conds: { abloom: 1 } }}
+      main={main}
+    >
       {children}
-    </VelinaSheet>
+    </Sheet>
   )
   const abloomButtons = view.queryAllByRole('button', { name: 'Abloom' })
   const texts = (selector: string) =>
@@ -78,11 +46,7 @@ describe('Burnice’s Intense Heat Tossing Method', () => {
     [1, 1],
     [6, 1],
   ])('at Potential Lv. %i shows %i Abloom settings', (potential, shown) => {
-    const sheet = show(
-      key,
-      potential,
-      <CharMechanicsGroupedDisplay charKey={key} />
-    )
+    const sheet = show(potential)
     expect(sheet.abloomButtons).toBe(shown)
     expect(sheet.sections.filter((name) => name === tossing)).toHaveLength(
       shown
@@ -100,8 +64,8 @@ describe('Burnice’s Intense Heat Tossing Method', () => {
     'follows the same gate on a teammate’s page (Lv. %i)',
     (potential) => {
       const card = show(
-        mate,
         potential,
+        mate,
         <TagContext.Provider value={{ src: key, dst: mate }}>
           <TeammateCard />
         </TagContext.Provider>
@@ -119,11 +83,7 @@ it.each([
   [1, false],
   [2, true],
 ])('at Potential Lv. %i shows the Potential section: %s', (level, shown) => {
-  const { cards } = show(
-    key,
-    level,
-    <CharMechanicsGroupedDisplay charKey={key} />
-  )
+  const { cards } = show(level)
   expect(cards).toContain('Core')
   expect(cards.includes('Potential')).toBe(shown)
 })

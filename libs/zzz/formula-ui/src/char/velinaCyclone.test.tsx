@@ -1,21 +1,13 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
+import { enemy, own } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { calc } from '../formulaTestUtils'
 import { OptTargetSelectedLabel } from '../optTargetDisplay'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { Sheet, setupSheets } from './sheetTestUtils'
 
 const key = 'Velina'
-setupVelinaSheet([key, 'Piper'])
+setupSheets(key, 'Piper')
 
 function sheet(
   mindscape: number,
@@ -23,35 +15,14 @@ function sheet(
   update: SetConditionalFunc,
   eligible = false
 ) {
-  const members = eligible ? ([key, 'Piper'] as const) : ([key] as const)
-  const values = [
-    {
-      sheet: key,
-      src: key,
-      dst: null,
-      condKey: 'chromaticTint',
-      condValue: tint,
-    },
-  ]
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((member) =>
-      withMember(
-        member,
-        ...charTagMapNodeEntries({
-          ...initialCharacterData(member),
-          promotion: 5,
-          mindscape: member === key ? mindscape : 0,
-          special: 1,
-        })
-      )
-    ),
-    own.common.critMode.add('nonCrit'),
-    enemy.common.unstun_.add(1),
-    enemy.common.res_.fire.add(0.3),
-    conditionalEntries(key, key, null)('chromaticTint', tint),
-  ])
-  const view = calc.withTag({ src: key, dst: key })
+  const setup = {
+    mindscape,
+    skillLevel: 1,
+    squad: eligible ? ['Piper' as const] : [],
+    conds: { chromaticTint: tint },
+    team: [enemy.common.res_.fire.add(0.3)],
+  }
+  const view = calc(key, setup)
   const targets = view.listFormulas(own.listing.formulas)
   return {
     hit(index: number, dim = 'standardDmg') {
@@ -61,7 +32,7 @@ function sheet(
       if (!target) throw new Error(`Missing hit ${index} ${dim}`)
       return view.compute(target).val
     },
-    content: <VelinaSheet calc={calc} values={values} update={update} />,
+    content: <Sheet agent={key} setup={setup} calc={view} update={update} />,
   }
 }
 

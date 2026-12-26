@@ -10,11 +10,11 @@ import {
   ownBuff,
   wengineTagMapNodeEntries,
 } from '@genshin-optimizer/zzz/formula'
-import { cleanup, render, waitFor } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { setupVelinaSheet, VelinaSheet } from './char/velinaTestFixture'
+import { render, waitFor } from '@testing-library/react'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { Sheet, setupSheets } from './char/sheetTestUtils'
 import { DiscSheetDisplay } from './disc/components'
-import { addSourceNames, calc, openPanel, type Setup } from './formulaTestUtils'
+import { openPanel, type Setup } from './formulaTestUtils'
 import { loadTeamSheets } from './teamSheets'
 import { WengineSheetDisplay } from './wengine/components'
 
@@ -194,19 +194,17 @@ const discCases: SheetCase<DiscSetKey>[] = [
   ],
 ]
 
-setupVelinaSheet([
+setupSheets(
   ...[...wengineCases, ...discCases].map(([, wearer]) => wearer),
   'Billy',
-  'Lucia',
-])
+  'Lucia'
+)
 beforeAll(async () => {
-  addSourceNames()
   await loadTeamSheets(
     [],
     wengineCases.map(([key]) => key)
   )
 })
-afterEach(cleanup)
 
 const conditionals = (
   sheet: WengineKey | DiscSetKey,
@@ -252,9 +250,9 @@ function renderWengine(
     team: conditionals(key, wearer, conds),
   }
   return render(
-    <VelinaSheet main={wearer} calc={calc(wearer, setup)}>
+    <Sheet agent={wearer} setup={setup}>
       <WengineSheetDisplay wengine={engine(key) as never} />
-    </VelinaSheet>
+    </Sheet>
   )
 }
 
@@ -313,9 +311,9 @@ function renderDisc(
     team: conditionals(key, wearer, conds),
   }
   return render(
-    <VelinaSheet main={wearer} calc={calc(wearer, setup)}>
+    <Sheet agent={wearer} setup={setup}>
       <DiscSheetDisplay setKey={key} />
-    </VelinaSheet>
+    </Sheet>
   )
 }
 

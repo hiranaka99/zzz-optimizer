@@ -1,45 +1,17 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { fireEvent, render } from '@testing-library/react'
-import { beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Seed_gen.json'
-import english from '../../../localization/assets/locales/en/char_Seed.json'
-import { calc } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows, section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { fireEvent } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
+import { renderSheet, rows, section, setupSheets } from './sheetTestUtils'
 
 const key = 'Seed'
 
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Seed_gen', generated)
-  i18n.addResourceBundle('en', 'char_Seed', english)
-})
+setupSheets(key)
 
 const seedSheet = (
   mindscape: number,
   energy_consumed: number,
   update?: SetConditionalFunc
-) =>
-  render(
-    <VelinaSheet
-      main={key}
-      calc={calc(key, { mindscape, conds: { energy_consumed } })}
-      values={[
-        {
-          sheet: key,
-          condKey: 'energy_consumed',
-          src: key,
-          dst: null,
-          condValue: energy_consumed,
-        },
-      ]}
-      update={update}
-    >
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+) => renderSheet(key, { mindscape, conds: { energy_consumed } }, update)
 
 const m2 = '"Light Absorption Technique"'
 const slaughterBonus = 'Basic Attack: Falling Petals - Slaughter DMG Bonus'

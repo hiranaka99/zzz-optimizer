@@ -1,36 +1,21 @@
 import { own } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Ben_gen.json'
-import english from '../../../localization/assets/locales/en/char_Ben.json'
+import { expect, it } from 'vitest'
 import { calc } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { Sheet, sectionRows, setupSheets } from './sheetTestUtils'
 
 const key = 'Ben'
 const m2 = 'Offense Through Defense'
 
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Ben_gen', generated)
-  i18n.addResourceBundle('en', 'char_Ben', english)
-})
+setupSheets(key)
 
 /** The rows in the Mindscape 2 section of Ben's sheet, and his in-combat DEF */
 function m2Section(mindscape: number) {
   const ben = calc(key, { mindscape })
-  const view = render(
-    <VelinaSheet main={key} calc={ben}>
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+  const view = render(<Sheet agent={key} calc={ben} />)
   return {
     def: ben.withTag({ src: key, dst: key }).compute(own.final.def).val,
-    rows: [...view.container.querySelectorAll('li')]
-      .filter((row) => section(view, row) === m2)
-      .map((row) => row.textContent),
+    rows: sectionRows(view, m2),
   }
 }
 

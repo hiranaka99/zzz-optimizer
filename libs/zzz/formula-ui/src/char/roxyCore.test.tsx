@@ -1,65 +1,35 @@
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  own,
-  ownBuff,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
+import { conditionalEntries, ownBuff } from '@genshin-optimizer/zzz/formula'
 import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Roxy_gen.json'
-import english from '../../../localization/assets/locales/en/char_Roxy.json'
+import { expect, it } from 'vitest'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows } from './cissiaTestFixture'
-import { label } from './nangongYuTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { label, rows, Sheet, setupSheets } from './sheetTestUtils'
 
-const members = ['Roxy', 'Piper', 'Sunbringer'] as const
-setupVelinaSheet([...members])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Roxy_gen', generated)
-  i18n.addResourceBundle('en', 'char_Roxy', english)
-})
+const key = 'Roxy'
+const squad: CharacterKey[] = ['Piper', 'Sunbringer']
+setupSheets(key, ...squad)
 
 /** Roxy's sheet at Core F and 100%+ CRIT Rate, with her buffs on `recipient` */
 function roxySheet(recipient: CharacterKey, contaminated = 0, on = 1) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((member) =>
-      withMember(
-        member,
-        ...charTagMapNodeEntries({
-          ...initialCharacterData(member),
-          level: 60,
-          promotion: 5,
-          core: 6,
-        }),
-        ...(member === 'Roxy' ? [ownBuff.initial.crit_.add(1)] : [])
-      )
-    ),
-    own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
-    enemy.common.unstun_.add(1),
-    conditionalEntries('Roxy', 'Roxy', null)('contamination', on),
-    conditionalEntries(
-      'anomaly',
-      'Roxy',
-      null
-    )('contaminatedAttribute', contaminated),
-  ])
+  const setup = {
+    squad,
+    conds: { contamination: on },
+    member: [ownBuff.initial.crit_.add(1)],
+    team: [
+      conditionalEntries(
+        'anomaly',
+        key,
+        null
+      )('contaminatedAttribute', contaminated),
+    ],
+  }
   return render(
-    <VelinaSheet main="Roxy" calc={calc}>
-      <TagContext.Provider value={{ src: 'Roxy', dst: recipient }}>
-        <CharMechanicsGroupedDisplay charKey="Roxy" />
+    <Sheet agent={key} setup={setup}>
+      <TagContext.Provider value={{ src: key, dst: recipient }}>
+        <CharMechanicsGroupedDisplay charKey={key} />
       </TagContext.Provider>
-    </VelinaSheet>
+    </Sheet>
   )
 }
 

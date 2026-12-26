@@ -1,11 +1,9 @@
 import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { render } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Nekomata_gen.json'
-import english from '../../../localization/assets/locales/en/char_Nekomata.json'
 import { refFromJoinedRow } from '../catalogListing'
 import { calc, text } from '../formulaTestUtils'
 import { useCharCatalogRows } from '../hooks'
@@ -13,18 +11,12 @@ import {
   OptTargetSelectedLabel,
   useTargetOptionLabel,
 } from '../optTargetDisplay'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { renderSheet, section, setupSheets } from './sheetTestUtils'
 
 const key = 'Nekomata'
 const pawprint = 'Super Mean Pawprint DMG (once every 1s during Pawpad Ambush)'
 
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Nekomata_gen', generated)
-  i18n.addResourceBundle('en', 'char_Nekomata', english)
-})
+setupSheets(key)
 afterEach(() => {
   vi.unstubAllEnvs()
 })
@@ -51,11 +43,7 @@ it.each([
   (potential, count) => {
     // Zero rows show in development, so they can't pass for a hidden row
     vi.stubEnv('NODE_ENV', 'development')
-    const sheet = render(
-      <VelinaSheet main={key} calc={calc(key, { potential })}>
-        <CharMechanicsGroupedDisplay charKey={key} />
-      </VelinaSheet>
-    )
+    const sheet = renderSheet(key, { potential })
     const rows = sheet.queryAllByText(pawprint)
     expect(rows.map((row) => section(sheet, row))).toEqual(
       Array(count).fill(generated.core.name)

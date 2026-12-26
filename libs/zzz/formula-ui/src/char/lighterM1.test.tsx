@@ -1,56 +1,8 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Lighter_gen.json'
-import english from '../../../localization/assets/locales/en/char_Lighter.json'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows, section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { expect, it } from 'vitest'
+import { renderSheet, rows, section, setupSheets } from './sheetTestUtils'
 
-const key: CharacterKey = 'Lighter'
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Lighter_gen', generated)
-  i18n.addResourceBundle('en', 'char_Lighter', english)
-})
-
-/** Lighter's sheet at level 60 and Core F */
-function lighterSheet(mindscape: number, conds: Record<string, number> = {}) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData([key]),
-    ...withMember(
-      key,
-      ...charTagMapNodeEntries({
-        ...initialCharacterData(key),
-        level: 60,
-        promotion: 5,
-        core: 6,
-        mindscape,
-      })
-    ),
-    own.common.critMode.add('nonCrit'),
-    enemy.common.unstun_.add(1),
-    ...Object.entries(conds).map(([name, value]) =>
-      conditionalEntries(key, key, null)(name, value)
-    ),
-  ])
-  return render(
-    <VelinaSheet main={key} calc={calc}>
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
-}
+const key = 'Lighter'
+setupSheets(key)
 
 const core = 'Core Passive: Accelerant'
 const m1 = 'The Champion'
@@ -58,7 +10,7 @@ const m2 = 'Red Scarf'
 
 /** The sections with each setting, and the section and percentage of each row */
 function shown(mindscape: number, conds: Record<string, number>) {
-  const view = lighterSheet(mindscape, conds)
+  const view = renderSheet(key, { mindscape, conds })
   const settingSections = (text: string) =>
     view.getAllByText(text).map((el) => section(view, el))
   const result = {
@@ -100,7 +52,7 @@ it('ties the Mindscape 1 RES reduction to Morale Burst hits, and the Mindscape 2
 })
 
 it('notes under Mindscape 1 that its RES reduction does not need Collapse', () => {
-  const view = lighterSheet(1)
+  const view = renderSheet(key, { mindscape: 1 })
   const note = view.getByText(
     "This RES reduction adds to the Core Passive's, which Morale Burst hits apply. It doesn't need Collapse."
   )

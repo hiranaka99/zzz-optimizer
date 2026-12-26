@@ -1,44 +1,24 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import { own, ownBuff } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { fireEvent, render } from '@testing-library/react'
-import { beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Yidhari_gen.json'
-import english from '../../../localization/assets/locales/en/char_Yidhari.json'
+import { fireEvent } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 import { calc, type Setup } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows, section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { renderSheet, rows, section, setupSheets } from './sheetTestUtils'
 
 const key = 'Yidhari'
 
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Yidhari_gen', generated)
-  i18n.addResourceBundle('en', 'char_Yidhari', english)
-})
+setupSheets(key)
 
 /** Yidhari's sheet at level 60, Core F and 20,000 final Max HP */
 const yidhariSheet = (setup: Setup, update?: SetConditionalFunc) => {
   const hp = calc(key, setup).compute(own.final.hp).val
-  return render(
-    <VelinaSheet
-      main={key}
-      calc={calc(key, {
-        ...setup,
-        member: [ownBuff.combat.hp.add(20_000 - hp)],
-      })}
-      values={Object.entries(setup.conds ?? {}).map(([condKey, condValue]) => ({
-        sheet: key,
-        condKey,
-        src: key,
-        dst: null,
-        condValue,
-      }))}
-      update={update}
-    >
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
+  return renderSheet(
+    key,
+    {
+      ...setup,
+      member: [ownBuff.combat.hp.add(20_000 - hp)],
+    },
+    update
   )
 }
 

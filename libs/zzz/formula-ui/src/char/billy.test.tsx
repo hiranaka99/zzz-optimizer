@@ -1,39 +1,16 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { fireEvent, render } from '@testing-library/react'
-import { beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Billy_gen.json'
-import english from '../../../localization/assets/locales/en/char_Billy.json'
-import { calc, type Setup } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows } from './cissiaTestFixture'
-import { label } from './nangongYuTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { expect, it, vi } from 'vitest'
+import type { Setup } from '../formulaTestUtils'
+import { label, rows, Sheet, setupSheets } from './sheetTestUtils'
 
 const key = 'Billy'
 
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Billy_gen', generated)
-  i18n.addResourceBundle('en', 'char_Billy', english)
-})
+setupSheets(key)
 
 /** Billy's sheet at level 60 and Core F */
 const billySheet = (setup: Setup, update?: SetConditionalFunc) => (
-  <VelinaSheet
-    main={key}
-    calc={calc(key, setup)}
-    values={Object.entries(setup.conds ?? {}).map(([condKey, condValue]) => ({
-      sheet: key,
-      condKey,
-      src: key,
-      dst: null,
-      condValue,
-    }))}
-    update={update}
-  >
-    <CharMechanicsGroupedDisplay charKey={key} />
-  </VelinaSheet>
+  <Sheet agent={key} setup={setup} update={update} />
 )
 
 // ZZZ 3.4 text, HakushinData c89ce79, character/1081.json#L1524

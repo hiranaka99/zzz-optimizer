@@ -2,21 +2,18 @@ import { valueString } from '@genshin-optimizer/common/util'
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { own, ownBuff } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
-import { beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Yuzuha_gen.json'
-import english from '../../../localization/assets/locales/en/char_Yuzuha.json'
 import { calc } from '../formulaTestUtils'
 import {
   OptTargetSelectedLabel,
   useTargetOptionLabel,
 } from '../optTargetDisplay'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { Sheet, section, setupSheets } from './sheetTestUtils'
 
 const key = 'Yuzuha'
 const label = 'Flavor Match: '
@@ -28,11 +25,7 @@ const hits = {
 } as const
 const hitNames = Object.keys(hits) as (keyof typeof hits)[]
 
-setupVelinaSheet([key, 'Remielle', 'Soldier11'])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Yuzuha_gen', generated)
-  i18n.addResourceBundle('en', 'char_Yuzuha', english)
-})
+setupSheets(key, 'Remielle', 'Soldier11')
 
 function build(flavorMatch: number, squad: CharacterKey[]) {
   return calc(key, {
@@ -78,7 +71,7 @@ function Yuzuha({
     : []
   const current = build(flavorMatch, squad)
   return (
-    <VelinaSheet main={key} calc={current} values={values} update={update}>
+    <Sheet agent={key} calc={current} values={values} update={update}>
       <CharMechanicsGroupedDisplay charKey={key} />
       <PickerOptions build={current} />
       {hitNames.map((name) => (
@@ -88,7 +81,7 @@ function Yuzuha({
           />
         </div>
       ))}
-    </VelinaSheet>
+    </Sheet>
   )
 }
 

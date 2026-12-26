@@ -1,17 +1,18 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
+import { conditionalEntries } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { OptTargetSelectedLabel } from '../optTargetDisplay'
-import { nangongYuSheet, setupNangongYuSheet } from './nangongYuTestFixture'
+import { renderSheet, Sheet, setupSheets } from './sheetTestUtils'
 
 // Burnice's Specialty activates the Additional Ability, Anby's doesn't
-setupNangongYuSheet(['Burnice', 'Anby', 'Aria'])
+setupSheets('NangongYu', 'Burnice', 'Anby', 'Aria')
 
 const setting = 'Anomaly on the enemy: Electric'
 const hit = 'Polarity Disorder DMG'
 
 it('shows the Anomaly on the enemy right above the hit, under each trigger', () => {
-  const view = render(nangongYuSheet({ teammates: ['Burnice'] }))
+  const view = renderSheet('NangongYu', { squad: ['Burnice'] })
   const inPageOrder = () =>
     [
       ...view.getAllByRole('button', { name: setting }),
@@ -24,7 +25,9 @@ it('shows the Anomaly on the enemy right above the hit, under each trigger', () 
   expect(inPageOrder()).toEqual([setting, hit])
 
   // M2 is the second trigger of the same hit
-  view.rerender(nangongYuSheet({ teammates: ['Burnice'], mindscape: 2 }))
+  view.rerender(
+    <Sheet agent="NangongYu" setup={{ squad: ['Burnice'], mindscape: 2 }} />
+  )
   expect(inPageOrder()).toEqual([setting, hit, setting, hit])
   const [ability, m2] = view
     .getAllByText(hit)
@@ -34,9 +37,11 @@ it('shows the Anomaly on the enemy right above the hit, under each trigger', () 
 })
 
 it('needs the Additional Ability below M2 only', () => {
-  const view = render(nangongYuSheet({ teammates: ['Anby'], mindscape: 1 }))
+  const view = renderSheet('NangongYu', { squad: ['Anby'], mindscape: 1 })
   expect(view.queryByText(hit)).toBeNull()
-  view.rerender(nangongYuSheet({ teammates: ['Anby'], mindscape: 2 }))
+  view.rerender(
+    <Sheet agent="NangongYu" setup={{ squad: ['Anby'], mindscape: 2 }} />
+  )
   expect(view.getAllByText(hit).length).toBeGreaterThan(0)
 })
 
@@ -54,19 +59,23 @@ it('labels the Optimize target without an attribute', () => {
 })
 
 const ether = 3
+const anomaly = (value: number, builder = 0) => {
+  const set = conditionalEntries('anomaly', 'NangongYu', null)
+  return [set('enemyAnomaly', value), set('enemyAnomalyBuilder', builder)]
+}
 const builtBy = (view: ReturnType<typeof render>) =>
   view.getByText('Built by').closest('li')!
 
 it('names the one squad member who builds the Anomaly, or whose stats stand in', () => {
-  const teammates = ['Burnice' as const]
-  const view = render(
-    nangongYuSheet({ teammates, anomaly: { enemyAnomaly: 1 } })
-  )
+  const squad = ['Burnice' as const]
+  const view = renderSheet('NangongYu', { squad, team: anomaly(1) })
   expect(builtBy(view).textContent).toBe('Built byBurnice')
-  view.rerender(nangongYuSheet({ teammates, anomaly: { enemyAnomaly: ether } }))
+  view.rerender(
+    <Sheet agent="NangongYu" setup={{ squad, team: anomaly(ether) }} />
+  )
   expect(builtBy(view).textContent).toBe('Built byNangong Yu')
   // Electric, when unset
-  view.rerender(nangongYuSheet({ teammates }))
+  view.rerender(<Sheet agent="NangongYu" setup={{ squad }} />)
   expect(builtBy(view).textContent).toBe(
     'Built byNobody in the squad, so Nangong Yu’s stats are used'
   )
@@ -74,12 +83,13 @@ it('names the one squad member who builds the Anomaly, or whose stats stand in',
 
 it('lets the player choose who built it when several squad members do', () => {
   const update = vi.fn<SetConditionalFunc>()
-  const sheet = (anomaly = {}) =>
-    nangongYuSheet({
-      teammates: ['Aria', 'Burnice'],
-      anomaly: { enemyAnomaly: ether, ...anomaly },
-      update,
-    })
+  const sheet = (builder?: number) => (
+    <Sheet
+      agent="NangongYu"
+      setup={{ squad: ['Aria', 'Burnice'], team: anomaly(ether, builder) }}
+      update={update}
+    />
+  )
   const view = render(sheet())
   const select = () =>
     within(builtBy(view)).getByRole<HTMLSelectElement>('combobox', {
@@ -99,6 +109,6 @@ it('lets the player choose who built it when several squad members do', () => {
     null,
     1511
   )
-  view.rerender(sheet({ enemyAnomalyBuilder: 1511 }))
+  view.rerender(sheet(1511))
   expect(select().selectedOptions[0].text).toBe('Nangong Yu')
 })

@@ -2,7 +2,6 @@ import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
-  DocumentDisplay,
   SetConditionalContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
@@ -20,7 +19,7 @@ import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { act, render, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { beforeAll, expect, it } from 'vitest'
 import labels from '../../../localization/assets/locales/en/char_Trigger.json'
 import { addSourceNames, hitTag } from '../formulaTestUtils'
 import {
@@ -28,10 +27,10 @@ import {
   useEquippedOptTargetValue,
   useZzzCalcContext,
 } from '../hooks'
-import { useTeammateBuffDisplayData } from '../teammate'
 import { loadTeamSheets } from '../teamSheets'
 import { CharCalcMockCountProvider, CharCalcProvider } from './CharCalcProvider'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { TeammateCard } from './sheetTestUtils'
 
 // 3.4 char_Trigger_gen.json core (35% at Core F, also on a non-Stunned enemy)
 // and :211 (M1, 20%), #511
@@ -41,16 +40,6 @@ beforeAll(async () => {
   addSourceNames()
   i18n.addResourceBundle('en', 'char_Trigger', labels)
   await loadTeamSheets([key, 'Yanagi'], [])
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-})
-afterAll(() => {
-  vi.unstubAllGlobals()
 })
 
 /** The team page of `main` in the app: its own database and calculator */
@@ -175,31 +164,17 @@ it('adds the debuff to the 100% in the disc and W-Engine previews', () => {
   expect(damage(1) / damage(0)).toBeCloseTo(1.55, 6)
 })
 
-/** Trigger's documents as the page of a teammate shows them */
-function TeammateCard() {
-  const { kitDocuments } = useTeammateBuffDisplayData({
-    teammateKey: key,
-    mindscape: 1,
-    sets: {},
-    wengine: undefined,
-  })
-  return (
-    <TagContext.Provider value={{ src: key, dst: 'Yanagi', preset: 'preset0' }}>
-      {kitDocuments.map((document, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: fixed teammate sheet order
-        <DocumentDisplay key={index} document={document} />
-      ))}
-    </TagContext.Provider>
-  )
-}
-
 it.each([
   [
     'her own sheet',
     key,
     <CharMechanicsGroupedDisplay key="sheet" charKey={key} />,
   ],
-  ['the page of a teammate', 'Yanagi', <TeammateCard key="card" />],
+  [
+    'the page of a teammate',
+    'Yanagi',
+    <TeammateCard key="card" teammate={key} main="Yanagi" mindscape={1} />,
+  ],
 ] as const)(
   'shows both multipliers of the Core Passive and M1, for any damage type, on %s',
   (_name, main, node) => {

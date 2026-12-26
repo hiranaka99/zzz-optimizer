@@ -98,13 +98,6 @@ function describeNestedNodes(
 
 describe('Conditional and sheet DOM nesting (#814)', () => {
   beforeAll(async () => {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      }
-    )
     i18n.addResourceBundle('en', 'sheet', sheetLabels, true, true)
     loadDirBundles(join(__dirname, '../../localization/assets/locales/en'))
     loadDirBundles(join(__dirname, '../../dm-localization/assets/locales/en'))
@@ -115,7 +108,6 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
     for (const ns of addedNamespaces.splice(0)) {
       i18n.removeResourceBundle('en', ns)
     }
-    vi.unstubAllGlobals()
   })
 
   it('renders Ellen’s Ice DMG conditional inline without nested paragraphs or console errors', () => {

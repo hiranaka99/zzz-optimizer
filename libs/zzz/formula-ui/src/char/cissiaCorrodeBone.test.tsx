@@ -1,16 +1,10 @@
-import { render } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import {
-  cissiaSheet,
-  rows,
-  section,
-  setupCissiaSheet,
-} from './cissiaTestFixture'
+import { renderSheet, rows, section, setupSheets } from './sheetTestUtils'
 
 // Another Electric Agent, for the higher Daze increase
-setupCissiaSheet(['Anby'])
+setupSheets('Cissia', 'Anby')
 const sheet = (mindscape: number, conds: Record<string, number> = {}) =>
-  render(cissiaSheet({ mindscape, conds, teammates: ['Anby'] }))
+  renderSheet('Cissia', { mindscape, conds, squad: ['Anby'] })
 
 const core = 'Core Passive: Fatal Concoction'
 const m1 = 'Corrode Bone Electric RES ignore'

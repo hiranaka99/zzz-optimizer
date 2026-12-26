@@ -1,36 +1,23 @@
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Nekomata_gen.json'
-import english from '../../../localization/assets/locales/en/char_Nekomata.json'
-import { calc } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows, section as sectionOf } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { expect, it } from 'vitest'
+import {
+  renderSheet,
+  rows,
+  section as sectionOf,
+  setupSheets,
+} from './sheetTestUtils'
 
 const key = 'Nekomata'
 const section = 'Additional Ability: Catwalk'
 
-setupVelinaSheet([key, 'Billy'])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Nekomata_gen', generated)
-  i18n.addResourceBundle('en', 'char_Nekomata', english)
-})
+setupSheets(key, 'Billy')
 
 /** Nekomata's sheet with Billy and 2 Additional Ability stacks */
 const nekomataSheet = (potential: number) =>
-  render(
-    <VelinaSheet
-      main={key}
-      calc={calc(key, {
-        potential,
-        squad: ['Billy'],
-        conds: { assaults_inflicted: 2 },
-      })}
-    >
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+  renderSheet(key, {
+    potential,
+    squad: ['Billy'],
+    conds: { assaults_inflicted: 2 },
+  })
 
 // HakushinData c89ce79, character/1021.json:1551 and 1628
 it.each([

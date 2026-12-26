@@ -1,31 +1,13 @@
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Caesar_gen.json'
-import english from '../../../localization/assets/locales/en/char_Caesar.json'
-import { calc } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { expect, it } from 'vitest'
+import { renderSheet, rows, setupSheets } from './sheetTestUtils'
 
 const key = 'Caesar'
 
-setupVelinaSheet([key, 'Piper'])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Caesar_gen', generated)
-  i18n.addResourceBundle('en', 'char_Caesar', english)
-})
+setupSheets(key, 'Piper')
 
 /** Caesar's sheet at level 60 and Core F, in a squad with Piper */
 const caesarSheet = (mindscape: number, conds: Record<string, number> = {}) =>
-  render(
-    <VelinaSheet
-      main={key}
-      calc={calc(key, { mindscape, conds, squad: ['Piper'] })}
-    >
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+  renderSheet(key, { mindscape, conds, squad: ['Piper'] })
 
 // HakushinData c89ce79, character/1071.json:1860
 it.each([0, 6])(

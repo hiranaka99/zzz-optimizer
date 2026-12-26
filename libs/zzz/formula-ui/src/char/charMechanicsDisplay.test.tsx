@@ -37,7 +37,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { beforeAll, expect, it, vi } from 'vitest'
 import anbyGenerated from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import ariaGenerated from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
 import claretGenerated from '../../../dm-localization/assets/locales/en/char_Claret_gen.json'
@@ -81,18 +81,6 @@ beforeAll(async () => {
   i18n.addResourceBundle('en', 'sheet', sheetLabels)
   // Show zero values so formula thresholds cannot hide locked rows for us.
   vi.stubEnv('NODE_ENV', 'development')
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-})
-
-afterAll(() => {
-  vi.unstubAllGlobals()
-  vi.unstubAllEnvs()
 })
 
 function EquippedTarget({ target }: { target: FormulaRef }) {
@@ -206,7 +194,7 @@ it('shows Aria’s Core Anomaly Proficiency once at the selected rank', () => {
   expectField('Anomaly Proficiency', '90')
   show('Aria', 0, 0)
   expectField('Anomaly Proficiency', '45')
-}, 20000)
+})
 
 function toggle(name: string) {
   fireEvent.click(screen.getByRole('button', { name }))
@@ -271,7 +259,7 @@ it('updates ordinary Luminize on the sheet and saved Optimize target with Aria�
   setTeammate(null)
   expect(screen.getByText(/Aria.*no longer in the squad/)).toBeTruthy()
   expect(screen.getByLabelText('Equipped target').textContent).toBe('')
-}, 20000)
+})
 
 // 3.4 stats/Data/Characters/{Jane,Yanagi}.json, #172 [A, B].
 it('uses one selected contributor for all ordinary Luminize skills and the saved target', async () => {
@@ -308,7 +296,7 @@ it('uses one selected contributor for all ordinary Luminize skills and the saved
   const physical = choose('Jane', 'Physical')
   expect(choose('Yanagi', 'Electric')).not.toBe(physical)
   expect(choose('Jane', 'Physical')).toBe(physical)
-}, 20000)
+})
 
 // 3.4 tooltips 1000033–34 and stats/Data/Characters/{Jane,Yanagi}.json.
 it('labels every active hit on all four ordinary totals and identifies a missing slot', async () => {
@@ -346,7 +334,7 @@ it('labels every active hit on all four ordinary totals and identifies a missing
   // Restore the squad before comparing Invitation to Bloom and Refringe.
   setTeammate('Yanagi', 1)
   expect(checkLuminize(label, 'Physical')).toBe(repeated)
-}, 20000)
+})
 
 // 3.4 char_Remielle_gen.json, Core. Unset is a full store.
 it('distinguishes default, explicit counts and zero without losing inactive choices', async () => {
@@ -394,7 +382,7 @@ it('distinguishes default, explicit counts and zero without losing inactive choi
   setTeammate('Jane', 1)
   await count(0)
   expect(score()).toBe(full)
-}, 20000)
+})
 
 // v3.4 stats/Data/Characters/{Anby,Sunbringer}.json and char_Remielle_gen.json M1.
 it.each([
@@ -423,8 +411,7 @@ it.each([
     expect(screen.getByText(/With no teammate.*Lumiflux/)).toBeTruthy()
     setTeammate('Sunbringer')
     checkLuminize(label, 'Fire')
-  },
-  20_000
+  }
 )
 
 // #264: one store holds both kinds. Anby supplies the ordinary Voidflares and
@@ -463,8 +450,7 @@ it.each([
     setTeammate(null)
     expect(equipped()).toBe('')
     expect(row()).toBeUndefined()
-  },
-  20_000
+  }
 )
 
 // #266. 3.4 stats/Data/Characters/{Jane,Yanagi}.json: Jane, next in the
@@ -507,7 +493,7 @@ it('labels what the full store holds on the sheet and in Optimize', async () => 
   await count('Stored Voidflares: 2')
   chooseContributor('Voidflare 2', 'Jane')
   contents('1 Special Physical + 1 Electric + 1 Physical')
-}, 20_000)
+})
 
 // #264, #266. 3.4 char_Remielle_gen.json core, mindscapes.1: Phase Flow clears
 // Special Voidflares, so only a store without them stays available.
@@ -543,7 +529,7 @@ it('shows no live full-store value while a kind it holds is unavailable', async 
   ).toContain(`3 Special Electric · ${label}`)
   await choose('Phase Flow active', 'Phase Flow and Radiant Turn inactive')
   expect(Number(equipped())).toBeGreaterThan(0)
-}, 20_000)
+})
 
 // #266: each target names the kind of store it describes.
 it('explains the shared store beside the full-store and single-kind targets', () => {
@@ -606,7 +592,7 @@ it('shares Remielle’s buff windows across her sheet and Optimize', async () =>
   expect(checkTarget()).toBe(active)
   await choose(lingering, 0, 'Prismatic buffs inactive', 2)
   expect(checkTarget()).toBe(expired)
-}, 20_000)
+})
 
 const specialSources = {
   entry: 'Battlefield entry',
@@ -678,7 +664,7 @@ it('offers the Special Voidflare sources each Mindscape unlocks', () => {
   bold('3')
   show('Remielle', 4)
   expect(choices()).toEqual([entry, refill, spent])
-}, 20_000)
+})
 
 it('refills an empty Special Voidflare store at M4', () => {
   const { choose, equipped, score, bold, specialRow } =
@@ -695,7 +681,7 @@ it('refills an empty Special Voidflare store at M4', () => {
   expect(screen.getByText(/Full refill/).textContent).toBe('Full refill (3)')
   bold('3')
   expect(score()).toBe(full)
-}, 20_000)
+})
 
 it('shows no Special Luminize value once the M4 refill is spent', () => {
   const { choose, equipped, score, specialRow } = renderSpecialVoidflares(4)
@@ -706,7 +692,7 @@ it('shows no Special Luminize value once the M4 refill is spent', () => {
   expect(specialRow()).toBeUndefined()
   choose(specialSources.entry)
   expect(score()).toBe(full)
-}, 20_000)
+})
 
 it('quarters Special Luminize for the M6 fourth hit and flags it as locked at M5', () => {
   const { show, choose, score, bold } = renderSpecialVoidflares(6)
@@ -720,7 +706,7 @@ it('quarters Special Luminize for the M6 fourth hit and flags it as locked at M5
   expect(score()).toBe(0)
   // A locked source can still be swapped for an unlocked one.
   choose(specialSources.refill)
-}, 20_000)
+})
 
 it('clears the Special Voidflare refill through Phase Flow and Radiant Turn', async () => {
   const { select, choose, score, window } = renderSpecialVoidflares(5)
@@ -734,7 +720,7 @@ it('clears the Special Voidflare refill through Phase Flow and Radiant Turn', as
   expect(select().selectedOptions[0].text).toBe(spent)
   expect(screen.queryByRole('option', { name: refill })).toBeNull()
   expect(score()).toBe(0)
-}, 20_000)
+})
 
 it('keeps the M6 fourth hit available during Radiant Turn', async () => {
   const { choose, score, window } = renderSpecialVoidflares(6)
@@ -743,7 +729,7 @@ it('keeps the M6 fourth hit available during Radiant Turn', async () => {
   await window(buffWindows.inactive, buffWindows.radiant)
   choose(specialSources.fourth)
   expect(score()).toBeCloseTo(m6 / 4)
-}, 20_000)
+})
 
 function expectField(label: string, ...values: string[]) {
   const rows = screen.getAllByText(label)
@@ -817,7 +803,7 @@ it('unlocks Laceration and Maim at M1 and shares Crimson Inscription with M2', (
   fireEvent.click(inscriptions()[0])
   expectField('Gash Buildup Rate', '50%', '20%')
   expectField('Electric Direct DMG RES Ignore', '18%')
-}, 20_000)
+})
 
 it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => {
   const { show } = renderSheet('Anby', 5)
@@ -844,7 +830,7 @@ it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => 
   expect(screen.queryByText('EX Special DMG Bonus')).toBeNull()
   toggle(anby.m1Cond)
   expectField('Energy Generation Rate', '0%')
-}, 20_000)
+})
 
 // 3.4 HakushinData c89ce79, character/1181.json:1603; ZenlessData eb8d56d0,
 // Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_Talent_03.json:300
@@ -870,7 +856,7 @@ it('labels Grace’s Mindscape 4 Energy Generation Rate with the two attacks and
 
   toggle('Upon launching EX Special Attack')
   expectField(label, '0%')
-}, 20_000)
+})
 
 // 3.4 HakushinData c89ce79, character/1591.json:1605
 it('shows Sigrid’s Stun DMG Multiplier for direct hits while in Aerial Patrol Spear', () => {
@@ -878,7 +864,7 @@ it('shows Sigrid’s Stun DMG Multiplier for direct hits while in Aerial Patrol 
   expectField('Direct DMG Stun DMG Multiplier', '0%')
   toggle(sigrid.aerialPatrolSpear)
   expectField('Direct DMG Stun DMG Multiplier', '20%')
-}, 20_000)
+})
 
 // 3.4 HakushinData c89ce79, character/1591.json, Talents 1 and 6.
 it('keeps Sigrid’s descriptions readable and unlocks overflow at M1 and stage bonuses at M6', () => {
@@ -915,7 +901,7 @@ it('keeps Sigrid’s descriptions readable and unlocks overflow at M1 and stage 
   expectField(sigrid.m6_stage3_addlMult_, '100%')
   toggle(overflow)
   expectField(sigrid.m1_overflow_addlMult_, '100%')
-}, 20_000)
+})
 
 it('preserves Laceration when Claret drops to M0 and returns to M1', () => {
   const { show, onChange } = renderSheet('Claret', 1)
@@ -932,7 +918,7 @@ it('preserves Laceration when Claret drops to M0 and returns to M1', () => {
   expectField('Gash Buildup Rate', '0%', '20%')
   toggle(claret.lacerationTriggered)
   expectField('Gash Buildup Rate', '0%', '0%')
-}, 20_000)
+})
 
 it('uses the new agent’s unlocks when switching from M6 Anby to M0 Claret', () => {
   const { show } = renderSheet('Anby', 6)
@@ -942,7 +928,7 @@ it('uses the new agent’s unlocks when switching from M6 Anby to M0 Claret', ()
   expect(screen.queryByRole('button', { name: anby.m6Cond })).toBeNull()
   expectField('Gash Buildup Rate', '0%')
   expectClaretM0()
-}, 20_000)
+})
 
 it('keeps Sunbringer’s bonus Embermark skill list out of the tab order until M4', () => {
   const { show } = renderSheet('Sunbringer', 3)
@@ -952,4 +938,4 @@ it('keeps Sunbringer’s bonus Embermark skill list out of the tab order until M
   show('Sunbringer', 4)
   const skill = screen.getByRole('button', { name })
   expect(skill.tabIndex).toBe(0)
-}, 20_000)
+})

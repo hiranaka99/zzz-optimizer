@@ -1,30 +1,23 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { conditionalEntries } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { fireEvent, render } from '@testing-library/react'
-import { beforeAll, expect, it, vi } from 'vitest'
+import { fireEvent, type render } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Kafka_gen.json'
-import english from '../../../localization/assets/locales/en/char_Kafka.json'
-import { calc, type Setup } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import type { Setup } from '../formulaTestUtils'
+import {
+  renderSheet,
+  section,
+  sectionRows,
+  setupSheets,
+} from './sheetTestUtils'
 
 const key: CharacterKey = 'Kafka'
 
-setupVelinaSheet([key, 'Aria'])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Kafka_gen', generated)
-  i18n.addResourceBundle('en', 'char_Kafka', english)
-})
+setupSheets(key, 'Aria')
 
 const kafkaSheet = (setup: Setup, update?: SetConditionalFunc) =>
-  render(
-    <VelinaSheet main={key} calc={calc(key, setup)} update={update}>
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+  renderSheet(key, setup, update)
 
 const m6 = generated.mindscapes[6].name
 const afterUlt =
@@ -32,9 +25,7 @@ const afterUlt =
 
 /** The percentages in the Mindscape 6 section */
 const m6Values = (view: ReturnType<typeof render>) =>
-  [...view.container.querySelectorAll('li')]
-    .filter((row) => section(view, row) === m6)
-    .map((row) => row.textContent!.match(/[\d.]+%/)?.[0])
+  sectionRows(view, m6).map((row) => row.match(/[\d.]+%/)?.[0])
 
 // 30% DEF ignore, and 45% Anomaly Buildup Rate only with half-cost uses left:
 // HakushinData c89ce79, character/1651.json:1823

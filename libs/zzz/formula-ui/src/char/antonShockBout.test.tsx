@@ -1,50 +1,27 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { fireEvent, render, within } from '@testing-library/react'
-import { beforeAll, expect, it, vi } from 'vitest'
+import { fireEvent, type render, within } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Anton_gen.json'
 import english from '../../../localization/assets/locales/en/char_Anton.json'
 import { TagTitle } from '../components/TagTitle'
-import { calc, hitTag, text } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { hitTag, text } from '../formulaTestUtils'
+import { renderSheet, section, setupSheets } from './sheetTestUtils'
 
 const key: CharacterKey = 'Anton'
 const bout = 'Burst Mode Extra Shock Bout DMG (45% of the original Shock)'
 const source = 'Agent who inflicted the Shock'
 const id = (agent: CharacterKey) => Number(getCharacterMeta(agent).id)
 
-setupVelinaSheet([key, 'Grace', 'Koleda'])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Anton_gen', generated)
-  i18n.addResourceBundle('en', 'char_Anton', english)
-})
+setupSheets(key, 'Grace', 'Koleda')
 
 /** Anton's sheet at level 60 and Core F, with his saved settings */
 const antonSheet = (
   conds: Record<string, number>,
   squad: CharacterKey[] = ['Grace'],
   update?: SetConditionalFunc
-) =>
-  render(
-    <VelinaSheet
-      main={key}
-      calc={calc(key, { squad, conds })}
-      values={Object.entries(conds).map(([condKey, condValue]) => ({
-        sheet: key,
-        condKey,
-        src: key,
-        dst: null,
-        condValue,
-      }))}
-      update={update}
-    >
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+) => renderSheet(key, { squad, conds }, update)
 
 const row = (view: ReturnType<typeof render>, title: string) =>
   view.getByText(title).closest('li')!

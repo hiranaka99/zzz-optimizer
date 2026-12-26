@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import {
-  setupSoldier0AnbySheet,
-  soldier0AnbySheet,
-} from './soldier0AnbyTestFixture'
+import { renderSheet, setupSheets } from './sheetTestUtils'
 
-setupSoldier0AnbySheet()
+setupSheets('Soldier0Anby')
 
 /** The headings of the sheet's cards and of the sections inside them */
 function headings(potential: number) {
-  const view = soldier0AnbySheet({ potential })
+  const view = renderSheet('Soldier0Anby', { potential })
   const texts = (selector: string) =>
     [...view.container.querySelectorAll(selector)].map((el) => el.textContent)
   const result = { cards: texts('h3'), sections: texts('h4') }

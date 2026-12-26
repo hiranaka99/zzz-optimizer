@@ -1,9 +1,5 @@
 import { valueString } from '@genshin-optimizer/common/util'
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  DocumentDisplay,
-  type SetConditionalFunc,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
@@ -21,12 +17,11 @@ import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { dimReadForDisplay, joinCatalogRows } from '../catalogListing'
 import { formulaText } from '../formulaText'
-import { useTeammateBuffDisplayData } from '../teammate'
 import { AnomalyTiming } from './AnomalyTiming'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { condValues, Sheet, setupSheets, TeammateCard } from './sheetTestUtils'
 
-setupVelinaSheet([
+setupSheets(
   'Velina',
   'Roxy',
   'Piper',
@@ -37,24 +32,11 @@ setupVelinaSheet([
   'Aria',
   'Promeia',
   'Lucy',
-  'Ben',
-])
+  'Ben'
+)
 
 const missingContributor =
   'Choose one agent to supply all buildup for the consumed Anomaly.'
-
-function TeammateKit({ mindscape }: { mindscape: number }) {
-  const { kitDocuments } = useTeammateBuffDisplayData({
-    teammateKey: 'Velina',
-    mindscape,
-    sets: {},
-    wengine: undefined,
-  })
-  return kitDocuments.map((document, index) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: Mirror TeammateBuffsContent's fixed sheet order.
-    <DocumentDisplay key={index} document={document} />
-  ))
-}
 
 function renderSheet(
   members: CharacterKey[],
@@ -111,15 +93,12 @@ function renderSheet(
     view.rerender(sheetView())
   }
   function sheetView() {
-    const selections = Object.entries(values).map(([condKey, condValue]) => ({
-      sheet: sheetFor(condKey),
-      src: source(condKey),
-      dst: null,
-      condKey,
-      condValue,
-    }))
+    const selections = Object.entries(values).flatMap(([name, value]) =>
+      condValues(source(name), { [name]: value }, sheetFor(name))
+    )
     return (
-      <VelinaSheet
+      <Sheet
+        agent="Velina"
         main={main}
         calc={calc}
         values={selections}
@@ -129,13 +108,9 @@ function renderSheet(
         {main === 'Velina' ? (
           <CharMechanicsGroupedDisplay charKey="Velina" />
         ) : (
-          <TagContext.Provider
-            value={{ src: 'Velina', dst: main, preset: 'preset0' }}
-          >
-            <TeammateKit mindscape={mindscape} />
-          </TagContext.Provider>
+          <TeammateCard teammate="Velina" main={main} mindscape={mindscape} />
         )}
-      </VelinaSheet>
+      </Sheet>
     )
   }
   const view = render(sheetView())
@@ -156,9 +131,9 @@ function renderSheet(
   }
   function choose(label: string, name: string) {
     const select = view.getByRole('combobox', { name: label })
-    const option = within(select).getByRole('option', {
+    const option = within(select).getByRole<HTMLOptionElement>('option', {
       name,
-    }) as HTMLOptionElement
+    })
     fireEvent.change(select, { target: { value: option.value } })
   }
   return { view, optimize, choose, target, refresh }

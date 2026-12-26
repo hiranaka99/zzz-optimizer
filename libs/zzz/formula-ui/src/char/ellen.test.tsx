@@ -1,28 +1,13 @@
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Ellen_gen.json'
-import english from '../../../localization/assets/locales/en/char_Ellen.json'
-import { calc, type Setup } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows, section as sectionOf } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { expect, it } from 'vitest'
+import type { Setup } from '../formulaTestUtils'
+import { renderSheet, rows, sectionRows, setupSheets } from './sheetTestUtils'
 
 const key = 'Ellen'
 
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Ellen_gen', generated)
-  i18n.addResourceBundle('en', 'char_Ellen', english)
-})
+setupSheets(key)
 
 /** Ellen's sheet at level 60 and Core F */
-const ellenSheet = (setup: Setup) =>
-  render(
-    <VelinaSheet main={key} calc={calc(key, setup)}>
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+const ellenSheet = (setup: Setup) => renderSheet(key, setup)
 
 const core = 'Core Passive: Sharp-Toothed'
 
@@ -57,9 +42,7 @@ it.each([0, 1])(
     expect(
       rows(view, 'Dash Attack: Arctic Ambush (Charged Scissors) DMG Bonus')
     ).toEqual([{ section, value: 250 }])
-    const inSection = [...view.container.querySelectorAll('li')].filter(
-      (row) => sectionOf(view, row) === section
-    )
+    const inSection = sectionRows(view, section)
     expect(inSection).toHaveLength(1)
   }
 )

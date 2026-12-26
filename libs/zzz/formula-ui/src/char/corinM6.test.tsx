@@ -1,12 +1,12 @@
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { fireEvent, render } from '@testing-library/react'
-import { beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Corin_gen.json'
-import english from '../../../localization/assets/locales/en/char_Corin.json'
-import { calc } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows, section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { fireEvent } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
+import {
+  renderSheet,
+  rows,
+  section,
+  sectionRows,
+  setupSheets,
+} from './sheetTestUtils'
 
 const key = 'Corin'
 const m6 = 'Accumulated Release'
@@ -14,31 +14,10 @@ const chargeControl = "When Corin's extended slash hits an enemy"
 const bonus =
   'Dodge Counter, Special, EX Special, Quick Assist and Assist Follow-Up detonations • Extra Physical DMG from ATK'
 
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Corin_gen', generated)
-  i18n.addResourceBundle('en', 'char_Corin', english)
-})
+setupSheets(key)
 
 function corinSheet(mindscape: number, charge: number, update = vi.fn()) {
-  return render(
-    <VelinaSheet
-      main={key}
-      calc={calc(key, { mindscape, conds: { charge } })}
-      values={[
-        {
-          sheet: key,
-          src: key,
-          dst: null,
-          condKey: 'charge',
-          condValue: charge,
-        },
-      ]}
-      update={update}
-    >
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+  return renderSheet(key, { mindscape, conds: { charge } }, update)
 }
 
 // ZZZ 3.4 text: https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1061.json#L1738
@@ -50,9 +29,7 @@ it.each([
   (charge, value) => {
     const view = corinSheet(6, charge)
     expect(rows(view, bonus)).toEqual([{ section: m6, value }])
-    const m6Rows = [...view.container.querySelectorAll('li')].filter(
-      (row) => section(view, row) === m6
-    )
+    const m6Rows = sectionRows(view, m6)
     expect(m6Rows).toHaveLength(1)
   }
 )

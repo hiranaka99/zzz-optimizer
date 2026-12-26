@@ -1,87 +1,35 @@
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
+import { ownBuff } from '@genshin-optimizer/zzz/formula'
+import { render } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  own,
-  ownBuff,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { type RenderResult, render } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Rina_gen.json'
-import english from '../../../localization/assets/locales/en/char_Rina.json'
-import { useTeammateBuffDisplayData } from '../teammate'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section as sectionOf } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+  renderSheet,
+  Sheet,
+  section as sectionOf,
+  sectionRows,
+  setupSheets,
+  TeammateCard,
+} from './sheetTestUtils'
 
 const key: CharacterKey = 'Rina'
 const mate: CharacterKey = 'Grace'
 const section = 'Awakened Potential: Perfect Service'
 const label = 'When ordering Drusilla or Anastella to attack'
 
-setupVelinaSheet([key, mate])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Rina_gen', generated)
-  i18n.addResourceBundle('en', 'char_Rina', english)
-})
+setupSheets(key, mate)
 afterEach(() => {
   vi.unstubAllEnvs()
 })
 
 /** Rina at Core F with 38.4% initial PEN Ratio, and Grace, both level 60 */
-function show(
-  main: CharacterKey,
-  potential: number,
-  minions_onField: number,
-  children: ReactNode
-) {
-  const member = (key: CharacterKey, potential = 0) =>
-    charTagMapNodeEntries({
-      ...initialCharacterData(key),
-      level: 60,
-      promotion: 5,
-      potential,
-      core: 6,
-    })
-  const calc = zzzCalculatorWithEntries([
-    ...teamData([key, mate]),
-    ...withMember(
-      key,
-      ...member(key, potential),
-      ownBuff.initial.pen_.add(0.24)
-    ),
-    ...withMember(mate, ...member(mate)),
-    own.common.critMode.add('avg'),
-    conditionalEntries(key, key, null)('minions_onField', minions_onField),
-  ])
-  return render(
-    <VelinaSheet main={main} calc={calc}>
-      {children}
-    </VelinaSheet>
-  )
-}
-
-const rinaSheet = (potential: number, minions_onField = 1) =>
-  show(
-    key,
-    potential,
-    minions_onField,
-    <CharMechanicsGroupedDisplay charKey={key} />
-  )
-
-/** The text of each value row in the Perfect Service section */
-const potentialRows = (view: RenderResult) =>
-  [...view.container.querySelectorAll('li')]
-    .filter((row) => sectionOf(view, row) === section)
-    .map((row) => row.textContent!.trim())
+const setup = (potential: number, minions_onField = 1) => ({
+  potential,
+  conds: { minions_onField },
+  member: [ownBuff.initial.pen_.add(0.24)],
+  squad: [mate],
+})
+const rinaSheet = (potential: number, minions_onField?: number) =>
+  renderSheet(key, setup(potential, minions_onField))
 
 // HakushinData c89ce79, character/1211.json:1667-1712. With the 1.6%, Rina has
 // 40% in-combat PEN Ratio
@@ -94,7 +42,7 @@ it.each([
 ])(
   'shows the PEN Ratio, ATK and DEF of Perfect Service at Potential Lv. $potential',
   ({ potential, atk, def }) => {
-    expect(potentialRows(rinaSheet(potential))).toEqual([
+    expect(sectionRows(rinaSheet(potential), section)).toEqual([
       'PEN Ratio1.6%',
       `Combat ATK${atk}`,
       `Combat DEF${def}`,
@@ -104,7 +52,7 @@ it.each([
 
 it('keeps only the PEN Ratio while the minions are not ordered', () => {
   const view = rinaSheet(6, 0)
-  expect(potentialRows(view)).toEqual(['PEN Ratio1.6%'])
+  expect(sectionRows(view, section)).toEqual(['PEN Ratio1.6%'])
   // One toggle for the Core Passive, one for Perfect Service
   const toggles = view.getAllByRole('button', { name: label })
   expect(toggles.map((toggle) => sectionOf(view, toggle))).toContain(section)
@@ -116,31 +64,14 @@ it.each([0, 1])('hides the whole section at Potential Lv. %i', (potential) => {
   const view = rinaSheet(potential)
   expect(view.queryByRole('heading', { name: 'Potential' })).toBeNull()
   expect(view.queryByText(section)).toBeNull()
-  expect(potentialRows(view)).toEqual([])
+  expect(sectionRows(view, section)).toEqual([])
 })
 
-/** Rina's settings and buffs as the page of a teammate shows them */
-function TeammateCard() {
-  const { kitDocuments } = useTeammateBuffDisplayData({
-    teammateKey: key,
-    mindscape: 0,
-    sets: {},
-    wengine: undefined,
-  })
-  return kitDocuments.map((document, index) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: fixed teammate sheet order
-    <DocumentDisplay key={index} document={document} />
-  ))
-}
-
 it('shows a teammate the ATK and DEF, but not her own PEN Ratio', () => {
-  const view = show(
-    mate,
-    6,
-    1,
-    <TagContext.Provider value={{ src: key, dst: mate, preset: 'preset0' }}>
-      <TeammateCard />
-    </TagContext.Provider>
+  const view = render(
+    <Sheet agent={key} setup={setup(6)} main={mate}>
+      <TeammateCard teammate={key} main={mate} />
+    </Sheet>
   )
   const rows = [...view.container.querySelectorAll('li')].map((row) =>
     row.textContent!.trim()

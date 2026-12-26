@@ -2,23 +2,15 @@ import { valueString } from '@genshin-optimizer/common/util'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { own } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_AstraYao_gen.json'
-import english from '../../../localization/assets/locales/en/char_AstraYao.json'
+import { expect, it } from 'vitest'
 import { calc } from '../formulaTestUtils'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { Sheet, sectionRows, setupSheets } from './sheetTestUtils'
 
 const key = 'AstraYao'
 
-setupVelinaSheet([key, 'Evelyn', 'Miyabi', 'Trigger', 'Rina'])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_AstraYao_gen', generated)
-  i18n.addResourceBundle('en', 'char_AstraYao', english)
-})
+setupSheets(key, 'Evelyn', 'Miyabi', 'Trigger', 'Rina')
 
 /**
  * The titles and values in the Mindscape 4 section of Astra Yao's sheet, with
@@ -35,15 +27,13 @@ function m4Rows(
   })
   const atk = sheetCalc.compute(own.final.atk).val
   const view = render(
-    <VelinaSheet main={key} calc={sheetCalc}>
+    <Sheet agent={key} calc={sheetCalc}>
       <TagContext.Provider value={{ src: key, dst: recipient }}>
         <CharMechanicsGroupedDisplay charKey={key} />
       </TagContext.Provider>
-    </VelinaSheet>
+    </Sheet>
   )
-  const rows = [...view.container.querySelectorAll('li')]
-    .filter((row) => section(view, row) === '"Hair Upon Your Nape"')
-    .map((row) => row.textContent!.trim())
+  const rows = sectionRows(view, '"Hair Upon Your Nape"')
   view.unmount()
   return {
     rows,

@@ -1,56 +1,30 @@
 import { valueString } from '@genshin-optimizer/common/util'
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
-  charTagMapNodeEntries,
   conditionalEntries,
-  enemy,
   type FormulaRef,
   own,
   sameFormula,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { dimReadForDisplay, joinCatalogRows } from '../catalogListing'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { calc } from '../formulaTestUtils'
+import { condValues, Sheet, setupSheets } from './sheetTestUtils'
 
-setupVelinaSheet(['Velina', 'Roxy', 'Severian', 'Piper', 'Anby'])
+setupSheets('Velina', 'Roxy', 'Severian', 'Piper', 'Anby')
 
 function renderSheet(mate: 'Roxy' | 'Severian' | 'Piper' | 'Anby') {
   const values: Record<string, number> = {}
   function build() {
-    const members = ['Velina', mate] as const
-    const selections = Object.entries(values).map(([condKey, condValue]) => ({
-      sheet:
-        condKey === 'windswept' ? ('anomaly' as const) : ('Velina' as const),
-      src: 'Velina' as const,
-      dst: null,
-      condKey,
-      condValue,
-    }))
-    const calc = zzzCalculatorWithEntries([
-      ...teamData(members),
-      ...members.flatMap((key) =>
-        withMember(
-          key,
-          ...charTagMapNodeEntries({
-            ...initialCharacterData(key),
-            promotion: 5,
-            core: 6,
-            mindscape: 0,
-          })
-        )
-      ),
-      own.common.critMode.add('avg'),
-      enemy.common.unstun_.add(1),
-      ...selections.map(({ sheet, src, dst, condKey, condValue }) =>
-        conditionalEntries(sheet, src, dst)(condKey, condValue)
-      ),
-    ])
-    const member = calc.withTag({ src: 'Velina', dst: 'Velina' })
+    const { windswept = 0, ...conds } = values
+    const member = calc('Velina', {
+      squad: [mate],
+      conds,
+      team: [
+        conditionalEntries('anomaly', 'Velina', null)('windswept', windswept),
+      ],
+    })
     const rows = joinCatalogRows(
       'Velina',
       member.listFormulas(own.listing.formulas)
@@ -64,7 +38,17 @@ function renderSheet(mate: 'Roxy' | 'Severian' | 'Piper' | 'Anby') {
     const read = row && dimReadForDisplay(row, ref.dim, ref)?.read
     return {
       damage: read && member.compute(read).val,
-      content: <VelinaSheet calc={calc} values={selections} update={update} />,
+      content: (
+        <Sheet
+          agent="Velina"
+          calc={member}
+          values={[
+            ...condValues('Velina', conds),
+            ...condValues('Velina', { windswept }, 'anomaly'),
+          ]}
+          update={update}
+        />
+      ),
     }
   }
   const update: SetConditionalFunc = (sheet, name, src, dst, value) => {
@@ -85,9 +69,9 @@ function renderSheet(mate: 'Roxy' | 'Severian' | 'Piper' | 'Anby') {
   }
   function choose(label: string, name: string) {
     const select = view.getByRole('combobox', { name: label })
-    const option = within(select).getByRole('option', {
+    const option = within(select).getByRole<HTMLOptionElement>('option', {
       name,
-    }) as HTMLOptionElement
+    })
     fireEvent.change(select, { target: { value: option.value } })
   }
   function check(mult: string, share: string) {

@@ -1,28 +1,15 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Alice_gen.json'
-import english from '../../../localization/assets/locales/en/char_Alice.json'
-import { calc } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { renderSheet, setupSheets } from './sheetTestUtils'
 
 const key: CharacterKey = 'Alice'
 
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Alice_gen', generated)
-  i18n.addResourceBundle('en', 'char_Alice', english)
-})
+setupSheets(key)
 
 /** The value rows of Alice's Mindscape 2 section, as label and value */
 function m2Rows(mindscape: number) {
-  const view = render(
-    <VelinaSheet main={key} calc={calc(key, { mindscape })}>
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+  const view = renderSheet(key, { mindscape })
   const section = view
     .getByRole('heading', { name: generated.mindscapes[2].name })
     .closest('.MuiCard-root')!

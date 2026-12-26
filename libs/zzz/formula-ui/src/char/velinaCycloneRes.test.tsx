@@ -1,19 +1,11 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
+import { own } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { calc, type Setup } from '../formulaTestUtils'
+import { Sheet, setupSheets } from './sheetTestUtils'
 
-setupVelinaSheet(['Velina', 'Anby', 'Piper'])
+setupSheets('Velina', 'Anby', 'Piper')
 
 const key = 'Velina'
 function sheet(
@@ -21,36 +13,13 @@ function sheet(
   selections: Record<string, number>,
   update: SetConditionalFunc
 ) {
-  const members = eligible
-    ? ([key, 'Anby', 'Piper'] as const)
-    : ([key, 'Anby'] as const)
-  const values = Object.entries(selections).map(([condKey, condValue]) => ({
-    sheet: key,
-    src: key,
-    dst: null,
-    condKey,
-    condValue,
-  }))
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((member) =>
-      withMember(
-        member,
-        ...charTagMapNodeEntries({
-          ...initialCharacterData(member),
-          promotion: 5,
-          mindscape: 0,
-        })
-      )
-    ),
-    own.common.critMode.add('nonCrit'),
-    enemy.common.unstun_.add(1),
-    ...values.map(({ condKey, condValue }) =>
-      conditionalEntries(key, key, null)(condKey, condValue)
-    ),
-  ])
+  const setup: Setup = {
+    squad: eligible ? ['Anby', 'Piper'] : ['Anby'],
+    conds: selections,
+  }
+  const squad = calc(key, setup)
   function buildup(src: 'Velina' | 'Anby') {
-    const view = calc.withTag({ src, dst: src })
+    const view = squad.withTag({ src, dst: src })
     const target = view
       .listFormulas(own.listing.formulas)
       .find(({ tag }) => tag.name === 'anomalyBuildupInst')!
@@ -59,7 +28,7 @@ function sheet(
   return {
     wind: buildup('Velina'),
     electric: buildup('Anby'),
-    content: <VelinaSheet calc={calc} values={values} update={update} />,
+    content: <Sheet agent={key} setup={setup} calc={squad} update={update} />,
   }
 }
 

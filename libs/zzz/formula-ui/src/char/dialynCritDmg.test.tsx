@@ -1,11 +1,10 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { beforeAll, expect, it } from 'vitest'
-import { addSourceNames, openPanel } from '../formulaTestUtils'
-import { rows } from './cissiaTestFixture'
-import { dialynSheet, key, setupDialynSheet } from './dialynTestFixture'
+import { expect, it } from 'vitest'
+import { openPanel } from '../formulaTestUtils'
+import { renderSheet, rows, setupSheets } from './sheetTestUtils'
 
-setupDialynSheet(['Soldier11', 'Yixuan', 'Nicole'])
-beforeAll(addSourceNames)
+const key = 'Dialyn'
+setupSheets(key, 'Soldier11', 'Yixuan', 'Nicole')
 
 // "Dialyn's EX Special Attack CRIT DMG is increased by 50%" with an Attack or
 // Rupture teammate (char_Dialyn_gen.json ability)
@@ -16,7 +15,7 @@ it.each<{ teammate: CharacterKey; values: number[] }>([
 ])(
   'shows EX Special CRIT DMG $values on the sheet with $teammate',
   ({ teammate, values }) => {
-    const view = dialynSheet({ squad: [teammate] })
+    const view = renderSheet(key, { squad: [teammate] })
     expect(rows(view, 'EX Special CRIT DMG')).toEqual(
       values.map((value) => ({
         section: 'Additional Ability: External Line',

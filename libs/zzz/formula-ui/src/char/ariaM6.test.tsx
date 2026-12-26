@@ -12,23 +12,16 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { render, within } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
-import english from '../../../localization/assets/locales/en/char_Aria.json'
+import { expect, it } from 'vitest'
 import { dimReadForDisplay, joinCatalogRows } from '../catalogListing'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { Sheet, setupSheets } from './sheetTestUtils'
 
 const key = 'Aria'
-setupVelinaSheet([key, 'Phoenix'])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Aria_gen', generated)
-  i18n.addResourceBundle('en', 'char_Aria', english)
-})
+setupSheets(key, 'Phoenix')
 
+// Level 1, without DEF or CRITs, so the hits below can be worked out by hand
 function sheet(mindscape: number, savedToggle = 0) {
   const calc = zzzCalculatorWithEntries([
     ...teamData([key, 'Phoenix']),
@@ -73,11 +66,7 @@ function sheet(mindscape: number, savedToggle = 0) {
       if (!read) throw new Error(`Missing Optimize target ${name}`)
       return member.compute(read).val
     },
-    content: (
-      <VelinaSheet main={key} calc={calc}>
-        <CharMechanicsGroupedDisplay charKey={key} />
-      </VelinaSheet>
-    ),
+    content: <Sheet agent={key} calc={calc} />,
   }
 }
 

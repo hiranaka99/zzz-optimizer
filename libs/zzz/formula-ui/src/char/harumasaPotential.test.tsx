@@ -1,6 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { rows } from './cissiaTestFixture'
-import { harumasaSheet, setupHarumasaSheet } from './harumasaTestFixture'
+import { renderSheet, rows, setupSheets } from './sheetTestUtils'
 
 const section = 'Potential Awakening: Focus'
 const label =
@@ -8,7 +7,7 @@ const label =
 const combatAtk = 'Combat ATK%'
 const resIgn = 'Electric Dash Direct DMG RES Ignore'
 
-setupHarumasaSheet()
+setupSheets('Harumasa')
 afterEach(() => {
   vi.unstubAllEnvs()
 })
@@ -21,7 +20,7 @@ it.each([
 ])(
   'shows Focus with both of its buffs at Potential Lv. $potential',
   ({ potential, atk_, resIgn_ }) => {
-    const view = harumasaSheet(potential, { focus: 1 })
+    const view = renderSheet('Harumasa', { potential, conds: { focus: 1 } })
     expect(view.getAllByRole('button', { name: label })).toHaveLength(1)
     expect(rows(view, combatAtk)).toEqual([{ section, value: atk_ }])
     expect(rows(view, resIgn)).toEqual([{ section, value: resIgn_ }])
@@ -31,7 +30,7 @@ it.each([
 it.each([0, 1])('hides the whole section at Potential Lv. %i', (potential) => {
   // Zero rows show in development, so they can't pass for a hidden section
   vi.stubEnv('NODE_ENV', 'development')
-  const view = harumasaSheet(potential, { focus: 1 })
+  const view = renderSheet('Harumasa', { potential, conds: { focus: 1 } })
   expect(view.queryByRole('button', { name: label })).toBeNull()
   expect(view.queryByText(section)).toBeNull()
   expect(view.queryByRole('heading', { name: 'Potential' })).toBeNull()
@@ -40,7 +39,7 @@ it.each([0, 1])('hides the whole section at Potential Lv. %i', (potential) => {
 })
 
 it('keeps the section with Focus off from Potential Lv. 2', () => {
-  const view = harumasaSheet(2, { focus: 0 })
+  const view = renderSheet('Harumasa', { potential: 2, conds: { focus: 0 } })
   expect(view.getByRole('heading', { name: 'Potential' })).toBeTruthy()
   expect(view.getByRole('button', { name: label })).toBeTruthy()
   expect(rows(view, combatAtk)).toEqual([])

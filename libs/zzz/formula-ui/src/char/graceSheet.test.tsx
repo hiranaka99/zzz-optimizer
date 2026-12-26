@@ -1,32 +1,25 @@
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { render } from '@testing-library/react'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Grace_gen.json'
 import english from '../../../localization/assets/locales/en/char_Grace.json'
-import { calc, type Setup } from '../formulaTestUtils'
-import { useTeammateBuffDisplayData } from '../teammate'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows, section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import type { Setup } from '../formulaTestUtils'
+import {
+  renderSheet,
+  rows,
+  Sheet,
+  sectionRows,
+  setupSheets,
+  TeammateCard,
+} from './sheetTestUtils'
 
 const key: CharacterKey = 'Grace'
 
-setupVelinaSheet([key, 'Harumasa'])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Grace_gen', generated)
-  i18n.addResourceBundle('en', 'char_Grace', english)
-})
+setupSheets(key, 'Harumasa')
 
 /** Grace's sheet at level 60 and Core F, in a squad with Harumasa */
 const graceSheet = (setup: Setup) =>
-  render(
-    <VelinaSheet main={key} calc={calc(key, { squad: ['Harumasa'], ...setup })}>
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+  renderSheet(key, { squad: ['Harumasa'], ...setup })
 
 // HakushinData c89ce79, character/1181.json:1384 and 1482
 it.each([
@@ -43,29 +36,13 @@ it.each([
   }
 )
 
-/** Grace's settings and buffs as the page of a teammate shows them */
-function TeammateCard() {
-  const { kitDocuments } = useTeammateBuffDisplayData({
-    teammateKey: key,
-    mindscape: 0,
-    sets: {},
-    wengine: undefined,
-  })
-  return kitDocuments.map((document, index) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: fixed teammate sheet order
-    <DocumentDisplay key={index} document={document} />
-  ))
-}
-
 it('shows the Shock multiplier on a teammate’s page, but not her own buffs', () => {
   const mate: CharacterKey = 'Harumasa'
   const conds = { exSpecialHit: 2, fullZap: 1 }
   const view = render(
-    <VelinaSheet main={key} calc={calc(key, { squad: [mate], conds })}>
-      <TagContext.Provider value={{ src: key, dst: mate }}>
-        <TeammateCard />
-      </TagContext.Provider>
-    </VelinaSheet>
+    <Sheet agent={key} setup={{ squad: [mate], conds }}>
+      <TeammateCard teammate={key} main={mate} />
+    </Sheet>
   )
   expect(
     [...view.container.querySelectorAll('li')].map((row) =>
@@ -111,9 +88,7 @@ describe('Grace’s enhanced kit', () => {
 it('shows Mindscape 6 on the two skills it enhances only', () => {
   const m6Rows = (mindscape: number) => {
     const view = graceSheet({ mindscape, potential: 1, conds: { fullZap: 1 } })
-    const found = [...view.container.querySelectorAll('li')]
-      .filter((row) => section(view, row) === generated.mindscapes[6].name)
-      .map((row) => row.textContent!.trim())
+    const found = sectionRows(view, generated.mindscapes[6].name)
     view.unmount()
     return found
   }

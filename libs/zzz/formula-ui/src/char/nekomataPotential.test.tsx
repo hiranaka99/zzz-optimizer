@@ -1,23 +1,17 @@
 import { conditionalEntries } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Nekomata_gen.json'
-import english from '../../../localization/assets/locales/en/char_Nekomata.json'
-import { calc } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows, section as sectionOf } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { afterEach, expect, it, vi } from 'vitest'
+import {
+  renderSheet,
+  rows,
+  section as sectionOf,
+  setupSheets,
+} from './sheetTestUtils'
 
 const key = 'Nekomata'
 const section = 'Awakened Potential: Nightborne Instinct'
 const label = 'In the Pawpad Ambush state'
 
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Nekomata_gen', generated)
-  i18n.addResourceBundle('en', 'char_Nekomata', english)
-})
+setupSheets(key)
 afterEach(() => {
   vi.unstubAllEnvs()
 })
@@ -29,19 +23,12 @@ const nekomataSheet = (
   mindscape = 0,
   stunned = 0
 ) =>
-  render(
-    <VelinaSheet
-      main={key}
-      calc={calc(key, {
-        potential,
-        mindscape,
-        conds: { pawpad_ambush },
-        team: [conditionalEntries('enemy', key, null)('isStunned', stunned)],
-      })}
-    >
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+  renderSheet(key, {
+    potential,
+    mindscape,
+    conds: { pawpad_ambush },
+    team: [conditionalEntries('enemy', key, null)('isStunned', stunned)],
+  })
 
 type View = ReturnType<typeof nekomataSheet>
 

@@ -1,42 +1,17 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { fireEvent, render } from '@testing-library/react'
-import { beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_AstraYao_gen.json'
-import english from '../../../localization/assets/locales/en/char_AstraYao.json'
-import { calc } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { expect, it, vi } from 'vitest'
+import { Sheet, section, setupSheets } from './sheetTestUtils'
 
 const key = 'AstraYao'
 
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_AstraYao_gen', generated)
-  i18n.addResourceBundle('en', 'char_AstraYao', english)
-})
+setupSheets(key)
 
 /** Astra Yao's sheet at level 60 and Core F, with her saved settings */
 const astraSheet = (
   conds: Record<string, number>,
   update?: SetConditionalFunc
-) => (
-  <VelinaSheet
-    main={key}
-    calc={calc(key, { conds })}
-    values={Object.entries(conds).map(([condKey, condValue]) => ({
-      sheet: key,
-      condKey,
-      src: key,
-      dst: null,
-      condValue,
-    }))}
-    update={update}
-  >
-    <CharMechanicsGroupedDisplay charKey={key} />
-  </VelinaSheet>
-)
+) => <Sheet agent={key} setup={{ conds }} update={update} />
 
 const corePassive = 'Core Passive: "Graceful Andante"'
 

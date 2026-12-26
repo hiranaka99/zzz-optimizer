@@ -1,42 +1,20 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
+import { enemy, own } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { calc } from '../formulaTestUtils'
+import { Sheet, setupSheets } from './sheetTestUtils'
 
-setupVelinaSheet(['Velina', 'Roxy', 'Anby'])
+setupSheets('Velina', 'Roxy', 'Anby')
 
 function sheet(mindscape: number, mate: 'Roxy' | 'Anby') {
-  const key = 'Velina'
-  const members = [key, mate] as const
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(members),
-    ...members.flatMap((member) =>
-      withMember(
-        member,
-        ...charTagMapNodeEntries({
-          ...initialCharacterData(member),
-          promotion: 5,
-          mindscape: member === key ? mindscape : 0,
-        })
-      )
-    ),
-    own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
-    enemy.common.unstun_.add(1),
-    enemy.common.res_.wind.add(0.3),
-  ])
+  const view = calc('Velina', {
+    mindscape,
+    squad: [mate],
+    team: [enemy.common.res_.wind.add(0.3)],
+  })
   const setConditional = vi.fn<SetConditionalFunc>()
-  const content = <VelinaSheet calc={calc} update={setConditional} />
-  const view = calc.withTag({ src: key, dst: key })
+  const content = <Sheet agent="Velina" calc={view} update={setConditional} />
   const windswept = view
     .listFormulas(own.listing.formulas)
     .find(({ tag }) => tag.name === 'anomalyDmgInst')!

@@ -1,86 +1,21 @@
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  enemy,
-  own,
-  ownBuff,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { render, within } from '@testing-library/react'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Norma_gen.json'
-import english from '../../../localization/assets/locales/en/char_Norma.json'
-import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
-import { loadTeamSheets } from '../teamSheets'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { own, ownBuff } from '@genshin-optimizer/zzz/formula'
+import { within } from '@testing-library/react'
+import { expect, it } from 'vitest'
+import { calc } from '../formulaTestUtils'
+import { renderSheet, setupSheets } from './sheetTestUtils'
 
 const key = 'Norma'
-
-beforeAll(async () => {
-  await loadTeamSheets([key], [])
-  i18n.addResourceBundle('en', 'char_Norma', english)
-  i18n.addResourceBundle('en', 'char_Norma_gen', generated)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-})
-
-afterAll(() => {
-  vi.unstubAllGlobals()
-})
+setupSheets(key)
 
 it('shows the Core Passive CRIT DMG, Daze and ATK fields', () => {
-  const data = initialCharacterData(key)
-  const entries = charTagMapNodeEntries({ ...data, promotion: 5, core: 6 })
-  const probe = zzzCalculatorWithEntries([
-    ...teamData([key]),
-    ...withMember(key, ...entries),
-  ])
-  const crit_ = probe
-    .withTag({ src: key, dst: key })
-    .compute(own.initial.crit_).val
-  const calc = zzzCalculatorWithEntries([
-    ...teamData([key]),
-    ...withMember(
-      key,
-      ...entries,
+  const crit_ = calc(key, {}).compute(own.initial.crit_).val
+  const view = renderSheet(key, {
+    member: [
       // Initial CRIT Rate 70%, and 500 Sheer Force from a squad buff
       ownBuff.initial.crit_.add(0.7 - crit_),
-      ownBuff.combat.sheerForce.add(500)
-    ),
-    own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
-    enemy.common.unstun_.add(1),
-  ])
-  const view = render(
-    <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calc as Calculator}>
-        <TagContext.Provider value={{ src: key, dst: key }}>
-          <SetConditionalContext.Provider value={vi.fn()}>
-            <ConditionalValuesContext.Provider value={[]}>
-              <CharMechanicsGroupedDisplay charKey={key} />
-            </ConditionalValuesContext.Provider>
-          </SetConditionalContext.Provider>
-        </TagContext.Provider>
-      </CalcContext.Provider>
-    </ThemeProvider>
-  )
+      ownBuff.combat.sheerForce.add(500),
+    ],
+  })
 
   function expectField(label: string, value: string) {
     const row = view.getByText(label).closest('li')!

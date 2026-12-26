@@ -1,20 +1,10 @@
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Yuzuha_gen.json'
-import english from '../../../localization/assets/locales/en/char_Yuzuha.json'
-import { calc } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { renderSheet, rows, setupSheets } from './sheetTestUtils'
 
 const key = 'Yuzuha'
 
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Yuzuha_gen', generated)
-  i18n.addResourceBundle('en', 'char_Yuzuha', english)
-})
+setupSheets(key)
 
 const { BasicAttackSugarburstSparkles, BasicAttackSugarburstSparklesMax } =
   generated.basic
@@ -27,11 +17,7 @@ it.each([
 ])(
   'shows the Anomaly Buildup Rate of both Sugarburst attacks at Basic level %i',
   (skillLevel, value) => {
-    const view = render(
-      <VelinaSheet main={key} calc={calc(key, { skillLevel })}>
-        <CharMechanicsGroupedDisplay charKey={key} />
-      </VelinaSheet>
-    )
+    const view = renderSheet(key, { skillLevel })
     const title =
       'Basic Attack: Sugarburst Sparkles (including Max) Anomaly Buildup increase'
     expect(rows(view, title)).toEqual([

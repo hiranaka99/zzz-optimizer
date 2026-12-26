@@ -10,16 +10,13 @@ import {
   registeredBuffName,
 } from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { isTagTitleElement } from '../components/TagTitle'
 import type { Setup } from '../formulaTestUtils'
-import { calc } from '../formulaTestUtils'
 import { charSheets, loadTeamSheets } from '../teamSheets'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { renderSheet, setupSheets } from './sheetTestUtils'
 
-setupVelinaSheet([])
+setupSheets()
 
 type Case = Omit<Setup, 'mindscape'> & {
   key: CharacterKey
@@ -297,11 +294,7 @@ it.each(cases)(
     ])
     i18n.addResourceBundle('en', `char_${key}`, english.default)
     i18n.addResourceBundle('en', `char_${key}_gen`, generated.default)
-    const view = render(
-      <VelinaSheet main={key} calc={calc(key, { ...setup, mindscape: 6 })}>
-        <CharMechanicsGroupedDisplay charKey={key} />
-      </VelinaSheet>
-    )
+    const view = renderSheet(key, { ...setup, mindscape: 6 })
     const expected = [...labels, ...wholeType]
     const shown = [...new Set(expected)].flatMap((label) =>
       view

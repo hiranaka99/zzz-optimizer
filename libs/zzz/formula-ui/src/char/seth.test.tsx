@@ -1,32 +1,15 @@
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Seth_gen.json'
-import english from '../../../localization/assets/locales/en/char_Seth.json'
-import { calc } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { expect, it } from 'vitest'
+import { renderSheet, sectionRows, setupSheets } from './sheetTestUtils'
 
 const key = 'Seth'
 const m6 = 'Idealist'
 
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Seth_gen', generated)
-  i18n.addResourceBundle('en', 'char_Seth', english)
-})
+setupSheets(key)
 
 /** The rows in the Mindscape 6 section of Seth's sheet */
 function m6Rows(mindscape: number) {
-  const view = render(
-    <VelinaSheet main={key} calc={calc(key, { mindscape })}>
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
-  return [...view.container.querySelectorAll('li')]
-    .filter((row) => section(view, row) === m6)
-    .map((row) => row.textContent)
+  const view = renderSheet(key, { mindscape })
+  return sectionRows(view, m6)
 }
 
 // ZZZ 3.4 text: https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1271.json#L1615

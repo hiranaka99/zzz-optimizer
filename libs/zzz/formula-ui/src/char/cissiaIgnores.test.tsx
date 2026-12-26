@@ -1,11 +1,16 @@
-import { render } from '@testing-library/react'
+import { ownBuff } from '@genshin-optimizer/zzz/formula'
 import { expect, it } from 'vitest'
-import { cissiaSheet, rows, setupCissiaSheet } from './cissiaTestFixture'
+import { renderSheet, rows, setupSheets } from './sheetTestUtils'
 
-setupCissiaSheet()
+setupSheets('Cissia')
+
 /** Cissia with 1.7 initial Energy Regen */
 const sheet = (mindscape: number, venom: number) =>
-  render(cissiaSheet({ mindscape, extraEnerRegen: 0.14, conds: { venom } }))
+  renderSheet('Cissia', {
+    mindscape,
+    member: [ownBuff.initial.enerRegen.add(0.14)],
+    conds: { venom },
+  })
 
 const defIgn = 'Squad Electric DEF ignore'
 const resIgn = 'Squad Electric RES ignore'

@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Soldier0Anby_gen.json'
 import english from '../../../localization/assets/locales/en/char_Soldier0Anby.json'
-import { section } from './cissiaTestFixture'
-import {
-  setupSoldier0AnbySheet,
-  soldier0AnbySheet,
-} from './soldier0AnbyTestFixture'
+import { renderSheet, section, setupSheets } from './sheetTestUtils'
 
-setupSoldier0AnbySheet()
+setupSheets('Soldier0Anby')
 
 /** The Silver Star toggles and value rows under one Mindscape's heading */
 function mindscapeSection(mindscape: 2 | 4, markedWithSilverStar: 0 | 1) {
-  const view = soldier0AnbySheet({ mindscape: 4 }, { markedWithSilverStar })
+  const view = renderSheet('Soldier0Anby', {
+    mindscape: 4,
+    conds: { markedWithSilverStar },
+  })
   const inSection = (el: Element) =>
     section(view, el) === generated.mindscapes[mindscape].name
   const toggles = view

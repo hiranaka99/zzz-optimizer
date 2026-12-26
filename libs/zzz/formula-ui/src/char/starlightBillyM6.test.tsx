@@ -1,13 +1,13 @@
-import { render } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { label } from './nangongYuTestFixture'
 import {
-  rows,
-  setupStarlightBillySheet,
-  starlightBillySheet,
-} from './starlightBillyTestFixture'
+  label,
+  renderSheet,
+  rowTexts,
+  Sheet,
+  setupSheets,
+} from './sheetTestUtils'
 
-setupStarlightBillySheet()
+setupSheets('StarlightBilly')
 
 const setting = label(
   'Brilliant Starlight stacks consumed by the Ultimate or Basic Attack: Full-Throttle Starlight'
@@ -18,26 +18,30 @@ const extraDmg =
 
 // ZZZ 3.4 text, HakushinData c89ce79, character/1531.json#L1690
 it('shows the Mindscape 6 Sheer DMG, and the extra DMG of the stacks used', () => {
-  const view = render(starlightBillySheet({ mindscape: 6 }))
+  const view = renderSheet('StarlightBilly', { mindscape: 6 })
   expect(view.getByText(setting)).toBeTruthy()
-  expect(rows(view, sheerDmg)).toEqual([expect.stringMatching(/18(\.0)?%/)])
-  expect(rows(view, extraDmg)).toEqual([])
+  expect(rowTexts(view, sheerDmg)).toEqual([expect.stringMatching(/18(\.0)?%/)])
+  expect(rowTexts(view, extraDmg)).toEqual([])
   for (const [brilliantStarlight, value] of [
-    [1, /\D100(\.0)?%/],
-    [2, /\D200(\.0)?%/],
+    [1, /^100(\.0)?%/],
+    [2, /^200(\.0)?%/],
   ] as const) {
     view.rerender(
-      starlightBillySheet({ mindscape: 6, conds: { brilliantStarlight } })
+      <Sheet
+        agent="StarlightBilly"
+        setup={{ mindscape: 6, conds: { brilliantStarlight } }}
+      />
     )
-    expect(rows(view, extraDmg)).toEqual([expect.stringMatching(value)])
+    expect(rowTexts(view, extraDmg)).toEqual([expect.stringMatching(value)])
   }
 })
 
 it('hides the Mindscape 6 effects below Mindscape 6, even with a saved setting', () => {
-  const view = render(
-    starlightBillySheet({ mindscape: 5, conds: { brilliantStarlight: 2 } })
-  )
+  const view = renderSheet('StarlightBilly', {
+    mindscape: 5,
+    conds: { brilliantStarlight: 2 },
+  })
   expect(view.queryByText(setting)).toBeNull()
-  expect(rows(view, sheerDmg)).toEqual([])
-  expect(rows(view, extraDmg)).toEqual([])
+  expect(rowTexts(view, sheerDmg)).toEqual([])
+  expect(rowTexts(view, extraDmg)).toEqual([])
 })

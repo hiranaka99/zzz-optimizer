@@ -1,49 +1,11 @@
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, describe, expect, it } from 'vitest'
-import janeGenerated from '../../../dm-localization/assets/locales/en/char_Jane_gen.json'
-import janeEnglish from '../../../localization/assets/locales/en/char_Jane.json'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { describe, expect, it } from 'vitest'
+import { renderSheet, section, setupSheets } from './sheetTestUtils'
 
-setupVelinaSheet(['Jane'])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Jane_gen', janeGenerated)
-  i18n.addResourceBundle('en', 'char_Jane', janeEnglish)
-})
+setupSheets('Jane')
 
 /** The sheet's section cards, and the text of each row in the Potential card */
 function sheet(potential: number) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(['Jane']),
-    ...withMember(
-      'Jane',
-      ...charTagMapNodeEntries({
-        ...initialCharacterData('Jane'),
-        level: 60,
-        promotion: 5,
-        core: 6,
-        potential,
-      })
-    ),
-    own.common.critMode.add('nonCrit'),
-    enemy.common.unstun_.add(1),
-  ])
-  const view = render(
-    <VelinaSheet main="Jane" calc={calc}>
-      <CharMechanicsGroupedDisplay charKey="Jane" />
-    </VelinaSheet>
-  )
+  const view = renderSheet('Jane', { potential })
   const cards = [...view.container.querySelectorAll('h3')]
   const card = cards.find(({ textContent }) => textContent === 'Potential')
   const result = {

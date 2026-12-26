@@ -1,60 +1,30 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
+import { conditionalEntries } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, render, within } from '@testing-library/react'
-import { beforeAll, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import english from '../../../localization/assets/locales/en/char_Kafka.json'
 import { OptTargetSelectedLabel } from '../optTargetDisplay'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { condValues, Sheet, setupSheets } from './sheetTestUtils'
 
-setupVelinaSheet(['Kafka'])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Kafka', english)
-})
+setupSheets('Kafka')
 
-function sheet(enemyAnomaly: number, update?: SetConditionalFunc) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData(['Kafka']),
-    ...withMember(
-      'Kafka',
-      ...charTagMapNodeEntries({
-        ...initialCharacterData('Kafka'),
-        promotion: 5,
-        mindscape: 4,
-      })
-    ),
-    conditionalEntries('anomaly', 'Kafka', null)('enemyAnomaly', enemyAnomaly),
-    own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
-    enemy.common.unstun_.add(1),
-  ])
-  const values = enemyAnomaly
-    ? [
-        {
-          sheet: 'anomaly',
-          condKey: 'enemyAnomaly',
-          src: 'Kafka',
-          dst: null,
-          condValue: enemyAnomaly,
-        },
-      ]
-    : []
-  return (
-    <VelinaSheet calc={calc} main="Kafka" values={values} update={update}>
-      <CharMechanicsGroupedDisplay charKey="Kafka" />
-    </VelinaSheet>
-  )
-}
+const sheet = (enemyAnomaly: number, update?: SetConditionalFunc) => (
+  <Sheet
+    agent="Kafka"
+    setup={{
+      mindscape: 4,
+      team: [
+        conditionalEntries(
+          'anomaly',
+          'Kafka',
+          null
+        )('enemyAnomaly', enemyAnomaly),
+      ],
+    }}
+    values={condValues('Kafka', { enemyAnomaly }, 'anomaly')}
+    update={update}
+  />
+)
 
 const label = 'Anomaly on the enemy: '
 const hitTitles = Object.entries(english)

@@ -1,21 +1,12 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Yanagi_gen.json'
 import english from '../../../localization/assets/locales/en/char_Yanagi.json'
-import { calc } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { renderSheet, section, setupSheets } from './sheetTestUtils'
 
 const key: CharacterKey = 'Yanagi'
 
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Yanagi_gen', generated)
-  i18n.addResourceBundle('en', 'char_Yanagi', english)
-})
+setupSheets(key)
 
 const exSpecial = generated.special.EXSpecialAttackGekkaRuten.name
 const ultimate = generated.chain.UltimateRaieiTenge.name
@@ -32,11 +23,7 @@ it.each([
 ])(
   'at M$mindscape, keeps the thrusts off the Ultimate but not its Polarity Disorder type',
   ({ mindscape, thrustSections }) => {
-    const view = render(
-      <VelinaSheet main={key} calc={calc(key, { mindscape })}>
-        <CharMechanicsGroupedDisplay charKey={key} />
-      </VelinaSheet>
-    )
+    const view = renderSheet(key, { mindscape })
     const sections = (role: 'button' | 'slider', name: string) =>
       view.getAllByRole(role, { name }).map((el) => section(view, el))
     expect(sections('slider', english.m2Cond)).toEqual(thrustSections)
