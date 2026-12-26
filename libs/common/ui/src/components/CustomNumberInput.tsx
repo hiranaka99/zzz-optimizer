@@ -1,5 +1,5 @@
-import type { ButtonProps, InputProps } from '@mui/material'
-import { Button, InputBase, styled } from '@mui/material'
+import type { InputProps } from '@mui/material'
+import { InputBase, styled } from '@mui/material'
 import type { ChangeEvent, KeyboardEvent } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 export type CustomNumberInputProps = Omit<InputProps, 'onChange'> & {
@@ -7,8 +7,6 @@ export type CustomNumberInputProps = Omit<InputProps, 'onChange'> & {
   onChange: (newValue: number | undefined) => void
   disabled?: boolean
   float?: boolean
-  allowEmpty?: boolean
-  disableNegative?: boolean
 }
 
 export const StyledInputBase = styled(InputBase)(
@@ -26,31 +24,6 @@ export const StyledInputBase = styled(InputBase)(
     },
   })
 )
-
-const Wrapper = styled(Button)(({ theme }) => ({
-  backgroundColor: theme.palette.primary.main,
-  padding: 0,
-  overflow: 'hidden',
-  div: {
-    width: '100%',
-    height: '100%',
-  },
-}))
-
-// wrap the Input with this when using the input in a buttongroup
-export function CustomNumberInputButtonGroupWrapper({
-  children,
-  disableRipple,
-  disableFocusRipple,
-  disableTouchRipple,
-  ...props
-}: ButtonProps) {
-  return (
-    <Wrapper disableRipple disableFocusRipple disableTouchRipple {...props}>
-      {children}
-    </Wrapper>
-  )
-}
 
 export function CustomNumberInput({
   value = 0,

@@ -1,13 +1,5 @@
 import type { SortConfigs } from '@genshin-optimizer/common/util'
-import {
-  type AttributeKey,
-  allAttributeKeys,
-  allCharacterRarityKeys,
-  allSpecialtyKeys,
-  type CharacterKey,
-  type CharacterRarityKey,
-  type SpecialtyKey,
-} from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 export const characterSortKeys = ['new', 'level', 'rarity', 'name'] as const
@@ -38,19 +30,3 @@ export const characterSortMap: Partial<
   level: ['level', 'rarity', 'name'],
   rarity: ['rarity', 'level', 'name'],
 }
-
-export const initialCharacterDisplayState = (): {
-  sortType: CharacterSortKey
-  ascending: boolean
-  specialtyType: SpecialtyKey[]
-  attribute: AttributeKey[]
-  rarity: CharacterRarityKey[]
-  pageIndex: number
-} => ({
-  sortType: characterSortKeys[0],
-  ascending: false,
-  specialtyType: [...allSpecialtyKeys],
-  attribute: [...allAttributeKeys],
-  rarity: [...allCharacterRarityKeys],
-  pageIndex: 0,
-})
