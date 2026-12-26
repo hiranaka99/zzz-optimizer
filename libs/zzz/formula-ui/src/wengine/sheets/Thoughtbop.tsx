@@ -1,45 +1,30 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as Thoughtbop from '@genshin-optimizer/zzz/formula/meta/wengine/Thoughtbop'
-import { st, tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff, st, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'Thoughtbop'
-const [chg, ch] = trans('wengine', key)
+const key = 'Thoughtbop'
+const [, ch] = trans('wengine', key)
 const cond = Thoughtbop.conditionals
 const buff = Thoughtbop.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      label: st('offField'),
+      metadata: cond.offField,
+      fields: [fieldForBuff(buff.cond_enerRegen)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: st('offField'),
-        metadata: cond.offField,
-        fields: [tagToTagField(buff.cond_enerRegen.tag)],
-      },
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('physExSpecialUsed'),
+      metadata: cond.physExSpecialUsed,
+      fields: [
+        fieldForBuff(buff.team_common_dmg_),
+        fieldForBuff(buff.team_atk_),
+      ],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('physExSpecialUsed'),
-        metadata: cond.physExSpecialUsed,
-        fields: [
-          tagToTagField(buff.team_common_dmg_.tag),
-          tagToTagField(buff.team_atk_.tag),
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

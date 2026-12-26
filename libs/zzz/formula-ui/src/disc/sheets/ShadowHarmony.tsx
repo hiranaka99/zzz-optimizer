@@ -1,43 +1,24 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as ShadowHarmony from '@genshin-optimizer/zzz/formula/meta/disc/ShadowHarmony'
-import { tagToTagField, trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { fieldForBuff, trans } from '../../util'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = 'ShadowHarmony'
-const [chg, ch] = trans('disc', key)
+const key = 'ShadowHarmony'
+const [, ch] = trans('disc', key)
 const cond = ShadowHarmony.conditionals
 const buff = ShadowHarmony.buffs
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
+export default discSheet(key, {
+  4: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('set4_cond_stacks'),
+        metadata: cond.stacks,
+        fields: [
+          fieldForBuff(buff.set4_stack_atk_),
+          fieldForBuff(buff.set4_stack_crit_),
+        ],
       },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
-      },
-      {
-        type: 'conditional',
-        conditional: {
-          label: ch('set4_cond_stacks'),
-          metadata: cond.stacks,
-          fields: [
-            tagToTagField(buff.set4_stack_atk_.tag),
-            tagToTagField(buff.set4_stack_crit_.tag),
-          ],
-        },
-      },
-    ],
-  },
-}
-export default sheet
+    },
+  ],
+})

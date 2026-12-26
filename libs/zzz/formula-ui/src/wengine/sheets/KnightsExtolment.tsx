@@ -1,38 +1,22 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as KnightsExtolment from '@genshin-optimizer/zzz/formula/meta/wengine/KnightsExtolment'
-import { fieldForBuff } from '../../char/sheetUtil'
-import { trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'KnightsExtolment'
-const [chg, ch] = trans('wengine', key)
+const key = 'KnightsExtolment'
+const [, ch] = trans('wengine', key)
 const cond = KnightsExtolment.conditionals
 const buff = KnightsExtolment.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond'),
+      metadata: cond.battleEdge,
+      fields: [
+        fieldForBuff(buff.cond_crit_dmg_),
+        fieldForBuff(buff.cond_ice_resIgn_),
+      ],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond'),
-        metadata: cond.battleEdge,
-        fields: [
-          fieldForBuff(buff.cond_crit_dmg_),
-          fieldForBuff(buff.cond_ice_resIgn_),
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

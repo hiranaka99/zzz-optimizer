@@ -1,40 +1,21 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as HormonePunk from '@genshin-optimizer/zzz/formula/meta/disc/HormonePunk'
-import { tagToTagField, trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { fieldForBuff, trans } from '../../util'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = 'HormonePunk'
-const [chg, ch] = trans('disc', key)
+const key = 'HormonePunk'
+const [, ch] = trans('disc', key)
 const cond = HormonePunk.conditionals
 const buff = HormonePunk.buffs
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
+export default discSheet(key, {
+  4: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('set4_cond'),
+        metadata: cond.entering_combat,
+        fields: [fieldForBuff(buff.set4_cond_entering_combat)],
       },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
-      },
-      {
-        type: 'conditional',
-        conditional: {
-          label: ch('set4_cond'),
-          metadata: cond.entering_combat,
-          fields: [tagToTagField(buff.set4_cond_entering_combat.tag)],
-        },
-      },
-    ],
-  },
-}
-export default sheet
+    },
+  ],
+})

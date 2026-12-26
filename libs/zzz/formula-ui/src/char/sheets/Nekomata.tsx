@@ -1,8 +1,8 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Nekomata from '@genshin-optimizer/zzz/formula/meta/char/Nekomata'
 import dm from '@genshin-optimizer/zzz/stats/char/Nekomata'
-import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { fieldForBuff, st, trans } from '../../util'
+import { createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Nekomata'
 const [, ch] = trans('char', key)

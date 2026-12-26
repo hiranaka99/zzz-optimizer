@@ -1,44 +1,25 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as RequiemAraneae from '@genshin-optimizer/zzz/formula/meta/wengine/RequiemAraneae'
 import dm from '@genshin-optimizer/zzz/stats/wengine/RequiemAraneae'
-import { fieldForBuff } from '../../char/sheetUtil'
-import { trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { durationField, fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'RequiemAraneae'
-const [chg, ch] = trans('wengine', key)
+const key = 'RequiemAraneae'
+const [, ch] = trans('wengine', key)
 const cond = RequiemAraneae.conditionals
 const buff = RequiemAraneae.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond_electricExSpecialUsed'),
+      metadata: cond.electricExSpecialUsed,
+      fields: [
+        fieldForBuff(buff.cond_anomProf),
+        fieldForBuff(buff.cond_common_dmg_),
+        fieldForBuff(buff.cond_disorder_dmg_),
+        durationField(dm.duration),
+      ],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond_electricExSpecialUsed'),
-        metadata: cond.electricExSpecialUsed,
-        fields: [
-          fieldForBuff(buff.cond_anomProf),
-          fieldForBuff(buff.cond_common_dmg_),
-          fieldForBuff(buff.cond_disorder_dmg_),
-          {
-            title: 'Duration', // TODO: L10n,
-            fieldValue: dm.duration,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

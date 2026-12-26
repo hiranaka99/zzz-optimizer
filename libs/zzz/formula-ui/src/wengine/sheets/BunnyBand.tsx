@@ -1,38 +1,23 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as BunnyBand from '@genshin-optimizer/zzz/formula/meta/wengine/BunnyBand'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'BunnyBand'
-const [chg, ch] = trans('wengine', key)
+const key = 'BunnyBand'
+const [, ch] = trans('wengine', key)
 const cond = BunnyBand.conditionals
 const buff = BunnyBand.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [fieldForBuff(buff.passive_hp_)],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond'),
+      metadata: cond.wearerShielded,
+      fields: [fieldForBuff(buff.atk_)],
     },
-    {
-      type: 'fields',
-      fields: [tagToTagField(buff.passive_hp_.tag)],
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond'),
-        metadata: cond.wearerShielded,
-        fields: [tagToTagField(buff.atk_.tag)],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

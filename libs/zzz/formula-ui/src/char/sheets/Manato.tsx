@@ -1,8 +1,8 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Manato from '@genshin-optimizer/zzz/formula/meta/char/Manato'
 import dm from '@genshin-optimizer/zzz/stats/char/Manato'
-import { st, trans } from '../../util'
-import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { fieldForBuff, st, trans } from '../../util'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Manato'
 const [, ch] = trans('char', key)

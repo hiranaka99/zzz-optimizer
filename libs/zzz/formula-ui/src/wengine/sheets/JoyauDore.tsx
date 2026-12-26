@@ -1,18 +1,13 @@
 import { NumberInputLazy } from '@genshin-optimizer/common/ui'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  type UISheetElement,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import { ConditionalValuesContext } from '@genshin-optimizer/game-opt/sheet-ui'
 import { read } from '@genshin-optimizer/pando/engine'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import { defaultTeam } from '@genshin-optimizer/zzz/db'
 import { useTeam } from '@genshin-optimizer/zzz/db-ui'
 import * as JoyauDore from '@genshin-optimizer/zzz/formula/meta/wengine/JoyauDore'
 import { InputAdornment, Stack } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import { fieldForBuff } from '../../char/sheetUtil'
 import {
   useSetConditionals,
   useSetupOwner,
@@ -20,11 +15,11 @@ import {
   useZzzCalcContext,
 } from '../../hooks'
 import { teamBuffControl } from '../../teammate/teamBuffDocuments'
-import { trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'JoyauDore'
-const [chg, ch] = trans('wengine', key)
+const key = 'JoyauDore'
+const [, ch] = trans('wengine', key)
 const cond = JoyauDore.conditionals
 const buff = JoyauDore.buffs
 
@@ -109,37 +104,24 @@ function ContributorShares() {
   )
 }
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [fieldForBuff(buff.passive_anomProf)],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond_windExSpecialUsed'),
+      metadata: cond.windExSpecialUsed,
+      fields: [
+        {
+          title: ch('cond_vortex_windswept_buff_'),
+          fieldRef: buff.cond_vortex_windswept_buff_.tag,
+        },
+        fieldForBuff(buff.cond_anomProf),
+        teamBuffControl(buff.cond_anomProf.tag, <BuildupCoverage />),
+      ],
     },
-    {
-      type: 'fields',
-      fields: [fieldForBuff(buff.passive_anomProf)],
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond_windExSpecialUsed'),
-        metadata: cond.windExSpecialUsed,
-        fields: [
-          {
-            title: ch('cond_vortex_windswept_buff_'),
-            fieldRef: buff.cond_vortex_windswept_buff_.tag,
-          },
-          fieldForBuff(buff.cond_anomProf),
-          teamBuffControl(buff.cond_anomProf.tag, <BuildupCoverage />),
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

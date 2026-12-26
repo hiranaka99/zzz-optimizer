@@ -1,34 +1,19 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as SixShooter from '@genshin-optimizer/zzz/formula/meta/wengine/SixShooter'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'SixShooter'
-const [chg, ch] = trans('wengine', key)
+const key = 'SixShooter'
+const [, ch] = trans('wengine', key)
 const cond = SixShooter.conditionals
 const buff = SixShooter.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond'),
+      metadata: cond.charge,
+      fields: [fieldForBuff(buff.exSpecial_daze_)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond'),
-        metadata: cond.charge,
-        fields: [tagToTagField(buff.exSpecial_daze_.tag)],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

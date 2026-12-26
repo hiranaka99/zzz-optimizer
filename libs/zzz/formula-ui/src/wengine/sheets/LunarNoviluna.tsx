@@ -1,23 +1,5 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'LunarNoviluna'
-const [chg, _ch] = trans('wengine', key)
+const key = 'LunarNoviluna'
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
-    },
-  ],
-}
-
-export default sheet
+export default wengineSheet(key)

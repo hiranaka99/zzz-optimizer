@@ -4,13 +4,8 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import * as Grace from '@genshin-optimizer/zzz/formula/meta/char/Grace'
 import dm from '@genshin-optimizer/zzz/stats/char/Grace'
-import { st, trans } from '../../util'
-import {
-  abloomDmgDocument,
-  buffFieldFor,
-  createBaseSheet,
-  fieldForBuff,
-} from '../sheetUtil'
+import { fieldForBuff, st, trans } from '../../util'
+import { abloomDmgDocument, buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Grace'
 const [, ch] = trans('char', key)

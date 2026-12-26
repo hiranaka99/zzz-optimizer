@@ -1,50 +1,32 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as RoaringFurnace from '@genshin-optimizer/zzz/formula/meta/wengine/RoaringFurnace'
 import dm from '@genshin-optimizer/zzz/stats/wengine/RoaringFurnace'
-import { st, tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { durationField, fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'RoaringFurnace'
-const [chg, ch] = trans('wengine', key)
+const key = 'RoaringFurnace'
+const [, ch] = trans('wengine', key)
 const cond = RoaringFurnace.conditionals
 const buff = RoaringFurnace.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
-    },
-    {
-      type: 'fields',
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [
+      {
+        title: ch('exSpecial_chain_ult_dazeInc_'),
+        fieldRef: buff.exSpecial_chain_ult_dazeInc_.tag,
+      },
+    ],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      metadata: cond.chainOrUlt,
+      label: ch('cond'),
       fields: [
-        {
-          title: ch('exSpecial_chain_ult_dazeInc_'),
-          fieldRef: buff.exSpecial_chain_ult_dazeInc_.tag,
-        },
+        fieldForBuff(buff.team_chainOrUlt_common_dmg_),
+        durationField(dm.duration),
       ],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        metadata: cond.chainOrUlt,
-        label: ch('cond'),
-        fields: [
-          tagToTagField(buff.team_chainOrUlt_common_dmg_.tag),
-          {
-            title: st('duration'),
-            fieldValue: dm.duration,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

@@ -1,47 +1,32 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as CordisGermina from '@genshin-optimizer/zzz/formula/meta/wengine/CordisGermina'
-import { st, tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff, st, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'CordisGermina'
-const [chg, ch] = trans('wengine', key)
+const key = 'CordisGermina'
+const [, ch] = trans('wengine', key)
 const cond = CordisGermina.conditionals
 const buff = CordisGermina.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [fieldForBuff(buff.passive_crit_)],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: st('uponHit.2', {
+        val1: '$t(skills.basic)',
+        val2: '$t(skills.exSpecial)',
+      }),
+      metadata: cond.basic_exSpecial_used,
+      fields: [
+        fieldForBuff(buff.cond_electric_dmg_),
+        {
+          title: ch('cond_basic_ult_defIgn_'),
+          fieldRef: buff.cond_basic_ult_defIgn_.tag,
+        },
+      ],
     },
-    {
-      type: 'fields',
-      fields: [tagToTagField(buff.passive_crit_.tag)],
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: st('uponHit.2', {
-          val1: '$t(skills.basic)',
-          val2: '$t(skills.exSpecial)',
-        }),
-        metadata: cond.basic_exSpecial_used,
-        fields: [
-          tagToTagField(buff.cond_electric_dmg_.tag),
-          {
-            title: ch('cond_basic_ult_defIgn_'),
-            fieldRef: buff.cond_basic_ult_defIgn_.tag,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

@@ -5,8 +5,8 @@ import type { Tag } from '@genshin-optimizer/zzz/formula'
 import * as Yidhari from '@genshin-optimizer/zzz/formula/meta/char/Yidhari'
 import dm from '@genshin-optimizer/zzz/stats/char/Yidhari'
 import type { ReactNode } from 'react'
-import { trans } from '../../util'
-import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { fieldForBuff, trans } from '../../util'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Yidhari'
 const [, ch] = trans('char', key)

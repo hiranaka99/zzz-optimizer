@@ -1,9 +1,9 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Anton from '@genshin-optimizer/zzz/formula/meta/char/Anton'
 import dm from '@genshin-optimizer/zzz/stats/char/Anton'
-import { st, trans } from '../../util'
+import { fieldForBuff, st, trans } from '../../util'
 import { AntonShockSource } from '../AntonShockSource'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Anton'
 const [, ch] = trans('char', key)

@@ -12,14 +12,14 @@ import dm from '@genshin-optimizer/zzz/stats/char/Remielle'
 import { useTranslation } from 'react-i18next'
 import { fluxAttribute } from '../../hooks/useDynamicAttribute'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
-import { trans } from '../../util'
+import { fieldForBuff, trans } from '../../util'
 import { fullStoreGroups } from '../fullStoreGroups'
 import {
   OrdinaryLuminizeStatus,
   ordinaryStore,
 } from '../OrdinaryLuminizeStatus'
 import { specialStoreDocument } from '../remielleSpecialVoidflares'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Remielle'
 const [, ch] = trans('char', key)

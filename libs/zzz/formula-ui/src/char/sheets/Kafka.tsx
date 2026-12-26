@@ -1,9 +1,9 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Kafka from '@genshin-optimizer/zzz/formula/meta/char/Kafka'
 import dm from '@genshin-optimizer/zzz/stats/char/Kafka'
-import { trans } from '../../util'
+import { fieldForBuff, trans } from '../../util'
 import { enemyDisorderDocuments } from '../anomalyDocuments'
-import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Kafka'
 const [, ch] = trans('char', key)

@@ -1,8 +1,8 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Trigger from '@genshin-optimizer/zzz/formula/meta/char/Trigger'
 import dm from '@genshin-optimizer/zzz/stats/char/Trigger'
-import { trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { fieldForBuff, trans } from '../../util'
+import { createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Trigger'
 const [, ch] = trans('char', key)

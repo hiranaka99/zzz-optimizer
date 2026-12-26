@@ -1,44 +1,26 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as BigCylinder from '@genshin-optimizer/zzz/formula/meta/wengine/BigCylinder'
 import dm from '@genshin-optimizer/zzz/stats/wengine/BigCylinder'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { cooldownField, fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'BigCylinder'
-const [chg, ch] = trans('wengine', key)
+const key = 'BigCylinder'
+const [, ch] = trans('wengine', key)
 const buff = BigCylinder.buffs
 const formula = BigCylinder.formulas
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
-    },
-    {
-      type: 'fields',
-      fields: [tagToTagField(buff.passive_dmg_red_.tag)],
-    },
-    {
-      type: 'fields',
-      fields: [
-        {
-          title: ch('damage'),
-          fieldRef: formula.damage.tag,
-        },
-        {
-          title: 'Cooldown',
-          fieldValue: dm.cooldown,
-        },
-      ],
-    },
-  ],
-}
-
-export default sheet
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [fieldForBuff(buff.passive_dmg_red_)],
+  },
+  {
+    type: 'fields',
+    fields: [
+      {
+        title: ch('damage'),
+        fieldRef: formula.damage.tag,
+      },
+      cooldownField(dm.cooldown),
+    ],
+  },
+])

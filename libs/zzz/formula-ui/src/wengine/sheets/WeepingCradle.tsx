@@ -1,56 +1,35 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as WeepingCradle from '@genshin-optimizer/zzz/formula/meta/wengine/WeepingCradle'
 import dm from '@genshin-optimizer/zzz/stats/wengine/WeepingCradle'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { durationField, fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'WeepingCradle'
-const [chg, ch] = trans('wengine', key)
+const key = 'WeepingCradle'
+const [, ch] = trans('wengine', key)
 const cond = WeepingCradle.conditionals
 const buff = WeepingCradle.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond_offField'),
+      metadata: cond.offField,
+      fields: [fieldForBuff(buff.cond_enerRegen)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond_offField'),
-        metadata: cond.offField,
-        fields: [tagToTagField(buff.cond_enerRegen.tag)],
-      },
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond_atk'),
+      metadata: cond.attack,
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond_atk'),
-        metadata: cond.attack,
-      },
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond_stacks'),
+      metadata: cond.stacks,
+      fields: [fieldForBuff(buff.cond_dmg_), durationField(dm.duration)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond_stacks'),
-        metadata: cond.stacks,
-        fields: [
-          tagToTagField(buff.cond_dmg_.tag),
-          {
-            title: 'Duration', // TODO: L10n,
-            fieldValue: dm.duration,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

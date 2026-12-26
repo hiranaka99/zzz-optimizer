@@ -1,42 +1,26 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as DragonfireMirage from '@genshin-optimizer/zzz/formula/meta/wengine/DragonfireMirage'
-import { fieldForBuff } from '../../char/sheetUtil'
-import { trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'DragonfireMirage'
-const [chg, ch] = trans('wengine', key)
+const key = 'DragonfireMirage'
+const [, ch] = trans('wengine', key)
 const cond = DragonfireMirage.conditionals
 const buff = DragonfireMirage.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [fieldForBuff(buff.passive_crit_)],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('exSpecialOrEnterCombat'),
+      metadata: cond.exSpecialOrEnterCombat,
+      fields: [
+        fieldForBuff(buff.cond_fire_dmg_),
+        fieldForBuff(buff.cond_fire_sharp_dmg_),
+      ],
     },
-    {
-      type: 'fields',
-      fields: [fieldForBuff(buff.passive_crit_)],
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('exSpecialOrEnterCombat'),
-        metadata: cond.exSpecialOrEnterCombat,
-        fields: [
-          fieldForBuff(buff.cond_fire_dmg_),
-          fieldForBuff(buff.cond_fire_sharp_dmg_),
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

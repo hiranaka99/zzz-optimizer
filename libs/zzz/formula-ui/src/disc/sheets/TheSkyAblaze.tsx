@@ -1,48 +1,27 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as TheSkyAblaze from '@genshin-optimizer/zzz/formula/meta/disc/TheSkyAblaze'
-import { fieldForBuff } from '../../char/sheetUtil'
-import { st, trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { fieldForBuff, st } from '../../util'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = 'TheSkyAblaze'
-const [chg, _ch] = trans('disc', key)
+const key = 'TheSkyAblaze'
 const cond = TheSkyAblaze.conditionals
 const buff = TheSkyAblaze.buffs
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
+export default discSheet(key, {
+  4: [
+    {
+      type: 'fields',
+      fields: [fieldForBuff(buff.set4_crit_dmg_)],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: st('uponLaunch.2', {
+          val1: '$t(skills.exSpecial)',
+          val2: '$t(skills.ult)',
+        }),
+        metadata: cond.exSpecialUltUsed,
+        fields: [fieldForBuff(buff.set4_atk_)],
       },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
-      },
-      {
-        type: 'fields',
-        fields: [fieldForBuff(buff.set4_crit_dmg_)],
-      },
-      {
-        type: 'conditional',
-        conditional: {
-          label: st('uponLaunch.2', {
-            val1: '$t(skills.exSpecial)',
-            val2: '$t(skills.ult)',
-          }),
-          metadata: cond.exSpecialUltUsed,
-          fields: [fieldForBuff(buff.set4_atk_)],
-        },
-      },
-    ],
-  },
-}
-export default sheet
+    },
+  ],
+})

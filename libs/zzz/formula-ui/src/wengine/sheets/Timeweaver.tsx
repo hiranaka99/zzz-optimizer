@@ -1,48 +1,27 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as Timeweaver from '@genshin-optimizer/zzz/formula/meta/wengine/Timeweaver'
 import dm from '@genshin-optimizer/zzz/stats/wengine/Timeweaver'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { durationField, fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'Timeweaver'
-const [chg, ch] = trans('wengine', key)
+const key = 'Timeweaver'
+const [, ch] = trans('wengine', key)
 const cond = Timeweaver.conditionals
 const buff = Timeweaver.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [
+      fieldForBuff(buff.passive_electric_anomBuildup_),
+      fieldForBuff(buff.passive_disorder_dmg_),
+    ],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond'),
+      metadata: cond.hit_anomaly,
+      fields: [fieldForBuff(buff.cond_anomProf), durationField(dm.duration)],
     },
-    {
-      type: 'fields',
-      fields: [
-        tagToTagField(buff.passive_electric_anomBuildup_.tag),
-        tagToTagField(buff.passive_disorder_dmg_.tag),
-      ],
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond'),
-        metadata: cond.hit_anomaly,
-        fields: [
-          tagToTagField(buff.cond_anomProf.tag),
-          {
-            title: 'Duration', // TODO: L10n,
-            fieldValue: dm.duration,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

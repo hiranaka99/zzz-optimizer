@@ -1,57 +1,36 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as Metanukimorphosis from '@genshin-optimizer/zzz/formula/meta/wengine/Metanukimorphosis'
 import dm from '@genshin-optimizer/zzz/stats/wengine/Metanukimorphosis'
-import { st, tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { durationField, fieldForBuff, st, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'Metanukimorphosis'
-const [chg, ch] = trans('wengine', key)
+const key = 'Metanukimorphosis'
+const [, ch] = trans('wengine', key)
 const cond = Metanukimorphosis.conditionals
 const buff = Metanukimorphosis.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      metadata: cond.physical_exSpecial_ult,
+      label: ch('physical_exSpecial_ult_cond'),
+      fields: [
+        fieldForBuff(buff.physical_exSpecial_ult_anomMas),
+        durationField(dm.amDuration),
+      ],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        metadata: cond.physical_exSpecial_ult,
-        label: ch('physical_exSpecial_ult_cond'),
-        fields: [
-          tagToTagField(buff.physical_exSpecial_ult_anomMas.tag),
-          {
-            title: st('duration'),
-            fieldValue: dm.amDuration,
-          },
-        ],
-      },
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      metadata: cond.aftershock,
+      label: st('uponHit.1', {
+        val1: '$t(skills.aftershock)',
+      }),
+      fields: [
+        fieldForBuff(buff.aftershock_team_anomProf),
+        durationField(dm.apDuration),
+      ],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        metadata: cond.aftershock,
-        label: st('uponHit.1', {
-          val1: '$t(skills.aftershock)',
-        }),
-        fields: [
-          tagToTagField(buff.aftershock_team_anomProf.tag),
-          {
-            title: st('duration'),
-            fieldValue: dm.apDuration,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

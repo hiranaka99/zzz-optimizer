@@ -1,8 +1,8 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Sunbringer from '@genshin-optimizer/zzz/formula/meta/char/Sunbringer'
 import dm from '@genshin-optimizer/zzz/stats/char/Sunbringer'
-import { trans } from '../../util'
-import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { fieldForBuff, trans } from '../../util'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 import {
   sunbringerEmberburstField,
   sunbringerEmberburstUsesPerAbility,

@@ -1,64 +1,42 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as IridescentStarsong from '@genshin-optimizer/zzz/formula/meta/wengine/IridescentStarsong'
 import dm from '@genshin-optimizer/zzz/stats/wengine/IridescentStarsong'
-import { fieldForBuff } from '../../char/sheetUtil'
-import { st, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { durationField, fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'IridescentStarsong'
-const [chg, ch] = trans('wengine', key)
+const key = 'IridescentStarsong'
+const [, ch] = trans('wengine', key)
 const cond = IridescentStarsong.conditionals
 const buff = IridescentStarsong.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [fieldForBuff(buff.passive_shield_)],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('shieldGranted'),
+      metadata: cond.shieldGranted,
+      fields: [
+        fieldForBuff(buff.cond_laceration_dmg_),
+        durationField(dm.lacerationDuration),
+        {
+          title: ch('maxDuration'),
+          fieldValue: dm.lacerationMaxDuration,
+        },
+      ],
     },
-    {
-      type: 'fields',
-      fields: [fieldForBuff(buff.passive_shield_)],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('aftershock'),
+      metadata: cond.aftershock,
+      fields: [
+        fieldForBuff(buff.cond_common_dmg_),
+        durationField(dm.dmgDuration),
+      ],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('shieldGranted'),
-        metadata: cond.shieldGranted,
-        fields: [
-          fieldForBuff(buff.cond_laceration_dmg_),
-          {
-            title: st('duration'),
-            fieldValue: dm.lacerationDuration,
-          },
-          {
-            title: ch('maxDuration'),
-            fieldValue: dm.lacerationMaxDuration,
-          },
-        ],
-      },
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('aftershock'),
-        metadata: cond.aftershock,
-        fields: [
-          fieldForBuff(buff.cond_common_dmg_),
-          {
-            title: st('duration'),
-            fieldValue: dm.dmgDuration,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

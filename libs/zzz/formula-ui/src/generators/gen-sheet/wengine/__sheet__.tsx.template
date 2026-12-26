@@ -1,35 +1,7 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import * as <%= sheet %> from '@genshin-optimizer/zzz/formula/meta/wengine/<%= sheet %>'
-import dm from '@genshin-optimizer/zzz/stats/wengine/<%= sheet %>'
-import { trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = '<%= sheet %>'
-const [chg, _ch] = trans('wengine', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
-const cond = <%= sheet %>.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
-const buff = <%= sheet %>.buffs
+const key = '<%= sheet %>'
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
-    },
-  ],
-}
-
-export default sheet
+// TODO: Add a `fields` document for the passives and one `conditional` document
+// per conditional, from `@genshin-optimizer/zzz/formula/meta/wengine/<%= sheet %>`
+export default wengineSheet(key, [])

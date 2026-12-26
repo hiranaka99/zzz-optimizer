@@ -1,41 +1,20 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as SteamOven from '@genshin-optimizer/zzz/formula/meta/wengine/SteamOven'
 import dm from '@genshin-optimizer/zzz/stats/wengine/SteamOven'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { durationField, fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'SteamOven'
-const [chg, ch] = trans('wengine', key)
+const key = 'SteamOven'
+const [, ch] = trans('wengine', key)
 const cond = SteamOven.conditionals
 const buff = SteamOven.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond'),
+      metadata: cond.stacks,
+      fields: [fieldForBuff(buff.cond_impact_), durationField(dm.duration)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond'),
-        metadata: cond.stacks,
-        fields: [
-          tagToTagField(buff.cond_impact_.tag),
-          {
-            title: 'Duration', // TODO: L10n,
-            fieldValue: dm.duration,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

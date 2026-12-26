@@ -1,50 +1,34 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as ChiefSidekick from '@genshin-optimizer/zzz/formula/meta/wengine/ChiefSidekick'
-import { fieldForBuff } from '../../char/sheetUtil'
-import { st, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff, st, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'ChiefSidekick'
-const [chg, ch] = trans('wengine', key)
+const key = 'ChiefSidekick'
+const [, ch] = trans('wengine', key)
 const cond = ChiefSidekick.conditionals
 const buff = ChiefSidekick.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [
+      fieldForBuff(buff.passive_impact),
+      fieldForBuff(buff.passive_fire_resIgn_),
+    ],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: st('offField'),
+      metadata: cond.offField,
+      fields: [fieldForBuff(buff.cond_energyRegen)],
     },
-    {
-      type: 'fields',
-      fields: [
-        fieldForBuff(buff.passive_impact),
-        fieldForBuff(buff.passive_fire_resIgn_),
-      ],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond_fireExSpecialUsed'),
+      metadata: cond.fireExSpecialUsed,
+      fields: [fieldForBuff(buff.cond_common_dmg_)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: st('offField'),
-        metadata: cond.offField,
-        fields: [fieldForBuff(buff.cond_energyRegen)],
-      },
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond_fireExSpecialUsed'),
-        metadata: cond.fireExSpecialUsed,
-        fields: [fieldForBuff(buff.cond_common_dmg_)],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

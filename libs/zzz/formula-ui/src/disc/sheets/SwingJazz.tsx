@@ -1,40 +1,21 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as SwingJazz from '@genshin-optimizer/zzz/formula/meta/disc/SwingJazz'
-import { tagToTagField, trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { fieldForBuff, trans } from '../../util'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = 'SwingJazz'
-const [chg, ch] = trans('disc', key)
+const key = 'SwingJazz'
+const [, ch] = trans('disc', key)
 const cond = SwingJazz.conditionals
 const buff = SwingJazz.buffs
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
+export default discSheet(key, {
+  4: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('set4_cond'),
+        metadata: cond.chain_or_ult,
+        fields: [fieldForBuff(buff.set4_cond_chain_or_ult)],
       },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
-      },
-      {
-        type: 'conditional',
-        conditional: {
-          label: ch('set4_cond'),
-          metadata: cond.chain_or_ult,
-          fields: [tagToTagField(buff.set4_cond_chain_or_ult.tag)],
-        },
-      },
-    ],
-  },
-}
-export default sheet
+    },
+  ],
+})

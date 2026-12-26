@@ -1,38 +1,23 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as SteelCushion from '@genshin-optimizer/zzz/formula/meta/wengine/SteelCushion'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'SteelCushion'
-const [chg, ch] = trans('wengine', key)
+const key = 'SteelCushion'
+const [, ch] = trans('wengine', key)
 const cond = SteelCushion.conditionals
 const buff = SteelCushion.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [fieldForBuff(buff.passive_physical_dmg_)],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond'),
+      metadata: cond.hit_behind,
+      fields: [fieldForBuff(buff.cond_dmg_)],
     },
-    {
-      type: 'fields',
-      fields: [tagToTagField(buff.passive_physical_dmg_.tag)],
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond'),
-        metadata: cond.hit_behind,
-        fields: [tagToTagField(buff.cond_dmg_.tag)],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

@@ -1,34 +1,19 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as WeepingGemini from '@genshin-optimizer/zzz/formula/meta/wengine/WeepingGemini'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'WeepingGemini'
-const [chg, ch] = trans('wengine', key)
+const key = 'WeepingGemini'
+const [, ch] = trans('wengine', key)
 const cond = WeepingGemini.conditionals
 const buff = WeepingGemini.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond'),
+      metadata: cond.anomaly_stack,
+      fields: [fieldForBuff(buff.anomProf)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond'),
-        metadata: cond.anomaly_stack,
-        fields: [tagToTagField(buff.anomProf.tag)],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

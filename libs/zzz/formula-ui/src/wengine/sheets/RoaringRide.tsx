@@ -1,69 +1,36 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as RoaringRide from '@genshin-optimizer/zzz/formula/meta/wengine/RoaringRide'
 import dm from '@genshin-optimizer/zzz/stats/wengine/RoaringRide'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { durationField, fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'RoaringRide'
-const [chg, ch] = trans('wengine', key)
+const key = 'RoaringRide'
+const [, ch] = trans('wengine', key)
 const cond = RoaringRide.conditionals
 const buff = RoaringRide.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond_atk_'),
+      metadata: cond.atk_,
+      fields: [fieldForBuff(buff.atk_), durationField(dm.duration)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond_atk_'),
-        metadata: cond.atk_,
-        fields: [
-          tagToTagField(buff.atk_.tag),
-          {
-            title: 'Duration', // TODO: L10n,
-            fieldValue: dm.duration,
-          },
-        ],
-      },
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond_anomProf'),
+      metadata: cond.anomProf,
+      fields: [fieldForBuff(buff.anomProf), durationField(dm.duration)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond_anomProf'),
-        metadata: cond.anomProf,
-        fields: [
-          tagToTagField(buff.anomProf.tag),
-          {
-            title: 'Duration', // TODO: L10n,
-            fieldValue: dm.duration,
-          },
-        ],
-      },
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond_anomBuildup_'),
+      metadata: cond.anomBuildup_,
+      fields: [fieldForBuff(buff.anomBuildup_), durationField(dm.duration)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond_anomBuildup_'),
-        metadata: cond.anomBuildup_,
-        fields: [
-          tagToTagField(buff.anomBuildup_.tag),
-          {
-            title: 'Duration', // TODO: L10n,
-            fieldValue: dm.duration,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

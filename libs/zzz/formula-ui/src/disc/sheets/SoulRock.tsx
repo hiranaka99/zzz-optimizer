@@ -1,29 +1,5 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = 'SoulRock'
-const [chg, _ch] = trans('disc', key)
+const key = 'SoulRock'
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
-      },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
-      },
-    ],
-  },
-}
-export default sheet
+export default discSheet(key, {})

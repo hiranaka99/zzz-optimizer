@@ -1,44 +1,25 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as BranchBladeSong from '@genshin-optimizer/zzz/formula/meta/disc/BranchBladeSong'
-import { tagToTagField, trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { fieldForBuff, trans } from '../../util'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = 'BranchBladeSong'
-const [chg, ch] = trans('disc', key)
+const key = 'BranchBladeSong'
+const [, ch] = trans('disc', key)
 const cond = BranchBladeSong.conditionals
 const buff = BranchBladeSong.buffs
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
+export default discSheet(key, {
+  4: [
+    {
+      type: 'fields',
+      fields: [fieldForBuff(buff.set4_passive)],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('set4_cond'),
+        metadata: cond.apply_or_trigger,
+        fields: [fieldForBuff(buff.set4_cond)],
       },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
-      },
-      {
-        type: 'fields',
-        fields: [tagToTagField(buff.set4_passive.tag)],
-      },
-      {
-        type: 'conditional',
-        conditional: {
-          label: ch('set4_cond'),
-          metadata: cond.apply_or_trigger,
-          fields: [tagToTagField(buff.set4_cond.tag)],
-        },
-      },
-    ],
-  },
-}
-export default sheet
+    },
+  ],
+})

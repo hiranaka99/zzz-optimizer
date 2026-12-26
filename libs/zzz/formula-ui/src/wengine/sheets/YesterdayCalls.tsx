@@ -1,45 +1,30 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as YesterdayCalls from '@genshin-optimizer/zzz/formula/meta/wengine/YesterdayCalls'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'YesterdayCalls'
-const [chg, ch] = trans('wengine', key)
+const key = 'YesterdayCalls'
+const [, ch] = trans('wengine', key)
 const cond = YesterdayCalls.conditionals
 const buff = YesterdayCalls.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond1'),
+      metadata: cond.offField,
+      fields: [fieldForBuff(buff.cond_enerRegen)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond1'),
-        metadata: cond.offField,
-        fields: [tagToTagField(buff.cond_enerRegen.tag)],
-      },
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond2'),
+      metadata: cond.physExSpecialUsed,
+      fields: [
+        fieldForBuff(buff.cond_dazeInc_),
+        fieldForBuff(buff.cond_crit_dmg_),
+      ],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond2'),
-        metadata: cond.physExSpecialUsed,
-        fields: [
-          tagToTagField(buff.cond_dazeInc_.tag),
-          tagToTagField(buff.cond_crit_dmg_.tag),
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

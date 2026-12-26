@@ -1,40 +1,7 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import * as <%= sheet %> from '@genshin-optimizer/zzz/formula/meta/disc/<%= sheet %>'
-import { trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = '<%= sheet %>'
-const [chg, _ch] = trans('disc', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
-const cond = <%= sheet %>.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
-const buff = <%= sheet %>.buffs
+const key = '<%= sheet %>'
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
-      },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
-      },
-    ],
-  },
-}
-export default sheet
+// TODO: Add a `fields` document for the passives and one `conditional` document
+// per conditional, from `@genshin-optimizer/zzz/formula/meta/disc/<%= sheet %>`
+export default discSheet(key, { 4: [] })

@@ -5,8 +5,8 @@ import {
 import { own } from '@genshin-optimizer/zzz/formula'
 import * as Sigrid from '@genshin-optimizer/zzz/formula/meta/char/Sigrid'
 import dm from '@genshin-optimizer/zzz/stats/char/Sigrid'
-import { trans } from '../../util'
-import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { fieldForBuff, trans } from '../../util'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Sigrid'
 const [chg, ch] = trans('char', key)

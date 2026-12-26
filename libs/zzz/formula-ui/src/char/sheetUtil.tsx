@@ -75,10 +75,6 @@ export function createBaseSheet(
   }
 }
 
-export function fieldForBuff(buff: IFormulaData<Tag>) {
-  return tagToTagField(buff.tag)
-}
-
 /** Fields titled with the agent's own label for each buff, from `char_<key>.json` */
 export function buffFieldFor<Buffs extends Record<string, { tag: Tag }>>(
   key: CharacterKey,

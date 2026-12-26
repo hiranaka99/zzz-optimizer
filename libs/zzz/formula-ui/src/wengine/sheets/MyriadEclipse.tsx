@@ -1,45 +1,27 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as MyriadEclipse from '@genshin-optimizer/zzz/formula/meta/wengine/MyriadEclipse'
 import dm from '@genshin-optimizer/zzz/stats/wengine/MyriadEclipse'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { durationField, fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'MyriadEclipse'
-const [chg, ch] = trans('wengine', key)
+const key = 'MyriadEclipse'
+const [, ch] = trans('wengine', key)
 const cond = MyriadEclipse.conditionals
 const buff = MyriadEclipse.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [fieldForBuff(buff.crit_dmg_)],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond'),
+      metadata: cond.deathSentence,
+      fields: [
+        fieldForBuff(buff.deathSentence_defIgn_),
+        durationField(dm.duration),
+      ],
     },
-    {
-      type: 'fields',
-      fields: [tagToTagField(buff.crit_dmg_.tag)],
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond'),
-        metadata: cond.deathSentence,
-        fields: [
-          tagToTagField(buff.deathSentence_defIgn_.tag),
-          {
-            title: 'Duration', // TODO: L10n,
-            fieldValue: dm.duration,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

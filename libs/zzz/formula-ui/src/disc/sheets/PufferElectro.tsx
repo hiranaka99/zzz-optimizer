@@ -1,49 +1,30 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as PufferElectro from '@genshin-optimizer/zzz/formula/meta/disc/PufferElectro'
-import { tagToTagField, trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { fieldForBuff, trans } from '../../util'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = 'PufferElectro'
-const [chg, ch] = trans('disc', key)
+const key = 'PufferElectro'
+const [, ch] = trans('disc', key)
 const cond = PufferElectro.conditionals
 const buff = PufferElectro.buffs
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
-      },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
-      },
-      {
-        type: 'fields',
-        fields: [
-          {
-            title: 'Ultimate DMG', // TODO: L10n
-            fieldRef: buff.set4_dmg_.tag,
-          },
-        ],
-      },
-      {
-        type: 'conditional',
-        conditional: {
-          label: ch('set4_cond'),
-          metadata: cond.launching_ult,
-          fields: [tagToTagField(buff.set4_cond_launching_ult_atk_.tag)],
+export default discSheet(key, {
+  4: [
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: 'Ultimate DMG', // TODO: L10n
+          fieldRef: buff.set4_dmg_.tag,
         },
+      ],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('set4_cond'),
+        metadata: cond.launching_ult,
+        fields: [fieldForBuff(buff.set4_cond_launching_ult_atk_)],
       },
-    ],
-  },
-}
-export default sheet
+    },
+  ],
+})

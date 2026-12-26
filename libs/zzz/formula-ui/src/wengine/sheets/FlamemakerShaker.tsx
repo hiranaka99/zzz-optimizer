@@ -1,58 +1,34 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as FlamemakerShaker from '@genshin-optimizer/zzz/formula/meta/wengine/FlamemakerShaker'
 import dm from '@genshin-optimizer/zzz/stats/wengine/FlamemakerShaker'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { cooldownField, durationField, fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'FlamemakerShaker'
-const [chg, ch] = trans('wengine', key)
+const key = 'FlamemakerShaker'
+const [, ch] = trans('wengine', key)
 const cond = FlamemakerShaker.conditionals
 const buff = FlamemakerShaker.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond1'),
+      metadata: cond.offField,
+      fields: [fieldForBuff(buff.enerRegen)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond1'),
-        metadata: cond.offField,
-        fields: [tagToTagField(buff.enerRegen.tag)],
-      },
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond2'),
+      metadata: cond.exSpecialAssistHits,
+      fields: [
+        fieldForBuff(buff.common_dmg_),
+        durationField(dm.duration),
+        cooldownField(dm.cooldown),
+        fieldForBuff(buff.anomProf),
+        durationField(dm.anomProfDuration),
+      ],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond2'),
-        metadata: cond.exSpecialAssistHits,
-        fields: [
-          tagToTagField(buff.common_dmg_.tag),
-          {
-            title: 'Duration', // TODO: L10n,
-            fieldValue: dm.duration,
-          },
-          {
-            title: 'Cooldown', // TODO: L10n,
-            fieldValue: dm.cooldown,
-          },
-          tagToTagField(buff.anomProf.tag),
-          {
-            title: 'Duration', // TODO: L10n,
-            fieldValue: dm.anomProfDuration,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

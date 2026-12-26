@@ -1,49 +1,29 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as WutheringSalon from '@genshin-optimizer/zzz/formula/meta/disc/WutheringSalon'
-import { fieldForBuff } from '../../char/sheetUtil'
-import { st, trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { fieldForBuff, st, trans } from '../../util'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = 'WutheringSalon'
-const [chg, ch] = trans('disc', key)
+const key = 'WutheringSalon'
+const [, ch] = trans('disc', key)
 const cond = WutheringSalon.conditionals
 const buff = WutheringSalon.buffs
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
+export default discSheet(key, {
+  4: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: st('uponLaunch.1', { val1: '$t(skills.exSpecial)' }),
+        metadata: cond.exSpecialUsed,
+        fields: [fieldForBuff(buff.set4_anomProf)],
       },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('set4_windsweptTriggered'),
+        metadata: cond.windsweptTriggered,
+        fields: [fieldForBuff(buff.set4_common_dmg_)],
       },
-      {
-        type: 'conditional',
-        conditional: {
-          label: st('uponLaunch.1', { val1: '$t(skills.exSpecial)' }),
-          metadata: cond.exSpecialUsed,
-          fields: [fieldForBuff(buff.set4_anomProf)],
-        },
-      },
-      {
-        type: 'conditional',
-        conditional: {
-          label: ch('set4_windsweptTriggered'),
-          metadata: cond.windsweptTriggered,
-          fields: [fieldForBuff(buff.set4_common_dmg_)],
-        },
-      },
-    ],
-  },
-}
-export default sheet
+    },
+  ],
+})

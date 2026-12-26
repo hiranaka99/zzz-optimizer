@@ -1,41 +1,20 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as IdentityBase from '@genshin-optimizer/zzz/formula/meta/wengine/IdentityBase'
 import dm from '@genshin-optimizer/zzz/stats/wengine/IdentityBase'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { durationField, fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'IdentityBase'
-const [chg, ch] = trans('wengine', key)
+const key = 'IdentityBase'
+const [, ch] = trans('wengine', key)
 const cond = IdentityBase.conditionals
 const buff = IdentityBase.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond'),
+      metadata: cond.equipperAttacked,
+      fields: [fieldForBuff(buff.def_), durationField(dm.duration)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond'),
-        metadata: cond.equipperAttacked,
-        fields: [
-          tagToTagField(buff.def_.tag),
-          {
-            title: 'Duration', // TODO: L10n,
-            fieldValue: dm.duration,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

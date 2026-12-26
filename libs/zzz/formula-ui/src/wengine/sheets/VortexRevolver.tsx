@@ -1,29 +1,13 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as VortexRevolver from '@genshin-optimizer/zzz/formula/meta/wengine/VortexRevolver'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'VortexRevolver'
-const [chg, _ch] = trans('wengine', key)
+const key = 'VortexRevolver'
 const buff = VortexRevolver.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
-    },
-    {
-      type: 'fields',
-      fields: [tagToTagField(buff.passive_exSpecial_daze_.tag)],
-    },
-  ],
-}
-
-export default sheet
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [fieldForBuff(buff.passive_exSpecial_daze_)],
+  },
+])

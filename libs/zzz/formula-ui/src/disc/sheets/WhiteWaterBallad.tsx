@@ -1,57 +1,38 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as WhiteWaterBallad from '@genshin-optimizer/zzz/formula/meta/disc/WhiteWaterBallad'
-import { tagToTagField, trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { fieldForBuff, trans } from '../../util'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = 'WhiteWaterBallad'
-const [chg, ch] = trans('disc', key)
+const key = 'WhiteWaterBallad'
+const [, ch] = trans('disc', key)
 const cond = WhiteWaterBallad.conditionals
 const buff = WhiteWaterBallad.buffs
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
+export default discSheet(key, {
+  4: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('set4_cond_inEtherVeil'),
+        metadata: cond.inEtherVeil,
+        // An Ether Veil that is on in the squad also turns this buff on
+        fields: [
+          {
+            title: ch('set4_inEtherVeil_crit_'),
+            fieldRef: buff.set4_inEtherVeil_crit_.tag,
+          },
+        ],
       },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('set4_cond_activateExtendVeil'),
+        metadata: cond.activateExtendVeil,
+        fields: [
+          fieldForBuff(buff.set4_activateExtendVeil_crit_),
+          fieldForBuff(buff.set4_atk_),
+        ],
       },
-      {
-        type: 'conditional',
-        conditional: {
-          label: ch('set4_cond_inEtherVeil'),
-          metadata: cond.inEtherVeil,
-          // An Ether Veil that is on in the squad also turns this buff on
-          fields: [
-            {
-              title: ch('set4_inEtherVeil_crit_'),
-              fieldRef: buff.set4_inEtherVeil_crit_.tag,
-            },
-          ],
-        },
-      },
-      {
-        type: 'conditional',
-        conditional: {
-          label: ch('set4_cond_activateExtendVeil'),
-          metadata: cond.activateExtendVeil,
-          fields: [
-            tagToTagField(buff.set4_activateExtendVeil_crit_.tag),
-            tagToTagField(buff.set4_atk_.tag),
-          ],
-        },
-      },
-    ],
-  },
-}
-export default sheet
+    },
+  ],
+})

@@ -1,37 +1,21 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as TheSimmeringPot from '@genshin-optimizer/zzz/formula/meta/wengine/TheSimmeringPot'
-import { st, tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff, st } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'TheSimmeringPot'
-const [chg, _ch] = trans('wengine', key)
+const key = 'TheSimmeringPot'
 const cond = TheSimmeringPot.conditionals
 const buff = TheSimmeringPot.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      label: st('uponLaunch.1', { val1: '$t(skills.assistFollowUp)' }),
+      metadata: cond.assistFollowUp,
+      fields: [
+        fieldForBuff(buff.cond_dazeInc_),
+        fieldForBuff(buff.cond_common_dmg_),
+      ],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: st('uponLaunch.1', { val1: '$t(skills.assistFollowUp)' }),
-        metadata: cond.assistFollowUp,
-        fields: [
-          tagToTagField(buff.cond_dazeInc_.tag),
-          tagToTagField(buff.cond_common_dmg_.tag),
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

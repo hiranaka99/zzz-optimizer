@@ -2,9 +2,9 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Pyrois from '@genshin-optimizer/zzz/formula/meta/char/Pyrois'
 import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
 import dm from '@genshin-optimizer/zzz/stats/char/Pyrois'
-import { trans } from '../../util'
+import { fieldForBuff, trans } from '../../util'
 import { contaminatedAttributeDocument } from '../anomalyDocuments'
-import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Pyrois'
 const [, ch] = trans('char', key)

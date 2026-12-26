@@ -3,9 +3,9 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Aria from '@genshin-optimizer/zzz/formula/meta/char/Aria'
 import dm from '@genshin-optimizer/zzz/stats/char/Aria'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
-import { trans } from '../../util'
+import { fieldForBuff, trans } from '../../util'
 import { AriaAbloomStatus } from '../AriaAbloomStatus'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Aria'
 const [, ch] = trans('char', key)

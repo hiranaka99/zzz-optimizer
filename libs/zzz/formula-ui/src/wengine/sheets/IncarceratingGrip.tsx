@@ -1,42 +1,26 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as IncarceratingGrip from '@genshin-optimizer/zzz/formula/meta/wengine/IncarceratingGrip'
-import { fieldForBuff } from '../../char/sheetUtil'
-import { trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'IncarceratingGrip'
-const [chg, ch] = trans('wengine', key)
+const key = 'IncarceratingGrip'
+const [, ch] = trans('wengine', key)
 const cond = IncarceratingGrip.conditionals
 const buff = IncarceratingGrip.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [fieldForBuff(buff.passive_crit_)],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('basicHits'),
+      metadata: cond.basicHits,
+      fields: [
+        fieldForBuff(buff.cond_atk_),
+        fieldForBuff(buff.cond_wind_resIgn_),
+      ],
     },
-    {
-      type: 'fields',
-      fields: [fieldForBuff(buff.passive_crit_)],
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('basicHits'),
-        metadata: cond.basicHits,
-        fields: [
-          fieldForBuff(buff.cond_atk_),
-          fieldForBuff(buff.cond_wind_resIgn_),
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

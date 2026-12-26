@@ -1,8 +1,8 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Zhao from '@genshin-optimizer/zzz/formula/meta/char/Zhao'
 import dm from '@genshin-optimizer/zzz/stats/char/Zhao'
-import { st, trans } from '../../util'
-import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { fieldForBuff, st, trans } from '../../util'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Zhao'
 const [, ch] = trans('char', key)

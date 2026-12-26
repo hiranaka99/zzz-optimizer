@@ -1,40 +1,21 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as FreedomBlues from '@genshin-optimizer/zzz/formula/meta/disc/FreedomBlues'
-import { tagToTagField, trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { fieldForBuff, trans } from '../../util'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = 'FreedomBlues'
-const [chg, ch] = trans('disc', key)
+const key = 'FreedomBlues'
+const [, ch] = trans('disc', key)
 const cond = FreedomBlues.conditionals
 const buff = FreedomBlues.buffs
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
+export default discSheet(key, {
+  4: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('set4_cond'),
+        metadata: cond.exSpecialHit,
+        fields: [fieldForBuff(buff.anomBuildupRes_)],
       },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
-      },
-      {
-        type: 'conditional',
-        conditional: {
-          label: ch('set4_cond'),
-          metadata: cond.exSpecialHit,
-          fields: [tagToTagField(buff.anomBuildupRes_.tag)],
-        },
-      },
-    ],
-  },
-}
-export default sheet
+    },
+  ],
+})

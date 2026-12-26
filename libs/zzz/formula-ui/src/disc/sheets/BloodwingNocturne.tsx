@@ -1,56 +1,38 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as BloodwingNocturne from '@genshin-optimizer/zzz/formula/meta/disc/BloodwingNocturne'
-import { st, tagToTagField, trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { fieldForBuff, st } from '../../util'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = 'BloodwingNocturne'
-const [chg, _ch] = trans('disc', key)
+const key = 'BloodwingNocturne'
 const cond = BloodwingNocturne.conditionals
 const buff = BloodwingNocturne.buffs
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
-      },
-      {
-        type: 'fields',
-        fields: [tagToTagField(buff.set2.tag)],
-      },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
-      },
-      {
-        type: 'fields',
+export default discSheet(key, {
+  2: [
+    {
+      type: 'fields',
+      fields: [fieldForBuff(buff.set2)],
+    },
+  ],
+  4: [
+    {
+      type: 'fields',
+      fields: [
+        fieldForBuff(buff.set4_crit_dmg_),
+        fieldForBuff(buff.set4_dazeInc_),
+      ],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        metadata: cond.launchExSpecialOrChain,
+        label: st('uponLaunch.2', {
+          val1: '$t(skills.exSpecial)',
+          val2: '$t(skills.chain)',
+        }),
         fields: [
-          tagToTagField(buff.set4_crit_dmg_.tag),
-          tagToTagField(buff.set4_dazeInc_.tag),
+          fieldForBuff(buff.set4_team_launchExSpecialOrChain_sharp_dmg_),
         ],
       },
-      {
-        type: 'conditional',
-        conditional: {
-          metadata: cond.launchExSpecialOrChain,
-          label: st('uponLaunch.2', {
-            val1: '$t(skills.exSpecial)',
-            val2: '$t(skills.chain)',
-          }),
-          fields: [
-            tagToTagField(buff.set4_team_launchExSpecialOrChain_sharp_dmg_.tag),
-          ],
-        },
-      },
-    ],
-  },
-}
-export default sheet
+    },
+  ],
+})

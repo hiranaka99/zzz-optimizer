@@ -1,51 +1,33 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as YunkuiTales from '@genshin-optimizer/zzz/formula/meta/disc/YunkuiTales'
-import { st, tagToTagField, trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { fieldForBuff, st } from '../../util'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = 'YunkuiTales'
-const [chg, _ch] = trans('disc', key)
+const key = 'YunkuiTales'
 const cond = YunkuiTales.conditionals
 const buff = YunkuiTales.buffs
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
+export default discSheet(key, {
+  2: [
+    {
+      type: 'fields',
+      fields: [fieldForBuff(buff.set2)],
+    },
+  ],
+  4: [
+    {
+      type: 'conditional',
+      conditional: {
+        metadata: cond.uponLaunchExSpecialChainOrUlt,
+        label: st('uponLaunch.3', {
+          val1: '$t(skills.exSpecial)',
+          val2: '$t(skills.chain)',
+          val3: '$t(skills.ult)',
+        }),
+        fields: [
+          fieldForBuff(buff.set4_crit_),
+          fieldForBuff(buff.set4_sheer_dmg_),
+        ],
       },
-      {
-        type: 'fields',
-        fields: [tagToTagField(buff.set2.tag)],
-      },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
-      },
-      {
-        type: 'conditional',
-        conditional: {
-          metadata: cond.uponLaunchExSpecialChainOrUlt,
-          label: st('uponLaunch.3', {
-            val1: '$t(skills.exSpecial)',
-            val2: '$t(skills.chain)',
-            val3: '$t(skills.ult)',
-          }),
-          fields: [
-            tagToTagField(buff.set4_crit_.tag),
-            tagToTagField(buff.set4_sheer_dmg_.tag),
-          ],
-        },
-      },
-    ],
-  },
-}
-export default sheet
+    },
+  ],
+})

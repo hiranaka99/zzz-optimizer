@@ -1,44 +1,25 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as RadiowaveJourney from '@genshin-optimizer/zzz/formula/meta/wengine/RadiowaveJourney'
 import dm from '@genshin-optimizer/zzz/stats/wengine/RadiowaveJourney'
-import { st, tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { durationField, fieldForBuff, st } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'RadiowaveJourney'
-const [chg] = trans('wengine', key)
+const key = 'RadiowaveJourney'
 const cond = RadiowaveJourney.conditionals
 const buff = RadiowaveJourney.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      metadata: cond.launchingChainOrUlt,
+      label: st('uponLaunch.2', {
+        val1: '$t(skills.chain)',
+        val2: '$t(skills.ult)',
+      }),
+      fields: [
+        fieldForBuff(buff.launchingChainOrUlt_sheerForce),
+        durationField(dm.duration),
+      ],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        metadata: cond.launchingChainOrUlt,
-        label: st('uponLaunch.2', {
-          val1: '$t(skills.chain)',
-          val2: '$t(skills.ult)',
-        }),
-        fields: [
-          tagToTagField(buff.launchingChainOrUlt_sheerForce.tag),
-          {
-            title: st('duration'),
-            fieldValue: dm.duration,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

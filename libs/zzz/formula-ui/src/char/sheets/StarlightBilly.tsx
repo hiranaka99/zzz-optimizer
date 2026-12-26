@@ -2,8 +2,8 @@ import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as StarlightBilly from '@genshin-optimizer/zzz/formula/meta/char/StarlightBilly'
 import dm from '@genshin-optimizer/zzz/stats/char/StarlightBilly'
-import { trans } from '../../util'
-import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { fieldForBuff, trans } from '../../util'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'StarlightBilly'
 const [, ch] = trans('char', key)

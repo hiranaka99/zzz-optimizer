@@ -1,32 +1,16 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as GildedBlossom from '@genshin-optimizer/zzz/formula/meta/wengine/GildedBlossom'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { fieldForBuff } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'GildedBlossom'
-const [chg, _ch] = trans('wengine', key)
+const key = 'GildedBlossom'
 const buff = GildedBlossom.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
-    },
-    {
-      type: 'fields',
-      fields: [
-        tagToTagField(buff.passive_atk_.tag),
-        tagToTagField(buff.passive_exSpecial_dmg_.tag),
-      ],
-    },
-  ],
-}
-
-export default sheet
+export default wengineSheet(key, [
+  {
+    type: 'fields',
+    fields: [
+      fieldForBuff(buff.passive_atk_),
+      fieldForBuff(buff.passive_exSpecial_dmg_),
+    ],
+  },
+])

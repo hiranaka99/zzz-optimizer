@@ -1,49 +1,28 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as HellfireGears from '@genshin-optimizer/zzz/formula/meta/wengine/HellfireGears'
 import dm from '@genshin-optimizer/zzz/stats/wengine/HellfireGears'
-import { tagToTagField, trans } from '../../util'
-import { PhaseWrapper } from '../components'
+import { durationField, fieldForBuff, trans } from '../../util'
+import { wengineSheet } from '../components'
 
-const key: WengineKey = 'HellfireGears'
-const [chg, ch] = trans('wengine', key)
+const key = 'HellfireGears'
+const [, ch] = trans('wengine', key)
 const cond = HellfireGears.conditionals
 const buff = HellfireGears.buffs
 
-const sheet: UISheetElement = {
-  title: chg('phase'),
-  documents: [
-    {
-      type: 'text',
-      text: (
-        <PhaseWrapper wKey={key}>
-          {(phase) => chg(`phaseDescs.${phase - 1}`)}
-        </PhaseWrapper>
-      ),
+export default wengineSheet(key, [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond1'),
+      metadata: cond.offField,
+      fields: [fieldForBuff(buff.enerRegen)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond1'),
-        metadata: cond.offField,
-        fields: [tagToTagField(buff.enerRegen.tag)],
-      },
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond2'),
+      metadata: cond.exSpecialUsed,
+      fields: [fieldForBuff(buff.impact_), durationField(dm.duration)],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('cond2'),
-        metadata: cond.exSpecialUsed,
-        fields: [
-          tagToTagField(buff.impact_.tag),
-          {
-            title: 'Duration', // TODO: L10n,
-            fieldValue: dm.duration,
-          },
-        ],
-      },
-    },
-  ],
-}
-
-export default sheet
+  },
+])

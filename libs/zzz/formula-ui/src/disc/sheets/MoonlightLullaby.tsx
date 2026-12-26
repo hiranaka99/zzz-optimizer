@@ -1,43 +1,23 @@
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as MoonlightLullaby from '@genshin-optimizer/zzz/formula/meta/disc/MoonlightLullaby'
-import { st, tagToTagField, trans } from '../../util'
-import { Set2Display, Set4Display } from '../components/SetDisplay'
+import { fieldForBuff, st } from '../../util'
+import { discSheet } from '../components/discSheet'
 
-const key: DiscSetKey = 'MoonlightLullaby'
-const [chg, _ch] = trans('disc', key)
+const key = 'MoonlightLullaby'
 const cond = MoonlightLullaby.conditionals
 const buff = MoonlightLullaby.buffs
 
-const sheet: UISheet<'2' | '4'> = {
-  2: {
-    title: <Set2Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc2'),
+export default discSheet(key, {
+  4: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: st('uponLaunch.2', {
+          val1: '$t(skills.exSpecial)',
+          val2: '$t(skills.ult)',
+        }),
+        metadata: cond.exSpecial_ult_used,
+        fields: [fieldForBuff(buff.set4_common_dmg_)],
       },
-    ],
-  },
-  4: {
-    title: <Set4Display />,
-    documents: [
-      {
-        type: 'text',
-        text: chg('desc4'),
-      },
-      {
-        type: 'conditional',
-        conditional: {
-          label: st('uponLaunch.2', {
-            val1: '$t(skills.exSpecial)',
-            val2: '$t(skills.ult)',
-          }),
-          metadata: cond.exSpecial_ult_used,
-          fields: [tagToTagField(buff.set4_common_dmg_.tag)],
-        },
-      },
-    ],
-  },
-}
-export default sheet
+    },
+  ],
+})
