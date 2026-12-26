@@ -6,17 +6,17 @@ import { potential as potentials } from '@genshin-optimizer/zzz/stats/shared'
 import { beforeAll, expect, it } from 'vitest'
 import { squadCalculator } from './data/char/testSquad'
 import { loadFormulaSheets } from './data/runtime'
+import { sheetSettings } from './data/testFormulas'
 import { conditionalEntries, own, teamBuff } from './data/util'
 import { effectiveConditionals } from './effectiveConditionals'
-import { conditionals } from './meta'
 
 beforeAll(() => loadFormulaSheets(allCharacterKeys, []) as Promise<void>)
 
-type Setting = { name: string; max?: number; list?: readonly string[] }
 const settings = (key: CharacterKey) =>
-  Object.values(conditionals[key] as Record<string, Setting>).map(
-    ({ name, max, list }) => ({ name, max: max ?? list?.length ?? 1 })
-  )
+  sheetSettings(key).map(({ name, max, list }) => ({
+    name,
+    max: max ?? list?.length ?? 1,
+  }))
 
 /** Everything that an Agent's sheet lists, as one text to compare */
 function listed(

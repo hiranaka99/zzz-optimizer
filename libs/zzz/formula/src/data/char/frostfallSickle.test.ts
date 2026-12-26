@@ -57,7 +57,7 @@ const listedBuffs = (key: CharacterKey, stacks: number) => {
   )
 }
 
-// 3.4 wengine_FrostfallSickle_gen.json:15–19. Ice DMG joins the other 50% DMG
+// 3.4 wengine_FrostfallSickle_gen.json:6–10. Ice DMG joins the other 50% DMG
 // Bonus. The Abloom bonus at two stacks multiplies the Abloom only.
 it.each([
   // Phase, Ice DMG per stack, Abloom bonus

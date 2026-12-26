@@ -1,12 +1,5 @@
 {
   "name": "Chief Sidekick",
-  "desc": {
-    "0": "Every Bangboo in Roscaelifer would gladly throw themselves into danger for the Chief Technician's scientific pursuits, and this particular one is clearly the quickest to charge in headfirst.",
-    "1": "\"Ehn-nhu nhe na, ehn-nha en-en?\" (Boss Norma, is pretending a Bangboo is a W-Engine actually gonna fool anyone?)",
-    "2": "\"Nhu-en nhe ehn na?\" (And if we can't fool them, can't we just overpower them?)",
-    "3": "—The External Strategy Department's Chief Technician is currently employing her finest technology to remodel her favorite Bangboo sidekick."
-  },
-  "desc2": "Equip to increase Stun Agents' combat capabilities",
   "desc3": "Nhe-nha ehn ne! (Through fire and flames for Lady Norma!)",
   "phase": "The Genius's Follower",
   "phaseDescs": [

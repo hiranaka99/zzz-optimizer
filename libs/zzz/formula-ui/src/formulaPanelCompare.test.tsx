@@ -171,7 +171,7 @@ describe('comparing two builds in the formula panel', () => {
   })
 
   it('says so when only one of the builds has the hit', () => {
-    // Only Cannon Rotor adds this hit (wengine_CannonRotor_gen.json:8)
+    // Only Cannon Rotor adds this hit (wengine_CannonRotor_gen.json:6)
     const { dialog, statRows } = openPanel(
       'Billy',
       'damage',

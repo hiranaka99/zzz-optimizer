@@ -14,7 +14,26 @@ import {
   withMember,
 } from '../..'
 import { Calculator } from '../../calculator'
-import { conditionals } from '../../meta'
+import {
+  AstralVoice,
+  BloodwingNocturne,
+  BranchBladeSong,
+  ChaosJazz,
+  ChaoticMetal,
+  FangedMetal,
+  FreedomBlues,
+  HormonePunk,
+  InfernoMetal,
+  PhaethonsMelody,
+  PolarMetal,
+  ProtoPunk,
+  PufferElectro,
+  SoulRock,
+  Sunbringer,
+  SwingJazz,
+  ThunderMetal,
+  WoodpeckerElectro,
+} from '../../meta'
 import { enableDebugValues, keys, values } from '..'
 import { formulas } from '../testFormulas'
 import type { Read } from '../util'
@@ -123,7 +142,7 @@ function printDebug(calc: Calculator, read: Read) {
 describe('Disc sheets test', () => {
   it('AstralVoice', () => {
     const data = testCharacterData('AstralVoice')
-    data.push(cond('AstralVoice', conditionals.AstralVoice.astral.name, 3))
+    data.push(cond('AstralVoice', AstralVoice.conditionals.astral.name, 3))
     const calc = new Calculator(
       keys,
       values,
@@ -141,7 +160,7 @@ describe('Disc sheets test', () => {
     data.push(
       cond(
         'BranchBladeSong',
-        conditionals.BranchBladeSong.apply_or_trigger.name,
+        BranchBladeSong.conditionals.apply_or_trigger.name,
         1
       )
     )
@@ -162,7 +181,7 @@ describe('Disc sheets test', () => {
       data.push(
         cond(
           'ChaosJazz',
-          conditionals.ChaosJazz.while_off_field.name,
+          ChaosJazz.conditionals.while_off_field.name,
           offField ? 1 : 0
         )
       )
@@ -214,7 +233,7 @@ describe('Disc sheets test', () => {
   it('ChaoticMetal', () => {
     const data = testCharacterData('ChaoticMetal')
     data.push(
-      cond('ChaoticMetal', conditionals.ChaoticMetal.trigger_corruption.name, 6)
+      cond('ChaoticMetal', ChaoticMetal.conditionals.trigger_corruption.name, 6)
     )
     const calc = new Calculator(
       keys,
@@ -230,7 +249,7 @@ describe('Disc sheets test', () => {
   it('FangedMetal', () => {
     const data = testCharacterData('FangedMetal')
     data.push(
-      cond('FangedMetal', conditionals.FangedMetal.inflict_assault.name, 1)
+      cond('FangedMetal', FangedMetal.conditionals.inflict_assault.name, 1)
     )
     const calc = new Calculator(
       keys,
@@ -245,7 +264,7 @@ describe('Disc sheets test', () => {
   it('FreedomBlues', () => {
     const data = testCharacterData('FreedomBlues')
     data.push(
-      cond('FreedomBlues', conditionals.FreedomBlues.exSpecialHit.name, 1)
+      cond('FreedomBlues', FreedomBlues.conditionals.exSpecialHit.name, 1)
     )
     const calc = new Calculator(
       keys,
@@ -261,7 +280,7 @@ describe('Disc sheets test', () => {
   it('HormonePunk', () => {
     const data = testCharacterData('HormonePunk')
     data.push(
-      cond('HormonePunk', conditionals.HormonePunk.entering_combat.name, 1)
+      cond('HormonePunk', HormonePunk.conditionals.entering_combat.name, 1)
     )
     const calc = new Calculator(
       keys,
@@ -277,7 +296,7 @@ describe('Disc sheets test', () => {
     data.push(
       cond(
         'InfernoMetal',
-        conditionals.InfernoMetal.hitting_burning_enemy.name,
+        InfernoMetal.conditionals.hitting_burning_enemy.name,
         1
       )
     )
@@ -295,12 +314,12 @@ describe('Disc sheets test', () => {
     data.push(
       cond(
         'PhaethonsMelody',
-        conditionals.PhaethonsMelody.squad_use_ex.name,
+        PhaethonsMelody.conditionals.squad_use_ex.name,
         1
       ),
       cond(
         'PhaethonsMelody',
-        conditionals.PhaethonsMelody.not_char_use_ex.name,
+        PhaethonsMelody.conditionals.not_char_use_ex.name,
         1
       )
     )
@@ -330,7 +349,7 @@ describe('Disc sheets test', () => {
   it('PolarMetal with cond', () => {
     const data = testCharacterData('PolarMetal')
     data.push(
-      cond('PolarMetal', conditionals.PolarMetal.freeze_shatter.name, 1)
+      cond('PolarMetal', PolarMetal.conditionals.freeze_shatter.name, 1)
     )
     const calc = new Calculator(
       keys,
@@ -347,7 +366,7 @@ describe('Disc sheets test', () => {
     data.push(
       cond(
         'ProtoPunk',
-        conditionals.ProtoPunk.def_assist_or_evasive_assist.name,
+        ProtoPunk.conditionals.def_assist_or_evasive_assist.name,
         1
       )
     )
@@ -363,7 +382,7 @@ describe('Disc sheets test', () => {
   it('PufferElectro', () => {
     const data = testCharacterData('PufferElectro')
     data.push(
-      cond('PufferElectro', conditionals.PufferElectro.launching_ult.name, 1)
+      cond('PufferElectro', PufferElectro.conditionals.launching_ult.name, 1)
     )
     const calc = new Calculator(
       keys,
@@ -392,7 +411,7 @@ describe('Disc sheets test', () => {
   })
   it('SoulRock', () => {
     const data = testCharacterData('SoulRock')
-    data.push(cond('SoulRock', conditionals.SoulRock.hitLostHp.name, 1))
+    data.push(cond('SoulRock', SoulRock.conditionals.hitLostHp.name, 1))
     const calc = new Calculator(
       keys,
       values,
@@ -406,7 +425,7 @@ describe('Disc sheets test', () => {
     const data = testCharacterData('SwingJazz', undefined, [
       ownBuff.initial.anomMas.add(25),
     ])
-    data.push(cond('SwingJazz', conditionals.SwingJazz.chain_or_ult.name, 1))
+    data.push(cond('SwingJazz', SwingJazz.conditionals.chain_or_ult.name, 1))
     const calc = new Calculator(
       keys,
       values,
@@ -419,7 +438,7 @@ describe('Disc sheets test', () => {
   it('ThunderMetal', () => {
     const data = testCharacterData('ThunderMetal')
     data.push(
-      cond('ThunderMetal', conditionals.ThunderMetal.enemy_shocked.name, 1)
+      cond('ThunderMetal', ThunderMetal.conditionals.enemy_shocked.name, 1)
     )
     const calc = new Calculator(
       keys,
@@ -435,7 +454,7 @@ describe('Disc sheets test', () => {
     data.push(
       cond(
         'WoodpeckerElectro',
-        conditionals.WoodpeckerElectro.crit_basic_dodge_ex.name,
+        WoodpeckerElectro.conditionals.crit_basic_dodge_ex.name,
         3
       )
     )
@@ -537,7 +556,7 @@ describe('MonumentOfTheStar', () => {
           charKey,
           charKey,
           null
-        )(conditionals.Sunbringer.eternalDay.name, 1),
+        )(Sunbringer.conditionals.eternalDay.name, 1),
       ]
       expect(dmgShareAfterDef(0, fireSharpHit, eternalDay)).toBeCloseTo(
         expected(0.2)
@@ -597,7 +616,7 @@ describe('BloodwingNocturne', () => {
         data.push(
           cond(
             setKey,
-            conditionals.BloodwingNocturne.launchExSpecialOrChain.name,
+            BloodwingNocturne.conditionals.launchExSpecialOrChain.name,
             +launches,
             charKey
           )

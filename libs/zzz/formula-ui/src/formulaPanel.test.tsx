@@ -847,7 +847,7 @@ describe('stats in the formula panel', () => {
 
   it('does not offer one buff of that stat as if it were the stat', () => {
     // Deep Sea Visitor has two buffs that give 10% CRIT Rate each
-    // (wengine_DeepSeaVisitor_gen.json:12)
+    // (wengine_DeepSeaVisitor_gen.json:6)
     const crit = conditionalEntries('DeepSeaVisitor', 'Ellen', null)
     const { statRows, sources } = openPanel('Ellen', own.final.crit_.tag, {
       member: wengineTagMapNodeEntries({

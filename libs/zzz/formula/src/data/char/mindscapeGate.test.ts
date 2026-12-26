@@ -3,18 +3,13 @@ import {
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import { expect, it } from 'vitest'
-import { conditionals } from '../../meta'
-import { formulas } from '../testFormulas'
+import { formulas, sheetSettings } from '../testFormulas'
 import { own, ownBuff } from '../util'
 import { squad } from './testSquad'
 
 /** Every setting of an Agent, turned on or to its highest value */
 const settingsOn = (key: CharacterKey) =>
-  Object.fromEntries(
-    Object.values<{ name: string; max?: number }>(conditionals[key]).map(
-      ({ name, max = 1 }) => [name, max]
-    )
-  )
+  Object.fromEntries(sheetSettings(key).map(({ name, max = 1 }) => [name, max]))
 
 /** The formulas named after each Mindscape, e.g. `m6_dmg` */
 const rows = allCharacterKeys.flatMap((key) =>

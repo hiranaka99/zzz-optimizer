@@ -13,7 +13,46 @@ import {
   withMember,
 } from '../..'
 import { Calculator } from '../../calculator'
-import { conditionals, DrillRigRedAxis, LunarPleniluna } from '../../meta'
+import {
+  BashfulDemon,
+  BlazingLaurel,
+  BoxCutter,
+  BunnyBand,
+  CrimsonMoonCasket,
+  DeepSeaVisitor,
+  DemaraBatteryMarkII,
+  DragonfireMirage,
+  DrillRigRedAxis,
+  ElectroLipGloss,
+  ElegantVanity,
+  FlamemakerShaker,
+  FusionCompiler,
+  HailstormShrine,
+  HeartstringNocturne,
+  HellfireGears,
+  Housekeeper,
+  IceJadeTeapot,
+  IdentityBase,
+  IridescentStarsong,
+  JoyauDore,
+  KaboomTheCannon,
+  LunarDecrescent,
+  LunarPleniluna,
+  MagneticStormAlpha,
+  MagneticStormBravo,
+  MarcatoDesire,
+  OriginalTransmorpher,
+  PeacekeeperSpecialized,
+  RainforestGourmet,
+  RequiemAraneae,
+  ReverbMarkI,
+  ReverbMarkII,
+  ReverbMarkIII,
+  RiotSuppressorMarkVI,
+  RoaringRide,
+  SeveredInnocence,
+  SharpenedStinger,
+} from '../../meta'
 import { enableDebugValues, keys, values } from '..'
 import type { Read } from '../util'
 import {
@@ -97,7 +136,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'BashfulDemon',
-        conditionals.BashfulDemon.launch_ex_attack.name,
+        BashfulDemon.conditionals.launch_ex_attack.name,
         4
       )
     )
@@ -120,13 +159,13 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'BlazingLaurel',
-        conditionals.BlazingLaurel.quickOrPerfectAssistUsed.name,
+        BlazingLaurel.conditionals.quickOrPerfectAssistUsed.name,
         1
       ),
       cond(
         characterKey,
         'BlazingLaurel',
-        conditionals.BlazingLaurel.wilt.name,
+        BlazingLaurel.conditionals.wilt.name,
         30
       )
     )
@@ -153,7 +192,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'BoxCutter',
-        conditionals.BoxCutter.launchedAftershock.name,
+        BoxCutter.conditionals.launchedAftershock.name,
         1
       )
     )
@@ -173,7 +212,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'BunnyBand',
-        conditionals.BunnyBand.wearerShielded.name,
+        BunnyBand.conditionals.wearerShielded.name,
         1
       )
     )
@@ -242,7 +281,7 @@ describe('Disc sheets test', () => {
           cond(
             characterKey,
             'CrimsonMoonCasket',
-            conditionals.CrimsonMoonCasket.windExSpecialUsed.name,
+            CrimsonMoonCasket.conditionals.windExSpecialUsed.name,
             triggered
           )
         ),
@@ -299,13 +338,13 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'DeepSeaVisitor',
-        conditionals.DeepSeaVisitor.basicHit.name,
+        DeepSeaVisitor.conditionals.basicHit.name,
         1
       ),
       cond(
         characterKey,
         'DeepSeaVisitor',
-        conditionals.DeepSeaVisitor.iceDashAtkHit.name,
+        DeepSeaVisitor.conditionals.iceDashAtkHit.name,
         1
       )
     )
@@ -326,7 +365,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'DemaraBatteryMarkII',
-        conditionals.DemaraBatteryMarkII.dodgeCounterOrAssistHit.name,
+        DemaraBatteryMarkII.conditionals.dodgeCounterOrAssistHit.name,
         1
       )
     )
@@ -349,7 +388,7 @@ describe('Disc sheets test', () => {
         cond(
           characterKey,
           'DragonfireMirage',
-          conditionals.DragonfireMirage.exSpecialOrEnterCombat.name,
+          DragonfireMirage.conditionals.exSpecialOrEnterCombat.name,
           exSpecialOrEnterCombat
         )
       )
@@ -395,7 +434,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'DrillRigRedAxis',
-        conditionals.DrillRigRedAxis.exSpecialOrChainUsed.name,
+        DrillRigRedAxis.conditionals.exSpecialOrChainUsed.name,
         1
       )
     )
@@ -428,7 +467,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'ElectroLipGloss',
-        conditionals.ElectroLipGloss.anomalyOnEnemy.name,
+        ElectroLipGloss.conditionals.anomalyOnEnemy.name,
         1
       )
     )
@@ -449,7 +488,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'ElegantVanity',
-        conditionals.ElegantVanity.consumed25Energy.name,
+        ElegantVanity.conditionals.consumed25Energy.name,
         2
       )
     )
@@ -469,13 +508,13 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'FlamemakerShaker',
-        conditionals.FlamemakerShaker.offField.name,
+        FlamemakerShaker.conditionals.offField.name,
         1
       ),
       cond(
         characterKey,
         'FlamemakerShaker',
-        conditionals.FlamemakerShaker.exSpecialAssistHits.name,
+        FlamemakerShaker.conditionals.exSpecialAssistHits.name,
         10
       )
     )
@@ -497,7 +536,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'FusionCompiler',
-        conditionals.FusionCompiler.specialUsed.name,
+        FusionCompiler.conditionals.specialUsed.name,
         3
       )
     )
@@ -531,7 +570,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'HailstormShrine',
-        conditionals.HailstormShrine.exSpecialOrAnomaly.name,
+        HailstormShrine.conditionals.exSpecialOrAnomaly.name,
         2
       )
     )
@@ -553,7 +592,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'HeartstringNocturne',
-        conditionals.HeartstringNocturne.heartstring.name,
+        HeartstringNocturne.conditionals.heartstring.name,
         2
       )
     )
@@ -580,13 +619,13 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'HellfireGears',
-        conditionals.HellfireGears.offField.name,
+        HellfireGears.conditionals.offField.name,
         1
       ),
       cond(
         characterKey,
         'HellfireGears',
-        conditionals.HellfireGears.exSpecialUsed.name,
+        HellfireGears.conditionals.exSpecialUsed.name,
         2
       )
     )
@@ -607,13 +646,13 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'Housekeeper',
-        conditionals.Housekeeper.offField.name,
+        Housekeeper.conditionals.offField.name,
         1
       ),
       cond(
         characterKey,
         'Housekeeper',
-        conditionals.Housekeeper.exSpecialHits.name,
+        Housekeeper.conditionals.exSpecialHits.name,
         15
       )
     )
@@ -634,7 +673,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'IceJadeTeapot',
-        conditionals.IceJadeTeapot.teariffic.name,
+        IceJadeTeapot.conditionals.teariffic.name,
         30
       )
     )
@@ -655,7 +694,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'IdentityBase',
-        conditionals.IdentityBase.equipperAttacked.name,
+        IdentityBase.conditionals.equipperAttacked.name,
         1
       )
     )
@@ -682,13 +721,13 @@ describe('Disc sheets test', () => {
         cond(
           characterKey,
           'IridescentStarsong',
-          conditionals.IridescentStarsong.shieldGranted.name,
+          IridescentStarsong.conditionals.shieldGranted.name,
           shieldGranted
         ),
         cond(
           characterKey,
           'IridescentStarsong',
-          conditionals.IridescentStarsong.aftershock.name,
+          IridescentStarsong.conditionals.aftershock.name,
           aftershockStacks
         )
       )
@@ -775,13 +814,13 @@ describe('Disc sheets test', () => {
           cond(
             characterKey,
             'IridescentStarsong',
-            conditionals.IridescentStarsong.shieldGranted.name,
+            IridescentStarsong.conditionals.shieldGranted.name,
             shieldGranted
           ),
           cond(
             characterKey,
             'IridescentStarsong',
-            conditionals.IridescentStarsong.aftershock.name,
+            IridescentStarsong.conditionals.aftershock.name,
             aftershockStacks
           ),
         ]),
@@ -858,7 +897,7 @@ describe('Disc sheets test', () => {
           cond(
             characterKey,
             'JoyauDore',
-            conditionals.JoyauDore.windExSpecialUsed.name,
+            JoyauDore.conditionals.windExSpecialUsed.name,
             stacks
           )
         ),
@@ -931,7 +970,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'KaboomTheCannon',
-        conditionals.KaboomTheCannon.allyHitsEnemy.name,
+        KaboomTheCannon.conditionals.allyHitsEnemy.name,
         4
       )
     )
@@ -951,7 +990,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'LunarDecrescent',
-        conditionals.LunarDecrescent.chainOrUltUsed.name,
+        LunarDecrescent.conditionals.chainOrUltUsed.name,
         1
       )
     )
@@ -998,7 +1037,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'MagneticStormAlpha',
-        conditionals.MagneticStormAlpha.anomalyBuildupIncreased.name,
+        MagneticStormAlpha.conditionals.anomalyBuildupIncreased.name,
         1
       )
     )
@@ -1018,7 +1057,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'MagneticStormBravo',
-        conditionals.MagneticStormBravo.anomalyBuildupIncreased.name,
+        MagneticStormBravo.conditionals.anomalyBuildupIncreased.name,
         1
       )
     )
@@ -1040,13 +1079,13 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'MarcatoDesire',
-        conditionals.MarcatoDesire.exSpecialOrChainHitsEnemy.name,
+        MarcatoDesire.conditionals.exSpecialOrChainHitsEnemy.name,
         1
       ),
       cond(
         characterKey,
         'MarcatoDesire',
-        conditionals.MarcatoDesire.attributeAnomalyInflicted.name,
+        MarcatoDesire.conditionals.attributeAnomalyInflicted.name,
         1
       )
     )
@@ -1066,7 +1105,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'OriginalTransmorpher',
-        conditionals.OriginalTransmorpher.equipperHit.name,
+        OriginalTransmorpher.conditionals.equipperHit.name,
         1
       )
     )
@@ -1087,7 +1126,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'PeacekeeperSpecialized',
-        conditionals.PeacekeeperSpecialized.shielded.name,
+        PeacekeeperSpecialized.conditionals.shielded.name,
         1
       )
     )
@@ -1110,7 +1149,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'RainforestGourmet',
-        conditionals.RainforestGourmet.energyConsumed.name,
+        RainforestGourmet.conditionals.energyConsumed.name,
         10
       )
     )
@@ -1131,7 +1170,7 @@ describe('Disc sheets test', () => {
         cond(
           characterKey,
           'RequiemAraneae',
-          conditionals.RequiemAraneae.electricExSpecialUsed.name,
+          RequiemAraneae.conditionals.electricExSpecialUsed.name,
           stacks
         )
       )
@@ -1175,7 +1214,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'ReverbMarkI',
-        conditionals.ReverbMarkI.exSpecialUsed.name,
+        ReverbMarkI.conditionals.exSpecialUsed.name,
         1
       )
     )
@@ -1195,7 +1234,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'ReverbMarkII',
-        conditionals.ReverbMarkII.exSpecialOrChainUsed.name,
+        ReverbMarkII.conditionals.exSpecialOrChainUsed.name,
         1
       )
     )
@@ -1216,7 +1255,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'ReverbMarkIII',
-        conditionals.ReverbMarkIII.chainOrUltUsed.name,
+        ReverbMarkIII.conditionals.chainOrUltUsed.name,
         1
       )
     )
@@ -1236,7 +1275,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'RiotSuppressorMarkVI',
-        conditionals.RiotSuppressorMarkVI.charge.name,
+        RiotSuppressorMarkVI.conditionals.charge.name,
         1
       )
     )
@@ -1255,11 +1294,11 @@ describe('Disc sheets test', () => {
   it('RoaringRide', () => {
     const { data, characterKey } = testCharacterData('RoaringRide')
     data.push(
-      cond(characterKey, 'RoaringRide', conditionals.RoaringRide.atk_.name, 1),
+      cond(characterKey, 'RoaringRide', RoaringRide.conditionals.atk_.name, 1),
       cond(
         characterKey,
         'RoaringRide',
-        conditionals.RoaringRide.anomProf.name,
+        RoaringRide.conditionals.anomProf.name,
         1
       )
     )
@@ -1281,7 +1320,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'SeveredInnocence',
-        conditionals.SeveredInnocence.basicSpecialAftershockHit.name,
+        SeveredInnocence.conditionals.basicSpecialAftershockHit.name,
         3
       )
     )
@@ -1303,7 +1342,7 @@ describe('Disc sheets test', () => {
       cond(
         characterKey,
         'SharpenedStinger',
-        conditionals.SharpenedStinger.predatoryInstinct.name,
+        SharpenedStinger.conditionals.predatoryInstinct.name,
         3
       )
     )

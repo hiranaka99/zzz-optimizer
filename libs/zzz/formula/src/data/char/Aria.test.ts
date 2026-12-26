@@ -213,7 +213,7 @@ it('keeps Sear but excludes Phoenix’s personal Abloom bonuses from Perfect Pit
   expect(hit(6, {})).toBe(base)
 })
 
-// 3.4 wengine_FrostfallSickle_gen.json:15. Each stack adds 20% Ice DMG.
+// 3.4 wengine_FrostfallSickle_gen.json:6. Each stack adds 20% Ice DMG.
 // The additional 35% at two stacks multiplies only the Abloom its equipper
 // deals, and Aria deals this one.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L300-L369

@@ -4,7 +4,7 @@ import { conditionalEntries, ownBuff, wengineTagMapNodeEntries } from '../..'
 import { listedTargetValue } from './listedTargetValue'
 import { squadCalculator } from './testSquad'
 
-// 3.4 W1, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json:8.
+// 3.4 W1, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json:6.
 // 70 passive AP, 7% per stack, 60 squad AP at two stacks.
 function joyauDore(key: CharacterKey, stacks = 2) {
   return [
@@ -91,7 +91,7 @@ it('applies one squad buff to ordinary Voidflares and keeps full AP for Special 
   expect(cast(0.5).ordinary).toBeCloseTo(cast(0.5, 0).ordinary, 8)
 })
 
-// 3.4 wengine_Timeweaver_gen.json:14. Piper has 118 + 197 = 315 AP.
+// 3.4 wengine_Timeweaver_gen.json:8. Piper has 118 + 197 = 315 AP.
 // The second stack gets her to Timeweaver's 375 threshold at hit time.
 it('keeps Timeweaver’s 25% Disorder bonus when all buildup predates the squad AP', () => {
   const damage = (stacks: number) => {

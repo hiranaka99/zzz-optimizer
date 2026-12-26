@@ -16,7 +16,6 @@ export function dumpBangboos(fileDir: string) {
   for (const [key, data] of Object.entries(bangboos))
     dumpFile(`${fileDir}/bangboo_${key}_gen.json`, {
       name: data.name,
-      desc: processText(data.desc),
       activeSkill: skill(data.activeSkill),
       additionalAbility: skill(data.additionalAbility),
     })

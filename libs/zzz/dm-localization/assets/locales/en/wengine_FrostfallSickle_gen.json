@@ -1,14 +1,5 @@
 {
   "name": "Frostfall Sickle",
-  "desc": {
-    "0": "Clutching a wavering ideal.",
-    "1": "Running and shouting across the barren red earth, then falling into sleep, only to wake up grown.",
-    "2": "Choosing chains of one's own making.",
-    "3": "Living on as a blade, scraping by. Investigating, interrogating, hunting... endless, numb, cold.",
-    "4": "Waiting for the promised judgment.",
-    "5": "Plucking a rotting new bud and stepping into winter, until at last welcoming life's final hope... death, warm and peaceful."
-  },
-  "desc2": "Equip to increase Anomaly Agents' combat capabilities",
   "desc3": "Carry out judgment until the end comes.",
   "phase": "Terminating Verdict",
   "phaseDescs": [

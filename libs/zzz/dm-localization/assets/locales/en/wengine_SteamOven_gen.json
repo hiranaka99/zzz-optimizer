@@ -1,7 +1,5 @@
 {
   "name": "Steam Oven",
-  "desc": "This high-power W-Engine boasts a cutting-edge energy conversion device that collects heat from its surroundings and supplies it to the steamer, making it easy for the operator to cook or heat up objects. This makes it a perfect choice for Hollow explorers. However... please be careful when using it to avoid burns.",
-  "desc2": "Equip to increase Stun Agents' combat capabilities",
   "desc3": "A high-power W-Engine that boasts a cutting-edge energy conversion system. It collects excess heat and supplies it to the steamer.",
   "phase": "Thick Broth",
   "phaseDescs": [

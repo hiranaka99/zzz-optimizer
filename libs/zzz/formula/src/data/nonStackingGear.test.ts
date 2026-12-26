@@ -2,8 +2,8 @@ import { compileTagMapValues } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { charTagMapNodeEntries, teamData, withMember } from '..'
 import { Calculator } from '../calculator'
-import { conditionals } from '../meta'
 import { data, keys, values } from '.'
+import { sheetSettings } from './testFormulas'
 import { type GearKey, gearEntries } from './testGear'
 import {
   conditionalEntries,
@@ -25,9 +25,7 @@ type Wearer = {
 
 function gearConds(gear: GearKey, conds?: Wearer['conds']) {
   if (conds) return Object.entries(conds)
-  return Object.values(
-    conditionals[gear] as Record<string, { name: string; max?: number }>
-  ).map(({ name, max }) => [name, max ?? 1] as const)
+  return sheetSettings(gear).map(({ name, max }) => [name, max ?? 1] as const)
 }
 
 /** Billy, who doesn't wear `gear`, in a squad with its `wearers` */

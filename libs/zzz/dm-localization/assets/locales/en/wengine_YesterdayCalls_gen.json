@@ -1,12 +1,5 @@
 {
   "name": "Yesterday Calls",
-  "desc": {
-    "0": "Riiiing, riiing — every missed call from the Hollows will be answered by Krampus' top-tier customer service!",
-    "1": "That playful line hardly captures the weight of old obsessions, grudges, and regrets carried through those calls. But in truth, it's the most earnest vow of one prepared to bear that burden.",
-    "2": "",
-    "3": "<ct color=#959595>\"Everyone else enters the Hollow armed to the teeth. Why am I the one carrying a bunch of phones?\" —Dialyn, venting to her boss about her assigned gear.</ct>"
-  },
-  "desc2": "Equip to increase Stun Agents' combat capabilities",
   "desc3": "That call you never picked up... she's the one who answered it.",
   "phase": "24/7",
   "phaseDescs": [

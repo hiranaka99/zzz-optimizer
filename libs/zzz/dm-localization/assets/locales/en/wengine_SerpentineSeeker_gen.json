@@ -1,13 +1,5 @@
 {
   "name": "Serpentine Seeker",
-  "desc": {
-    "0": "Beneath the cold alloy scales, venom made of data flows. Each flick of the serpent's tongue probes the dark, carving out an electronic circuit that leads the homeless snake back to its \"nest.\"",
-    "1": "",
-    "2": "Each cycle of data in and out leaves untraceable fragments of corrupted code — much like its user, driven by instinct to chew through truth's rigid shell.",
-    "3": "",
-    "4": "\"It says... this time, the target's hiding somewhere nice and warm.\" — Cissia brushes a hand over the subtly warm serpent head, her smile hovering between danger and anticipation."
-  },
-  "desc2": "Equip to increase Attack Agents' combat capabilities",
   "desc3": "Digital venom flows beneath those alloy scales.",
   "phase": "Bioengineered Venom",
   "phaseDescs": [

@@ -127,35 +127,13 @@ ${sheetKeys.common.map((sheet) => `export * as ${sheet}Meta from './${sheet}'`).
 }
 
 async function writeMetaIndexes(tree: Tree) {
-  const allKeys = Object.values(sheetKeys).flat()
-
-  // Import each sheet's conditionals directly so restoring a team skips formulas and buffs.
-  const conditionalImports = Object.entries(sheetKeys)
-    .flatMap(([type, keys]) =>
-      keys.map(
-        (key) =>
-          `import { conditionals as ${key} } from './${type}/${key}/conditionals'`
-      )
-    )
-    .join('\n')
-  const conditionalIndex = `
-// WARNING: Generated file, do not modify
-${conditionalImports}
-
-export const conditionals = { ${allKeys.join(', ')} }
-`
   const index = `
 // WARNING: Generated file, do not modify
 export * from './bangboo'
 export * from './char'
 export * from './common'
-export { conditionals } from './conditionals'
 export * from './disc'
 export * from './wengine'
 `
-  tree.write(
-    join(metaDir, 'conditionals.ts'),
-    await formatText('conditionals.ts', conditionalIndex)
-  )
   tree.write(join(metaDir, 'index.ts'), await formatText('index.ts', index))
 }

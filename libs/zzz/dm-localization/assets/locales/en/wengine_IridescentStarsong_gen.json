@@ -1,10 +1,5 @@
 {
   "name": "Iridescent Starsong",
-  "desc": {
-    "0": "The bird, freed from its cage, weaves a warm, sweet dream with its song. The notes flow gently, drifting ever higher until they finally... melt into the beautiful, starlit night.",
-    "1": "\"May my songs gift you with pleasant dreams.\""
-  },
-  "desc2": "Equip to increase Defense Agents' combat capabilities",
   "desc3": "The night shimmers with dazzling colors, as countless stars weave dreams into song.",
   "phase": "Grand Nocturne",
   "phaseDescs": [

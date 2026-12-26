@@ -1,10 +1,5 @@
 {
   "name": "Bloodmarrow Coffer",
-  "desc": {
-    "0": "A high-output energy-storage W-Engine, designed for stronger bursts of instantaneous power.",
-    "1": "The top-liked comment on a W-Engine review ranking claimed that dripping blood into the W-Engine could further enhance its performance. This has been confirmed to be a rumor. Do not imitate."
-  },
-  "desc2": "Equip to increase Armorer Agents' combat capabilities",
   "desc3": "A special W-Engine developed by the Flint family.",
   "phase": "Moment of Unsealing",
   "phaseDescs": [

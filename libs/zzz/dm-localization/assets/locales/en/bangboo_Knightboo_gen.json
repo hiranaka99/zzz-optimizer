@@ -1,6 +1,5 @@
 {
   "name": "Knightboo",
-  "desc": "My steed and I can both bounce to accelerate!",
   "activeSkill": {
     "name": "Knight, Charge Up!",
     "descs": [

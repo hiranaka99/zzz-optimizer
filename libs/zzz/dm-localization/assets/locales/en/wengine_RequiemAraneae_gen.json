@@ -1,11 +1,5 @@
 {
   "name": "Requiem Araneae",
-  "desc": {
-    "0": "The spider's web twists and tangles, and she lies hidden within, patiently waiting for her prey to fall into her trap.",
-    "1": "\"Your fate is already sealed. No amount of struggling will change that...\"",
-    "2": "\"And now... time to say bye.\""
-  },
-  "desc2": "Equip to increase Anomaly Agents' combat capabilities",
   "desc3": "The deadliest predators are often the ones disguised as prey.",
   "phase": "A Thousand Silken Threads",
   "phaseDescs": [

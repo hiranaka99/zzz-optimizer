@@ -1,6 +1,5 @@
 {
   "name": "Snap",
-  "desc": "Its flash only shines for true superstars.",
   "activeSkill": {
     "name": "Snap! Look at the Camera!",
     "descs": [

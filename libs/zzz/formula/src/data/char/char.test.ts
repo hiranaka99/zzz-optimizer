@@ -13,7 +13,20 @@ import {
   toTag,
   wengineTagMapNodeEntries,
 } from '../..'
-import { conditionals, Remielle, Robin } from '../../meta'
+import {
+  Claret,
+  FeatheredFate,
+  Jane,
+  JuFufu,
+  Kafka,
+  Lucia,
+  OdeOfResurrectedWings,
+  Phoenix,
+  Remielle,
+  Robin,
+  Sunbringer,
+  Vivian,
+} from '../../meta'
 import { formulas } from '../testFormulas'
 import {
   conditionalEntries,
@@ -129,7 +142,7 @@ describe('Gash Buildup Rate', () => {
   })
 
   describe('Claret', () => {
-    const cond = conditionals.Claret
+    const cond = Claret.conditionals
     const crimsonInscription = { [cond.crimsonInscription.name]: 1 }
     const laceration = { [cond.lacerationTriggered.name]: 1 }
     const both = { ...crimsonInscription, ...laceration }
@@ -182,7 +195,7 @@ describe.each([
     const conds =
       key === 'Sunbringer'
         ? {
-            [conditionals.Sunbringer.BasicAttackFlagbearerGatheringBlades_uses
+            [Sunbringer.conditionals.BasicAttackFlagbearerGatheringBlades_uses
               .name]: 1,
           }
         : undefined
@@ -300,7 +313,7 @@ describe.each([
 
 describe('Sunbringer Emberburst', () => {
   const key: CharacterKey = 'Sunbringer'
-  const cond = conditionals.Sunbringer
+  const cond = Sunbringer.conditionals
   const emberburstTag = formulas.Sunbringer.core_emberburst.tag as Tag
   const ult1 = 'UltimateFaceTheRoadAheadTogether'
   const ult2 = 'UltimateThisWishShallReshapeTheWorld'
@@ -465,7 +478,7 @@ describe('Sunbringer Emberburst', () => {
 const anbyHit = 'BasicAttackTurboVolt_0:standardDmg'
 
 describe('squad', () => {
-  const lucia = conditionals.Lucia
+  const lucia = Lucia.conditionals
 
   it("gives a teammate the owner's squad buff only while it is on", () => {
     const off = squad([{ key: 'Lucia' }, { key: 'Anby' }])
@@ -935,7 +948,7 @@ describe('Robin', () => {
   const seismicChorus = formulaName('EXSpecialAttackSeismicChorus_0')
   const sunbringerHit = 'BasicAttackThornbreak_0:sharpDmg'
 
-  const cond = conditionals.Robin
+  const cond = Robin.conditionals
   const guardianAria = { [cond.guardianAria.name]: 1 }
   const accentBeat = { [cond.accentBeat.name]: 1 }
 
@@ -2003,7 +2016,7 @@ describe('Kafka', () => {
           conds:
             cond === undefined
               ? {}
-              : { [conditionals.Kafka.no_electric_anomaly.name]: cond },
+              : { [Kafka.conditionals.no_electric_anomaly.name]: cond },
         },
       ])
     const ariaHits = dmgHits.filter(
@@ -2145,7 +2158,7 @@ describe('Kafka', () => {
             conds:
               cond === undefined
                 ? {}
-                : { [conditionals.Kafka.hunters_overture.name]: cond },
+                : { [Kafka.conditionals.hunters_overture.name]: cond },
           },
         ])
       const hit = formulaName('BasicAttackTorture_0')
@@ -2204,7 +2217,7 @@ describe('Kafka', () => {
             conds:
               afterUltimate === undefined
                 ? {}
-                : { [conditionals.Kafka.m6_after_ult.name]: afterUltimate },
+                : { [Kafka.conditionals.m6_after_ult.name]: afterUltimate },
           },
         ])
       const m5 = at(5)
@@ -2380,7 +2393,7 @@ describe('Remielle', () => {
             key: 'Remielle',
             mindscape: 2,
             stats: [ownBuff.combat.anomProf.add(400 - base)],
-            conds: { [conditionals.Remielle.refringed.name]: refringed },
+            conds: { [Remielle.conditionals.refringed.name]: refringed },
           },
           { key: 'Yanagi' },
           third,
@@ -2536,7 +2549,7 @@ describe('Remielle', () => {
   })
 
   describe('Luminize', () => {
-    const cond = conditionals.Remielle
+    const cond = Remielle.conditionals
     it.each([0, 1])(
       'withholds ordinary targets at M%i when only legacy final damage is available',
       (mindscape) => {
@@ -3022,7 +3035,7 @@ describe('Remielle', () => {
             'FeatheredFate',
             'Remielle',
             null
-          )(conditionals.FeatheredFate.entersOrActive.name, 1),
+          )(FeatheredFate.conditionals.entersOrActive.name, 1),
         ],
       })
       for (const [name] of luminize)
@@ -3093,7 +3106,7 @@ describe('Remielle', () => {
   })
 
   describe('Special Voidflare Luminize', () => {
-    const cond = conditionals.Remielle
+    const cond = Remielle.conditionals
     const special = [
       'assist_specialLuminize_dmg',
       'ult_specialLuminize_dmg',
@@ -3115,10 +3128,10 @@ describe('Remielle', () => {
                 ownBuff.combat.crit_dmg_.add(1),
               ],
             },
-            { key: 'Jane', conds: { [conditionals.Jane.gnawed.name]: gnawed } },
+            { key: 'Jane', conds: { [Jane.conditionals.gnawed.name]: gnawed } },
             {
               key: 'Phoenix',
-              conds: { [conditionals.Phoenix.sear.name]: sear },
+              conds: { [Phoenix.conditionals.sear.name]: sear },
             },
           ],
           [],
@@ -3311,7 +3324,7 @@ describe('Remielle', () => {
             'FeatheredFate',
             'Remielle',
             null
-          )(conditionals.FeatheredFate.entersOrActive.name, 1),
+          )(FeatheredFate.conditionals.entersOrActive.name, 1),
         ],
       })
       for (const name of special)
@@ -3335,7 +3348,10 @@ describe('Remielle', () => {
               key,
               'Remielle',
               null
-            )(conditionals[key].refringeTriggered.name, active),
+            )(
+              OdeOfResurrectedWings.conditionals.refringeTriggered.name,
+              active
+            ),
             conditionalEntries(
               key,
               'Remielle',
@@ -3448,7 +3464,7 @@ describe('Remielle', () => {
   // Voidflares push out the older Special ones.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L736-L748
   describe('full-store Luminize', () => {
-    const cond = conditionals.Remielle
+    const cond = Remielle.conditionals
     /** Each skill's full-store target with its ordinary-only and Special-only targets */
     const skills = [
       [
@@ -3724,7 +3740,7 @@ describe('Remielle', () => {
   })
 
   describe('squad buffs', () => {
-    const phaseFlowOn = { [conditionals.Remielle.phaseFlow.name]: 1 }
+    const phaseFlowOn = { [Remielle.conditionals.phaseFlow.name]: 1 }
     // Yanagi and Jane are Anomaly; Anby is Stun, Ellen is Attack
     const withMates = (
       remielle: Omit<SquadMember, 'key'>,
@@ -3896,7 +3912,7 @@ describe('Remielle', () => {
   })
 
   describe('Mindscapes', () => {
-    const phaseFlowOn = { [conditionals.Remielle.phaseFlow.name]: 1 }
+    const phaseFlowOn = { [Remielle.conditionals.phaseFlow.name]: 1 }
     // Yanagi is Anomaly, Anby is Stun
     const withMates = (
       mindscape: number,
@@ -4216,7 +4232,7 @@ describe('Vivian', () => {
   })
 
   describe('Featherbloom stacks (Potential Awakening)', () => {
-    const stacksCond = conditionals.Vivian.featherbloom_stacks
+    const stacksCond = Vivian.conditionals.featherbloom_stacks
     const suspension = formulaName('BasicAttackFlutteringFrockSuspension_0')
     /** Vivian at `potential` with `stacks` Featherbloom stacks, and Anby */
     const withStacks = (potential: number, stacks?: number) =>
@@ -4302,7 +4318,7 @@ describe('Vivian', () => {
   })
 
   describe('Core Passive Abloom', () => {
-    const abloomOn = { [conditionals.Vivian.abloom.name]: 1 }
+    const abloomOn = { [Vivian.conditionals.abloom.name]: 1 }
     // Teammate, M1 ratio and M2 ratio at Core F and 428 combat AP
     const ratios = [
       ['ZhuYuan', 2.6322, 3.42186],
@@ -4708,7 +4724,7 @@ function juFufuSquad({
   return squad([
     {
       ...member,
-      conds: { [conditionals.JuFufu.tigers_roar.name]: Number(roar) },
+      conds: { [JuFufu.conditionals.tigers_roar.name]: Number(roar) },
       stats,
     },
     { key: 'Anby', stats: sharedStats },

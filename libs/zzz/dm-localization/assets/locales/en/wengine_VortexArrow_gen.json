@@ -1,7 +1,5 @@
 {
   "name": "[Vortex] Arrow",
-  "desc": "A tactical W-Engine that locates enemies using high-frequency sound waves. Once it has marked its targets, it will activate its aiming aid to make the operator's precision attack more deadly. While this feature increases the operator's efficiency in battles, it may occasionally attract curious Ethereals from afar.",
-  "desc2": "Equip to increase Stun Agents' combat capabilities",
   "desc3": "A tactical W-Engine that locates enemies using high-frequency sound waves. Its aiming aid can make its operator's precision attack more deadly.",
   "phase": "Tsunami",
   "phaseDescs": [

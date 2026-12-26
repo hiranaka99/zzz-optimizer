@@ -36,7 +36,7 @@ import {
   target,
   team,
 } from './data/util'
-import { conditionals, Vivian } from './meta'
+import { enemyMeta, Vivian } from './meta'
 
 enableDebugValues()
 describe('read test', () => {
@@ -252,7 +252,7 @@ describe('char+wengine test', () => {
           'enemy',
           'Anby',
           null
-        )(conditionals.enemy.isStunned.name, isStunned ? 1 : 0),
+        )(enemyMeta.conditionals.isStunned.name, isStunned ? 1 : 0),
         enemyDebuff.common.resRed_.electric.add(0.15),
         enemyDebuff.common.dmgInc_.add(0.1),
         enemyDebuff.common.dmgRed_.add(0.15),

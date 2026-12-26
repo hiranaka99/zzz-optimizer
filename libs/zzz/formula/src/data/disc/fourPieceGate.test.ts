@@ -12,8 +12,8 @@ import {
   withMember,
 } from '../..'
 import { Calculator } from '../../calculator'
-import { conditionals } from '../../meta'
 import { data, keys, values } from '..'
+import { sheetSettings } from '../testFormulas'
 import { conditionalEntries, ownBuff, type TagMapNodeEntry } from '../util'
 import { entriesForDisc } from './util'
 
@@ -33,9 +33,7 @@ const wearers = [
 
 /** The wearer of `count` pieces, with every setting of the set at its maximum */
 function wearing(set: DiscSetKey, count: number, wearer: CharacterKey) {
-  const settings = Object.values(
-    conditionals[set] as Record<string, { name: string; max?: number }>
-  )
+  const settings = sheetSettings(set)
   return new Calculator(
     keys,
     values,
