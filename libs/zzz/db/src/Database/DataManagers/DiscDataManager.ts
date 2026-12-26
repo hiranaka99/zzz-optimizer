@@ -1,5 +1,5 @@
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
-import { parseStoredDisc, validateDisc } from '@genshin-optimizer/zzz/zood'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
+import { parseStoredDisc, validateDisc } from '@genshin-optimizer/zzz/schema'
 import type { ICachedDisc } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
@@ -330,4 +330,4 @@ export class DiscDataManager extends EquipmentDataManager<
 export {
   validateDisc,
   validateDiscWithErrors as validateDiscBasedOnRarity,
-} from '@genshin-optimizer/zzz/zood'
+} from '@genshin-optimizer/zzz/schema'

@@ -1,5 +1,5 @@
 import { allDiscSubStatKeys } from '@genshin-optimizer/zzz/consts'
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import type { ICachedDisc } from '../../Interfaces'
 
 export function discGroup({

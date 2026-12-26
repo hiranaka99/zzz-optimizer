@@ -1,4 +1,4 @@
-import type { IWengine } from '@genshin-optimizer/zzz/zood'
+import type { IWengine } from '@genshin-optimizer/zzz/schema'
 import type { DiscIds } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import {

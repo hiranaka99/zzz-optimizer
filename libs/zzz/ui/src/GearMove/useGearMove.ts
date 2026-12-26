@@ -12,7 +12,7 @@ import {
   useInventoryLocked,
   useOutdated,
 } from '@genshin-optimizer/zzz/db-ui'
-import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
+import type { IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
 import { useCallback, useEffect, useState } from 'react'
 
 export type GearKind = 'discs' | 'wengines'

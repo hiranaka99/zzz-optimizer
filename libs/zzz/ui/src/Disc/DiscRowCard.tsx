@@ -13,7 +13,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext, useDisc } from '@genshin-optimizer/zzz/db-ui'
-import type { ISubstat } from '@genshin-optimizer/zzz/zood'
+import type { ISubstat } from '@genshin-optimizer/zzz/schema'
 import { visuallyHidden } from '@mui/utils'
 import { memo } from 'react'
 import { StatDisplay } from '../Character/StatDisplay'

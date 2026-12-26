@@ -2,7 +2,5 @@
   "name": "game-opt-solver",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/game-opt/solver/src",
-  "projectType": "library",
-  "tags": [],
-  "targets": {}
+  "projectType": "library"
 }

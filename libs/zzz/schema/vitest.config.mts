@@ -6,7 +6,6 @@ export default defineConfig({
   cacheDir: '../../../node_modules/.vite/libs/zzz/schema',
   test: {
     name: 'zzz-schema',
-    environment: 'node',
     watch: false,
     globals: true,
   },

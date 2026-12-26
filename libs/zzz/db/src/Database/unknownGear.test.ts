@@ -4,7 +4,7 @@ import {
   SandboxStorage,
 } from '@genshin-optimizer/common/database'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import type { DiscIds } from '../Interfaces'
 import { ZzzDatabase } from './Database'
 import { initialWengine } from './DataManagers/WengineDataManager'

@@ -8,10 +8,10 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import {
   type ICachedDisc,
+  importZOOD,
   initialWengine,
   loadLiveImport,
   ZzzDatabase,
-  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import {
   DatabaseContext,
@@ -32,7 +32,7 @@ import {
 } from '@genshin-optimizer/zzz/ui/disc-editor'
 // The editor imports its body on demand. Load it before the tests start.
 import '@genshin-optimizer/zzz/ui/disc-editor-body'
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import { getContrastRatio, ThemeProvider } from '@mui/material'
 import {
   act,

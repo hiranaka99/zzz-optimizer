@@ -13,11 +13,11 @@ import {
 import type { PhaseKey } from '@genshin-optimizer/zzz/consts'
 import { type LocationKey, rarityColor } from '@genshin-optimizer/zzz/consts'
 import { useWengine } from '@genshin-optimizer/zzz/db-ui'
+import type { IWengine } from '@genshin-optimizer/zzz/schema'
 import {
   getWengineStat,
   getWengineStats,
 } from '@genshin-optimizer/zzz/stats/wengine'
-import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import Edit from '@mui/icons-material/Edit'
 import {
   Box,

@@ -1,4 +1,4 @@
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
 
 export const zzzSource = 'Zenless Optimizer' as const
 

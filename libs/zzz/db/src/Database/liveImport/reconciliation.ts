@@ -1,6 +1,6 @@
 import { deepFreeze } from '@genshin-optimizer/common/util'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
-import { type IDisc, skillKeys } from '@genshin-optimizer/zzz/zood'
+import { type IDisc, skillKeys } from '@genshin-optimizer/zzz/schema'
 import type { ICachedDisc } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { discGroup } from '../DataManagers/discMatching'

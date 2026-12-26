@@ -2,7 +2,5 @@
   "name": "zzz-page-home",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/zzz/page-home/src",
-  "projectType": "library",
-  "tags": [],
-  "targets": {}
+  "projectType": "library"
 }

@@ -1,4 +1,4 @@
-import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
+import type { IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
 import { importZOOD } from './upload'
 import {
   content,

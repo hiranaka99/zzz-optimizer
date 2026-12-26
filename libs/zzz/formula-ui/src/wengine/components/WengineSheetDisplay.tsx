@@ -11,6 +11,7 @@ import {
   type UISheetElement,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
+import type { IWengine } from '@genshin-optimizer/zzz/schema'
 import {
   getWengineStat,
   getWengineStats,
@@ -18,7 +19,6 @@ import {
 import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
-import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import { Box, CardContent, CardHeader, Stack, Typography } from '@mui/material'
 import { type ReactNode, use } from 'react'
 import { readTeamSheets, wengineUiSheets } from '../../teamSheets'

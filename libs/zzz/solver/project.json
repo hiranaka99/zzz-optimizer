@@ -2,6 +2,5 @@
   "name": "zzz-solver",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/zzz/solver/src",
-  "projectType": "library",
-  "tags": []
+  "projectType": "library"
 }

@@ -14,8 +14,8 @@ import {
   type PhaseKey,
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import { bangbooReach } from './bangbooReach'
 import type { Calculator } from './calculator'
 import { abloomSourceTeamData } from './data/char/abloomSource'

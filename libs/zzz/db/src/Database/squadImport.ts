@@ -2,7 +2,7 @@ import {
   allCharacterKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
-import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
+import type { IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
 import type { IZZZDatabase } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import type { DataManager } from './DataManager'

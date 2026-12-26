@@ -10,8 +10,8 @@ import {
   discSubstatRollData,
   wengineMaxLevel,
 } from '@genshin-optimizer/zzz/consts'
+import type { IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
-import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
 import type { ZzzDatabase } from './Database'
 
 const DEV_DISC_COUNT = 1000

@@ -54,8 +54,8 @@ import {
   withPreset,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
+import type { ICharacter, IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
 import type { TargetFrame } from '@genshin-optimizer/zzz/solver'
-import type { ICharacter, IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
 import {
   type CatalogJoinedRow,
   dimReadForDisplay,

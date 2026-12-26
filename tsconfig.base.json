@@ -5,14 +5,11 @@
     "sourceMap": true,
     "declaration": true,
     "moduleResolution": "nodenext",
-    "emitDecoratorMetadata": true,
-    "experimentalDecorators": true,
     "importHelpers": true,
     "target": "es6",
     "module": "nodenext",
     "lib": ["es2022", "dom"],
     "skipLibCheck": true,
-    "skipDefaultLibCheck": true,
     "strict": true,
     "resolveJsonModule": true,
     "allowJs": false,
@@ -21,7 +18,6 @@
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,
     "noImplicitOverride": true,
-    "strictNullChecks": true,
     "typeRoots": ["./node_modules/@types", "./node_modules", "./types"],
     "paths": {
       "@genshin-optimizer/biome": ["./plugin/biome/src/index.ts"],
@@ -34,9 +30,6 @@
       ],
       "@genshin-optimizer/common/img-util": [
         "./libs/common/img-util/src/index.ts"
-      ],
-      "@genshin-optimizer/common/localization": [
-        "./libs/common/localization/src/index.ts"
       ],
       "@genshin-optimizer/common/pipeline": [
         "./libs/common/pipeline/src/index.ts"
@@ -131,9 +124,6 @@
       "@genshin-optimizer/zzz/i18n/routes": ["./libs/zzz/i18n/src/routes.ts"],
       "@genshin-optimizer/zzz/i18n/translate": [
         "./libs/zzz/i18n/src/Translate.tsx"
-      ],
-      "@genshin-optimizer/zzz/localization": [
-        "./libs/zzz/localization/src/index.ts"
       ],
       "@genshin-optimizer/zzz/page-characters": [
         "./libs/zzz/page-characters/src/index.tsx"
@@ -246,9 +236,6 @@
       "@genshin-optimizer/zzz/ui/inventory-grid": [
         "./libs/zzz/ui/src/Components/InventoryGrid.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/location": [
-        "./libs/zzz/ui/src/Character/LocationAutocomplete.tsx"
-      ],
       "@genshin-optimizer/zzz/ui/not-found": [
         "./libs/zzz/ui/src/Components/NotFound.tsx"
       ],
@@ -261,8 +248,7 @@
       "@genshin-optimizer/zzz/ui/wengine": [
         "./libs/zzz/ui/src/Wengine/index.ts"
       ],
-      "@genshin-optimizer/zzz/util": ["./libs/zzz/util/src/index.ts"],
-      "@genshin-optimizer/zzz/zood": ["./libs/zzz/zood/src/index.ts"]
+      "@genshin-optimizer/zzz/util": ["./libs/zzz/util/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

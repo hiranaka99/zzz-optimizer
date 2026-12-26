@@ -10,7 +10,7 @@ import {
   discMaxLevel,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import { getStatFromStatKey, own } from './data/util'
 import {
   discsToTagMapNodeEntries,

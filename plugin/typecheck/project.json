@@ -2,6 +2,5 @@
   "name": "typecheck",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "plugin/typecheck/src",
-  "projectType": "library",
-  "tags": []
+  "projectType": "library"
 }

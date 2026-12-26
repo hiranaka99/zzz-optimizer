@@ -1,4 +1,4 @@
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import { ZzzDatabase } from './Database'
 import {
   content,

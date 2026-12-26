@@ -5,11 +5,11 @@ import type {
   IDisc,
   IWengine,
   RejectReason,
-} from '@genshin-optimizer/zzz/zood'
+} from '@genshin-optimizer/zzz/schema'
 import {
   keyRejectReasons,
   parseUploadedDisc,
-} from '@genshin-optimizer/zzz/zood'
+} from '@genshin-optimizer/zzz/schema'
 import type {
   ICachedDisc,
   ICachedWengine,

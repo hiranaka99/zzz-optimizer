@@ -2,8 +2,6 @@
   "name": "@genshin-optimizer/common/svgicons",
   "sideEffects": false,
   "version": "0.0.1",
-  "main": "./index.js",
-  "types": "./index.d.ts",
   "exports": {
     ".": {
       "import": "./index.mjs",

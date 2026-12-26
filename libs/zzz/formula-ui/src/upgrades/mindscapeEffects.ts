@@ -4,7 +4,7 @@ import type {
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { TeamConditional } from '@genshin-optimizer/zzz/db'
 import { effectiveConditionals } from '@genshin-optimizer/zzz/formula'
-import type { ICharacter } from '@genshin-optimizer/zzz/zood'
+import type { ICharacter } from '@genshin-optimizer/zzz/schema'
 import { kitDocumentsForMindscape } from '../teammate/teamBuffDocuments'
 import { charSheets } from '../teamSheets'
 

@@ -16,7 +16,7 @@ import {
   validateDiscBasedOnRarity,
 } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import type { IDisc, ISubstat } from '@genshin-optimizer/zzz/zood'
+import type { IDisc, ISubstat } from '@genshin-optimizer/zzz/schema'
 import AddIcon from '@mui/icons-material/Add'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import CloseIcon from '@mui/icons-material/Close'

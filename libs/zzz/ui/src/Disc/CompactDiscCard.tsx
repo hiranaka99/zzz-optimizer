@@ -18,8 +18,8 @@ import {
   rarityColor,
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+import type { ISubstat } from '@genshin-optimizer/zzz/schema'
 import { SlotIcon } from '@genshin-optimizer/zzz/svgicons/slot'
-import type { ISubstat } from '@genshin-optimizer/zzz/zood'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
 import { Box, CardActionArea, Skeleton, Typography } from '@mui/material'
 import type { Theme } from '@mui/system'

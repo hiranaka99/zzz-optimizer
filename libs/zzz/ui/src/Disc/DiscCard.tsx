@@ -17,7 +17,7 @@ import {
   rarityColor,
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import type { IDisc, ISubstat } from '@genshin-optimizer/zzz/zood'
+import type { IDisc, ISubstat } from '@genshin-optimizer/zzz/schema'
 import Edit from '@mui/icons-material/Edit'
 import {
   Box,

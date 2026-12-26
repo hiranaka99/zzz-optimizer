@@ -1,8 +1,6 @@
 {
   "compilerOptions": {
     "jsx": "react-jsx",
-    "allowJs": false,
-    "strict": true,
     "jsxImportSource": "@emotion/react"
   },
   "files": [],

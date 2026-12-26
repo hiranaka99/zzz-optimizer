@@ -27,7 +27,7 @@ For a more interactive and detailed view of the project, run `nx graph`.
 
 [zzz-stats](/libs/zzz/stats/) - Zenless numbers and values, generated from the [HakushinData](/libs/zzz/dm/) submodule.
 
-[zzz-zood](/libs/zzz/zood/) - Interface for the Zenless Open Object Description (ZOOD), the import format for ZZZ scanners.
+[zzz-schema](/libs/zzz/schema/) - The shape of saved Zenless data, including the Zenless Open Object Description (ZOOD), the import format for ZZZ scanners.
 
 ## Basic Setup
 

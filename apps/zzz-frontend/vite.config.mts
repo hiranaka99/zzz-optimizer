@@ -4,7 +4,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin'
-/// <reference types='vitest' />
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, normalizePath } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
@@ -117,10 +116,6 @@ export default defineConfig(({ mode }) => ({
           dest: 'assets',
           rename: { stripBase: 4 },
         },
-        {
-          src: normalizePath(resolve('../../apps/zzz-frontend/assets/*')),
-          dest: 'assets',
-        },
       ],
       // Force page to reload if we change any of the above files
       watch: {
@@ -134,12 +129,6 @@ export default defineConfig(({ mode }) => ({
     ...clientDefines(mode),
     'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV ?? mode),
     __VERSION__: JSON.stringify(pkg.version),
-  },
-
-  // Uncomment this if you are using workers.
-  worker: {
-    // https://vitejs.dev/guide/migration#worker-plugins-is-now-a-function
-    plugins: () => [],
   },
 
   build: {
@@ -186,10 +175,6 @@ export default defineConfig(({ mode }) => ({
     },
     sourcemap: true,
     outDir: '../../dist/apps/zzz-frontend',
-    reportCompressedSize: true,
-    commonjsOptions: {
-      transformMixedEsModules: true,
-    },
   },
 
   test: {
@@ -197,10 +182,8 @@ export default defineConfig(({ mode }) => ({
     globals: true,
     environment: 'jsdom',
     include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
-    reporters: ['default'],
     coverage: {
       reportsDirectory: '../../coverage/apps/zzz-frontend',
-      provider: 'v8',
     },
   },
 }))

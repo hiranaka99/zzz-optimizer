@@ -2,12 +2,12 @@ import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import type { DiscSubStatKey } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
   DiscEditor,
   DiscEditorSnackbarProvider,
 } from '@genshin-optimizer/zzz/ui/disc-editor'
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
 // The editor imports its body on demand. Load it before the tests start.
 import '@genshin-optimizer/zzz/ui/disc-editor-body'
 import { ThemeProvider } from '@mui/material'

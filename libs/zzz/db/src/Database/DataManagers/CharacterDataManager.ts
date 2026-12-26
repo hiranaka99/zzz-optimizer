@@ -2,11 +2,11 @@ import type { TriggerString } from '@genshin-optimizer/common/database'
 import { deepFreeze, objKeyMap } from '@genshin-optimizer/common/util'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { ICharacter } from '@genshin-optimizer/zzz/zood'
+import type { ICharacter } from '@genshin-optimizer/zzz/schema'
 import {
   isUnknownStoredCharacter,
   parseCharacter,
-} from '@genshin-optimizer/zzz/zood'
+} from '@genshin-optimizer/zzz/schema'
 import type { ICachedCharacter } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataManager } from '../DataManager'

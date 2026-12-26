@@ -32,7 +32,7 @@ The UI doesn't have to stay close to upstream. Upstream merges still happen (the
 
 - Top-level areas: Home, Discs (inventory, duplicate detection), Characters (agents), W-Engines, Optimize, Settings. The routes are in `apps/zzz-frontend/src/app/App.tsx`.
 - Optimize gathers the agent, W-Engine and disc set sheets, teammates, enemy stats, bonus stats, Anomaly settings, damage type and the optimization target, then runs the solver.
-- Discs come in through the screenshot scanner (`libs/zzz/disc-scanner`) or ZOOD import (`libs/zzz/zood`). The database lives in the player's browser.
+- Discs come in through the screenshot scanner (`libs/zzz/disc-scanner`) or ZOOD import (`libs/zzz/db`). The database lives in the player's browser.
 - Game content is generated from data in Hakush.in's format, downloaded from Nanoka (`libs/zzz/dm`, `libs/zzz/stats`). Images come from Enka and nanoka.cc.
 - The enemies of the current Deadly Assault and Shiyu Defense change more often than the app is released. The browser reads them from static.nanoka.cc when the enemy picker opens (`libs/zzz/page-optimize/src/Enemy/currentPeriods.ts`). Their values come from the table that ships with the app. Without that host, the full list of enemies still works.
 - Each published GitHub release deploys its static build to GitHub Pages (`deploy-site.yml`). `RELEASING.md` describes the process.

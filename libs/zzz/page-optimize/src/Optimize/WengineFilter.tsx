@@ -17,10 +17,10 @@ import {
   useSetupOwner,
   WengineSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
+import type { IWengine } from '@genshin-optimizer/zzz/schema'
 import { countWenginesBySpecialty } from '@genshin-optimizer/zzz/solver'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import { WengineToggle } from '@genshin-optimizer/zzz/ui/toggles'
-import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import {
   Button,
   CardContent,

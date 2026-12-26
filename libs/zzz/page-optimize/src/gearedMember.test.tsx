@@ -25,10 +25,10 @@ import { own, Read } from '@genshin-optimizer/zzz/formula'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { calculateAgent } from '@genshin-optimizer/zzz/formula-ui'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
+import type { ISubstat } from '@genshin-optimizer/zzz/schema'
 import { createBuildSolver } from '@genshin-optimizer/zzz/solver'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { GearMoveProvider } from '@genshin-optimizer/zzz/ui/gear-move'
-import type { ISubstat } from '@genshin-optimizer/zzz/zood'
 import { ThemeProvider } from '@mui/material'
 import {
   act,

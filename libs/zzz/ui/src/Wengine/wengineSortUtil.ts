@@ -2,8 +2,8 @@ import type { FilterConfigs, SortConfigs } from '@genshin-optimizer/common/util'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import { allWengineKeys, type WengineKey } from '@genshin-optimizer/zzz/consts'
 import type { WengineSortKey } from '@genshin-optimizer/zzz/db'
+import type { IWengine } from '@genshin-optimizer/zzz/schema'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
-import type { IWengine } from '@genshin-optimizer/zzz/zood'
 
 // Numeric sort keys run in reverse of string keys in sortFunction.
 const rarityRank = { A: 2, B: 1, S: 0 }

@@ -4,7 +4,7 @@ import type {
   IDisc,
   IWengine,
   RejectReason,
-} from '@genshin-optimizer/zzz/zood'
+} from '@genshin-optimizer/zzz/schema'
 
 function newCounter<T>(): ImportResultCounter<T> {
   return {

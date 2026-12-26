@@ -52,7 +52,7 @@ import {
   withPreset,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
-import type { ICharacter, IWengine } from '@genshin-optimizer/zzz/zood'
+import type { ICharacter, IWengine } from '@genshin-optimizer/zzz/schema'
 import type { ReactNode } from 'react'
 import { useContext, useMemo, useState } from 'react'
 import {

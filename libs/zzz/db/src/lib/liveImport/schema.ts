@@ -13,7 +13,7 @@ import {
   milestoneMaxLevel,
   skillByLevel,
 } from '@genshin-optimizer/zzz/consts'
-import { skillKeys } from '@genshin-optimizer/zzz/zood'
+import { skillKeys } from '@genshin-optimizer/zzz/schema'
 import { z } from 'zod'
 
 // Strictly reject invalid data. The manual import schemas sanitize it instead.

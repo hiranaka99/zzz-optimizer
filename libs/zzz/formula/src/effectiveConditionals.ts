@@ -1,6 +1,6 @@
 import { type AnyNode, calculation } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { ICharacter } from '@genshin-optimizer/zzz/zood'
+import type { ICharacter } from '@genshin-optimizer/zzz/schema'
 import { loadedSheetEntries } from './data/runtime'
 import type { Tag, TagMapNodeEntries } from './data/util'
 

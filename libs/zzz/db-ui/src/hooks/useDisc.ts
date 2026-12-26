@@ -3,7 +3,7 @@ import {
   useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
 import type { ICachedDisc, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import { useDatabaseContext } from '../context'
 
 export function useInventoryDiscs() {

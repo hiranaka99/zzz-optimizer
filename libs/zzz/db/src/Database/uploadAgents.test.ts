@@ -1,4 +1,4 @@
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import { importZOOD, previewZOOD } from './upload'
 import { newDatabase, stopClock, upload } from './uploadTestUtils'
 

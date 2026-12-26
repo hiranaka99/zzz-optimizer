@@ -8,7 +8,7 @@ import {
   discMaxLevel,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import type { ISubstat } from '@genshin-optimizer/zzz/zood'
+import type { ISubstat } from '@genshin-optimizer/zzz/schema'
 import { misreadCharactersInSubstatMap } from './consts'
 import { statMapEngMap } from './enStringMap'
 

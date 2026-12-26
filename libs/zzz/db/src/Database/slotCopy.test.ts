@@ -10,7 +10,7 @@ import {
 } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
+import type { IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
 import { ZzzDatabase } from './Database'
 import { createOptConfig } from './defaultOptConfig'
 import {

@@ -1,21 +1,6 @@
 {
   "name": "common-localization",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/common/localization/src",
-  "projectType": "library",
-  "targets": {
-    "gen-file": {
-      "executor": "@genshin-optimizer/common/localization:gen-locale",
-      "outputs": [
-        "{projectRoot}/Translated",
-        "{projectRoot}/assets/locales",
-        "{projectRoot}/main_gen.json"
-      ],
-      "inputs": [
-        "default",
-        "{workspaceRoot}/libs/zzz/localization/assets/locales/en/**/*"
-      ]
-    }
-  },
-  "tags": []
+  "sourceRoot": "libs/common/localization/assets",
+  "projectType": "library"
 }

@@ -1,67 +1,32 @@
-import {
-  type CreateNodesContext,
-  type CreateNodes,
-  createNodesFromFiles,
-} from '@nx/devkit'
-import { dirname } from 'path'
+import { dirname } from 'node:path'
+import { type CreateNodes, createNodesFromFiles } from '@nx/devkit'
 
-export type MyPluginOptions = {}
+const inputs = [
+  'default',
+  '^default',
+  '{workspaceRoot}/biome.json',
+  { externalDependencies: ['@biomejs/biome'] },
+]
+const targets = {
+  lint: {
+    command: 'yarn biome lint --diagnostic-level=warn {projectRoot}',
+    cache: true,
+    inputs,
+  },
+  format: {
+    command: 'yarn biome format {projectRoot}',
+    cache: true,
+    inputs,
+  },
+}
 
-export const createNodesV2: CreateNodes<MyPluginOptions> = [
-  // look for all package.json files in the workspace
-  // (keep this as project.json if you're not using npm workspaces)
+export const createNodesV2: CreateNodes = [
   '**/project.json',
-  async (configFiles, options, context) => {
-    return await createNodesFromFiles(
-      (configFile, options, context) =>
-        createNodesInternal(configFile, options, context),
+  (configFiles, options, context) =>
+    createNodesFromFiles(
+      (configFile) => ({ projects: { [dirname(configFile)]: { targets } } }),
       configFiles,
       options,
       context
-    )
-  },
+    ),
 ]
-
-async function createNodesInternal(
-  configFilePath: string,
-  options: MyPluginOptions | undefined,
-  context: CreateNodesContext
-) {
-  const root = dirname(configFilePath)
-
-  // Project configuration to be merged into the rest of the Nx configuration
-  return {
-    projects: {
-      [root]: {
-        targets: {
-          lint: {
-            // Nx target syntax to execute a command. More on {projectRoot} below
-            command: 'yarn biome lint --diagnostic-level=warn {projectRoot}',
-            cache: true,
-            inputs: [
-              'default',
-              '^default',
-              '{workspaceRoot}/biome.json',
-              {
-                externalDependencies: ['@biomejs/biome'],
-              },
-            ],
-          },
-          format: {
-            // Nx target syntax to execute a command. More on {projectRoot} below
-            command: 'yarn biome format {projectRoot}',
-            cache: true,
-            inputs: [
-              'default',
-              '^default',
-              '{workspaceRoot}/biome.json',
-              {
-                externalDependencies: ['@biomejs/biome'],
-              },
-            ],
-          },
-        },
-      },
-    },
-  }
-}

@@ -8,6 +8,5 @@
       "executor": "@genshin-optimizer/zzz/dm:gen-hakushin",
       "outputs": ["{projectRoot}/HakushinData/**/*"]
     }
-  },
-  "tags": []
+  }
 }

@@ -4,7 +4,7 @@ import {
   discMaxLevel,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import type { ReactNode } from 'react'
 import { statMapEngMap } from './enStringMap'
 import {

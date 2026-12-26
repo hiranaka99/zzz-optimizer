@@ -2,6 +2,5 @@
   "name": "pando_engine",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/pando/engine/src",
-  "projectType": "library",
-  "tags": []
+  "projectType": "library"
 }

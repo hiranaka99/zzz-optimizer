@@ -13,14 +13,14 @@ import {
   characterSchema,
   type IDisc,
   wengineSchema,
-} from '@genshin-optimizer/zzz/zood'
+} from '@genshin-optimizer/zzz/schema'
 import { zzzSource } from '../Interfaces'
 import { applyBuildEquip, planBuildEquip } from './buildEquip'
 import { ZzzDatabase } from './Database'
-import { deleteData, replaceWith } from './slotCopy'
-import { importZOOD, prepareZOODPreview, previewZOOD } from './upload'
 import { initialWengine } from './DataManagers/WengineDataManager'
 import { currentDBVersion } from './migrate'
+import { deleteData, replaceWith } from './slotCopy'
+import { importZOOD, prepareZOODPreview, previewZOOD } from './upload'
 import { stopClock } from './uploadTestUtils'
 
 const testDatabaseJson = {

@@ -1,8 +1,7 @@
 {
   "name": "zzz-localization",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/zzz/localization/src",
+  "sourceRoot": "libs/zzz/localization/assets",
   "projectType": "library",
-  "tags": [],
   "implicitDependencies": ["common-localization"]
 }

@@ -17,7 +17,7 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
-import type { RejectReason } from '@genshin-optimizer/zzz/zood'
+import type { RejectReason } from '@genshin-optimizer/zzz/schema'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import CheckBox from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlank from '@mui/icons-material/CheckBoxOutlineBlank'

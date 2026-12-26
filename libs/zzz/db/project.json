@@ -2,7 +2,5 @@
   "name": "zzz-db",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/zzz/db/src",
-  "projectType": "library",
-  "tags": [],
-  "// targets": "to see all targets run: nx show project zzz-db --web"
+  "projectType": "library"
 }

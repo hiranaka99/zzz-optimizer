@@ -1,0 +1,2721 @@
+{
+  "common_common": {
+    "inventory": "Inventory",
+    "storage": {
+      "title": "Storage Usage",
+      "info": "Zenless Optimizer stores your databases in your browser. The active database uses extra space for a working copy. If you approach the 5 MB storage limit, changes may fail to save or data may be lost without warning.",
+      "warning": "You are near the local storage limit, data may fail to save or may get erased without warning.",
+      "category": "Category",
+      "size": "Space Used",
+      "activeZo": "Active ZO Database",
+      "zoDb1": "ZO Database 1",
+      "zoDb2": "ZO Database 2",
+      "zoDb3": "ZO Database 3",
+      "zoDb4": "ZO Database 4"
+    }
+  },
+  "zzz_bangboo_Knightboo": {
+    "knightsStar": "Touches a <strong>Knight’s Star</strong>"
+  },
+  "zzz_bangboo_Snap": {
+    "superstar": "Triggers a <strong>Dodge Counter</strong>, <strong>Quick Assist</strong> or <strong>Assist Follow-Up</strong>"
+  },
+  "zzz_char_Alice": {
+    "core_tick_dmg": "Core Passive Physical Anomaly Tick DMG (every 0.95s)",
+    "coreCond2": "Alice triggers Assault",
+    "m4_basic_anomBuildup_": "Basic Attack: Celestial Overture (enhanced 5th hit) Anomaly Buildup increase",
+    "m6_dmg": "Victory State Extra Attack DMG"
+  },
+  "zzz_char_Anby": {
+    "coreCond": "Launch a Basic Attack: Thunderbolt, Special Attack, or EX Special Attack after the 3rd hit of Anby's Basic Attack",
+    "core_dazeInc_": "Basic Attack: Thunderbolt, Special Attack, or EX Special Attack Daze Increase",
+    "m1Cond": "When the 4th hit of Anby's Basic Attack hits an enemy",
+    "m2_stunned_basic_dmg_": "Basic Attack: Thunderbolt DMG Bonus",
+    "m6Cond": "Stack of Charge consumed"
+  },
+  "zzz_char_Anton": {
+    "core_piledriver_dmg_": "Piledriver DMG",
+    "core_drill_dmg_": "Drill DMG",
+    "abilityCond": "While in Burst Mode, for every 4 critical hits",
+    "shockSource": "Agent who inflicted the Shock",
+    "shockSourceRemoved": "{{agent}} is not an Electric Agent in the squad. Choose another Agent.",
+    "ability_shock_dmg": "Burst Mode Extra Shock Bout DMG (45% of the original Shock)",
+    "m6Cond": "When Piledriver Attack triggers a critical hit",
+    "m6_dmg_": "Basic Attack: Enthusiastic Drills (Burst Mode) and Dodge Counter: Overload Drill (Burst Mode) DMG",
+    "m2_shield": "Burst Mode Shield"
+  },
+  "zzz_char_Aria": {
+    "perfectPitchAbloomShare": "Share of original Anomaly DMG",
+    "perfectPitchAbloomDmg": "Perfect Pitch Abloom DMG",
+    "abloomContributor": "Perfect Pitch Abloom source",
+    "abloomAuto": "Automatic if only one source",
+    "abloomAssumption": "One agent supplies all Anomaly Buildup. Aria triggers one Abloom on a heavy third hit of normal or enhanced Perfect Pitch.",
+    "abloomInferred": "{{agent}} · {{attribute}} (inferred)",
+    "abloomSelected": "{{agent}} · {{attribute}}",
+    "abloomAmbiguous": "Multiple possible sources for Perfect Pitch Abloom. Choose the agent who built the active Anomaly.",
+    "abloomMissing": "No squad member can supply an Attribute Anomaly.",
+    "abloomRemoved": "{{agent}} is no longer in the squad. Choose another source.",
+    "abloomUnsupported": "{{agent}} applies Lumiflux and cannot supply an Attribute Anomaly. Choose another source.",
+    "abloomLevel": "Aria and the source have different levels. Which level determines DEF and Anomaly damage is unverified.",
+    "ability_corruptionExtension": "Corruption duration increase",
+    "stageActive": "Collaborative Stage active",
+    "stageInactive": "Collaborative Stage inactive",
+    "fandomPower": "Fandom Power consumed for the next Perfect Pitch ({{stacks}})",
+    "fandomPower_anomBuildup_": "Perfect Pitch Ether Anomaly Buildup Bonus",
+    "m1_ether_anomBuildupResIgn_": "Ether Anomaly Buildup RES ignore on Basic, Special and EX Special Attacks",
+    "m1_abloomCrit_": "Perfect Pitch Abloom CRIT Rate",
+    "m1_abloomCritDmg_": "Perfect Pitch Abloom CRIT DMG",
+    "momentOfDelusion": "Moment of Delusion active",
+    "m2_defIgn_": "Attack and Perfect Pitch Abloom DEF ignore",
+    "etherVeil": "Ether Veil: Delusion Reprise active (+{{atk}} squad ATK for {{duration}}s, shared with Nangong Yu and Sunna)",
+    "m6_ether_dmg_": "Enhanced Perfect Pitch and Ultimate Ether DMG Bonus",
+    "coordinatedHit": "Coordinated rows already include the main hit, so don’t add the two together. At M6, both hits of enhanced Perfect Pitch gain the Ether DMG Bonus."
+  },
+  "zzz_char_AstraYao": {
+    "idyllic_cadenzaCond": "In Idyllic Cadenza State",
+    "ult_heal": "Ultimate: \"Fantasian Sonata\" Healing",
+    "coreCond": "Graceful Andante ATK buff is active",
+    "m1Cond": "When Astra Yao's attack hits an enemy",
+    "m2_atkBuffInc_": "ATK Buff Increase",
+    "m2_maxIncrease": "ATK Buff Max Increase",
+    "m6_mv_mult_": "Tremolo and Tone Clusters DMG Multiplier Increase",
+    "m6_crit_": "Tremolo and Tone Clusters CRIT Rate Increase",
+    "m6Cond": "When triggering a Precise Assist",
+    "m6_capriccio_crit_": "Charged 3rd-hit of Basic Attack: Capriccio CRIT Rate Increase"
+  },
+  "zzz_char_Banyue": {
+    "abilityCond": "Vidyaraja Stacks",
+    "m1Cond": "Enemy in Tremor state",
+    "m1_exSpecial_sheer_dmg_": "EX Special Attack: Lion's Roar and Mountain Tremor (including Wrath) Sheer DMG Bonus",
+    "m1_basic_sheer_dmg_": "Basic Attack: Toppling Mountain and Crushing Peaks Sheer DMG Bonus",
+    "m4_exSpecial_dmg_": "EX Special Attack: Lion's Roar - Wrath and Mountain Tremor - Wrath DMG Bonus",
+    "m4_basic_dmg_": "Basic Attack: Toppling Mountain and Crushing Peaks DMG Bonus",
+    "m6Bonus": "<fire>Fire DMG</fire> bonus increase from Vidyaraja",
+    "m6_dmg": "Basic Attack: Crushing Peaks Extra DMG"
+  },
+  "zzz_char_Ben": {
+    "abilityCond": "While the Shield from Core Passive: Guardian is in effect",
+    "m1Cond": "When successfully Blocking an enemy with Ben's Special Attack or EX Special Attack",
+    "m2_blockCounter_flat_dmg": "Block Counter Flat DMG (DEF)",
+    "m4_dmg_": "Counter DMG",
+    "m6Cond": "After launching an attack or follow-up attack during Ben's EX Special Attack",
+    "special_shield": "Blocking Stance Max Shield",
+    "core_shield": "Core Passive: Guardian Shield"
+  },
+  "zzz_char_Billy": {
+    "crouchingShot": "Entered <strong>Crouching Shot</strong> during his <strong>Basic Attack</strong>, and has not moved, returned to standby, been knocked back or launched, or switched out since",
+    "m4_proximity": {
+      "0": "Farther than 20m from the enemy",
+      "1": "Within 20m of the enemy",
+      "2": "Within 15m of the enemy",
+      "3": "Within 10m of the enemy",
+      "4": "Within 5m of the enemy"
+    },
+    "m6Cond": "When Billy accumulates 10 hits on enemies or triggers a Perfect Dodge"
+  },
+  "zzz_char_Burnice": {
+    "abloom": "Abloom",
+    "exSpecialAbloomDmg": "Burnice: Intense Heat Tossing Method Abloom DMG",
+    "core_afterburn_dmg": "Afterburn Damage",
+    "core_afterburn_anomBuildup": "Afterburn Anomaly Buildup",
+    "core_afterburn_dmg_": "Afterburn Damage Increase",
+    "ability_fire_anomBuildup_": "Basic Attack: Mixed Flame Blend, EX Special Attack and Afterburn Fire Anomaly Buildup Increase",
+    "m1_afterburn_mv_mult": "Afterburn Damage Multiplier Increase",
+    "m1_afterburn_anomBuildup": "Afterburn Fire Anomaly Buildup Increase",
+    "m2Cond": "When triggering the Afterburn effect",
+    "m4_exSpecial_crit_": "EX Special Attack CRIT Rate",
+    "m4_assistSkill_crit_": "Assist Attack CRIT Rate",
+    "m6_additional_afterburn_dmg": "Additional Afterburn Damage",
+    "m6Cond": "After hitting an enemy with EX Special Attack: Intense Heat Stirring Method - Double Shot",
+    "m6_fire_resIgn": "EX Special Attack: Intense Heat Stirring Method - Double Shot and special Afterburn effects Fire Res Ignore",
+    "m6_burn_dmg": "Additional Burn DMG (once every 20s)"
+  },
+  "zzz_char_Caesar": {
+    "stanceSwitchCond": "When Caesar triggers a Perfect Block, Retaliation, or Defensive Assist",
+    "ultCond": "When hitting shielded enemies",
+    "coreCond": "While Radiant Aegis is active",
+    "abilityTeamCond": "Teammate can activate Defensive Assist",
+    "abilityCond": "When Caesar activates Perfect Block, Retaliation, Defensive Assist, or Basic Attack: Dead End",
+    "m2_atkInc_": "ATK Boost Increase",
+    "m6_exSpecial_assistFollowup_crit_": "EX Special Attack: Overpowered Shield Bash and Assist Follow-Up: Aiding Blade CRIT Rate",
+    "m6_dmg_": "EX Special Attack: Overpowered Shield Bash and Assist Follow-Up: Aiding Blade DMG to the primary target",
+    "m6Cond": "When Caesar uses EX Special Attack: Overpowered Shield Bash or Assist Follow-Up: Aiding Blade",
+    "core_shield": "Radiant Aegis Shield"
+  },
+  "zzz_char_Cissia": {
+    "core_corrodeBone_addlMult_": "Corrode Bone extra DMG Multiplier (ATK)",
+    "core_corrodeBone_dazeInc_": "Corrode Bone Daze increase from Electric Agents",
+    "corrodeBone": "Corrode Bone triggered in the last 15s (stacks)",
+    "corrodeBone_crit_": "CRIT Rate from Corrode Bone",
+    "m1_corrodeBone_electric_resIgn_": "Corrode Bone Electric RES ignore",
+    "m2_serpentsKiss_dmg_": "Basic Attack: Serpent's Kiss DMG Bonus",
+    "extraCorrodeBoneNote": "The extra Corrode Bone deals the same damage as the one listed under Basic Attack, but no Daze.",
+    "venom": "<strong>Venom</strong> is held or ran out less than {{duration}}s ago",
+    "core_electric_defIgn_": "Squad Electric DEF ignore",
+    "ability_crit_dmg_": "Squad CRIT DMG",
+    "ability_self_crit_dmg_": "Additional CRIT DMG for Cissia",
+    "etherVeil": "<strong>Ether Veil: Cold-Blooded</strong> is active (30s after <strong>Ultimate: Ophidiophobia</strong>)",
+    "etherVeil_crit_dmg_": "Squad CRIT DMG from Ether Veil: Cold-Blooded",
+    "m1_electric_resIgn_": "Squad Electric RES ignore"
+  },
+  "zzz_char_Claret": {
+    "crimsonInscription": "Claret is in the Crimson Inscription state, or is using a Chain Attack, Ultimate, Counter Assist or Assist Follow-Up",
+    "perfectDodge": "Perfect Dodge triggered during Basic Attack: Bloodbloom Oath - Starforging or Basic Attack: Bloodbloom Oath - Subduing Axe",
+    "remnantEdge": "Claret or another squad member triggers Maim",
+    "lacerationTriggered": "Claret's attack hits an enemy and triggers Laceration",
+    "core_basic_dmg_": "Basic Attack: Bloodbloom Oath - Starforging (3rd hit) and Subduing Axe DMG Bonus",
+    "m4_basic_dmg_": "Basic Attack: Bloodbloom Oath - Starforging (3rd hit) DMG Bonus"
+  },
+  "zzz_char_Corin": {
+    "core_common_dmg_": "Extended Slash DMG",
+    "core_dodgeCounter_common_dmg_": "Dodge Counter DMG from its extended slash",
+    "core_quickAssist_common_dmg_": "Quick Assist DMG from its extended slash",
+    "core_assistFollowUp_common_dmg_": "Assist Follow-Up DMG from its extended slash",
+    "m6Cond": "When Corin's extended slash hits an enemy",
+    "m6_detonation_addlMult_": "Dodge Counter, Special, EX Special, Quick Assist and Assist Follow-Up detonations • Extra Physical DMG from ATK"
+  },
+  "zzz_char_Dialyn": {
+    "ability_prevMember_dmg": "EX Special Attack: Rock, Scissors, and Paper! Base DMG from the previous squad member",
+    "maliciousComplaint": "Enemy under the Malicious Complaint effect",
+    "overwhelminglyPositive": "Squad member under the Overwhelmingly Positive effect",
+    "prevMemberNote": "Dialyn is first in the squad on this page, so the previous squad member is the last teammate. The bonus is 0 unless they are an Attack or Rupture Agent. Set their own ATK and Sheer Force buffs on their teammate card.",
+    "m6_dmg": "Aftertone DMG"
+  },
+  "zzz_char_Ellen": {
+    "core_basic_crit_dmg_": "Basic Attack: Flash Freeze Trimming CRIT DMG (also Glacial Blade Wave and Icy Blade from Potential Lv. 1)",
+    "core_dash_crit_dmg_": "Dash Attack: Arctic Ambush (Charged Scissors) CRIT DMG",
+    "m1Cond": "For each Flash Freeze Charge consumed",
+    "m2Cond": "For each point of Flash Freeze Charge",
+    "m6Cond": "When Ellen uses an EX Special Attack, Chain Attack, or gains Quick Charge",
+    "m6Cond2": "All The Feast Begins stacks consumed",
+    "m6_dash_dmg_": "Dash Attack: Arctic Ambush (Charged Scissors) DMG Bonus"
+  },
+  "zzz_char_Evelyn": {
+    "coreCond": "Upon entering Binding Seal",
+    "ability_dmg_": "Chain Attack and Ultimate DMG Increase",
+    "ability_mv_mult": "Chain Attack and Ultimate Damage Multiplier Increase",
+    "m1Cond": "When Evelyn attacks Bound enemies",
+    "m4_shield": "Shield after a Chain Attack or Ultimate",
+    "m4Cond": "While shield exists",
+    "m6_follow_up_dmg": "Lunalux Garrote follow-up attack DMG"
+  },
+  "zzz_char_Grace": {
+    "coreCond": "Maximum Zap stacks",
+    "m2Cond": "When Grace's thrown grenade hits an enemy during a Basic Attack, Special Attack, or EX Special Attack",
+    "potentialCond": "Enhanced Zap gained",
+    "abloom": "Abloom",
+    "grenadeAbloomDmg": "Grace: Pulse Grenade Abloom DMG",
+    "m4_enerGenRate_": "Basic Attack: High-Pressure Spike and Dash Attack: Quick Inspection Energy Generation Rate",
+    "m6_special_mv_mult_": "Special Attack: Obstruction Removal DMG (2 grenades at 200% instead of 1)",
+    "m6_exSpecial_mv_mult_": "EX Special Attack: Supercharged Obstruction Removal DMG (3 grenades at 200% instead of 2)"
+  },
+  "zzz_char_Harumasa": {
+    "coreCond": "Gleaming Edge stacks, which raise the CRIT DMG of Dash Attack: Hiten no Tsuru - Slash and, from Potential Lv. 1, Chasing Thunder and Ultimate",
+    "core_dash_crit_": "Dash Attack: Hiten no Tsuru - Slash CRIT Rate (also Chasing Thunder from Potential Lv. 1)",
+    "core_dash_crit_dmg_": "Dash Attack: Hiten no Tsuru - Slash CRIT DMG (also Chasing Thunder from Potential Lv. 1)",
+    "abilityCond": "Enemy under Attribute Anomaly",
+    "potentialCond": "Potential Awakening: Focus active, for 12s after an EX Special Attack, Chain Attack or Ultimate",
+    "m2Cond": "While possessing Electro Blitz",
+    "m2_dash_dmg_": "Dash Attack: Hiten no Tsuru - Slash DMG Bonus (also Chasing Thunder from Potential Lv. 1)",
+    "m6Cond": "After Ha-Oto no Ya hits Stunned enemies or enemies under Attribute Anomalies",
+    "m6_dmg": "Ha-Oto no Ya Electromagnetic Explosion DMG"
+  },
+  "zzz_char_Hugo": {
+    "coreDarkAbyssReverb": "In Dark Abyss Reverb State",
+    "coreStunLeft": "Remaining Stun time",
+    "EXSpecialAttackSoulHunterPunishment_0_part0": "First Hit",
+    "EXSpecialAttackSoulHunterPunishment_0_part1": "Finishing Move",
+    "abilityCond": "Normal Enemy",
+    "ability_exSpecial_dmg_": "EX Special Attack: Soul Hunter - Punishment (Finishing Move) DMG Bonus",
+    "m1_exSpecial_crit_": "EX Special Attack: Soul Hunter - Punishment (Finishing Move) CRIT Rate",
+    "m1_exSpecial_crit_dmg_": "EX Special Attack: Soul Hunter - Punishment (Finishing Move) CRIT DMG",
+    "m2_exSpecial_defIgn_": "EX Special Attack: Soul Hunter - Punishment (Finishing Move) DEF ignore",
+    "m4Cond": "After a Charged Shot hits an enemy",
+    "m6_exSpecial_dmg_": "EX Special Attack: Soul Hunter - Punishment (Finishing Move) DMG Bonus"
+  },
+  "zzz_char_Jane": {
+    "passionCond": "While in the Passion state",
+    "abilityCond": "When the enemy is already suffering from an Attribute Anomaly",
+    "gnawedCond": "Enemy in Gnawed state",
+    "potential_assault_crit_dmg_": "Jane's Assault CRIT DMG",
+    "m2_defIgn_": "DEF ignore, except for Disorder DMG",
+    "m4Cond": "When any squad member triggers the Assault or Disorder effects",
+    "m6_additional_dmg": "Additional Attack DMG after a critical Assault"
+  },
+  "zzz_char_JuFufu": {
+    "coreCond": "In Tiger's Roar state",
+    "core_enhanced_impact": "Impact from initial ATK (Potential Lv. 1+)",
+    "core_crit_dmg_": "Squad CRIT DMG (Core)",
+    "core_chain_dmg_": "Squad Chain Attack DMG Bonus",
+    "core_ult_dmg_": "Squad Ultimate DMG Bonus",
+    "core_impact": "Ju Fufu's Impact",
+    "tigersRoarHit": "A character in Tiger's Roar has hit this enemy during the current Stun",
+    "chainHit": "Ju Fufu's Chain Attack hit this enemy",
+    "m2_crit_dmg_": "Squad CRIT DMG (M2)",
+    "m4_crit_dmg_": "Ju Fufu's CRIT DMG (M4)",
+    "popcornHit": "DMG per popcorn hit",
+    "potential_chain_final_dmg_": "Squad Chain Attack Final DMG Increase",
+    "potential_ult_final_dmg_": "Squad Ultimate Final DMG Increase",
+    "potential_basic_hu_wei_dazeInc_": "Basic Attack: Hu Wei Daze Increase",
+    "potential_dash_hu_wei_dazeInc_": "Dash Attack: Mountain King's Game - Hu Wei Daze Increase"
+  },
+  "zzz_char_Kafka": {
+    "core_lightningSurge_dmg": "Lightning Surge DMG (Core Passive)",
+    "basic_lightningSurge_dmg": "Lightning Surge DMG (Basic Attack: Torture)",
+    "exSpecial_lightningSurge_dmg": "Lightning Surge DMG (EX Special Attack: Nocturne Hunt - Recitative)",
+    "m4_lightningSurge_dmg": "Lightning Surge DMG (Chain Attack heavy hit)",
+    "basic_polarityDisorder_dmg": "Polarity Disorder DMG (Basic Attack: Discordant Echo)",
+    "ult_polarityDisorder_dmg": "Polarity Disorder DMG (Ultimate: Requiem for Yesterday)",
+    "no_electric_anomaly": "Enemy is not affected by an <strong>Electric Attribute Anomaly</strong>",
+    "hunters_overture": "Hunter's Overture",
+    "aria_anomBuildup_": "EX Special Attack: Nocturne Hunt - Aria Anomaly Buildup increase",
+    "m1_lightningSurge_resIgn_": "Lightning Surge All-Attribute RES ignore",
+    "m6_after_ult": "Half-cost uses of <strong>EX Special Attack: Nocturne Hunt</strong> remain ({{uses}} after <strong>Ultimate: Requiem for Yesterday</strong>). <strong>Nocturne Hunt - Aria</strong> spends them too, but doesn't gain this bonus",
+    "m6_recitative_defIgn_": "EX Special Attack: Nocturne Hunt - Recitative and its Lightning Surge DEF ignore",
+    "m6_recitative_anomBuildup_": "EX Special Attack: Nocturne Hunt - Recitative Anomaly Buildup increase"
+  },
+  "zzz_char_Koleda": {
+    "basic_dmg_": "Enhanced Basic Attack 2nd hit DMG Bonus",
+    "basic_dazeInc_": "Enhanced Basic Attack 2nd hit Daze Increase",
+    "core_dazeInc_": "Enhanced Basic Attack Daze Increase",
+    "exSpecial_dazeInc_": "Explosion Daze Increase",
+    "exSpecial_teamwork_dazeInc_": "Explosion (Teamwork) Daze Increase",
+    "quickUseCond": "Special or EX Special used quickly",
+    "m1_explosion_dazeInc_": "Special and EX Special Attack Explosion Daze Increase",
+    "m1_teamwork_dazeInc_": "Special and EX Special Attack Explosion (Teamwork) Daze Increase",
+    "m4Cond": "When consuming Furnace Fire to use Enhanced Basic Attack",
+    "m6_explosion_addlMult_": "EX Special, Chain Attack and Ultimate explosions • Extra Fire DMG from ATK",
+    "furnaceFire": "Furnace Fire stacks consumed"
+  },
+  "zzz_char_Lighter": {
+    "coreCond": {
+      "morale_consumed": "Morale Points Consumed",
+      "morale_burst_hit": "In the Morale Burst state, when startup light punches or jab combos hit enemies"
+    },
+    "abilityCond": "Elation Stacks",
+    "collapseCond": "Enemy has Collapse effect",
+    "m1ResRedNote": "This RES reduction adds to the Core Passive's, which Morale Burst hits apply. It doesn't need Collapse.",
+    "m1_finishing_move_dmg_": "5th-Hit Powerful Finisher (Morale Burst) DMG Bonus",
+    "m2_elation_inc_": "Elation Buff Increase",
+    "m6_blazing_impact_dmg": "Blazing Impact"
+  },
+  "zzz_char_Lucia": {
+    "harmony": {
+      "flat_dmg": "Harmony Flat DMG",
+      "dmg_": "Harmony DMG Bonus",
+      "crit_": "Harmony CRIT Rate",
+      "crit_dmg_": "Harmony CRIT DMG"
+    },
+    "exSpecialCond": "In the Darkbreaker state",
+    "exSpecial_sheerForce": "Darkbreaker Sheer Force",
+    "coreCond": {
+      "etherVeil": "Ether Veil: Wellspring is active",
+      "dreamersNurseryRhyme": "In the Dreamer's Nursery Rhyme state"
+    },
+    "otherEtherVeil": "Lucia is inside an Ether Veil without its own setting",
+    "m6_atk_": "ATK while Lucia is inside any Ether Veil",
+    "ult_heal": "Ultimate: Charge, Great Armor! Healing"
+  },
+  "zzz_char_Lucy": {
+    "cheerOnCond": "In the Cheer On! state",
+    "core_atk": "Guard boars' additional ATK",
+    "ability_crit_": "Guard boars' CRIT Rate",
+    "ability_crit_dmg_": "Guard boars' CRIT DMG",
+    "m6_dmg": "Guard Boar Explosion DMG"
+  },
+  "zzz_char_Lycaon": {
+    "coreCond": "When EX Special Attack: Thrill of the Hunt, Assist Follow-Up: Vengeful Counterattack or Assist Follow-Up: Vengeful Counterattack - Glacial Waltz hits an enemy",
+    "core_fire_dmg_": "Fire DMG Bonus, direct hits only",
+    "core_electric_dmg_": "Electric DMG Bonus, direct hits only",
+    "core_ether_dmg_": "Ether DMG Bonus, direct hits only",
+    "core_physical_dmg_": "Physical DMG Bonus, direct hits only",
+    "core_wind_dmg_": "Wind DMG Bonus, direct hits only",
+    "durationLeft": "Encircle Prey duration left",
+    "core_basic_dazeInc_": "Basic Attack: Moon Hunter (charged attacks) Daze Increase",
+    "core_assistFollowUp_dazeInc_": "Assist Follow-Up: Vengeful Counterattack - Glacial Waltz Daze Increase",
+    "abilityCond": "When Lycaon hits a Stunned enemy",
+    "potentialCond": "When Lycaon performs a Basic Attack, Dash Attack or Dodge Counter as a non-active Agent while Encircle Prey is active",
+    "potential_basic_impact_": "Basic Attack Impact%",
+    "potential_dash_impact_": "Dash Attack Impact%",
+    "potential_dodgeCounter_impact_": "Dodge Counter Impact%",
+    "m1_dazeInc_": "EX Special Attack: Thrill of the Hunt Daze Increase",
+    "m1_fullCharge_dazeInc_": "EX Special Attack: Thrill of the Hunt Charged Attack Daze Increase",
+    "m6Cond": "When a charged attack hits an enemy",
+    "m4_shield": "Shield when attacked during a Basic or Special Attack"
+  },
+  "zzz_char_Manato": {
+    "coreCond": {
+      "consumingHp": "When consuming HP during Basic Attack: Blazing Wind - Misty Slash or during the consecutive slashes from an Assist Follow-Up",
+      "moltenEdge": "In the Molten Edge state"
+    },
+    "core_basic_crit_dmg_": "Basic Attack: Blazing Wind - Misty Slash CRIT DMG",
+    "core_assistFollowUp_crit_dmg_": "Assist Follow-Up: Lone Shadow - Breaking Fang (consecutive slashes) CRIT DMG",
+    "ability_heal": "Healing per Remnant Flame",
+    "m1Cond": "Each 1% of HP consumed",
+    "exSpecial_heal": "EX Special Attack: Return to Ashes - Fall Healing"
+  },
+  "zzz_char_Miyabi": {
+    "coreIcefireCond": "Enemy affected by Icefire",
+    "core_frostburnBreak_dmg": "Frostburn - Break DMG",
+    "coreFrostburnCond": "Enemy under the Frostburn state",
+    "ability_dmg_": "Basic Attack: Shimotsuki DMG",
+    "abilityCond": "When any squad member triggers Disorder",
+    "ability_ice_resIgn_": "Basic Attack: Shimotsuki Ice Res Ignore",
+    "m1Cond": "While in Shimotsuki Stance, every 1 point of Fallen Frost consumed",
+    "m1_defIgn_": "Basic Attack: Shimotsuki DEF Ignore",
+    "m1Cond2": "When the slash for charge level three of Basic Attack: Shimotsuki hits an enemy under Frostburn",
+    "m2_dmg_": "Basic Attack: Kazahana DMG",
+    "m4_frostburnBreak_dmg_": "Frostburn - Break DMG",
+    "m6Cond": "Polar",
+    "m6_dmg_": "Basic Attack: Shimotsuki DMG"
+  },
+  "zzz_char_NangongYu": {
+    "core_anomProf": "Anomaly Proficiency",
+    "core_impact": "Impact from initial Anomaly Mastery",
+    "coreBuff": "Hit an enemy with <strong>Basic Attack: Adorable Explosive Impact</strong> or an <strong>EX Special Attack</strong> in the last {{duration}}s",
+    "core_anomBuildup_": "Anomaly Buildup Rate increase",
+    "core_dazeInc_": "Daze increase",
+    "core_common_dmg_": "Squad DMG Bonus",
+    "vibratoStacks": "<strong>Vibrato</strong> stacks on the enemy when the Abloom triggers (needs at least 1)",
+    "vibrato_abloom_anom_mv_mult_": "Vibrato Abloom DMG Multiplier",
+    "vibratoAbloomDmg": "Nangong Yu: Vibrato Abloom DMG",
+    "ability_anomBuildup_": "Squad Anomaly Buildup increase on a Stunned enemy",
+    "ability_chain_anomBuildup_": "Additional squad Chain Attack Anomaly Buildup increase on a Stunned enemy",
+    "misstep": "Enemy has <strong>Misstep</strong> from the third hit of <strong>Basic Attack: Adorable Explosive Impact</strong> or from <strong>Ultimate: Meteor Shower</strong> (counts while Stunned)",
+    "ability_stun_": "Stun DMG Multiplier increase",
+    "polarityDisorder_dmg": "Polarity Disorder DMG",
+    "etherVeil": "Ether Veil: Delusion Reprise active after Ultimate: Meteor Shower (+{{atk}} squad ATK for {{duration}}s, shared with Aria and Sunna)",
+    "etherVeil_atk": "Squad ATK from Delusion Reprise",
+    "preciseCharging": "<strong>Basic Attack: Adorable Explosive Impact</strong> uses precise charging",
+    "preciseCharging_dazeInc_": "Adorable Explosive Impact Daze increase",
+    "m1Debuff": "Hit an enemy with <strong>Basic Attack: Adorable Explosive Impact</strong> or an <strong>EX Special Attack</strong> in the last {{duration}}s",
+    "m1_resRed_": "Enemy All-Attribute DMG RES reduction",
+    "m4_anomProf": "Mindscape 4 Anomaly Proficiency",
+    "m4_anomBuildup_": "Adorable Explosive Impact Anomaly Buildup increase",
+    "m6_dazeInc_": "Daze increase of all attacks",
+    "vibratoModifiedStacks": "<strong>Vibrato: Modified</strong> stacks on the enemy when the Abloom triggers (needs at least 1)",
+    "vibratoModified_abloom_anom_mv_mult_": "Vibrato: Modified Abloom DMG Multiplier",
+    "vibratoModifiedAbloomDmg": "Nangong Yu: Vibrato: Modified Abloom DMG"
+  },
+  "zzz_char_Nekomata": {
+    "coreCond": "When Nekomata's Dodge Counter or Quick Assist hits an enemy",
+    "super_mean_pawprint_dmg": "Super Mean Pawprint DMG (once every 1s during Pawpad Ambush)",
+    "abilityCond": "After any squad member inflicts Assault or, from Potential Lv. 1, Nekomata uses Dodge: Disappearing Tail",
+    "potentialCond": "In the Pawpad Ambush state",
+    "m1Cond": "When Nekomata hits an enemy from behind (always in the Pawpad Ambush state or when the enemy is Stunned)",
+    "m2Cond": "When there's only one enemy on the field and Nekomata is in combat"
+  },
+  "zzz_char_Nicole": {
+    "coreCond": "When her enhanced bullets or Energy Field hits an enemy",
+    "m1_exSpecial_anomBuildup": "EX Special Anomaly Buildup",
+    "m6Cond": "When Nicole's energy fields deal DMG to an enemy"
+  },
+  "zzz_char_Norma": {
+    "core_crit_dmg_": "CRIT DMG from initial CRIT Rate",
+    "core_dazeInc_": "EX Special Attack, Special Attack and Ultimate Daze from initial CRIT Rate",
+    "core_atk": "ATK from Sheer Force",
+    "techDivide": "<strong>Tech Divide</strong> stacks on the enemy",
+    "ability_stun_": "Tech Divide Stun DMG Multiplier",
+    "enNahBarrage": "<strong>En-Nah Barrage</strong> is active",
+    "ability_atk": "En-Nah Barrage ATK",
+    "ability_common_dmg_": "En-Nah Barrage squad DMG Bonus",
+    "warheadHit": "An <strong>Armor-Piercing Warhead</strong> or <strong>High-Explosive Warhead</strong> hit the enemy",
+    "m1_resRed_": "Enemy All-Attribute DMG RES reduction",
+    "m6_ap_dazeInc_": "Armor-Piercing Warhead Daze increase",
+    "m6_he_dmg_": "High-Explosive Warhead DMG Bonus",
+    "m6_dmg": "Missile DMG (Fire, Ultimate DMG)"
+  },
+  "zzz_char_OrphieMagus": {
+    "coreCond": "Zeroed In",
+    "m1_fire_resIgn_": "Corrosive Flash, Crimson Vortex, Heat Charge and Fiery Eruption Fire RES ignore",
+    "m4_common_dmg_": "EX Special Attack: Heat Charge and Ultimate: Dance With Fire DMG Bonus",
+    "m6_dmg": "EX Special Attack: Heat Charge and Ultimate Laser Additional DMG"
+  },
+  "zzz_char_PanYinhu": {
+    "ultimate_heal": "Ultimate: A Feast Fit for an Emperor! Healing",
+    "ultimate_healOverTime": "Ultimate: A Feast Fit for an Emperor! Healing Over Time (per second)",
+    "coreCond": "EX Special Attack: Mountainous Pulse Strike hits an enemy and triggers Quick Assist",
+    "abilityCond": "When Pan Yinhu hits an enemy with Special Attack: Touch of Death",
+    "m4_heal": "Backup Provisions Healing",
+    "m6_sheerForce": "Sheer Force Bonus Increase",
+    "m6_maxSheerForce": "Maximum Sheer Force Increase"
+  },
+  "zzz_char_Phoenix": {
+    "basicAbloom": "Basic Attack Abloom",
+    "ultAbloom": "Ultimate Abloom",
+    "sear": "Enemy in the Sear state",
+    "m4Abloom": "Additional Abloom instance",
+    "basicAbloomDmg": "Phoenix: Basic Attack Abloom DMG",
+    "ultAbloomDmg": "Phoenix: Ultimate Abloom DMG",
+    "basic_abloom_anom_mv_mult_": "Basic Attack Abloom DMG Multiplier",
+    "basic_abloom_anom_crit_dmg_": "Basic Attack Abloom CRIT DMG",
+    "ult_abloom_anom_mv_mult_": "Ultimate Abloom DMG Multiplier",
+    "ult_abloom_anom_crit_dmg_": "Ultimate Abloom CRIT DMG",
+    "m4AbloomDmg": "Phoenix: Mindscape 4 Abloom DMG",
+    "m4_abloom_anom_mv_mult_": "Mindscape 4 Abloom DMG Multiplier",
+    "soulSearchingBlaze_heal": "Soul-Searching Blaze: Additional 10% Max HP Healing",
+    "soulSearchingBlaze_healNote": "Chain Attack: Last-Minute Salvation and Ultimate: Perpetual Resurrection also trigger this heal in the Wither state. The HP that the Ultimate consumed is recovered on top of it.",
+    "rebirth_heal": "Core Passive: Rebirth Healing",
+    "core_dmg": "Sear DMG"
+  },
+  "zzz_char_Piper": {
+    "coreCond": "Stacks of Power",
+    "m2_physical_dmg_": "Downward Smash DMG"
+  },
+  "zzz_char_Promeia": {
+    "core_anomProf": "Anomaly Proficiency from initial Anomaly Mastery",
+    "core_abloom_buff_": "Squad Abloom DMG from initial Anomaly Mastery",
+    "exSpecialUsed": "<strong>EX Special Attack</strong> used in the last {{duration}}s",
+    "ability_ice_anomBuildup_": "Ice Anomaly Buildup Rate",
+    "presumptionOfGuilt": "Enemy has <strong>Presumption of Guilt</strong> ({{duration}}s after Promeia’s <strong>EX Special Attack</strong> hits)",
+    "ability_abloom_defIgn_": "Squad Abloom DEF ignore",
+    "m1_abloom_defIgn_": "Additional squad Abloom DEF ignore",
+    "m2_anomProf": "Mindscape 2 Anomaly Proficiency",
+    "m6_resIgn_": "Attribute Anomaly and Disorder DMG All-Attribute RES ignore",
+    "mercilessJudgmentAbloom": "<strong>EX Special Attack: Execution - Merciless Judgment</strong> Abloom",
+    "hangingJudgmentAbloom": "<strong>Chain Attack: Hanging Judgment</strong> Abloom",
+    "glaciatingImpalementAbloom": "<strong>Ultimate: Glaciating Impalement</strong> Abloom",
+    "mercilessJudgmentAbloomDmg": "Promeia: EX Special Attack Abloom DMG",
+    "hangingJudgmentAbloomDmg": "Promeia: Chain Attack Abloom DMG",
+    "glaciatingImpalementAbloomDmg": "Promeia: Ultimate Abloom DMG",
+    "promeiaM6AbloomDmg": "Promeia: Mindscape 6 Abloom DMG",
+    "hangingJudgment_abloom_anom_mv_mult_": "Chain Attack Abloom DMG Multiplier",
+    "glaciatingImpalement_abloom_anom_mv_mult_": "Ultimate Abloom DMG Multiplier",
+    "mercilessJudgment_abloom_anom_mv_mult_": "EX Special Attack Abloom DMG Multiplier",
+    "m2_mercilessJudgment_abloom_anom_mv_mult_": "EX Special Attack Abloom DMG Multiplier increase",
+    "m6_abloom_anom_mv_mult_": "Mindscape 6 Abloom DMG Multiplier"
+  },
+  "zzz_char_Pulchra": {
+    "coreCond": "In Hunter's Gait state",
+    "abilityCond": "Enemy in Binding Trap effect",
+    "m6_special_dmg_": "Special Attack: Rending Claw - Nightmare Shadow DMG Bonus"
+  },
+  "zzz_char_Pyrois": {
+    "mirage": "<strong>Mirage</strong> is active",
+    "sunflare": "<strong>Sunflare</strong> is active",
+    "core_mirage_ult_crit_dmg_": "Ultimate CRIT DMG against Stunned enemies",
+    "core_sunflare_common_dmg_": "DMG Bonus",
+    "ability_crit_dmg_": "Glorious Legion CRIT DMG",
+    "m1_crit_": "CRIT Rate",
+    "m4_shield": "Sun’s Halo Perfect Block shield",
+    "sunsHaloShield": "Sun’s Halo shield is active",
+    "m4_dazeInc_": "Daze increase while shielded",
+    "radiantEdgeStacks": "<strong>Radiant Edge</strong> stacks before the hit (+{{stacksFromContamination}} from Contamination, +{{stacksFromSwordstorm}} from Unbound Swordstorm)",
+    "contamination": "Enemy is affected by <strong>Contamination</strong>",
+    "core_contamination_addlMult_": "Unbound Swordstorm heavy hit bonus from Core Passive",
+    "core_totalize_addlMult_": "Totalize DMG Multiplier (Eternal Imprisonment’s heavy hit against a Stunned enemy)",
+    "windswept": "Enemy is <strong>Windswept</strong>",
+    "m6_radiantEdge_addlMult_": "Radiant Edge DMG Multiplier (Celestial Light’s fourth hit or Unbound Swordstorm’s downward slash)",
+    "m6_contamination_addlMult_": "Unbound Swordstorm heavy hit bonus (Contamination or Windswept)"
+  },
+  "zzz_char_Qingyi": {
+    "flashConnectCond": "Flash Connect consumed over 75%",
+    "subjugationCond": "Subjugation Stacks",
+    "flash_connect_dmg_": "Basic Attack: Enchanted Moonlit Blossoms DMG Bonus",
+    "flash_connect_dazeInc_": "Basic Attack: Enchanted Moonlit Blossoms Daze Increase",
+    "chain_dmg_": "Chain Attack DMG Bonus",
+    "m2_stun_": "Stun DMG Multiplier Increase",
+    "m4_shield": "Flash Connect Shield",
+    "m6Cond": "When Qingyi hits an enemy with her Basic Attack: Enchanted Moonlit Blossoms",
+    "m6_crit_dmg_": "Basic Attack: Enchanted Moonlit Blossoms CRIT DMG"
+  },
+  "zzz_char_Remielle": {
+    "refringeCoefficient": "Refringe Coefficient",
+    "refringed": "Teammates' Attribute Anomalies are <strong>Refringed</strong>",
+    "refringedNote": "Refringe strengthens the original Anomaly and carries over to Disorder and Abloom. Vortex inherits the bonus from the non-Wind Anomaly in either order. It requires a Wind agent and a supported non-Wind contributor. Luminize already includes Refringe, even with this setting off.",
+    "assist_luminize_dmg": "Luminize (Assist: Flower & Feather Dance)",
+    "ult_luminize_dmg": "Luminize (Ultimate: Dazzling Curtain Call)",
+    "basic_rainbowsEnd_luminize_dmg": "Luminize (Basic Attack: Rainbow's End)",
+    "basic_fleetingGrace_luminize_dmg": "Luminize (Basic Attack: Fleeting Grace)",
+    "assist_specialLuminize_dmg": "Special Voidflare Luminize (Assist: Flower & Feather Dance)",
+    "ult_specialLuminize_dmg": "Special Voidflare Luminize (Ultimate: Dazzling Curtain Call)",
+    "basic_rainbowsEnd_specialLuminize_dmg": "Special Voidflare Luminize (Basic Attack: Rainbow's End)",
+    "basic_fleetingGrace_specialLuminize_dmg": "Special Voidflare Luminize (Basic Attack: Fleeting Grace)",
+    "assist_fullStoreLuminize_dmg": "Full-store Luminize (Assist: Flower & Feather Dance)",
+    "ult_fullStoreLuminize_dmg": "Full-store Luminize (Ultimate: Dazzling Curtain Call)",
+    "basic_rainbowsEnd_fullStoreLuminize_dmg": "Full-store Luminize (Basic Attack: Rainbow's End)",
+    "basic_fleetingGrace_fullStoreLuminize_dmg": "Full-store Luminize (Basic Attack: Fleeting Grace)",
+    "fullStoreSpecial": "{{count}} Special {{attribute}}",
+    "fullStoreOrdinary": "{{count}} {{attribute}}",
+    "luminizeNote": "Luminize targets cover a store of ordinary Voidflares only. Choose a source for all ordinary Voidflares, then override individual hits as needed. Automatic selection works with one possible source. Each hit uses one teammate’s Anomaly Effect Strength and attribute. Each build updates buildup stats and applies Refringe once. Set squad buffs for buildup and enemy effects for impact. On Ode of Resurrected Wings, set Refringe at impact and override the squad bonus if it differed during buildup. Each source must be the same level as Remielle.",
+    "voidflareEstimate": "Ordinary Luminize is an estimate. Absolute damage still needs independent in-game verification across two attributes in version 3.4.",
+    "voidflareSource": "Ordinary Voidflare source",
+    "voidflareSlot": "Voidflare {{number}}",
+    "voidflareDefault": "Use shared source",
+    "voidflareAuto": "Automatic",
+    "voidflareSourceLabel": "{{agent}} · {{attribute}}",
+    "voidflareMissing": "Add a teammate who can build an Attribute Anomaly to calculate ordinary Luminize.",
+    "voidflareAmbiguous": "Multiple possible sources. Choose a shared source or select each hit separately.",
+    "voidflareRemoved": "{{agent}} · The saved source is no longer in the squad. Restore that teammate or choose another source.",
+    "voidflareLevel": "Ordinary Luminize is unavailable because the source and Remielle have different levels. Level scaling is unverified.",
+    "voidflareEmpty": "No stored Voidflares. Ordinary Luminize deals zero damage.",
+    "voidflareAnomalyDmg": "Previously saved damage {{value}} (reference only)",
+    "storedVoidflares": "<strong>Stored Voidflares</strong>: {{count}}",
+    "storedVoidflares_default": "<strong>Stored Voidflares</strong>: {{count}} (default)",
+    "specialLuminizeNote": "<strong>Special Voidflares</strong> use Remielle’s stats and the next squad member’s attribute, wrapping to the first member if Remielle is last. With no teammate, they deal Lumiflux DMG and ignore enemy attribute weaknesses and resistances. Phoenix’s Sear can make Luminize CRIT. Jane’s Assault bonuses do not apply. Special Voidflares gain <strong>2.5%</strong> DMG per level in place of general DMG bonuses. Only the wearer’s Anomaly DMG bonus from Ode of Resurrected Wings applies. Choose one store for one cast. Rainbow’s End and Fleeting Grace consume the store and trigger Luminize twice at <strong>M6</strong>. Flower & Feather Dance and Dazzling Curtain Call trigger it once and leave the store intact. Entering Phase Flow clears the store and cancels any unused refill. Special Voidflare Luminize covers a store of Special Voidflares only.",
+    "fullStoreLuminizeNote": "<strong>Full-store Luminize</strong> adds up every Voidflare in the shared store of <strong>3</strong>, which keeps the most recent. Each Special source grants a full store, and ordinary Voidflares gained later push out the oldest Special ones. Set <strong>Stored Voidflares</strong> to the ordinary Voidflares gained since the last Special grant. Leaving both counts unset means a full ordinary store, so for a store of entry Voidflares only, set Stored Voidflares to <strong>0</strong>.",
+    "specialSource": "Special Voidflare source",
+    "specialCount": "Stored Special Voidflares",
+    "specialDefault": "{{count}} (default)",
+    "specialFull": "Full refill (<strong>{{count}}</strong>)",
+    "specialLocked": "This source requires <strong>M{{level}}</strong>. Choose another source.",
+    "specialCleared": "Phase Flow cleared the store and canceled the refill.",
+    "specialSources": {
+      "entry": "Battlefield entry",
+      "refill": "M4 refill",
+      "spent": "Refill spent",
+      "fourthHit": "M6 fourth hit"
+    },
+    "specialHelp": {
+      "entry": "Remielle gains <strong>3</strong> Special Voidflares on entry.",
+      "refill": "Choose this for the next cast after consuming the entire entry store, ordinary Voidflares included, before Phase Flow. Once you consume the refill, select Refill spent.",
+      "spent": "The refill has been used. No Special Voidflares remain.",
+      "fourthHit": "After the fourth Basic Attack hit lands, Remielle gains <strong>3</strong> Special Voidflares at <strong>25%</strong> of entry damage."
+    },
+    "radiantTurnNote": "Entering <strong>Phase Flow</strong> starts or refreshes <strong>Radiant Turn</strong> for <strong>60s</strong>. After Phase Flow ends, select Radiant Turn only for the remaining time. The squad keeps its DMG bonus. Remielle's Daze bonus and <strong>Mindscape 1</strong>'s teammate bonus end with Phase Flow.",
+    "phaseFlow": {
+      "inactive": "Phase Flow and Radiant Turn inactive",
+      "active": "Phase Flow active",
+      "radiantTurn": "Radiant Turn only (60s from last entry)"
+    },
+    "prismatic": {
+      "inactive": "Prismatic buffs inactive",
+      "active": "Prismatic active",
+      "lingering": "Prismatic removed (within 8s)"
+    },
+    "ability_atk": "Squad ATK (Invitation to Bloom)",
+    "m1_anomaly_dmg_": "Other squad members' Attribute Anomaly DMG",
+    "m2_anomaly_defIgn_": "Anomaly agents' DEF ignore on Anomaly DMG"
+  },
+  "zzz_char_Rina": {
+    "coreCond": "When ordering Drusilla or Anastella to attack",
+    "abilityCond": "When Shocked enemies are on the field",
+    "m1Cond": "Character within 10m",
+    "m1_buff_": "Core PEN Ratio Buff Increase"
+  },
+  "zzz_char_Robin": {
+    "guardianAria": "Squad members have the <strong>Guardian Aria</strong> effect",
+    "accentBeat": "Robin consumes an <strong>Accent Beat</strong>",
+    "rousingAria": "Squad members are in the <strong>Rousing Aria</strong> state",
+    "aftershock": "Robin used an <strong>Aftershock</strong>",
+    "ability_atk": "Stun Agents' ATK",
+    "allVoices_shield": "Harmonic Shield (All Voices Sing With Me)",
+    "songsInHarmony_shield": "Harmonic Shield (Songs in Harmony)",
+    "seismicChorus_shield": "Harmonic Shield (Seismic Chorus)",
+    "starglow_shield": "Harmonic Shield (Moment of Starglow)",
+    "core_maxShield": "Max Harmonic Shield",
+    "exSpecial_flat_dmg": "Seismic Chorus Flat DMG (Max HP)",
+    "m6_exSpecial_crit_": "Seismic Chorus CRIT Rate"
+  },
+  "zzz_char_Roxy": {
+    "contamination": "Any squad member triggers <strong>Contamination</strong> or <strong>Cleanse</strong> (CRIT DMG, or Laceration DMG for Armorers, on Wind and Contaminated attribute hits)",
+    "core_crit_dmg_": "CRIT DMG on Wind and Contaminated attribute hits",
+    "core_laceration_dmg_": "Laceration DMG on Wind and Contaminated attribute hits",
+    "enemyHit": "Any squad member's attack hits an enemy",
+    "windswept": "Windswept",
+    "kindlyHits": "<strong>EX Special Attack: Kindly Rest in Peace</strong> hits an enemy",
+    "chillHits": "<strong>EX Special Attack: Don't Catch a Chill</strong> hits an enemy",
+    "m2_exSpecial_dazeInc_": "EX Special Attack: Don't Catch a Chill Daze increase",
+    "m6_special_mv_mult_": "Giant Windstorm DMG Multiplier (of its original value)",
+    "m6_special_dazeInc_": "Giant Windstorm Daze increase"
+  },
+  "zzz_char_Seed": {
+    "coreCond": {
+      "onslaught": "When the Vanguard unleashes an EX Special Attack",
+      "directStrike": "When Seed unleashes an EX Special Attack"
+    },
+    "ability_basic_dmg_": "Basic Attack: Falling Petals - Slaughter and Downfall DMG Bonus",
+    "ability_basic_electric_resIgn_": "Basic Attack: Falling Petals - Slaughter and Downfall Electric RES ignore",
+    "m1_basic_crit_dmg_": "Basic Attack: Falling Petals - Downfall CRIT DMG",
+    "m2Cond": "Energy consumed by EX Special Attack: Raining Iron Petals (0–120)",
+    "m2_slaughter_dmg_": "Basic Attack: Falling Petals - Slaughter DMG Bonus",
+    "m6_dmg": "DMG of all 3 laser beams (3 × 165% of ATK)"
+  },
+  "zzz_char_Seth": {
+    "core_shield": "Shield of Firm Resolve",
+    "coreCond": "Having a Shield of Firm Resolve",
+    "abilityCond": "When Seth's Chain Attack: Final Judgment or Finishing Move during Basic Attack: Lightning Strike - Electrified hits an enemy",
+    "m1_shield_": "Shield Strength",
+    "m2_basic_electric_anomBuildup_": "Basic Attack: Lightning Strike - Electrified Electric Anomaly Buildup increase",
+    "m6_finishingMove_addlMult_": "Finishing Move • Extra Electric DMG from ATK",
+    "m6_crit_": "Finishing Move CRIT Rate",
+    "m6_crit_dmg_": "Finishing Move CRIT DMG"
+  },
+  "zzz_char_Severian": {
+    "dodgeBasic": "When Severian triggers a <strong>Perfect Dodge</strong> or uses <strong>Basic Attack: Azure Wind's Shadowhunt</strong>",
+    "inCombat": "When Severian enters combat or switches on-field",
+    "m6_basic_addlMult_": "Final hit of Basic Attack: Azure Wind's Shadowhunt • Additional DMG Multiplier"
+  },
+  "zzz_char_Sigrid": {
+    "timing": "An Unbridled Spear hit starts or refreshes Aerial Patrol Spear for {{stance}}s at stages 1/2/3 ({{extended}}s at M2+). Sky Knight lasts {{duration}}s. Each refresh adds {{extension}}s, up to {{maxDuration}}s, without stacking the bonus. The stance and timed bonus can expire separately.",
+    "aerialPatrolSpear": "Aerial Patrol Spear active (Sigrid’s hits against Stunned enemies)",
+    "skyKnight": "Sky Knight timed bonus active (CRIT Rate)",
+    "skyKnightM4": "Sky Knight timed bonuses active (CRIT Rate and M4 DMG)",
+    "ability_atk": "Legion of the Skies ATK",
+    "contamination": "Enemy is affected by <strong>Contamination</strong>",
+    "ability_contamination_common_dmg_": "DMG Bonus against Contaminated enemies",
+    "m1_atk_": "Combat ATK",
+    "successfulBlock": "Next <strong>Converging Spear</strong> after a successful block",
+    "successfulBlock_dazeInc_": "Converging Spear Daze increase",
+    "tempered": "<strong>Tempered</strong> is active after Encroaching Ice",
+    "tempered_dmg_": "Converging Spear DMG Bonus",
+    "overflow": "Next <strong>Converging Spear</strong> after overflow",
+    "m1_overflow_addlMult_": "Extra Ice DMG from ATK on the final hit of any Converging Spear stage",
+    "m2_pen_": "PEN Ratio for Unbridled Spear and all Converging Spear stages",
+    "m6_stage1_addlMult_": "Converging Spear stage 1 final hit • Extra Ice DMG from ATK",
+    "m6_stage2_addlMult_": "Converging Spear stage 2 final hit • Extra Ice DMG from ATK",
+    "m6_stage3_addlMult_": "Converging Spear stage 3 final hit • Extra Ice DMG from ATK"
+  },
+  "zzz_char_Soldier0Anby": {
+    "coreCond": "Enemy marked with Silver Star",
+    "m6_additional_dmg": "Electromagnetic Vortex DMG"
+  },
+  "zzz_char_Soldier11": {
+    "core_common_dmg_": "Basic Attack: Fire Suppression and Dash Attack: Fire Suppression DMG",
+    "m2Cond": "When triggering Fire Suppression",
+    "m2_common_dmg_": "Basic Attack, Dash Attack, and Dodge Counter DMG",
+    "m4Cond": "If Fire Suppression is triggered during the 1st, 2nd, or 3rd hit of Soldier 11's Basic Attack or a Dash Attack",
+    "m4Cond2": "If Fire Suppression is triggered during the 4th hit of her Basic Attack",
+    "m6_fire_resIgn_": "Basic Attack: Fire Suppression and Dash Attack: Fire Suppression Fire Res Ignore"
+  },
+  "zzz_char_Soukaku": {
+    "ultCond": "In Masked state",
+    "coreCond": "When Soukaku launches Fly the Flag",
+    "coreCond2": "When consuming Vortex during Fly the Flag",
+    "m4Cond": "If an enemy is hit by Fly the Flag",
+    "m6Cond": "While in the Frosted Banner state",
+    "m6_dmg_": "Enhanced Basic and Dash Attack DMG"
+  },
+  "zzz_char_StarlightBilly": {
+    "driveSuppression": "Used <strong>Special Attack: Drive Suppression</strong> in the last {{duration}}s",
+    "core_crit_dmg_": "CRIT DMG increase",
+    "starlight": "Starlight stacks from hitting an enemy with <strong>EX Special Attack: Cool Wheelie</strong>, the 4th hit of <strong>Basic Attack: Knight's Technique</strong>, a <strong>Chain Attack</strong> or an <strong>Ultimate</strong> ({{duration}}s)",
+    "ability_chain_dmg_": "Chain Attack DMG increase",
+    "ability_ult_dmg_": "Ultimate DMG increase",
+    "ability_exSpecial_dmg_": "EX Special Attack DMG increase",
+    "ability_fullThrottle_dmg_": "Full-Throttle Starlight DMG increase",
+    "m1Cond": "Hit an enemy with an <strong>EX Special Attack</strong> in the last {{duration}}s",
+    "m2_dmg_": "Full-Throttle Starlight, Cool Wheelie and Ultimate DMG increase",
+    "turbocharged": "<strong>EX Special Attack: Cool Wheelie</strong> consumed <strong>Turbocharged</strong>",
+    "m2_turbocharged_crit_dmg_": "Turbocharged Cool Wheelie CRIT DMG increase",
+    "m4Stacks": "Mindscape 4 stacks from using <strong>Special Attack: Drive Suppression</strong> ({{duration}}s, refreshed by each use)",
+    "m4_crit_dmg_": "Mindscape 4 CRIT DMG increase",
+    "m6_sheer_dmg_": "Full-Throttle Starlight and Ultimate Sheer DMG increase",
+    "brilliantStarlight": "<strong>Brilliant Starlight</strong> stacks consumed by the <strong>Ultimate</strong> or <strong>Basic Attack: Full-Throttle Starlight</strong>",
+    "m6_brilliantStarlight_addlMult_": "Full-Throttle Starlight and Ultimate final hit • Extra Physical DMG from Sheer Force"
+  },
+  "zzz_char_Sunbringer": {
+    "eternalDay": "Sunbringer has the <strong>Eternal Day</strong> effect",
+    "allWishesUnited": "Armorer Agents are in the <strong>All Wishes United</strong> state",
+    "emberburst_dmg": "Emberburst DMG",
+    "embermarkUses": "Uses that build up <strong>Embermark</strong> (every hit of the skill)",
+    "m2_embermarkUses": "Uses that build up <strong>Embermark</strong> (every hit of the skill, Mindscape 2)",
+    "maimInstances": "Sunbringer's <strong>Maim</strong> triggers that build up <strong>Embermark</strong>",
+    "teammateMaimDmg": "<strong>Maim</strong> DMG dealt by other squad members",
+    "devoteesPhantom": "Skill that builds up bonus <strong>Embermark</strong>",
+    "emberburstUi": {
+      "desc": "Emberburst deals all the <strong>Embermark</strong> built up on the target since the last Emberburst. Enter how often each skill is used in between. One use counts every hit of the skill.",
+      "reset": "Reset",
+      "corePassive": "Core Passive",
+      "skills": "Skills",
+      "share": "{{pct}}% of DMG dealt",
+      "maim": "Maim",
+      "maimInstances": "Sunbringer's Maim triggers",
+      "teammateMaimDmg": "Maim DMG dealt by teammates",
+      "m2": "Mindscape 2",
+      "m2Detail": "Other skills, {{pct}}% of DMG dealt",
+      "m2Locked": "From Mindscape 2, every other skill also builds up Embermark ({{pct}}% of DMG dealt).",
+      "m2Note": "Mindscape 2: +{{pct}}% Embermark build-up",
+      "m4": "Mindscape 4",
+      "m4Share": "+{{pct}}% build-up",
+      "m4Label": "First skill used after Gathering Blades",
+      "m4None": "Neither",
+      "m6Note": "Mindscape 6: \"This Wish, Shall Reshape the World\" builds up its Embermark a second time at {{pct}}%",
+      "fewer": "One use fewer",
+      "more": "One more use"
+    },
+    "core_assistFollowUp_gashBuildup_": "Assist Follow-Up: Unfaltering Zeal and Unwavering Devotion Gash Buildup Rate",
+    "core_assistFollowUp_dmg_": "Assist Follow-Up: Unfaltering Zeal and Unwavering Devotion DMG Bonus"
+  },
+  "zzz_char_Sunna": {
+    "etherVeil": "Ether Veil: Delusion Reprise active after Special Photography Technique (+{{atk}} squad ATK for {{duration}}s, shared with Aria and Nangong Yu)",
+    "etherVeil_atk": "Squad ATK from Delusion Reprise",
+    "otherEtherVeil": "Sunna is inside an Ether Veil without its own setting",
+    "m2_atk_": "Squad ATK while Sunna is inside any Ether Veil",
+    "ultimate_heal": "Ultimate: Smash It All! Healing",
+    "catsGaze": "Cat’s Gaze",
+    "angelicChordination": "Angelic Chord-ination active ({{duration}}s after Bubblegum Barrage)",
+    "core_atk": "Squad ATK from Sunna’s initial ATK",
+    "daydreamersCounterpoint": "Daydreamer’s Counterpoint active ({{duration}}s from the last hit inside Delusion Reprise)",
+    "ability_stun_": "Stun DMG Multiplier increase",
+    "catsGazeStacks": "Active Cat’s Gaze stacks ({{duration}}s each)",
+    "m1_defRed_": "Enemy DEF reduction",
+    "afterUltimate": "Squad DMG bonus after Sunna’s Ultimate ({{duration}}s)",
+    "m4_common_dmg_": "Squad DMG Bonus",
+    "focusedCreation": "Focused Creation! active ({{duration}}s after an EX Special Attack, Sunna’s attacks always CRIT)",
+    "m6_crit_dmg_": "Sunna’s CRIT DMG from initial ATK",
+    "m6_catsGazeDmg_": "Squad DMG Bonus for Cat’s Gaze only"
+  },
+  "zzz_char_Trigger": {
+    "coreCond": "When Trigger's Aftershock hits an enemy",
+    "ability_dazeInc_": "Aftershock Daze Increase",
+    "m2Cond": "Hunter's Gaze",
+    "m4_disconnect_dmg": "Disconnect DMG",
+    "m4_disconnect_daze": "Disconnect Daze",
+    "m6_armor_break_rounds_dmg": "Armor Break Round DMG",
+    "m6_armor_break_rounds_dmg_": "Armor Break Round DMG Increase"
+  },
+  "zzz_char_Velina": {
+    "noTint": "Chromatic Tint (None)",
+    "chromaticTint": "Chromatic Tint ({{attribute}})",
+    "lumifluxNote": "Lumiflux Tint was verified with Remielle on Wind Attribute Flux at Special level 12. It deals damage without Daze or Anomaly Buildup.",
+    "contributionNote": "Vortex and Wind Abloom each use buildup from one agent at a time.",
+    "core_common_dmg_": "DMG Bonus from initial Energy Regen",
+    "core_anomMas": "Anomaly Mastery from initial Energy Regen",
+    "windswept": "Enemy is Windswept",
+    "windAbloom": "Wind Abloom event",
+    "windAbloomOptions": {
+      "off": "Off",
+      "condensed": "Condensed Cyclone dissipation",
+      "sweeping": "Sweeping Cyclone dissipation",
+      "ultimate": "Ultimate heavy attack"
+    },
+    "windAbloomMultiplier": "Wind Abloom DMG Multiplier",
+    "windAbloomShare": "Share of Windswept multiplier",
+    "windAbloomDmg": "Wind Abloom DMG",
+    "windAbloomNeedsAbility": "Ultimate Abloom requires Tea Party Etiquette.",
+    "windAbloomNeedsWindswept": "Wind Abloom requires a Windswept enemy.",
+    "windContributor": "Wind Abloom contributor",
+    "windAbloomMissingContributor": "Choose one agent to supply all Wind buildup.",
+    "cycloneHit": "Sweeping Cyclone hit with {{attribute}} in the last {{duration}}s",
+    "cycloneRes": "Enemy {{attribute}} Anomaly Buildup RES",
+    "ability_windswept_buff_": "Velina’s Windswept DMG Bonus",
+    "ability_sweeping_dazeInc_": "Sweeping Cyclone Daze Bonus",
+    "ability_sweeping_anomBuildup_": "Sweeping Cyclone Anomaly Buildup Bonus",
+    "m1_windAnomaly_resIgn_": "Squad Wind Anomaly DMG RES Ignore",
+    "exSpecialAtk": "EX Special Attack started within the last {{duration}}s",
+    "windBuildupAtk": "Velina’s Wind buildup with M4 active (%)",
+    "m4_atk_": "Current ATK bonus",
+    "m4_buildup_atk_": "Weighted ATK bonus",
+    "previousWindsweptSeconds": "Previous Windswept remaining time (seconds)",
+    "m6_wind_anomBuildup_": "Wind Anomaly Buildup against Windswept enemies",
+    "m6_windswept_buff_": "New Windswept DMG Bonus",
+    "vortex": "Vortex",
+    "vortexOwner": "Windswept owner",
+    "vortexContributor": "Anomaly contributor",
+    "vortexAttribute": "Consumed attribute",
+    "vortexCyclone": "Cyclone summoned by Vortex",
+    "condensedCyclone": "Condensed Cyclone",
+    "sweepingCyclone": "Sweeping Cyclone",
+    "spendWindbite": "Velina spends 2 Windbite on Vortex",
+    "eyeOfTheStormNote": "Eye of the Storm also summons Sweeping Cyclone without spending Windbite.",
+    "core_windbiteMult_": "Vortex DMG Multiplier from Windbite",
+    "ability_vortex_buff_": "Velina’s Vortex Anomaly DMG Bonus",
+    "m1_vortex_resIgn_": "Velina’s Vortex All-Attribute DMG RES Ignore",
+    "vortexDamage": "Vortex DMG",
+    "vortexChoose": "Choose an agent",
+    "vortexMissingOwner": "Choose who inflicted Windswept.",
+    "vortexMissingContributor": "Choose one agent to supply all buildup for the consumed Anomaly.",
+    "vortexNoContributor": "Add a non-Wind Anomaly contributor. Lumiflux is unsupported."
+  },
+  "zzz_char_Vivian": {
+    "coreAbloom": "Abloom",
+    "coreAbloomDmg": "Vivian: Core Passive Abloom DMG",
+    "core_prophecy_dmg": "Vivian's Prophecy DMG",
+    "prophecyCond": "Target under Vivian's Prophecy",
+    "featherbloomStacksCond": "Basic Attack: Featherbloom uses (stacks)",
+    "m4_crit_": "Basic Attack: Fluttering Frock - Suspension, EX Special Attack: Fluttering Frock - Plunge, and Basic Attack: Featherbloom CRIT Rate",
+    "m4Cond": "Basic Attack: Fluttering Frock - Suspension, EX Special Attack: Fluttering Frock - Plunge, or Basic Attack: Featherbloom hits target",
+    "guardFeathersCond": "Guard Feathers consumed by <strong>Basic Attack: Fluttering Frock - Suspension</strong> or <strong>EX Special Attack: Fluttering Frock - Plunge</strong>",
+    "m6_guard_feather_abloom_dmg": "Vivian: Mindscape 6 Abloom DMG",
+    "potential_featherbloom_anomBuildup_": "Basic Attack: Featherbloom Anomaly Buildup Rate"
+  },
+  "zzz_char_Yanagi": {
+    "jougenCond": "In Jougen stance",
+    "kagenCond": "In Kagen stance",
+    "polarityDisorderCond": {
+      "0": "Select Polarity Disorder Type",
+      "1": "EX Special",
+      "2": "Ultimate"
+    },
+    "m1Cond": "One or more stacks of Clarity",
+    "m2Cond": "Thrusts used",
+    "m2_electric_anomBuildup_": "EX Special Attack: Gekka Ruten (thrust attack) Electric Anomaly Buildup increase",
+    "m4Cond": "Enemy suffers from Exposed effect",
+    "m6Cond": "In Shinrabanshou state"
+  },
+  "zzz_char_YeShunguang": {
+    "core_veilVulnerabilityCap_": "Enlightened Mind skills and Ultimates • Veil Vulnerability cap",
+    "m2_exSpecial_defIgn_": "EX Special Attack: Enlightened Mind - Soaring Light DEF ignore",
+    "m2_ult_defIgn_": "Ultimate: Cleaving Heavens DEF ignore",
+    "m6_lastHit_addlMult_": "Last hit of Return to Dust and Cleaving Heavens • Extra Physical DMG from ATK"
+  },
+  "zzz_char_Yidhari": {
+    "etherVeilCond": "Ether Veil: Wellspring is active",
+    "coreCond": "Missing HP%",
+    "crushingStrikeCharge": "Charge% from Basic Attack: Frostbite Embrace (level 2 starts at 54%, level 3 at 100%)",
+    "crushingStrike_heal": "Basic Attack: Crushing Strike 3rd-Hit Healing",
+    "crushingStrike_common_dmg_": "3rd-Hit DMG Bonus",
+    "m1_glacialCrush_heal": "Chained EX Special Attack: Glacial Crush Healing",
+    "m4_hp_": "Max HP while Yidhari is inside any Ether Veil: Wellspring",
+    "eruditionCond": "Erudition is active",
+    "frostCoil_heal": "EX Special Attack: Frost Coil Healing",
+    "glacialCrush_heal": "EX Special Attack: Glacial Crush Healing",
+    "m6_heal": "Healing after fatal DMG (total over 5s)"
+  },
+  "zzz_char_Yixuan": {
+    "core_dmg_": "Basic Attack: Auric Array, Basic Attack: Qingming Eruption DMG",
+    "ability_dmg_": "EX Special Attack: Cloud-Shaper and EX Special Attack: Ashen Ink Becomes Shadows DMG",
+    "meditationCond": "Meditation State",
+    "m2_dmg": "EX Special Attack: Endless Talisman Suppression - Break DMG",
+    "m4Cond": "Tranquility Stacks",
+    "m4_dmg_": "EX Special Attack: Cloud-Shaper DMG and EX Special Attack: Ashen Ink Becomes Shadows DMG",
+    "ability_dmg": "Perfect Assist Lightning Strike DMG",
+    "m1_dmg": "Extra Lightning Strike DMG"
+  },
+  "zzz_char_Yuzuha": {
+    "coreCond": "Tanuki Wish",
+    "flavorMatch": "Flavor Match: {{attribute}}",
+    "basic_anomBuildup_": "Basic Attack: Sugarburst Sparkles (including Max) Anomaly Buildup increase",
+    "m1Cond": "Enemy in Sweet Scare state",
+    "m1_buffInc_": "Ability Attribute Anomaly DMG and Disorder DMG Buff Increase",
+    "m6Cond": "Powerful Shells Hit",
+    "m6_dmg": "Assist Follow-Up: Stuffed Hard Candy Shot DMG per Powerful Shell"
+  },
+  "zzz_char_Zhao": {
+    "finalVerdictCond": "Charge Time",
+    "etherVeilWellspringCond": "Ether Veil: Wellspring is active",
+    "basic_flat_dmg": "Basic Attack: Final Verdict Flat DMG Bonus",
+    "abilityCond": "Zhao is inside an Ether Veil without its own setting",
+    "ability_common_dmg_": "Squad DMG Bonus while Zhao is inside any Ether Veil",
+    "m2Cond": "Zhao recovers HP",
+    "m4_basic_crit_dmg_": "Basic Attack: Final Verdict CRIT DMG",
+    "m6CoreBuff": "Core Passive: Ideal Colleague CRIT Rate Buff Multiplier",
+    "m6ChargeIncrease": "Basic Attack: Final Verdict Charging DMG Bonus Multiplier",
+    "special_heal": "Special Attack: Shatterfrost Surge Healing",
+    "exSpecial_heal": "EX Special Attack: Frostflow Tundra Healing"
+  },
+  "zzz_char_ZhuYuan": {
+    "core_dmg_": "Enhanced Shotshells DMG Increase",
+    "m2SuppresiveModeCond": "In Suppressive Mode",
+    "m2BasicDashEtherCond": "Enemy hit with Enhanced Shotshells",
+    "m2_basic_dash_ether_dmg_": "Enhanced Shotshells Ether DMG Increase",
+    "m4_ether_resIgn_": "Enhanced Shotshells Ether Res Ignore",
+    "m6_ether_afterglow": "Ether Buckshot DMG (1 of 4 Bullets)"
+  },
+  "zzz_disc": {
+    "editor": {
+      "scanInfo": {
+        "title": "How to scan screenshots",
+        "language": "The scanner only supports screenshots in English.",
+        "full": "Open your inventory and take a screenshot of the whole game window. On Windows, press <strong>Alt + Print Screen</strong>.",
+        "fullAlt": "Full game inventory screenshot",
+        "crop": "If the scanner can't read the screenshot, crop it to the Drive Disc details. On Windows, press <strong>Windows + Shift + S</strong> to select the area.",
+        "cropAlt": "Cropped Drive Disc details"
+      },
+      "title": "Disc Editor",
+      "close": "Close disc editor",
+      "cancel": "Cancel",
+      "chooseSet": "Choose a disc set",
+      "owner": "Disc owner",
+      "lock": "Lock disc",
+      "decreaseLevel": "Decrease level",
+      "increaseLevel": "Increase level",
+      "setLevel": "Set level to {{level}}",
+      "rarity": "Rarity",
+      "level": "Level",
+      "substat": {
+        "noSubstat": "Empty",
+        "substatFormat": "Substat {{value}}"
+      },
+      "preview": "Disc Preview",
+      "dupeDisc": "Duplicate disc detected",
+      "updateDisc": "Upgraded disc detected",
+      "beforeEdit": "Before Edit",
+      "btnSave": "Save Disc",
+      "btnAdd": "Add Disc",
+      "btnClear": "Clear",
+      "btnUpdate": "Update Disc",
+      "uploadBtn": "Upload Screenshot (or Ctrl-V)",
+      "clearPrompt": "Discard unsaved changes to this disc?",
+      "clearScan": "Discard the current scan and any unsaved changes?",
+      "delete": "Delete",
+      "confirmDelete": "Delete {{set}} (Slot {{slot}}) from Zenless Optimizer?\n{{location}}\n\nThis cannot be undone.",
+      "equippedBy": "Equipped by {{owner}}.",
+      "inInventory": "In Inventory.",
+      "lockedWarning": "This disc is marked as locked in-game. The lock does not prevent deletion here.\n\n",
+      "discAdded": "Disc added",
+      "discUpdated": "Disc updated",
+      "discRemoved": "Disc deleted",
+      "captureActiveHint": "Screen capture is active. Screenshots are taken every 5 seconds when idle. Valid scanned discs are automatically added or updated at the next capture.",
+      "capturePausedInvalid": "Resolve scan errors or clear to continue capture",
+      "scanLoadFailed": "Drive Disc scanning could not be loaded. Zenless Optimizer may have been updated, or you may be offline. Reload to try again.",
+      "scanFailed": "Could not scan the screenshot. Try again."
+    },
+    "slot": "Slot",
+    "slotName": "Slot {{slotKey}}",
+    "discSlot": "Drive Disc slot {{slotKey}}",
+    "setEffectNum": "{{setNum}}-Set",
+    "discFilter": "Disc Filter",
+    "filterLocation": {
+      "location": "Characters"
+    },
+    "button": {
+      "unequipDisc": "Unequip Disc"
+    },
+    "move": {
+      "occupied": "Replaces {{set}} · Lv. {{level}}",
+      "piece": "{{set}} · Slot {{slot}} · Lv. {{level}}",
+      "emptySlot": "{{agent}} now has nothing in slot {{slot}}.",
+      "undone": "Equipment restored.",
+      "failed": "Couldn’t save this disc. Check that it’s still in your inventory.",
+      "stale": "Equipment changed again. Check the current discs before moving them."
+    },
+    "sortBy": "Sort by",
+    "mainStat": "Main Stat",
+    "showingNum_one": "Showing <1>{{count}}</1> out of {{value}} Disc",
+    "showingNum_other": "Showing <1>{{count}}</1> out of {{value}} Discs",
+    "resetFilters": "Reset filters",
+    "edit": "Edit Disc",
+    "autocompleteLabels": {
+      "mainStats": "Main Stats",
+      "substats": "Sub-Stats",
+      "set": "Disc Set",
+      "sets": "Disc Sets"
+    },
+    "sub_one": "{{count}} sub",
+    "sub_other": "{{count}} subs",
+    "addNew": "Add New Disc",
+    "addDisc": "Add disc",
+    "duplicates": "Duplicates",
+    "selection": {
+      "start": "Select discs",
+      "select": "Select",
+      "hint": "Select discs to check them against all your agents.",
+      "count_one": "<strong>{{count}}</strong> disc selected.",
+      "count_other": "<strong>{{count}}</strong> discs selected.",
+      "clear": "Clear",
+      "clearLabel": "Clear selection",
+      "check": "Upgrade candidates",
+      "loading": "Loading upgrade candidates"
+    },
+    "filterSet": "Set",
+    "filterSubstats": "Substats",
+    "chips": {
+      "rarity": "Rarity {{value}}",
+      "level": "Lv. {{low}}–{{high}}",
+      "substatCount": "{{value}} substats",
+      "sub": "Sub: {{value}}",
+      "hideEquipped": "Equipped hidden",
+      "hideInventory": "Unequipped hidden",
+      "lockedOnly": "Locked only",
+      "unlockedOnly": "Unlocked only"
+    },
+    "rank": "Rank",
+    "showDupes": "Duplicate discs",
+    "duplicateGroup": "{{set}} · {{slot}} · {{count}} copies",
+    "duplicateCopy": "Copy {{number}}",
+    "noDupAlert": "There are no duplicate discs in your inventory.",
+    "equippedDiscs": "All Equipped Discs",
+    "unequippedDiscs": "All Unequipped Discs",
+    "inventory": {
+      "discs_one": "disc",
+      "discs_other": "discs",
+      "empty": "No Drive Discs yet",
+      "getStarted": "Enter a disc manually, scan a screenshot or import your inventory to start optimizing.",
+      "addOrScan": "Add or scan a disc",
+      "import": "Import from Settings",
+      "noMatches": "No discs match these filters",
+      "slots": "Slots {{slots}}",
+      "level": "Disc level",
+      "minimum": "Minimum disc level",
+      "maximum": "Maximum disc level",
+      "chooseOwners": "Choose agents to include only their equipped discs. Unequipped discs are controlled separately.",
+      "unequipped": "Unequipped only",
+      "equipped": "Equipped only",
+      "neither": "All discs hidden",
+      "withOwners": "Unequipped + {{owners}}",
+      "owners": "Equipped by {{owners}}"
+    },
+    "subheadings": {
+      "general": "General",
+      "inventory": "Inventory"
+    },
+    "noActiveSets": "No Active Sets"
+  },
+  "zzz_disc_AstralVoice": {
+    "set4_cond": "Any squad member enters the field using a Quick Assist"
+  },
+  "zzz_disc_BranchBladeSong": {
+    "set4_cond": "When any squad member applies Freeze or triggers the Shatter effect on an enemy"
+  },
+  "zzz_disc_BunnyInWonderland": {
+    "set4_cond": "Equipper launches an <strong>Ex Special Attack</strong> or any squad member triggers a <strong>Defensive Assist</strong> or <strong>Evasive Assist</strong>"
+  },
+  "zzz_disc_ChaosJazz": {
+    "set4_cond": "When off-field",
+    "set4_off_field_exSpecial_assist_dmg_": "EX Special Attack and Assist Attack DMG Bonus"
+  },
+  "zzz_disc_ChaoticMetal": {
+    "set4_cond": "Corruption Triggers"
+  },
+  "zzz_disc_FangedMetal": {
+    "set4_cond": "Whenever a squad member inflicts Assault on an enemy"
+  },
+  "zzz_disc_FeatheredFate": {
+    "set4_cond": "When the equipper enters the battlefield or is switched in as the active character"
+  },
+  "zzz_disc_FreedomBlues": {
+    "set4_cond": "When an EX Special Attack hits an enemy"
+  },
+  "zzz_disc_HormonePunk": {
+    "set4_cond": "Upon entering or switching into combat"
+  },
+  "zzz_disc_InfernoMetal": {
+    "set4_cond": "Upon hitting a Burning enemy"
+  },
+  "zzz_disc_NotesFromTheChained": {
+    "set4_cond_abloom": "Equipper triggers <strong>Abloom</strong>",
+    "set4_cond_freeze": "Equipper triggers a <strong>Freeze</strong> effect",
+    "set4_anomaly_disorder_buff_": "Attribute Anomaly and Disorder DMG Bonus"
+  },
+  "zzz_disc_PhaethonsMelody": {
+    "set4_cond_squad_use_ex": "When any squad member uses an EX Special Attack",
+    "set4_cond_not_char_use_ex": "If the character using the EX Special Attack is not the equipper"
+  },
+  "zzz_disc_PolarMetal": {
+    "set4_cond": "Whenever a squad member Freezes or Shatters an enemy",
+    "set4_basic_dash_dmg_": "Basic Attack and Dash Attack DMG Bonus"
+  },
+  "zzz_disc_ProtoPunk": {
+    "set4_cond": "When any squad member triggers a Defensive Assist or Evasive Assist"
+  },
+  "zzz_disc_PufferElectro": {
+    "set4_cond": "Launching an Ultimate"
+  },
+  "zzz_disc_ShadowHarmony": {
+    "set4_cond_stacks": "Stacks from Dash Attack or Aftershock matching equipper's attribute"
+  },
+  "zzz_disc_ShockstarDisco": {
+    "set4_basic_dash_dodgeCounter_daze_": "Basic Attack, Dash Attack and Dodge Counter Daze Increase"
+  },
+  "zzz_disc_SwingJazz": {
+    "set4_cond": "Launching a Chain Attack or Ultimate"
+  },
+  "zzz_disc_ThunderMetal": {
+    "set4_cond": "As long as an enemy in combat is Shocked"
+  },
+  "zzz_disc_WhiteWaterBallad": {
+    "set4_cond_inEtherVeil": "Equipper is inside an Ether Veil without its own setting, or left any Ether Veil less than 15s ago",
+    "set4_inEtherVeil_crit_": "CRIT Rate inside any Ether Veil",
+    "set4_cond_activateExtendVeil": "Equipper activates or extends Ether Veil"
+  },
+  "zzz_disc_WoodpeckerElectro": {
+    "set4_cond": "Triggering a critical hit with a Basic Attack, Dodge Counter, or EX Special Attack"
+  },
+  "zzz_disc_WutheringSalon": {
+    "set4_windsweptTriggered": "The equipper triggers <wind>Windswept</wind>"
+  },
+  "zzz_header": {
+    "tabs": {
+      "discs": "Discs",
+      "optimize": "Optimize",
+      "wengines": "W-Engines",
+      "characters": "Characters",
+      "settings": "Settings"
+    }
+  },
+  "zzz_page_characters": {
+    "addNew": "Add Character",
+    "catalog": {
+      "owned": "Owned",
+      "agents_one": "catalog agent",
+      "agents_other": "catalog agents"
+    },
+    "roster": {
+      "empty": "Your roster is empty",
+      "noMatches": "No agents match your search or filters",
+      "hiddenAddition": "Added {{name}}. Your search or filters hide this agent.",
+      "agents_one": "agent",
+      "agents_other": "agents"
+    },
+    "charLevel": "Lv. {{level}}",
+    "characterCard": {
+      "edit": "Edit {{name}}",
+      "description": "Level {{level}} of {{cap}}. Mindscape {{mindscape}}. Basic Attack {{basic}}, Dodge {{dodge}}, Assist {{assist}}, Special Attack {{special}}, Chain Attack {{chain}}, Core Skill {{core}}.",
+      "protected": "Protected",
+      "protectedDescription": "Other agents’ searches leave their gear out."
+    },
+    "optimizeLink": {
+      "text": "Optimize",
+      "name": "Open {{name}} in Optimize"
+    },
+    "characterEditor": {
+      "done": "Done",
+      "localSave": "Changes save automatically to this local database.",
+      "keepGear": "Keep this Agent’s gear",
+      "keepGearHelp": "Other agents’ searches leave out their Drive Discs and W-Engine.",
+      "skills": "Skills",
+      "delete": "Delete Character",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteDescription": "This removes the agent from your roster. Their W-Engine and Drive Discs will be unequipped and kept in your inventory.",
+      "deleteSavedBuilds_one": "Their saved build will be deleted.",
+      "deleteSavedBuilds_other": "Their {{count}} saved builds will be deleted.",
+      "cancel": "Cancel",
+      "confirmDelete": "Delete",
+      "new": "NEW",
+      "none": "None"
+    },
+    "basic": "Basic Lv. {{level}}",
+    "dodge": "Dodge Lv. {{level}}",
+    "assist": "Assist Lv. {{level}}",
+    "special": "Special Lv. {{level}}",
+    "chain": "Chain Lv. {{level}}",
+    "core": "Core Lv. {{level}}",
+    "tabEquip": {
+      "chooseWengine": "Choose a W-Engine",
+      "chooseDisc": "Choose a Drive Disc for slot {{slotKey}}",
+      "swapDisc": "Swap Drive Disc in slot {{slotKey}}",
+      "swapWengine": "Swap W-Engine"
+    },
+    "mindscapeTitle": "Mindscape",
+    "mindscape": "M{{level}}",
+    "characterName": "Character Name",
+    "filter": {
+      "attribute": "Attribute",
+      "rank": "Rank",
+      "rankName": "Rank {{rank}}",
+      "option": "{{name}}, {{tally}}"
+    },
+    "potential": "Potential Lv. {{level}}"
+  },
+  "zzz_page_home": {
+    "patchNotes": {
+      "loading": "Loading...",
+      "unavailable": "Patch notes unavailable."
+    },
+    "quickLinksCard": {
+      "title": "Quick Links",
+      "buttons": {
+        "patchNotes": {
+          "title": "Patch Notes"
+        }
+      }
+    },
+    "teamCard": {
+      "title": "Credits & Thanks",
+      "jobTitle": {
+        "leadDev": "Lead Developer",
+        "dev": "Developer",
+        "designer": "Designer"
+      }
+    }
+  },
+  "zzz_page_optimize": {
+    "opt": "Optimize",
+    "optShortcut": "Ctrl+Enter",
+    "cancel": "Cancel",
+    "restartSearch": "Restart",
+    "searchStopped": {
+      "targetAgent": "Search stopped because another target was chosen.",
+      "targetLost": "Search stopped because the chosen target can’t be used.",
+      "hitMode": "Search stopped because the hit mode changed.",
+      "target": "Search stopped because the target changed.",
+      "secondStat": "Search stopped because the second stat changed.",
+      "statLimits": "Search stopped because a stat limit changed.",
+      "discFilters": "Search stopped because the disc filters changed.",
+      "wengineFilters": "Search stopped because the W-Engine filters changed.",
+      "buildLimit": "Search stopped because the build limit changed.",
+      "workers": "Search stopped because the number of workers changed.",
+      "setup": "Search stopped because the setup changed.",
+      "protectedAgents": "Search stopped because the protected agents changed.",
+      "inventory": "Search stopped because your inventory changed."
+    },
+    "searchStoppedFor": {
+      "hitMode": "Search stopped because {{agent}}’s hit mode changed.",
+      "target": "Search stopped because {{agent}}’s target changed.",
+      "setup": "Search stopped because something in {{agent}}’s setup changed.",
+      "targetLost": "Search stopped because {{agent}}’s target can’t be used any more."
+    },
+    "searchDetails": "Search details",
+    "computed": "Computed: <strong>{{total}}</strong>",
+    "skipped": "Skipped: <strong>{{total}}</strong>",
+    "searchDetailsHelp": "Computed combinations were evaluated individually. The optimizer ruled out skipped combinations early.",
+    "preparingSearch": "Preparing search",
+    "searchProgress": "Search progress",
+    "processed": "Checked or ruled out <strong>{{percent}}%</strong> of <strong>{{total}}</strong> combinations",
+    "bestSoFar": "Best so far: <strong>{{value}}</strong>",
+    "bestSoFarFor": "Best so far: {{metric}} <strong>{{value}}</strong>",
+    "elapsed": "{{time}} elapsed",
+    "stopSearch": "Stop and keep best",
+    "longSearch_one": "This search covers up to {{total}} combinations, because rainbow builds are allowed and no 4p set is chosen. It can take minutes.",
+    "longSearch_other": "This search covers up to {{total}} combinations, because rainbow builds are allowed, no 4p set is chosen and {{count}} W-Engines are eligible. It can take minutes.",
+    "longSearchFix": "Search 4p + 2p only",
+    "searchStartFailed": "Search failed to start. Your settings are unchanged. Retry to start a new search.",
+    "searchLoadFailed": "Search could not be loaded. Zenless Optimizer may have been updated, or you may be offline. Reload to try again.",
+    "searchFailed": "Search failed while calculating builds. Your settings are unchanged. Retry to start a new search.",
+    "searchSaveFailed": "Could not save search results. Check your browser storage and retry. Your settings are unchanged.",
+    "retry": "Retry",
+    "missingTarget": "Select an optimization target to start a search.",
+    "chooseTarget": "Choose target",
+    "emptyWengines": "No W-Engines in your inventory.",
+    "wengineInventory": "W-Engine inventory",
+    "emptyDiscs_one": "No Drive Disc in your inventory for slot {{slots}}.",
+    "emptyDiscs_other": "No Drive Discs in your inventory for slots {{slots}}.",
+    "discInventory": "Drive Disc inventory",
+    "target": "Target",
+    "recommendedTarget": "Recommended",
+    "recommendedReason": {
+      "Alice": "Most of Alice's damage comes from Assault.",
+      "Anby": "Anby's main Daze skill, used after the 3rd Basic Attack.",
+      "Anton": "Burst Mode Basic Attacks are Anton's most consistent damage.",
+      "Aria": "Aria mainly deals damage through Ablooms, which multiply this damage.",
+      "AstraYao": "The squad ATK buff scales with initial ATK, up to a cap at about 3,430 ATK.",
+      "Banyue": "Banyue's best EX Special for its Adrenaline cost.",
+      "Ben": "The squad shield scales with DEF, with no cap.",
+      "Billy": "Most of Billy's damage during Stun comes from Chain Attacks and this Ultimate.",
+      "Burnice": "Afterburn is Burnice's main damage source.",
+      "Caesar": "The squad shield scales with initial Impact, with no cap.",
+      "Cissia": "Corrode Bone is Cissia's main damage source.",
+      "Claret": "Most of Claret's damage comes from Maim hits, such as this one.",
+      "Corin": "The Ultimate is one of Corin's main damage sources.",
+      "Dialyn": "The strongest hit of Rock, Scissors, Paper, Dialyn's main Daze source.",
+      "Ellen": "The strongest hit of the combo that spends Flash Freeze Charges.",
+      "Evelyn": "Chain Attacks are Evelyn's main damage source.",
+      "Grace": "Most of Grace's damage comes from Shock.",
+      "Harumasa": "This Dash Attack deals most of Harumasa's damage.",
+      "Hugo": "This EX Special triggers Totalize, Hugo's main damage source.",
+      "Jane": "Jane's goal is to trigger as many Assaults as possible.",
+      "JuFufu": "The squad CRIT DMG buff scales with initial ATK, up to a cap at 3,400 ATK.",
+      "Kafka": "Lightning Surge is one of Kafka's main damage sources.",
+      "Koleda": "This EX Special is Koleda's main Daze source.",
+      "Lighter": "The squad Ice and Fire DMG buff scales with Impact, up to a cap at about 270 Impact in combat.",
+      "Lucia": "The squad Sheer Force buff scales with initial HP, up to a cap at 24,000 HP.",
+      "Lucy": "The squad ATK buff scales with initial ATK, up to a cap at about 2,265 ATK with Special Attack at level 12.",
+      "Lycaon": "This EX Special is Lycaon's main Daze source.",
+      "Manato": "The Basic Attack that Manato uses in the Molten Edge state.",
+      "Miyabi": "Fully charged Shimotsuki is Miyabi's main damage source.",
+      "NangongYu": "The charged Basic Attack is Nangong Yu's main Daze source.",
+      "Nekomata": "This EX Special is one of Nekomata's main damage sources.",
+      "Nicole": "Nicole's squad buffs don't scale with a stat. More Energy means more EX Specials to apply them.",
+      "Norma": "This EX Special is Norma's main Daze source.",
+      "OrphieMagus": "Heat Charge is Orphie and Magus's main damage source.",
+      "PanYinhu": "The squad Sheer Force buff scales with initial ATK, up to a cap at 3,000 ATK.",
+      "Phoenix": "Phoenix mainly deals damage through Ablooms, which multiply this damage.",
+      "Piper": "The EX Special quickly triggers Assault, one of Piper's main damage sources.",
+      "Promeia": "Promeia mainly deals damage through Ablooms, which multiply this damage.",
+      "Pulchra": "This Aftershock is Pulchra's main Daze source.",
+      "Pyrois": "The strongest of Pyrois's four Ultimates.",
+      "Qingyi": "This combo is Qingyi's main Daze source.",
+      "Remielle": "The squad's Anomaly buff and Luminize both scale with Anomaly Proficiency, with no cap.",
+      "Rina": "The squad PEN Ratio buff scales with PEN Ratio, up to a cap at 72%.",
+      "Robin": "The squad DEF buff scales with initial HP, up to a cap at 26,000 HP.",
+      "Roxy": "The squad CRIT DMG buff scales with CRIT Rate, up to a cap at 100%.",
+      "Seed": "The slam that ends the Basic Attack sequence is Seed's biggest burst.",
+      "Seth": "The shield scales with initial ATK, up to a cap at 3,750 ATK.",
+      "Severian": "This enhanced Basic Attack is Severian's main damage source.",
+      "Sigrid": "The last stage of Sigrid's main damage combo.",
+      "Soldier0Anby": "Special Attacks are Soldier 0 - Anby's main damage, and White Thunder is their most frequent Aftershock.",
+      "Soldier11": "The strongest hit of Soldier 11's main damage combo without Potential.",
+      "Soukaku": "The squad ATK buff scales with initial ATK, up to a cap at 2,500 ATK.",
+      "StarlightBilly": "EX Specials are Starlight - Billy's main damage source. This is the usual one during Stun.",
+      "Sunbringer": "Sunbringer's strongest EX Special.",
+      "Sunna": "The squad ATK buff scales with initial ATK, up to a cap at 3,500 ATK.",
+      "Trigger": "The Aftershock behind most of Trigger's Daze.",
+      "Velina": "Stands in for Velina's Ablooms and other Anomaly triggers, which aren't listed by default.",
+      "Vivian": "Vivian mainly deals damage through Ablooms, which multiply this damage.",
+      "Yanagi": "Yanagi mainly deals damage through Disorder and Polarity Disorder.",
+      "YeShunguang": "The finisher that spends Sword Force in the Enlightened Mind state.",
+      "Yidhari": "The fully charged Basic Attack is one of Yidhari's main damage sources.",
+      "Yixuan": "The strongest version of Yixuan's main skill, the EX Special.",
+      "Yuzuha": "The squad ATK buff scales with initial ATK, up to a cap at 3,000 ATK.",
+      "Zhao": "The squad DMG buff scales with initial HP, up to a cap at 27,000 HP.",
+      "ZhuYuan": "The strongest hit of the shell-enhanced Basic Attacks, Zhu Yuan's main damage source."
+    },
+    "selectTarget": "Select an optimization target",
+    "searchTargets": "Search targets",
+    "targetCategory": "Target category",
+    "allTargetCategories": "All categories",
+    "targetStats": "Stats",
+    "targetOther": "Other",
+    "targetCore": "Core",
+    "targetPotential": "Potential",
+    "targetMindscape": "Mindscape {{number}}",
+    "metric": {
+      "final": "Final",
+      "initial": "Initial",
+      "common": "Common",
+      "standardDmg": "DMG",
+      "sheerDmg": "DMG",
+      "sharpDmg": "DMG",
+      "derivedDmg": "DMG",
+      "anomalyDmg": "Anom",
+      "anomBuildup": "Anom",
+      "dazeBuildup": "Daze",
+      "heal": "Healing",
+      "shield": "Shield",
+      "anomMas": "Anomaly Mastery",
+      "sheerForce": "Sheer Force",
+      "total": "Total DMG"
+    },
+    "clearTargetSearch": "Clear target search",
+    "noMatchingTargets": "No matching targets. Try another search or category.",
+    "unavailableTarget": "Unavailable",
+    "inactiveTarget": "This target is unavailable with this squad and its current settings. Check Character Mechanics or choose another target.",
+    "zeroTarget": "This hit deals no {{metric}} with the equipped gear and current settings, so every build may score 0. Another metric or target may suit it better.",
+    "hitCount": "× {{value}}",
+    "hitStunned": "(Stunned)",
+    "hitNotStunned": "(not Stunned)",
+    "moreHits_one": "+{{count}} more hit",
+    "moreHits_other": "+{{count}} more hits",
+    "hits_one": "{{count}} hit",
+    "hits_other": "{{count}} hits",
+    "hitShares": {
+      "title": "Share of each hit",
+      "vsEquipped": "Share of each hit · its DMG vs equipped",
+      "vsBuild": "Share of each hit · its DMG vs {{name}}",
+      "unknownHit": "Unknown hit"
+    },
+    "hitsNotCounted_one": "{{count}} hit adds nothing",
+    "hitsNotCounted_other": "{{count}} hits add nothing",
+    "unavailableHits_one": "This hit is unavailable with the equipped gear, this squad and its settings, so it adds nothing:",
+    "unavailableHits_other": "These hits are unavailable with the equipped gear, this squad and its settings, so they add nothing:",
+    "zeroHits_one": "This hit deals no DMG with the equipped gear and current settings, so it adds nothing:",
+    "zeroHits_other": "These hits deal no DMG with the equipped gear and current settings, so they add nothing:",
+    "missingHits_one": "{{count}} saved hit no longer exists here and isn’t counted.",
+    "missingHits_other": "{{count}} saved hits no longer exist here and aren’t counted.",
+    "dropMissingHits_one": "Remove it",
+    "dropMissingHits_other": "Remove them",
+    "severalHitsSlower": "Several hits can take longer to search than one.",
+    "hitList": {
+      "add": "Add hits",
+      "edit": "Edit hits",
+      "title": "Target hits",
+      "help": "Optimize the total DMG of several hits, each by its count. All of them share the hit mode, conditionals, bonus stats and enemy. Only “Enemy is Stunned” is set for each hit. The stats and formulas shown and stat limits use that of hit 1, which is also the one in the enemy settings.",
+      "name": "Name (optional)",
+      "hits": "Hits",
+      "count": "Count of hit {{number}}",
+      "stunned": "Enemy is Stunned",
+      "stunnedOfHit": "Enemy is Stunned for hit {{number}}",
+      "moveUp": "Move hit {{number}} up",
+      "moveDown": "Move hit {{number}} down",
+      "remove": "Remove hit {{number}}",
+      "addHit": "Add a hit",
+      "damageOnly": "Only DMG can be added up, so Daze, Anomaly Buildup, stats and the like aren’t listed.",
+      "firstNotDamage": "This target isn’t DMG. Only DMG can be added up, so choose a hit’s DMG first to add more hits.",
+      "full": "A target can have up to {{max}} hits. Remove one to add another.",
+      "added": "Added as hit {{number}}.",
+      "moved": "Moved to place {{number}} of {{total}}.",
+      "removed": "Removed hit {{number}}.",
+      "unavailable": "Unavailable, so it adds nothing",
+      "zero": "Deals no DMG, so it adds nothing",
+      "done": "Done",
+      "close": "Close target hits"
+    },
+    "stunnedFirstHit": "Your target has several hits. This applies to the first one, to the stats and formulas shown and to stat limits. Set the other hits in the list of target hits.",
+    "targetOptions": "Metric and hit mode",
+    "targetMetric": "Metric",
+    "targetNow": "Target with equipped gear",
+    "agentTargetNow": "{{agent}}’s target with {{geared}}’s equipped gear",
+    "ownTargetNow": "{{agent}}’s own target with equipped gear",
+    "agentMetric": "{{agent}}’s {{metric}}",
+    "targetAgent": {
+      "open": "Use a teammate’s target",
+      "title": "Whose target to use",
+      "help": "Only {{agent}}’s gear changes. A teammate’s target comes with their own squad, conditionals and enemy.",
+      "close": "Close targets",
+      "agents": "Agents",
+      "own": "{{agent}}’s own target",
+      "of": "{{agent}}’s target",
+      "use": "Use",
+      "inUse": "In use",
+      "loading": "Loading…",
+      "failed": "This target couldn’t load. Close this and open it again.",
+      "noTeammates": "Add teammates on the Setup tab to use one of their targets.",
+      "issue": {
+        "leftSquad": "{{member}} isn’t in {{geared}}’s squad.",
+        "notInRoster": "{{member}} isn’t in your roster.",
+        "notInSquad": "{{geared}} isn’t in the squad on {{member}}’s own page.",
+        "noTarget": "{{member}}’s target is unavailable with their squad and its current settings."
+      },
+      "lost": "{{agent}}’s target can’t be used right now.",
+      "fix": {
+        "leftSquad": "Add {{member}} to the squad again on the Setup tab, or choose another target.",
+        "notInRoster": "Add {{member}} to your roster, or choose another target.",
+        "notInSquad": "Add {{geared}} there, or choose another target."
+      },
+      "kept": "Your choice, the last results and saved builds are kept until then.",
+      "choose": "Choose another target",
+      "useOwn": "Use {{agent}}’s own target",
+      "usedSetup": "Only {{geared}}’s gear changes. The target, squad, conditionals and enemy are those on {{agent}}’s own page.",
+      "unusedSetup": "The search uses {{agent}}’s target and setup, so nothing here affects it except {{geared}}’s own gear and level.",
+      "conditionals": "What you turn on here is saved in {{agent}}’s setup.",
+      "unavailable": "{{agent}}’s target is unavailable with their squad and its current settings. Change it on {{agent}}’s page or choose another target."
+    },
+    "sinceLastEdit": "since the last change",
+    "hitMode": "Hit mode: {{mode}}",
+    "hitModes": {
+      "avg": "Average",
+      "crit": "Crit Hit",
+      "nonCrit": "Non-Crit Hit",
+      "doubleCrit": "Double Crit Hit"
+    },
+    "assumptions": {
+      "title": "Search assumes",
+      "enemy": "Enemy: {{name}}",
+      "enemyChanged": "Enemy: {{name}} (values changed)",
+      "bangboo": "Bangboo: {{name}}",
+      "bangbooOff": "Bangboo: {{name}}, effect off",
+      "stunned": "Enemy stunned",
+      "notStunned": "Enemy not stunned",
+      "stunnedForSome": "Enemy stunned for {{stunned}} of {{total}} hits",
+      "setup_one": "{{count}} Setup conditional on",
+      "setup_other": "{{count}} Setup conditionals on",
+      "wengine_one": "{{count}} W-Engine conditional on",
+      "wengine_other": "{{count}} W-Engine conditionals on",
+      "disc_one": "{{count}} disc conditional on",
+      "disc_other": "{{count}} disc conditionals on"
+    },
+    "equipWengine": "Equip a W-Engine or enable W-Engine optimization.",
+    "editEquipment": "Edit equipment",
+    "missingWengine": "No eligible W-Engine with these filters and equipment settings.",
+    "missingWengineSquad": "The only W-Engines that match these filters are worn by other squad members. A search leaves squad members’ gear out.",
+    "missingWengineProtected": "The only W-Engines that match these filters are worn by protected agents. A search leaves out the gear of agents with “Keep this Agent’s gear” on.",
+    "missingWengineSquadOrProtected": "The only W-Engines that match these filters are worn by other squad members or protected agents. A search leaves out their gear.",
+    "adjustWengineFilters": "Adjust W-Engine filters",
+    "missingDisc_one": "No eligible Drive Disc in slot {{slots}} with these filters and equipment settings.",
+    "missingDisc_other": "No eligible Drive Discs in slots {{slots}} with these filters and equipment settings.",
+    "missingDiscSquad_one": "The only Drive Discs for slot {{slots}} that match these filters are worn by other squad members. A search leaves squad members’ gear out.",
+    "missingDiscSquad_other": "The only Drive Discs for slots {{slots}} that match these filters are worn by other squad members. A search leaves squad members’ gear out.",
+    "missingDiscProtected_one": "The only Drive Discs for slot {{slots}} that match these filters are worn by protected agents. A search leaves out the gear of agents with “Keep this Agent’s gear” on.",
+    "missingDiscProtected_other": "The only Drive Discs for slots {{slots}} that match these filters are worn by protected agents. A search leaves out the gear of agents with “Keep this Agent’s gear” on.",
+    "missingDiscSquadOrProtected_one": "The only Drive Discs for slot {{slots}} that match these filters are worn by other squad members or protected agents. A search leaves out their gear.",
+    "missingDiscSquadOrProtected_other": "The only Drive Discs for slots {{slots}} that match these filters are worn by other squad members or protected agents. A search leaves out their gear.",
+    "adjustDiscFilters": "Adjust disc filters",
+    "allowAnyDiscs": "Allow any set and main stat",
+    "beforeSearch": "Complete the requirements above, then select Optimize to find builds.",
+    "readyToSearch": "Ready to search. Select Optimize to compare builds here.",
+    "noBuilds": "No builds match your filters.",
+    "reviewSets": "Allow more disc sets in the 2p or 4p rules.",
+    "reviewRainbow": "Try allowing rainbow builds to include other set combinations.",
+    "reviewStatLimits": "Widen or remove a stat limit, then try again.",
+    "checkingLimits": "Checking which stat limit rules out every build…",
+    "limitsBlock": "No build can reach your stat limits.",
+    "limitsConflict": "Each stat limit can be met alone, but not all together.",
+    "limitTooHigh": "{{stat}} of at least <strong>{{limit}}</strong>: the best build reaches <strong>{{best}}</strong>.",
+    "limitTooLow": "{{stat}} of at most <strong>{{limit}}</strong>: the lowest build has <strong>{{best}}</strong>.",
+    "disableLimit": "Disable this limit",
+    "disableNamedLimit": "Disable the {{stat}} limit",
+    "statLimits": {
+      "title": "Stat limits",
+      "add": "Add stat limit",
+      "enable": "Enable {{stat}} limit",
+      "attribute": "{{stat}} attribute: {{attribute}}",
+      "noAttribute": "No attribute",
+      "valueType": "{{stat}} value type: {{type}}",
+      "final": "Final",
+      "combat": "Combat",
+      "initial": "Initial",
+      "bound": "{{stat}} limit type",
+      "min": "Min",
+      "max": "Max",
+      "minimum": "Minimum {{stat}}",
+      "maximum": "Maximum {{stat}}",
+      "delete": "Delete {{stat}} limit"
+    },
+    "gearNoEffect": {
+      "text": "No gear that this search can use changes {{agent}}’s target, so every build is equally good for it.",
+      "secondStat": "Only {{stat}} ranks them.",
+      "fix": "A conditional that needs {{geared}}’s gear may be off, or every build already gets the most out of it. Set effects can be turned on here. {{geared}}’s own effects are on {{agent}}’s page."
+    },
+    "secondStat": {
+      "title": "Second stat",
+      "choose": "Second stat: {{stat}}",
+      "none": "None",
+      "help": "Of builds that are equally good for {{agent}}’s target, the one that gives {{geared}} more of this stat comes first. It never makes {{agent}}’s target worse."
+    },
+    "previousSearch": "From a previous search: {{search}}.",
+    "updatePrevious": "Optimize again to update these builds.",
+    "partialSearch": "You stopped this search early, so better builds may exist.",
+    "idleSet": "4p conditionals were off",
+    "mainStats": "Main stats of slots 4 to 6",
+    "allSlotsChanged": "All slots changed",
+    "unknownTarget": "Unknown target",
+    "unknownMetric": "Unknown metric",
+    "unknownTime": "Unknown run time",
+    "searchControls": "Search controls",
+    "backToSearch": "Back to search",
+    "buildNumber": "Build {{number}}",
+    "buildNumberInText": "build {{number}}",
+    "displayedTie": "Tied at displayed precision",
+    "setSlots_one": "slot {{slots}}",
+    "setSlots_other": "slots {{slots}}",
+    "vsEquipped": "vs equipped ({{score}})",
+    "vsBuild": "vs {{name}}",
+    "vsBuildScore": "vs {{name}} ({{score}})",
+    "scoreNow": "Now:",
+    "buildTargetUnavailable": "Target unavailable with this build",
+    "pinBuild": "Compare the other builds with {{name}}",
+    "unpinBuild": "Stop comparing with {{name}}",
+    "comparingWith": "Comparing with {{name}}.",
+    "comparingWithFor": "Comparing with {{name}}. The search was for {{agent}}’s target.",
+    "compareWithEquipped": "Compare with equipped",
+    "wengineChanged": "W-Engine changed",
+    "wengine": "W-Engine",
+    "changedSlots": "Changed slots: {{slots}}",
+    "unchangedSlots": "No slot changes",
+    "takesPieces": "Takes <pieces/>",
+    "takesFrom_one": "<strong>{{count}}</strong> from {{agent}}",
+    "takesFrom_other": "<strong>{{count}}</strong> from {{agent}}",
+    "builds": "Builds",
+    "savedBuilds": "Saved builds",
+    "savedBuildsHelp": "Values use your current target, squad, enemy and gear levels.",
+    "savedBuildsHelpFor": "Values are for {{agent}}’s target, with {{agent}}’s current squad and enemy.",
+    "savedCopiesHelp": "Before an equip, the replaced gear is saved as “Before”. Only the last {{number}} are kept. Rename one to keep it for good.",
+    "savedCopy": "Before ({{date}})",
+    "noSavedBuilds": "Save a build from the results or the equipped gear to keep it here.",
+    "unnamedBuild": "Unnamed build",
+    "savedOn": "Saved: {{date}}",
+    "savedFrom": "From a search: {{target}} · {{metric}} · {{date}}",
+    "emptySlots": "Empty: {{slots}}",
+    "noPiecesLeft": "This build has no pieces left, so it can’t be equipped.",
+    "renameBuild": "Rename {{name}}",
+    "deleteBuild": "Delete {{name}}",
+    "deleteBuildTitle": "Delete {{name}}?",
+    "deleteBuildDescription": "Only the saved build is deleted. Its W-Engine and Drive Discs stay in your inventory.",
+    "confirmDeleteBuild": "Delete",
+    "saveBuild": {
+      "title": "Save build",
+      "result": "Save build {{number}}",
+      "equipped": "Save equipped gear",
+      "equippedName": "Equipped gear",
+      "name": "Name",
+      "save": "Save",
+      "saved": "Saved {{name}}.",
+      "failed": "Could not save. Check your browser storage and try again."
+    },
+    "expandBuild": "Expand {{name}}",
+    "collapseBuild": "Collapse {{name}}",
+    "buildDetails": "{{title}} details",
+    "loadingBuild": "Loading {{name}} details…",
+    "changedStats": "Changed stats vs equipped",
+    "changedStatsVsBuild": "Changed stats vs {{name}}",
+    "noStatChanges": "No stat changes vs equipped",
+    "noStatChangesVsBuild": "No stat changes vs {{name}}",
+    "fullCalculationSheet": "Full calculation sheet",
+    "buildCalculationSheet": "Full calculation sheet for {{name}}",
+    "setup": "Setup",
+    "sections": "Sections",
+    "agentChoice": {
+      "title": "Choose an Agent to optimize",
+      "open": "Choose Agent",
+      "addTitle": "Add {{agent}} to your roster?",
+      "addText": "This Agent isn’t in your roster yet. Add them to open their Optimize page.",
+      "add": "Add {{agent}}",
+      "other": "Choose another Agent"
+    },
+    "showStats": "Show stats",
+    "hideStats": "Hide stats",
+    "enable": "Enable",
+    "optTab": "Optimize & Builds",
+    "Conditionals": "Conditionals",
+    "eq": "Equip",
+    "equipBuild": "Equip {{name}}",
+    "review": "Review",
+    "reviewBuild": "Review {{name}}",
+    "reviewPrevious": "Previous result · {{search}}. Review the equipment changes before confirming.",
+    "equippedBuild": "Equipped {{name}}",
+    "equipped": "Equipped",
+    "currentlyEquippedBuild": "Equipped build",
+    "equipTitle": "Equip {{name}} on {{agent}}?",
+    "confirmEquip": "Confirm equip",
+    "equipSlot": "Slot {{slot}}",
+    "equipEngineSlot": "W-Engine",
+    "equipDisc": "{{name}} · Lv. {{level}}",
+    "equipEngine": "{{name}} · Lv. {{level}} · Phase {{phase}}",
+    "equipWornBy": "Worn by {{agent}}",
+    "equipInInventory": "In the inventory",
+    "equipReplaces": "Replaces {{name}}",
+    "equipGoesTo": "Goes to {{agent}}",
+    "equipToInventory": "Goes to the inventory",
+    "equipFillsEmpty": "Fills an empty slot",
+    "equipLeavesEmpty_one": "{{agent}} will have an empty slot: {{slots}}",
+    "equipLeavesEmpty_other": "{{agent}} will have empty slots: {{slots}}",
+    "equipConflict": "Equipment changed or is missing. Nothing was moved. Optimize again to review the available gear.",
+    "equipSavedConflict": "Equipment changed or is missing. Nothing was moved. Equip the build again to review its current gear.",
+    "equipKeptSlots": "These slots are empty in this build and keep their current gear: {{slots}}",
+    "equipFailed": "Could not save this build. Your equipment is unchanged. Check your browser storage and try again.",
+    "equipSuccess": "Equipped {{name}} on {{agent}}.",
+    "equipGain": "Equipped {{name}} on {{agent}}, <strong>{{gain}}</strong> over the old build.",
+    "equipGainFor": "Equipped {{name}} on {{agent}}, <strong>{{gain}}</strong> for {{targetAgent}}’s target.",
+    "targetChanges": {
+      "title": "Targets before and after",
+      "help": "Each agent’s own target, with their own squad and enemy.",
+      "of": "{{agent}}’s target",
+      "before": "Before",
+      "after": "After",
+      "change": "Change",
+      "noGear": "No gear",
+      "noTarget": "No target chosen, so there is no value to compare.",
+      "lost": "This target no longer works after the swaps.",
+      "inactive": "This target didn’t work before the swaps either.",
+      "failed": "The values could not be calculated.",
+      "ready": "The values before and after are ready.",
+      "someFailed": "Some values could not be calculated."
+    },
+    "showSwaps": "Show swaps",
+    "showSwapsBuild": "Show swaps for {{name}}",
+    "swapsTitle": "Swaps for {{name}} on {{agent}}",
+    "swapsHelp": "Make these swaps in the game. Live Import ticks off each one.",
+    "swapsPrevious": "Previous result · {{search}}",
+    "swapsPaused": "Live Import is paused or not connected, so this progress may be out of date. Settings shows the reason.",
+    "swapsOtherTab": "Another tab is using Live Import, so this progress may be out of date.",
+    "swapsProgress_one": "<strong>{{done}}</strong> of <strong>{{count}}</strong> swap made.",
+    "swapsProgress_other": "<strong>{{done}}</strong> of <strong>{{count}}</strong> swaps made.",
+    "swapsGone_one": "<strong>{{count}}</strong> piece is no longer in the game.",
+    "swapsGone_other": "<strong>{{count}}</strong> pieces are no longer in the game.",
+    "swapsLeftEmpty_one": "{{agent}} now has an empty slot: {{slots}}",
+    "swapsLeftEmpty_other": "{{agent}} now has empty slots: {{slots}}",
+    "swapDone": "Done",
+    "swapGone": "No longer in the game",
+    "swapMoved": "Now worn by {{agent}}",
+    "swapLevelled": "Was Lv. {{level}} when you opened this list",
+    "swapChanged": "Its stats changed after you opened this list",
+    "closeSwaps": "Close",
+    "undoEquip": "Undo {{name}} on {{agent}}",
+    "undoConflict": "Cannot undo because equipment changed or is missing. Nothing was moved.",
+    "undoFailed": "Could not save Undo. Your equipment is unchanged. Check your browser storage and try again.",
+    "undoSuccess": "Restored equipment for {{agent}} and all affected agents.",
+    "charSheet": "Character Mechanics",
+    "wengineFilters": "W-Engine filters and conditionals",
+    "wengineCond": "W-Engine conditionals",
+    "discFilters": "Disc filters",
+    "setConditionals": "Set conditionals",
+    "setConditionalsHelp": "Every build with the set gets the effects that you turn on here. Leave off what the agent can’t keep active.",
+    "noSetConditionals": "Your eligible discs don’t complete a 4p set with conditional effects.",
+    "turnAllOff": "Turn all off",
+    "discSlot": "Disc {{slot}}",
+    "discMainStat": "Slot {{slot}} main stat",
+    "allMainStats": "All",
+    "onlyMainStat": "Only…",
+    "discLevelRange": "Disc level range",
+    "useEquippedDiscs": "Use equipped discs",
+    "squadDiscsLeftOut": "The other squad members’ discs are always left out, because the score counts the buffs from their gear.",
+    "optimizeWengine": "Optimize W-Engine",
+    "equippedWengineOnly": "Uses the equipped W-Engine. Turn on Optimize W-Engine to search and filter the others.",
+    "useEquippedWengines": "Use equipped W-Engines",
+    "squadWenginesLeftOut": "The other squad members’ W-Engines are always left out, because the score counts the buffs from their gear.",
+    "wenginePreview": "Stats are shown at Level 60/60, Phase 1. The optimizer uses each W-Engine’s saved level and phase.",
+    "protectedAgents": {
+      "title": "Protected agents",
+      "help": "Other agents’ searches leave out the Drive Discs and W-Engine of the agents you turn on.",
+      "keepGear": "Keep this Agent’s gear",
+      "squad": "Protect this squad",
+      "squadHelp": "Turns the switch on for each current member. Changing the squad later changes nobody’s switch.",
+      "squadDone": "Every member of this squad is protected.",
+      "empty": "No agent wears gear."
+    },
+    "restrictions": {
+      "custom": "Active filters",
+      "defaults": "Defaults",
+      "discDefaults": "Disc defaults",
+      "wengineDefaults": "W-Engine defaults",
+      "layout": "4p + 2p only",
+      "discOwners": "Other agents’ discs excluded",
+      "wengineOwners": "Other agents’ W-Engines excluded",
+      "protectedAgents_one": "{{count}} protected agent · {{names}}",
+      "protectedAgents_other": "{{count}} protected agents · {{names}}",
+      "wengineLevel": "W-Engine levels · {{range}}",
+      "specialty": "Specialty · {{names}}",
+      "none": "None",
+      "remove": "Remove {{label}}",
+      "set": "{{pieces}}p set · {{name}}",
+      "setCount_other": "{{count}} allowed",
+      "discLevel": "Disc levels · {{range}}",
+      "slot": "Slot {{slot}} · {{stats}}",
+      "statCount_other": "{{count}} main stats"
+    },
+    "restoreDefaults": "Restore defaults",
+    "conditionalsOn_one": "{{count}} conditional on",
+    "conditionalsOn_other": "{{count}} conditionals on",
+    "bonusStats": "Bonus Stats",
+    "teammates": "Teammates",
+    "teammateOutsideRoster": "{{agent}} isn’t in your roster. Add them to include their stats and bonuses.",
+    "bangboo": {
+      "add": "Add Bangboo",
+      "choose": "Choose Bangboo",
+      "none": "No Bangboo",
+      "listed": "Only Bangboo that raise an Agent’s DMG are listed.",
+      "ownDmg": "The Bangboo’s own DMG isn’t included.",
+      "notImported": "Live Import doesn’t import your Bangboo. Choose it here.",
+      "onlyFor": "Only for {{names, list(type: conjunction)}}.",
+      "missing": {
+        "specialty": "No effect: the squad has no {{specialty}} Agent.",
+        "faction": {
+          "AngelsOfDelusion_one": "No effect: the squad has no Angels of Delusion Agent.",
+          "AngelsOfDelusion_other": "No effect: it needs {{count}} Angels of Delusion Agents. The squad has {{present}}."
+        },
+        "agents": "No effect: it needs {{names, list(type: disjunction)}} in the squad."
+      },
+      "levels": {
+        "level": "Bangboo level",
+        "activeSkill": "Active Skill level",
+        "additionalAbility": "Additional Ability level"
+      }
+    },
+    "enemyStats": "Enemy Editor",
+    "enemyPicker": {
+      "choose": "Choose enemy",
+      "change": "Change enemy",
+      "changed": "Its values were changed since you picked it.",
+      "help": "Picking an enemy replaces the enemy values, but keeps your debuffs. Attributes that aren’t listed have 0% RES.",
+      "search": "Search enemies",
+      "clearSearch": "Clear enemy search",
+      "list": "Enemies",
+      "recent": "Recent picks",
+      "modes": {
+        "deadlyAssault": "Deadly Assault",
+        "shiyuDefense": "Shiyu Defense"
+      },
+      "bosses": "Bosses",
+      "others": "Other enemies",
+      "more": "Show <strong>{{count}}</strong> more from lower levels",
+      "unknown": "This version of the app doesn’t have its values yet. They come with an update.",
+      "currentLoading": "Loading the current enemies…",
+      "currentMissing": "Could not load the current enemies of {{modes}}. The list below still has every enemy.",
+      "buffs": "Extra buffs",
+      "buffsNote": "These buffs of the current fights aren’t calculated.",
+      "found_one": "<strong>{{count}}</strong> choice",
+      "found_other": "<strong>{{count}}</strong> choices",
+      "noMatch": "No enemy has this name.",
+      "close": "Close",
+      "loading": "Loading enemies…",
+      "loadFailed": "Could not load the enemies. Check your connection and try again.",
+      "level": "Lv. {{level}}",
+      "def": "DEF",
+      "stunMultiplier": "Stun DMG Multiplier",
+      "res_": "RES",
+      "dazeRes_": "Daze RES",
+      "anomBuildupRes_": "Anomaly Buildup RES",
+      "picked": "Picked {{name}}. The previous enemy values were replaced.",
+      "undo": "Undo",
+      "restored": "The previous enemy values are back."
+    },
+    "enemyResTable": {
+      "label": "Enemy RES by Attribute",
+      "attribute": "Attribute",
+      "columns": {
+        "res_": "RES",
+        "dazeRes_": "Daze RES",
+        "anomBuildupRes_": "Buildup RES"
+      },
+      "actions": "Remove",
+      "cellLabel": "{{attribute}} {{stat}}%",
+      "removeRow": "Remove {{attribute}} RES"
+    },
+    "anomaly": "Anomaly Conditionals",
+    "emberburst": "Emberburst",
+    "buildDropdownDesc": "Reducing generated builds shortens calculation time.",
+    "bonusStatsNotesLabel": "Notes",
+    "bonusStatsNotes": "Write some notes about how you play your character",
+    "buildLimit": "Build limit",
+    "build_one": "Up to {{count}} build",
+    "build_other": "Up to {{count}} builds",
+    "buildsFound_one": "{{count}} build found",
+    "buildsFound_other": "{{count}} builds found",
+    "advancedSettings": "Advanced settings",
+    "workers": "Workers",
+    "worker_one": "{{count}} worker",
+    "worker_other": "{{count}} workers",
+    "allowRainbow": "Allow rainbow builds",
+    "allowRainbowDesc": "When off, only efficient 4:2 layouts are considered, which greatly reduces search space and is recommended for large builds. Disc set rules apply either way.",
+    "recommended": "Recommended",
+    "recommendedNote": "Recommended by the game for this agent",
+    "discSets": "Disc sets",
+    "discSetHelp": "Select a set to restrict a rule. Select more sets to allow alternatives.",
+    "findSet": "Find a set",
+    "noSetFound": "No set matches this name.",
+    "eligibleDiscs_one": "{{count}} disc",
+    "eligibleDiscs_other": "{{count}} discs",
+    "missingSlots_one": "none in slot {{slots}}",
+    "missingSlots_other": "none in slots {{slots}}",
+    "anySet": "Any set",
+    "discSetRule": "{{pieces}}p · {{sets, list(type: disjunction)}}",
+    "resetDiscSetRule": "Reset {{pieces}}p",
+    "allowDiscSetNamed": "Allow {{pieces}}p {{set}}",
+    "showAllSets": "Show all sets",
+    "showAllWengines": "Show all W-Engines",
+    "showRelevantWengines": "Show relevant W-Engines",
+    "showRelevantSets": "Show relevant sets"
+  },
+  "zzz_page_settings": {
+    "liveImport": {
+      "title": "Live Import",
+      "verified": "Verified account {{account}}",
+      "linked": "Linked to {{account}}",
+      "unlink": "Unlink",
+      "slot": "Slot {{slot}} · {{name}}",
+      "switchSlot": "Paused. Switch to slot {{slot}} to resume, or unlink that slot before linking another.",
+      "review": "Review inventory",
+      "automatic": "The game has {{discs}} Drive Discs and {{engines}} W-Engines. This slot has {{localDiscs}} Drive Discs and {{localEngines}} W-Engines. Matching is automatic.",
+      "linkAuto": "Link and sync",
+      "mirror": "Mirror game gear",
+      "mirrorHint": "Before linking, save a backup in this browser. Each sync removes gear missing from the game and leaves those positions empty in saved builds. Download the backup from the database card below.",
+      "linkMirror": "Back up, link and mirror",
+      "downloadBackup": "Download pre-sync backup",
+      "changed": "The account, slot or inventory changed. Review the latest inventory before linking.",
+      "failed": "Could not save this inventory. Check browser storage, then try again.",
+      "outdatedTab": "Paused. Zenless Optimizer was updated in another tab. Reload this tab to continue.",
+      "stale": "Paused. The inventory is out of date. Reload the page and log in to ZZZ again.",
+      "approve": "Link and import",
+      "resolve": "Choose a local item for each game copy. Matching keeps the local ID used by builds. Add a separate copy to leave a local item unmatched.",
+      "separate": "Add a separate copy",
+      "separateRemaining": "Add remaining items as separate copies",
+      "disc": "{{name}} · {{rarity}} · Slot {{slot}} · Lv. {{level}} · {{main}} · {{stats}}",
+      "engine": "{{name}} · Lv. {{level}} · Phase {{phase}} · Modification {{modification}}",
+      "inventory": "Unequipped",
+      "equipment": "Equipment changes",
+      "pendingEquipment": "Resolve the remaining matches to see equipment changes.",
+      "empty": "Empty",
+      "wengine": "W-Engine",
+      "discSlot": "Disc slot {{slot}}",
+      "move": "{{agent}} · {{position}} · {{before}} → {{after}}",
+      "locked": "Locked",
+      "unlocked": "Unlocked",
+      "trash": "Marked as trash",
+      "kept": "Kept",
+      "cancel": "Cancel",
+      "agents": "Agents · <strong>{{added}}</strong> new, <strong>{{updated}}</strong> updated, <strong>{{unchanged}}</strong> unchanged",
+      "discs": "Drive Discs",
+      "wengines": "W-Engines",
+      "gear": "{{label}} · <strong>{{added}}</strong> new, <strong>{{matched}}</strong> matched, <strong>{{pending}}</strong> to review",
+      "preserve": "Equipment will follow the game. Unmatched gear stays in this database. Future updates apply automatically while this slot is active.",
+      "getFetcher": "Get ZZZ-Fetcher",
+      "off": "Connect to ZZZ-Fetcher on this PC to review your inventory. You can also upload a JSON file below.",
+      "unsupported": "Live Import is not available on this page. Open Zenless Optimizer from its web address.",
+      "connecting": "Connecting to ZZZ-Fetcher on this PC…",
+      "waitingForLogin": "Connected. Log in to ZZZ to capture your inventory.",
+      "waitingForInventory": "Waiting for inventory. Keep ZZZ and ZZZ-Fetcher open.",
+      "live": "Live. Updates are going to the linked database.",
+      "paused": "Paused. Switch to an unlinked slot or unlink the current account to review this inventory. Unlinking keeps gear and builds.",
+      "reviewRequired": "Review required. Check the account and slot, then link once for automatic updates or review individual matches.",
+      "standby": "Paused. Waiting for this tab to become active in ZZZ-Fetcher.",
+      "otherTab": "Paused. Another tab at {{origin}} is using Live Import. Close that tab to continue here.",
+      "unverifiable": "Paused. ZZZ-Fetcher could not verify the account. Log in to ZZZ again or turn off Live Import to upload a JSON file below.",
+      "resyncing": "Paused. An update was missed. Waiting for a complete inventory from ZZZ-Fetcher.",
+      "disconnected": "Disconnected. Start Live Import in ZZZ-Fetcher. This site will retry automatically.",
+      "disconnectedSite": "Disconnected. Start Live Import in ZZZ-Fetcher, and add {{origin}} under More settings → Extra Zenless Optimizer sites. This site will retry automatically.",
+      "outOfDate": "Out of date. ZZZ-Fetcher missed game data. Log in to ZZZ again to capture a fresh inventory.",
+      "invalidMessage": "Paused. ZZZ-Fetcher sent invalid data. Check for updates, then turn Live Import off and on.",
+      "unknownItems": "Paused. This version of Zenless Optimizer doesn't know {{names}} yet. Reload to check for an update.",
+      "manyUnknownItems": "Paused. This version of Zenless Optimizer doesn't know {{names}} and {{more}} more yet. Reload to check for an update.",
+      "incompatible": "Paused. Update ZZZ-Fetcher and Zenless Optimizer to compatible versions, then turn Live Import off and on."
+    },
+    "DatabaseCard": {
+      "title": "Database",
+      "confirmDelete": "Are you sure you want to delete \"{{name}}\"? What it holds now becomes the saved copy on this card and replaces any older one. You can restore it until you remove it with \"Delete copy\".",
+      "confirmDeleteEmpty": "Are you sure you want to delete \"{{name}}\"? It only has default entries, so no new copy is saved. A copy on this card stays as it is.",
+      "confirmDeleteWithoutCopy": "Could not save a copy of \"{{name}}\" first, so nothing was deleted. Delete it without a copy? You can't undo that, and it also deletes any older copy of this database.",
+      "deleteChanged": "Your saved databases changed in the meantime, so nothing was deleted. Check this database, then try again.",
+      "confirmDevData": "Add {{count}} S-rank discs (Lv.15) and all S-rank W-Engines (max level) to \"{{name}}\"?",
+      "addedDevData": "Added {{discsAdded}} discs and {{wenginesAdded}} W-Engines.",
+      "button": {
+        "swap": "Swap",
+        "copy": "Clipboard",
+        "upload": "Upload",
+        "download": "Download",
+        "delete": "Delete"
+      },
+      "currentDB": "Current Database",
+      "copy": {
+        "title": "Saved copy",
+        "origin": "From before the last upload, restore or delete.",
+        "restore": "Restore",
+        "delete": "Delete copy",
+        "confirmRestore": "Replace everything in \"{{name}}\" with the saved copy? What you have now becomes the new copy, so you can undo this.",
+        "confirmRestoreEmpty": "Restore the saved copy to \"{{name}}\"? The copy is kept.",
+        "confirmUnlink": "The copy has no account link, so the slot will no longer be linked to {{account}}.",
+        "confirmWithoutCopy": "Could not save a copy of \"{{name}}\" first, so nothing was changed. Continue without a copy? You can't undo that, and it deletes any older copy of this database.",
+        "confirmDelete": "Delete the saved copy? \"{{name}}\" stays as it is, but you can no longer restore what the copy contains.",
+        "locked": "Live Import manages this inventory. Turn it off to restore the copy.",
+        "liveImport": "Live Import now manages this inventory, so nothing was restored. Turn off Live Import in Settings to restore the copy.",
+        "changed": "Your saved databases changed in the meantime, so nothing was done. Check the saved copy, then try again.",
+        "unreadable": "This copy can't be read. It is damaged or from a newer version of Zenless Optimizer. Nothing was changed."
+      }
+    },
+    "count": {
+      "chars": "Agents:",
+      "discs": "Discs: ",
+      "wengines": "W-Engines:",
+      "teams": "Teams:",
+      "squads": "Squads:",
+      "builds": "Builds:",
+      "new": "New:",
+      "unchanged": "Unchanged:",
+      "upgraded": "Upgraded:",
+      "updated": "Updated:",
+      "replaced": "Replaced:",
+      "removed": "Removed:",
+      "notInImport": "Not in Import:",
+      "notInImportKept": "Not in Import (kept):",
+      "differentKept": "Different in Import (kept):",
+      "dbTotal": "Merged Total:",
+      "invalid": "Invalid:"
+    },
+    "uploadCard": {
+      "error": {
+        "jsonParse": "Could not parse Database JSON.",
+        "unknown": "An unknown error occurred.",
+        "databaseChanged": "Your saved databases changed while the upload was saving, so nothing was uploaded. Check the preview, then select Update Database again.",
+        "liveImport": "Live Import now manages this inventory, so nothing was uploaded. Turn off Live Import in Settings to upload a file."
+      },
+      "title": "Database Upload",
+      "buttons": {
+        "open": "Open",
+        "detectDups": "Detect Updates/Dupes",
+        "delNotInImport": "Delete items not in import"
+      },
+      "hint": "Load your JSON file here...",
+      "tooltip": {
+        "ignoreDup": "Add imported discs and W-Engines to your inventory without checking for upgrades or duplicates. None of yours will be deleted.",
+        "detectDup": "Match imported discs and W-Engines to your inventory and merge upgrades and duplicates.",
+        "keepNotInImport": "Assume the import is a partial inventory. Nothing will be deleted. Agents keep their squads, search settings, search results and notes. The import only adds squads and notes to Agents without them, and its saved builds.",
+        "delNotInImport": "Treat the import as your full inventory. If it contains any valid discs, delete discs missing from the import. The same applies to W-Engines. $t(uploadCard.tooltip.replaceSquads)",
+        "delNotInImportIgnoreDup": "No discs or W-Engines will be deleted while Detect Updates/Dupes is off. $t(uploadCard.tooltip.replaceSquads)",
+        "replaceSquads": "Squads, search settings, search results and notes in the import replace those of the same Agents. Other Agents keep theirs. Your saved builds stay, and those in the import are added."
+      },
+      "hintPaste": "...or paste your data below.",
+      "rejected": {
+        "reasons": "Reasons",
+        "removed": {
+          "discs": "Invalid discs don't count as present in the import. A disc you still own can be removed if its entry was rejected.",
+          "wengines": "Invalid W-Engines don't count as present in the import. A W-Engine you still own can be removed if its entry was rejected."
+        },
+        "missing": "missing",
+        "setKey": "Unknown set:",
+        "slotKey": "Unknown slot:",
+        "rarity": "Unknown rarity:",
+        "mainStatKey": "Unknown main stat:",
+        "mainStatSlot": "Main stat not possible in slot {{slot}}:",
+        "mainStatSubstat": "Main stat is also a substat:",
+        "substatKey": "Unknown substat:",
+        "substats": "Substats could not be read",
+        "characterKey": "Unknown Agent:",
+        "wengineKey": "Unknown W-Engine:",
+        "row": "Entry could not be read"
+      },
+      "replacedSquads": "The import replaces the squad, search settings and search results of:",
+      "replacedNotes": "The import replaces the note of:",
+      "keepGearOn": "The import turns on \"Keep this Agent's gear\" for:",
+      "keepGearOff": "The import turns off \"Keep this Agent's gear\" for:",
+      "omittedTeammates": "The import leaves out unknown teammates from:",
+      "dbSource": "Data source:",
+      "replaceDatabase": "Update Database"
+    }
+  },
+  "zzz_page_wengine": {
+    "wengineFilterTitle": "W-Engine filters",
+    "levelRange": "W-Engine level range",
+    "minLevel": "Minimum W-Engine level",
+    "maxLevel": "Maximum W-Engine level",
+    "showingNum_one": "Showing <1>{{count}}</1> out of {{value}} W-Engine",
+    "showingNum_other": "Showing <1>{{count}}</1> out of {{value}} W-Engines",
+    "wengineName": "W-Engine name",
+    "addWengine": "Add W-Engine",
+    "unequipWengine": "Unequip W-Engine",
+    "notFound": "W-Engine not found.",
+    "notEquipped": "No W-Engine equipped",
+    "specialty": {
+      "label": "Specialty",
+      "all": "All",
+      "allLabel": "All specialties",
+      "count": "{{name}}, {{current}} of {{total}} shown",
+      "remove": "Remove specialty filter for {{names}}",
+      "attack": "Attack",
+      "stun": "Stun",
+      "anomaly": "Anomaly",
+      "support": "Support",
+      "defense": "Defense",
+      "rupture": "Rupture",
+      "armorer": "Armorer"
+    },
+    "selectWengine": "Select a W-Engine",
+    "catalogDescription": "Rank {{rank}}, {{specialty}}",
+    "noCatalogMatches": "No W-Engines match your search and filters.",
+    "inventory": {
+      "added": "Added {{name}}.",
+      "assigned": "Assigned to {{owner}}.",
+      "showAdded": "Show added W-Engine",
+      "dismissAdded": "Dismiss addition",
+      "edited": "Saved {{name}}.",
+      "showEdited": "Show edited W-Engine",
+      "dismissEdited": "Dismiss edit",
+      "clearSearch": "Clear search",
+      "removeFilter": "Remove filter for {{label}}",
+      "wengines_one": "W-Engine",
+      "wengines_other": "W-Engines",
+      "empty": "No W-Engines yet",
+      "getStarted": "Select Add W-Engine to add your first copy.",
+      "noMatches": "No W-Engines match your search or filters"
+    },
+    "move": {
+      "occupied": "{{name}}, Level {{level}}, Phase {{phase}} will move to {{owner}}.",
+      "emptySlot": "{{agent}} now has no W-Engine.",
+      "undoMove": "Undo move",
+      "undone": "Equipment restored.",
+      "failed": "Couldn’t save this W-Engine. Check that it’s still in your inventory.",
+      "stale": "Equipment changed again. Undo would overwrite a newer assignment."
+    },
+    "editor": {
+      "cancel": "Cancel",
+      "change": "Change W-Engine",
+      "replace": "Saving will replace {{previous}} with {{next}} in this copy.",
+      "close": "Close W-Engine editor",
+      "confirmDelete": "Delete {{name}} (Level {{level}}, Phase {{phase}})?\n\nThis cannot be undone.",
+      "delete": "Delete W-Engine",
+      "deleteLocked": "The saved copy is locked. Unlock it and save before deleting.",
+      "deleteEquipped": "The saved copy is equipped. Move it to Inventory and save before deleting.",
+      "deleteLockedEquipped": "The saved copy is locked and equipped. Unlock it, move it to Inventory and save before deleting.",
+      "discard": "Discard unsaved changes to this W-Engine?",
+      "edit": "Edit W-Engine",
+      "invalidLevel": "Enter a whole number from 1 to {{maxLevel}}.",
+      "lock": "Lock W-Engine",
+      "mainStats": "Main stats",
+      "owner": "W-Engine owner",
+      "save": "Save"
+    },
+    "equippedWengine": "All equipped W-Engines",
+    "wengineInInv": "Unequipped W-Engines",
+    "chooseOwners": "Choose agents to narrow the equipped results. This leaves unequipped W-Engines unchanged.",
+    "restoreScope": "All W-Engines are hidden. Turn on either option above or choose an agent below.",
+    "subheadings": {
+      "rank": "Rank",
+      "agents": "Agents",
+      "inventory": "Inventory"
+    },
+    "card": {
+      "level": "Lv.{{value}}",
+      "owner": "Owner of {{name}}, Level {{level}}, Phase {{phase}}",
+      "edit": "Edit {{name}}, Level {{level}}, Phase {{phase}}",
+      "lock": "Lock {{name}}, Level {{level}}, Phase {{phase}}",
+      "unlock": "Unlock {{name}}, Level {{level}}, Phase {{phase}}"
+    }
+  },
+  "zzz_sheet": {
+    "dmg": "{{val}}DMG",
+    "anomBuildup": "{{val}}Anomaly Buildup",
+    "targetHpLe": "Target HP less than {{val}}%",
+    "stack_one": "{{count}} stack",
+    "stack_other": "{{count}} stacks",
+    "stacks": "Stacks",
+    "cd": "Cooldown",
+    "duration": "Duration",
+    "anomalyTiming": {
+      "elapsed": "Elapsed Anomaly time (s)",
+      "windsweptFirst": "Windswept was applied first",
+      "windsweptDuration": "Windswept lasts {{seconds}}s.",
+      "explanation": "Disorder uses the original Anomaly’s remaining time and Vortex the non-Wind Anomaly’s, both including duration extensions such as Burnice’s or Aria’s. Sunbringer’s Genesis Flare is the exception: its Disorder and Vortex don’t change with the remaining time. Vortex uses the full duration if Windswept came first. If Burn came first, Fire Vortex rounds the remaining time down to the nearest half second.",
+      "vortexDamage": "{{attribute}} Vortex Damage"
+    },
+    "contaminatedAttribute": {
+      "label": "Contaminated attribute: {{attribute}}",
+      "none": "None"
+    },
+    "enemyAnomaly": {
+      "label": "Anomaly on the enemy: {{anomaly}}",
+      "genesisFlare": "Genesis Flare"
+    },
+    "enemyAnomalyBuilder": {
+      "label": "Built by",
+      "none": "Nobody in the squad, so {{agent}}’s stats are used"
+    },
+    "windsweptDirectDmg": "Direct Wind and Contaminated attribute DMG Bonus",
+    "shield": "Shield",
+    "heal": "Healing",
+    "enerGenRateNote": "Not part of Energy Regen",
+    "enterCombatOrSwitchIn": "Entering combat or switching in",
+    "offField": "Character is off-field",
+    "uponLaunch": {
+      "1": "Upon launching <strong>{{val1}}</strong>",
+      "2": "Upon launching <strong>{{val1}}</strong> or <strong>{{val2}}</strong>",
+      "3": "Upon launching <strong>{{val1}}</strong>, <strong>{{val2}}</strong> or <strong>{{val3}}</strong>"
+    },
+    "uponHit": {
+      "1": "Upon a(n) <strong>{{val1}}</strong> hitting an enemy",
+      "2": "Upon a(n) <strong>{{val1}}</strong> or <strong>{{val2}}</strong> hitting an enemy",
+      "3": "Upon a(n) <strong>{{val1}}</strong>, <strong>{{val2}}</strong> or <strong>{{val3}}</strong> hitting an enemy"
+    },
+    "dealsDamage": {
+      "1": "Deals <strong>{{val1}}</strong> DMG"
+    },
+    "mindscapes": "Mindscapes",
+    "skills": {
+      "basic": "Basic Attack",
+      "dodge": "Dodge",
+      "assist": "Assist",
+      "special": "Special Attack",
+      "exSpecial": "EX Special Attack",
+      "chain": "Chain Attack",
+      "ult": "Ultimate",
+      "aftershock": "Aftershock",
+      "assistFollowUp": "Assist Follow-Up",
+      "core": "Core Skill"
+    },
+    "attributes": {
+      "electric": "Electric",
+      "fire": "Fire",
+      "ice": "Ice",
+      "physical": "Physical",
+      "ether": "Ether",
+      "frost": "Frost",
+      "wind": "Wind",
+      "lumiflux": "Lumiflux"
+    }
+  },
+  "zzz_statKey_gen": {
+    "hp": "HP",
+    "hp_": "HP",
+    "atk": "ATK",
+    "atk_": "ATK",
+    "def": "DEF",
+    "def_": "DEF",
+    "anomProf": "Anomaly Proficiency",
+    "enerRegen_": "Energy Regen",
+    "crit_": "CRIT Rate",
+    "crit_dmg_": "CRIT DMG",
+    "electric_dmg_": "Electric DMG",
+    "fire_dmg_": "Fire DMG",
+    "ice_dmg_": "Ice DMG",
+    "physical_dmg_": "Physical DMG",
+    "ether_dmg_": "Ether DMG",
+    "anomMas_": "Anomaly Mastery",
+    "pen": "PEN",
+    "pen_": "PEN Ratio",
+    "impact_": "Impact"
+  },
+  "zzz_ui": {
+    "formula": "formula",
+    "formulaDetails": "Formula details",
+    "points": "{{value}} pts",
+    "openDebugView": "Open debug view",
+    "compareBuilds": "Compare builds",
+    "notInBuild": "This build doesn’t have this value.",
+    "statSources": {
+      "none": "No sources",
+      "total": "Total",
+      "cap": "Cap",
+      "minimum": "Minimum",
+      "base": "Base stat",
+      "discStats": "Drive Disc stats",
+      "anomaly": "Attribute Anomaly",
+      "custom": "Custom bonus stats",
+      "mindscape": "Mindscape {{number}}",
+      "coreSkill": "Core Skill",
+      "enemySettings": "Enemy settings",
+      "default": "Default value",
+      "other": "Other source"
+    },
+    "statStages": {
+      "base": "Base {{stat}}",
+      "initial": "Initial {{stat}}",
+      "initialFlat": "Initial flat {{stat}}",
+      "combat": "Combat {{stat}}",
+      "combatFlat": "Combat flat {{stat}}",
+      "from": "From {{stat}}"
+    },
+    "pageTitle": "Zenless Optimizer",
+    "locked": "Locked",
+    "gearMove": {
+      "moved": "{{piece}} moved to {{owner}}.",
+      "movedFrom": "{{piece}} moved from {{from}} to {{owner}}.",
+      "nowHas": "{{agent}} now has {{piece}}.",
+      "undo": "Undo"
+    },
+    "liveImport": {
+      "lockedInventory": "Live Import manages this inventory. Turn off Live Import in Settings to edit equipment or upload a file. You can still plan and save builds."
+    },
+    "unknownGear": {
+      "notice_one": "{{items}} from a newer version of Zenless Optimizer is hidden here and kept unchanged in storage. Reload to get the new version.",
+      "notice_other": "{{items}} from a newer version of Zenless Optimizer are hidden here and kept unchanged in storage. Reload to get the new version.",
+      "discs_one": "{{count}} Drive Disc",
+      "discs_other": "{{count}} Drive Discs",
+      "wengines_one": "{{count}} W-Engine",
+      "wengines_other": "{{count}} W-Engines",
+      "characters_one": "{{count}} Agent",
+      "characters_other": "{{count}} Agents"
+    },
+    "error": {
+      "load": "This page could not be loaded. Zenless Optimizer may have been updated, or you may be offline. Reload to try again.",
+      "unexpected": "An unexpected error occurred. Reload to try again.",
+      "newerData": "Your data was saved by a newer version of Zenless Optimizer, which this version can’t open. Your data is unchanged. Reload to get the new version.",
+      "outdatedTab": "Zenless Optimizer was updated in another tab. Changes in this tab are no longer saved.",
+      "reload": "Reload",
+      "download": "Download database"
+    },
+    "notFound": {
+      "title": "Page not found",
+      "address": "There is nothing at this address.",
+      "agent": "There is no Agent with the name in this address.",
+      "characters": "Open Characters",
+      "optimize": "Open Optimize"
+    },
+    "unlocked": "Unlocked",
+    "reset": "Reset",
+    "filters": "Filters",
+    "moreFilters": "More filters",
+    "clearAll": "Clear all",
+    "filtering": "Filtering:",
+    "countOf": "<strong>{{count}}</strong> of {{total}}",
+    "close": "Close",
+    "equip": "Equip",
+    "selectCharacter": "Select Character",
+    "editCharacter": "Edit {{name}}",
+    "loadingCharacterEditor": "Loading character editor…",
+    "loadingCharacters": "Loading characters…",
+    "discFilter": "Disc Filter",
+    "sortMap": {
+      "name": "Name",
+      "level": "Level",
+      "rarity": "Rarity",
+      "newest": "Newest",
+      "set": "Set",
+      "slot": "Slot"
+    },
+    "phase": "Phase {{value}}",
+    "selectlevel": "Select level",
+    "levelCap": "Level cap {{cap}}",
+    "changeLevelCap": "Change level cap, currently {{cap}}",
+    "rightsDisclaimer": "Zenless Optimizer is not affiliated with or endorsed by HoYoverse.",
+    "appVersion": "Zenless Optimizer Version: <1>{{version}}</1>"
+  },
+  "zzz_upgrades": {
+    "title": "Upgrade candidates",
+    "intro": "Compares each disc with the one that this agent wears in the same slot.",
+    "missingTarget": "Select an optimization target to compare discs.",
+    "inactiveTarget": "This target is unavailable with this squad and its current settings, so discs can’t be compared.",
+    "chooseTarget": "Choose target",
+    "missingGear": "This agent wears no gear to compare with.",
+    "chooseGear": "Equip gear",
+    "basis": {
+      "title": "What the numbers use",
+      "target": "Target",
+      "now": "now <strong>{{value}}</strong>",
+      "squad": "Squad",
+      "bangboo": "Bangboo",
+      "bangbooOff": "Effect off",
+      "enemy": "Enemy",
+      "enemyChanged": "{{name}} (values changed)",
+      "def": "DEF <strong>{{value}}</strong>",
+      "stunned": "Stunned, with a <strong>{{value}}%</strong> Stun DMG Multiplier",
+      "stunnedForSome": "Stunned for {{stunned}} of {{total}} hits, with a <strong>{{value}}%</strong> Stun DMG Multiplier",
+      "notStunned": "Not stunned"
+    },
+    "method": {
+      "title": "How it works",
+      "oneDisc": "Only one disc is swapped at a time, so a full search may find more.",
+      "maxLevel": "Every disc counts as it would be at its maximum level. Set effects count too, including a set that the swap breaks. Your equipped discs count as they are now. Stat limits aren’t checked.",
+      "chances": "The chance and the average cover every way the remaining rolls can fall.",
+      "assumeOdds": "They assume that each of a disc’s four substats is equally likely to be raised. The game doesn’t state the odds, so this is unverified.",
+      "newSubstat": "The odds of gaining a new substat are unknown. A disc with fewer than four substats shows only its best and worst case and comes last.",
+      "assumeOrder": "Both cases assume that a disc gains its missing substats before a roll raises one. The game doesn’t state this either, so it is unverified."
+    },
+    "checking": "Checking discs…",
+    "progress": "Checked discs",
+    "failed": "Could not compare the discs. Close and reopen this section to try again.",
+    "noDiscs": "No disc in your inventory passes as a candidate. Each one is left out by the disc filters, worn by another agent, or already worn by this agent at its maximum level.",
+    "checked_one": "{{count}} disc checked.",
+    "checked_other": "{{count}} discs checked.",
+    "better_zero": "None can beat the equipped build.",
+    "better_one": "{{count}} can beat the equipped build.",
+    "better_other": "{{count}} can beat the equipped build.",
+    "list": "Discs by average gain",
+    "showMore": "Show {{count}} more",
+    "row": {
+      "slot": "Slot {{slot}}",
+      "level": "{{rarity}}-Rank · Lv. <strong>{{level}}/{{max}}</strong>",
+      "wornBy": "Worn by {{agent}}",
+      "gain": "Gain",
+      "average": "Average gain",
+      "chance": "Chance to beat",
+      "best": "Best case",
+      "target": "Target",
+      "basis": "Squad and enemy of {{agent}}",
+      "open": "Open {{agent}} in Optimize",
+      "worst": "Worst case",
+      "emptySlot": "Compared with an empty slot.",
+      "itself": "Already equipped. Compared with itself as it is now, at Lv. <strong>{{level}}</strong>.",
+      "unfinished": "The equipped disc counts as it is now, at Lv. <strong>{{level}}</strong> of <strong>{{max}}</strong>.",
+      "unknownOdds": "It still gains a substat, and the odds for that are unknown."
+    },
+    "agents": {
+      "intro": "Compares each selected disc with the one that each of your agents wears in the same slot. Every agent counts with their own target, squad, enemy and disc filters.",
+      "noDiscs": "The selected discs are no longer in your inventory.",
+      "noAgents": "You have no agents to check discs for.",
+      "progress": "<strong>{{done}}</strong> of <strong>{{total}}</strong> agents",
+      "checked": "{{discs}} checked for {{agents}}.",
+      "discs_one": "{{count}} disc",
+      "discs_other": "{{count}} discs",
+      "agents_one": "{{count}} agent",
+      "agents_other": "{{count}} agents",
+      "better_zero": "None can beat a disc they wear.",
+      "better_one": "{{count}} possible upgrade.",
+      "better_other": "{{count}} possible upgrades.",
+      "notListed_one": "<strong>{{count}}</strong> more comparison isn’t listed, as even the best case doesn’t beat the equipped disc. A full search may still use the disc.",
+      "notListed_other": "<strong>{{count}}</strong> more comparisons aren’t listed, as even the best case doesn’t beat the equipped disc. A full search may still use those discs.",
+      "leftOut": "Agents left out",
+      "missingGear": "No gear to compare with: {{agents}}",
+      "missingTarget": "No active optimization target: {{agents}}",
+      "excluded": "No disc to compare, as each one is left out by the disc filters, worn by another agent, or already worn by this agent at its maximum level: {{agents}}",
+      "failed": "Could not be checked. Close and reopen to try again: {{agents}}"
+    }
+  },
+  "zzz_wengine_AngelInTheShell": {
+    "onFieldOrSpecialUsed": "Equipper comes on-field or uses a <strong>Special Attack</strong> or <strong>EX Special Attack</strong>",
+    "enemyAnomaly": "Enemy afflicted with Attribute Anomaly",
+    "cond_anomaly_disorder_dmg_": "Attribute Anomaly and Disorder DMG Bonus"
+  },
+  "zzz_wengine_BashfulDemon": {
+    "cond": "Launching an EX Special Attack"
+  },
+  "zzz_wengine_BellicoseBlaze": {
+    "cond": "When the equipper triggers an Aftershock that deals Fire DMG"
+  },
+  "zzz_wengine_BigCylinder": {
+    "damage": "Big Cylinder Additional DMG"
+  },
+  "zzz_wengine_BlazingLaurel": {
+    "cond1": "Quick Assist or Perfect Assist used",
+    "cond2": "Wilt"
+  },
+  "zzz_wengine_BoisterousEchoes": {
+    "cond_enemyAnomaly": "Equipper attacks enemy afflicted with an Attribute Anomaly"
+  },
+  "zzz_wengine_BoxCutter": {
+    "cond": "Aftershock used"
+  },
+  "zzz_wengine_BunnyBand": {
+    "cond": "Shielded"
+  },
+  "zzz_wengine_CandlelitScheme": {
+    "enemyHpBelowHalf": "Enemy's current HP below 50% of their Max HP"
+  },
+  "zzz_wengine_CannonRotor": {
+    "damage": "Cannon Rotor Additional DMG"
+  },
+  "zzz_wengine_ChiefSidekick": {
+    "cond_fireExSpecialUsed": "The equipper deals <fire>Fire DMG</fire> with an <strong>EX Special Attack</strong>"
+  },
+  "zzz_wengine_CloudcleaveRadiance": {
+    "activatesEtherVeil": "Equipper activates an Ether Veil"
+  },
+  "zzz_wengine_CordisGermina": {
+    "cond_basic_ult_defIgn_": "Basic Attack and Ultimate DEF Ignore"
+  },
+  "zzz_wengine_CrimsonMoonCasket": {
+    "windExSpecialUsed": "Equipper uses an <strong>EX Special Attack</strong> to deal <wind>Wind DMG</wind>"
+  },
+  "zzz_wengine_CrimsonThirst": {
+    "exSpecialMaim": "Equipper uses an <strong>EX Special Attack</strong> or triggers <strong>Maim</strong>"
+  },
+  "zzz_wengine_DeepSeaVisitor": {
+    "cond1": "Enemy hit with a Basic Attack",
+    "cond2": "Dealing Ice DMG with a Dash Attack"
+  },
+  "zzz_wengine_DemaraBatteryMarkII": {
+    "cond": "Enemy hit with Dodge Counter or Assist Attack"
+  },
+  "zzz_wengine_DragonfireMirage": {
+    "exSpecialOrEnterCombat": "Equipper uses an <strong>EX Special Attack</strong> or enters combat"
+  },
+  "zzz_wengine_DreamlitHearth": {
+    "cond": "Equipper activates Ether Veil or extends its duration"
+  },
+  "zzz_wengine_DrillRigRedAxis": {
+    "cond": "EX Special Attack or Chain Attack used",
+    "basic_dash_electric_dmg_": "Basic Attack and Dash Attack Electric DMG Bonus"
+  },
+  "zzz_wengine_ElectroLipGloss": {
+    "cond": "Enemies inflicted with Attribute Anomaly"
+  },
+  "zzz_wengine_ElegantVanity": {
+    "cond": "Wearer consumed 25 Energy or more"
+  },
+  "zzz_wengine_FlamemakerShaker": {
+    "cond1": "Equipper off-field",
+    "cond2": "Enemy hit with an EX Special Attack or Assist Attack"
+  },
+  "zzz_wengine_FlightOfFancy": {
+    "cond": "Equipper deals <ether>Ether DMG</ether>"
+  },
+  "zzz_wengine_FrostfallSickle": {
+    "cond": "<ice>Ice attribute</ice> equipper uses a <strong>Special Attack</strong> or <strong>EX Special Attack</strong>"
+  },
+  "zzz_wengine_FusionCompiler": {
+    "cond": "Special Attack or EX Special Attack used"
+  },
+  "zzz_wengine_GrillOWisp": {
+    "cond": "Equipper's HP decreases"
+  },
+  "zzz_wengine_HailstormShrine": {
+    "cond": "EX Special Attack used or squad member applies an Attribute Anomaly"
+  },
+  "zzz_wengine_HalfSugarBunny": {
+    "activateExtendEtherVeil": "Equipper activates or extends an Ether Veil"
+  },
+  "zzz_wengine_HeartstringNocturne": {
+    "cond": "Heartstring",
+    "chain_ult_resIgn_fire_": "Chain Attack and Ultimate Fire RES Ignore"
+  },
+  "zzz_wengine_HellfireGears": {
+    "cond1": "Equipper off-field",
+    "cond2": "EX Special Attack used"
+  },
+  "zzz_wengine_Housekeeper": {
+    "cond1": "Equipper off-field",
+    "cond2": "EX Special Attack hits"
+  },
+  "zzz_wengine_IceJadeTeapot": {
+    "cond": "Tea-riffic"
+  },
+  "zzz_wengine_IdentityBase": {
+    "cond": "Equipper gets attacked"
+  },
+  "zzz_wengine_IncarceratingGrip": {
+    "basicHits": "When the equipper's <strong>Basic Attack</strong> hits an enemy"
+  },
+  "zzz_wengine_IridescentStarsong": {
+    "shieldGranted": "The equipper grants a Shield",
+    "aftershock": "The equipper launches an <strong>Aftershock</strong>",
+    "maxDuration": "Max Duration"
+  },
+  "zzz_wengine_JoyauDore": {
+    "cond_windExSpecialUsed": "Equipper's <strong>EX Special Attack</strong> deals <wind>Wind DMG</wind>",
+    "buildupCoverage": "Share of {{agent}}’s Anomaly buildup with Joyau Dore’s squad AP bonus active",
+    "cond_vortex_windswept_buff_": "Vortex and Windswept DMG Bonus"
+  },
+  "zzz_wengine_KaboomTheCannon": {
+    "cond": "Friendly unit hits an enemy"
+  },
+  "zzz_wengine_KnightsExtolment": {
+    "cond": "When the equipper's <strong>Basic Attack</strong> or <strong>EX Special Attack</strong>'s heavy attack hits an enemy"
+  },
+  "zzz_wengine_KrakensCradle": {
+    "cond1": "Equipper's HP decreases",
+    "cond2": "Equipper's HP falls to 50% or below"
+  },
+  "zzz_wengine_LunarDecrescent": {
+    "cond": "Chain attack or Ultimate used"
+  },
+  "zzz_wengine_LunarPleniluna": {
+    "basic_dash_dodgeCounter_dmg_": "Basic Attack, Dash Attack and Dodge Counter DMG Bonus"
+  },
+  "zzz_wengine_MagneticStormAlpha": {
+    "cond": "Anomaly Buildup accumulated"
+  },
+  "zzz_wengine_MagneticStormBravo": {
+    "cond": "Anomaly Buildup accumulated"
+  },
+  "zzz_wengine_MarcatoDesire": {
+    "cond1": "When an EX Special Attack or Chain Attack hits an enemy",
+    "cond2": "While the target is under an Attribute Anomaly"
+  },
+  "zzz_wengine_Metanukimorphosis": {
+    "physical_exSpecial_ult_cond": "EX Special Attack or Ultimate deals <physical>Physical DMG</physical>"
+  },
+  "zzz_wengine_MyriadEclipse": {
+    "cond": "Under the <strong>Absolute Zero Death Sentence</strong> effect"
+  },
+  "zzz_wengine_NeonFantasies": {
+    "cond": "Equipper's <strong>EX Special Attack</strong> or <strong>Basic Attack</strong> deals <ether>Ether DMG</ether>"
+  },
+  "zzz_wengine_OdeOfResurrectedWings": {
+    "cond": "<lumiflux>Refringe</lumiflux> bonuses active at impact",
+    "buildup": {
+      "default": "Ordinary Luminize buildup: Match impact",
+      "inactive": "Ordinary Luminize buildup: Inactive",
+      "active": "Ordinary Luminize buildup: Active"
+    },
+    "buildupNote": "Set the squad DMG bonus for all stored ordinary Voidflares. If the wearer first triggered Refringe after buildup, choose Inactive here and enable Refringe at impact. The impact switch controls the wearer’s Anomaly DMG bonus and all other attacks."
+  },
+  "zzz_wengine_OriginalTransmorpher": {
+    "cond": "When attacked"
+  },
+  "zzz_wengine_PeacekeeperSpecialized": {
+    "cond": "While Shielded",
+    "passive_exSpecial_assistFollowUp_anomBuildup_": "EX Special Attack and Assist Follow-Up Anomaly Buildup increase"
+  },
+  "zzz_wengine_PlumeOfRebirth": {
+    "anomalyCrit": "When Anomaly DMG dealt by any squad member to an enemy triggers a critical hit"
+  },
+  "zzz_wengine_PreciousFossilizedCore": {
+    "cond1": "When the target's HP is no lower than 50%",
+    "cond2": "When the target's HP is no lower than 75%"
+  },
+  "zzz_wengine_QingmingBirdcage": {
+    "cond": "Stacks of Qingming Companion",
+    "qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_": "Ultimate and EX Special Attack Ether Sheer DMG Bonus"
+  },
+  "zzz_wengine_RainforestGourmet": {
+    "cond": "Buff Stacks"
+  },
+  "zzz_wengine_RequiemAraneae": {
+    "cond_electricExSpecialUsed": "The equipper deals <electric>Electric DMG</electric> with an <strong>EX Special Attack</strong>"
+  },
+  "zzz_wengine_ReverbMarkI": {
+    "cond": "Launching an EX Special Attack"
+  },
+  "zzz_wengine_ReverbMarkII": {
+    "cond": "Launching an EX Special Attack or Chain Attack"
+  },
+  "zzz_wengine_ReverbMarkIII": {
+    "cond": "Launching a Chain Attack or Ultimate"
+  },
+  "zzz_wengine_RiotSuppressorMarkVI": {
+    "cond": "Charge",
+    "basic_dash_ether_dmg_": "Basic Attack and Dash Attack Ether DMG Bonus"
+  },
+  "zzz_wengine_RoaringFurnace": {
+    "cond": "Using a Chain Attack or Ultimate to deal <fire>Fire DMG</fire>",
+    "exSpecial_chain_ult_dazeInc_": "EX Special Attack, Chain Attack and Ultimate Daze Increase"
+  },
+  "zzz_wengine_RoaringRide": {
+    "cond_atk_": "ATK",
+    "cond_anomProf": "Anomaly Proficiency",
+    "cond_anomBuildup_": "Anomaly Buildup Rate"
+  },
+  "zzz_wengine_SerpentineSeeker": {
+    "cond": "Equipper consumed at least 20 energy in a single instance"
+  },
+  "zzz_wengine_SeveredInnocence": {
+    "cond": "Buff Stacks"
+  },
+  "zzz_wengine_SharpenedStinger": {
+    "cond": "Predatory Instinct"
+  },
+  "zzz_wengine_SixShooter": {
+    "cond": "Charge"
+  },
+  "zzz_wengine_SolExuvia": {
+    "cond_eclipse": "Under the Eclipse effect"
+  },
+  "zzz_wengine_SpectralGaze": {
+    "cond1": "When the equipper hits an enemy with an Aftershock, causing Electric DMG",
+    "cond2": "Spirit Lock Stacks"
+  },
+  "zzz_wengine_SpringEmbrace": {
+    "cond": "When attacked"
+  },
+  "zzz_wengine_StarlightEngine": {
+    "cond": "Launching a Dodge Counter or Quick Assist"
+  },
+  "zzz_wengine_StarlightEngineReplica": {
+    "cond": "Hitting an enemy at least 6 meters away with a Basic Attack or Dash Attack"
+  },
+  "zzz_wengine_SteamOven": {
+    "cond": "Stacks"
+  },
+  "zzz_wengine_SteelCushion": {
+    "cond": "When hitting the enemy from behind"
+  },
+  "zzz_wengine_StreetSuperstar": {
+    "cond": "Charge Stacks"
+  },
+  "zzz_wengine_TheBrimstone": {
+    "cond": "Upon hitting an enemy with a Basic Attack, Dash Attack, or Dodge Counter"
+  },
+  "zzz_wengine_TheRestrained": {
+    "cond": "When an attack hits an enemy"
+  },
+  "zzz_wengine_TheVault": {
+    "cond": "Dealing Ether DMG using an EX Special Attack, Chain Attack, or Ultimate"
+  },
+  "zzz_wengine_Thoughtbop": {
+    "physExSpecialUsed": "Equipper uses EX Special Attack and deals <physical>Physical DMG</physical>"
+  },
+  "zzz_wengine_Timeweaver": {
+    "cond": "When Special Attacks or EX Special Attacks hit enemies suffering an Attribute Anomaly"
+  },
+  "zzz_wengine_TremorTrigramVessel": {
+    "exSpecial_ult_dmg_": "EX Special Attack and Ultimate DMG Bonus"
+  },
+  "zzz_wengine_TusksOfFury": {
+    "cond": "When any squad member triggers Interrupt or Perfect Dodge"
+  },
+  "zzz_wengine_UnfetteredGameBall": {
+    "cond": "Upon triggering an Attribute Counter effect"
+  },
+  "zzz_wengine_VortexHatchet": {
+    "cond": "Upon entering combat or switching in"
+  },
+  "zzz_wengine_WeepingCradle": {
+    "cond_offField": "Equipper off-field",
+    "cond_atk": "Attacks from the equipper",
+    "cond_stacks": "Stacks of increased DMG"
+  },
+  "zzz_wengine_WeepingGemini": {
+    "cond": "Whenever a squad member inflicts an Attribute Anomaly"
+  },
+  "zzz_wengine_YesterdayCalls": {
+    "cond1": "Equipper is off-field",
+    "cond2": "Equipper deals Physical DMG with an EX Special Attack"
+  },
+  "zzz_wengine_ZanshinHerbCase": {
+    "cond": "When any squad member applies an Attribute Anomaly or Stuns an enemy"
+  },
+  "zzz_whatWouldHelp": {
+    "title": "What would help",
+    "intro": "Shows what a single change to this build would do for the target. It’s only a calculation, so your agents and inventory stay as they are.",
+    "versusCandidates": "“Upgrade candidates” compares the discs you own. This section doesn’t depend on what you own.",
+    "missingTarget": "Select an optimization target to see what would raise it.",
+    "inactiveTarget": "This target is unavailable with this squad and its current settings, so changes can’t be compared.",
+    "chooseGear": "Equip gear",
+    "relative": "Percentages are relative to the target’s current value. For example, going from 5% to 7.4% CRIT Rate is shown as +48%.",
+    "calculating": "Calculating…",
+    "progress": "Calculated changes",
+    "calculated_one": "{{count}} change calculated.",
+    "calculated_other": "{{count}} changes calculated.",
+    "failed": "Could not calculate the changes. Close and reopen this section to try again.",
+    "missingGear": "This agent has no W-Engine and no Drive Discs, so there is no phase, substat or main stat to compare.",
+    "agent": {
+      "skills": "One more skill level",
+      "skillsNote": "Levels without the bonus from Mindscapes 3 and 5.",
+      "mindscapes": "Further Mindscapes",
+      "mindscapesNote": "Each row includes the Mindscapes before it.",
+      "mindscape": "Mindscape {{number}}",
+      "unsetEffects": "New conditional effects that aren’t set yet:",
+      "phase": "One more W-Engine phase",
+      "missingWengine": "This agent has no W-Engine, so there is no phase to compare."
+    },
+    "discs": {
+      "stay": "Your discs stay the same except for the one change in each row.",
+      "missing": "This agent wears no Drive Discs, so there are no substats or main stats to compare.",
+      "roll": "One more substat roll",
+      "rollValue": "A roll as large as on an S-Rank disc, on any of the equipped discs.",
+      "rollLeftOut": "Left out, because it’s the main stat of every equipped disc:",
+      "mainStat": "Slot {{slot}} main stat",
+      "insteadOf": "Instead of <strong><stat/></strong>, at the same rank and level: {{rarity}}-Rank, Lv. <strong>{{level}}</strong>.",
+      "leftOut": "Left out, because this disc already has it as a substat:",
+      "leftOutSeveral": "Left out, because this disc already has them as substats:"
+    },
+    "wengine": {
+      "title": "Try another W-Engine",
+      "intro": "Pick any W-Engine, whether you own it or not. What you set here isn’t saved, and is gone once you close this section.",
+      "discsStay": "Your discs stay the same, so another W-Engine might do better with other discs.",
+      "pick": "Choose a W-Engine",
+      "pickOther": "Choose a different W-Engine",
+      "pickFailed": "Could not load the list of W-Engines. Reload the page to try again.",
+      "loading": "Loading…",
+      "insteadOf": "Instead of {{name}}, Lv. <strong>{{level}}</strong>, Phase <strong>{{phase}}</strong>",
+      "insteadOfNone": "Compared with no W-Engine",
+      "failed": "Could not calculate this W-Engine. Reload the page to try again.",
+      "allOff": "All conditional effects of this W-Engine are off. Switch on those that apply, or it may look too weak.",
+      "otherSpecialty": "The effect of this W-Engine only works for {{specialty}} agents, so only its stats count here.",
+      "effectsLoading": "Loading the effects of this W-Engine…",
+      "effectsFailed": "Could not show the effects of this W-Engine. Reload the page to try again."
+    },
+    "row": {
+      "noGain": "No gain",
+      "unavailable": "Target unavailable"
+    }
+  }
+}
