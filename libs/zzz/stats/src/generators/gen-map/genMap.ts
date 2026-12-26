@@ -1,11 +1,11 @@
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import * as path from 'node:path'
 import { formatText } from '@genshin-optimizer/common/pipeline'
 import { objMap } from '@genshin-optimizer/common/util'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { Tree } from '@nx/devkit'
-import { generateFiles } from '@nx/devkit'
-import { allStats } from '../../allStats'
+import { generateFiles, workspaceRoot } from '@nx/devkit'
+import type { CharacterDatum } from '../../char'
 import type { GenMapGeneratorSchema } from './schema'
 
 export default async function genMap(
@@ -36,6 +36,15 @@ export default async function genMap(
 
 // Generate char maps differently so we can have a definitely typed object
 async function generateCharMap(file_location: string, charKey: CharacterKey) {
+  const { skillParams }: CharacterDatum = JSON.parse(
+    readFileSync(
+      path.join(
+        workspaceRoot,
+        `libs/zzz/stats/Data/Characters/${charKey}.json`
+      ),
+      'utf8'
+    )
+  )
   const file = `
 import * as stats from '../../../../Data/Characters/${charKey}.json'
 import type { AllStats } from '../../../allStats'
@@ -44,7 +53,7 @@ export const data_gen = stats as unknown as AllStats['char']['${charKey}']
 
 const dm =
   ${JSON.stringify(
-    objMap(allStats.char[charKey].skillParams, (param, skillKey) =>
+    objMap(skillParams, (param, skillKey) =>
       objMap(
         param,
         (_skillParams, key) => `data_gen.skillParams['${skillKey}']['${key}']`

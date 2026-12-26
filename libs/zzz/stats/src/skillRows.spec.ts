@@ -4,8 +4,10 @@ import {
   getCharactersDetailedJSONData,
   hakushinSkillMap,
 } from '@genshin-optimizer/zzz/dm'
+import type { SkillHit, SkillParam } from './char'
 import { getCharactersData } from './executors/gen-stats/src/characterData'
-import { allStats, mappedStats, type SkillHit, type SkillParam } from './index'
+import jane from './mappedStats/char/maps/Jane'
+import soldier0Anby from './mappedStats/char/maps/Soldier0Anby'
 
 const characters = getCharactersData()
 const { Lucy, Piper, Soukaku, Trigger, YeShunguang, Zhao } = characters
@@ -94,7 +96,7 @@ it.each([
     characters.Jane.skillParams.basic,
     characters.Soldier0Anby.skillParams.basic,
   ],
-  ['mapped', mappedStats.char.Jane.basic, mappedStats.char.Soldier0Anby.basic],
+  ['mapped', jane.basic, soldier0Anby.basic],
 ])('keeps both versions of a replaced hit in the %s stats', (_, jane, anby) => {
   for (const { hits, replaced, enhanced, potential0 } of [
     {
@@ -208,7 +210,3 @@ it.each(allCharacterKeys)(
     expect(missing).toEqual([])
   }
 )
-
-it('ships the generated rows', () => {
-  expect(allStats.char).toEqual(characters)
-})

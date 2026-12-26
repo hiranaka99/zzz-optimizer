@@ -1,16 +1,11 @@
 import type {
   AttributeKey,
   BaseStatKey,
-  CharacterKey,
   CharacterRarityKey,
   FactionKey,
   SkillKey,
   SpecialtyKey,
 } from '@genshin-optimizer/zzz/consts'
-import { char } from './allStat_gen.json'
-import type { AllStats } from './allStats'
-
-const characters = char as unknown as AllStats['char']
 
 export type CharacterDatum = {
   id: string
@@ -59,8 +54,4 @@ export type SkillHit = {
 export type SkillParam = SkillHit & {
   parts?: SkillHit[]
   potential0?: SkillHit
-}
-
-export function getCharStat<K extends CharacterKey>(ck: K) {
-  return characters[ck]
 }

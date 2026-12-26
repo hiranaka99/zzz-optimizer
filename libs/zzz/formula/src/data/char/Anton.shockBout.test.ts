@@ -1,5 +1,5 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { describe, expect, it } from 'vitest'
 import { own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
@@ -9,7 +9,7 @@ const key = 'Anton'
 const bout = 'ability_shock_dmg'
 const shock = 'anomalyDmgInst'
 const on = { burst_mode: 1 }
-const id = (agent: CharacterKey) => Number(allStats.char[agent].id)
+const id = (agent: CharacterKey) => Number(getCharacterMeta(agent).id)
 
 /** Anton and his mates, with his settings */
 const anton = (

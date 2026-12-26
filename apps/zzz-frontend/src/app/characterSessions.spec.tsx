@@ -1,7 +1,7 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { getCharStat } from '@genshin-optimizer/zzz/stats/character'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { fireEvent, screen, within } from '@testing-library/react'
 import {
   preloadOptimize,
@@ -167,7 +167,7 @@ it('allows changing the Optimize agent and choosing or clearing a teammate other
   database.chars.getOrCreate('Anby')
   database.dbMeta.set({ optCharKey: 'Anby' })
   database.displayCharacter.set({
-    specialtyType: [getCharStat('Anby').specialty],
+    specialtyType: [getCharacterMeta('Anby').specialty],
   })
   await renderOptimize(database)
   fireEvent.click(await screen.findByRole('button', { name: 'Anby' }))

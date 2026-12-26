@@ -10,7 +10,6 @@ const patterns = {
   stats: [
     'libs/zzz/dm/src/dm/**/*.json',
     'libs/zzz/stats/Data/**/*.json',
-    'libs/zzz/stats/src/allStat_gen.json',
     'libs/zzz/stats/src/wengineStat_gen.json',
     'libs/zzz/stats/src/bangbooStat_gen.json',
   ],

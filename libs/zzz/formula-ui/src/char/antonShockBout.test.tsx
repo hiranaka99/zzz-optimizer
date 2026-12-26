@@ -1,7 +1,7 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { fireEvent, render, within } from '@testing-library/react'
 import { beforeAll, expect, it, vi } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Anton_gen.json'
@@ -15,7 +15,7 @@ import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 const key: CharacterKey = 'Anton'
 const bout = 'Burst Mode Extra Shock Bout DMG (45% of the original Shock)'
 const source = 'Agent who inflicted the Shock'
-const id = (agent: CharacterKey) => Number(allStats.char[agent].id)
+const id = (agent: CharacterKey) => Number(getCharacterMeta(agent).id)
 
 setupVelinaSheet([key, 'Grace', 'Koleda'])
 beforeAll(() => {

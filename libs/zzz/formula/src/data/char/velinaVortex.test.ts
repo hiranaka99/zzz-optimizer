@@ -1,6 +1,6 @@
 import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { beforeAll, expect, it } from 'vitest'
 import {
   charTagMapNodeEntries,
@@ -82,7 +82,9 @@ function squad(
       null
     )('vortexWindsweptFirst', +windFirst),
     ...(spend ? [choose('spendWindbite', 1)] : []),
-    ...(owner ? [choose('vortexOwner', Number(allStats.char[owner].id))] : []),
+    ...(owner
+      ? [choose('vortexOwner', Number(getCharacterMeta(owner).id))]
+      : []),
   ])
   const formula = (key: CharacterKey, name: string) =>
     calc

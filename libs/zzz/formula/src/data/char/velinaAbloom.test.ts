@@ -1,6 +1,6 @@
 import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { beforeAll, expect, it } from 'vitest'
 import {
   charTagMapNodeEntries,
@@ -83,7 +83,7 @@ function squad({
     select('windAbloom', event),
     select(
       'windContributor',
-      contributor ? Number(allStats.char[contributor].id) : 0
+      contributor ? Number(getCharacterMeta(contributor).id) : 0
     ),
     select('windBuildupAtk', stored),
     select('exSpecialAtk', live),

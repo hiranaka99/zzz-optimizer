@@ -9,7 +9,7 @@ import {
   toTag,
 } from '@genshin-optimizer/zzz/formula'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { ZzzDatabase } from '../Database'
 import { importZOOD } from '../upload'
 import { getTeamEnemy, type TeamEnemy } from './TeamDataManager'
@@ -256,7 +256,7 @@ describe('TeamDataManager', () => {
     })
     // Jane as the ordinary source, and 1 ordinary and 2 Special Voidflares
     const conditionals = [
-      row('voidflareContributor', Number(allStats.char.Jane.id)),
+      row('voidflareContributor', Number(getCharacterMeta('Jane').id)),
       row('storedVoidflares', 3),
       row('storedSpecialVoidflares', 2),
     ]

@@ -6,12 +6,12 @@
   "properties": {
     "map_type": {
       "type": "string",
-      "description": "Type of map (char/disc/wengine)",
+      "description": "Type of map (char/wengine)",
       "$default": {
         "$source": "argv",
         "index": 0
       },
-      "x-prompt": "What is the map type (char/disc/wengine)?"
+      "x-prompt": "What is the map type (char/wengine)?"
     },
     "map": {
       "type": "string",
