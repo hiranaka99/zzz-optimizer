@@ -230,23 +230,6 @@ export class OptConfigDataManager extends DataManager<
     this.set(id, { ...initialOptConfig(), ...data })
     return id
   }
-  duplicate(optConfigId: string): string {
-    const optConfig = this.get(optConfigId)
-    if (!optConfig) return ''
-    return this.new(structuredClone(optConfig))
-  }
-  export(optConfigId: string): object {
-    const optConfig = this.database.optConfigs.get(optConfigId)
-    if (!optConfig) return {}
-    const { useEquipped, useEquippedWengine, generatedBuildListId, ...rest } =
-      optConfig
-    return rest
-  }
-  import(data: object): string {
-    const id = this.generateKey()
-    if (!this.set(id, data)) return ''
-    return id
-  }
   newOrSetGeneratedBuildList(optConfigId: string, list: GeneratedBuildList) {
     const optConfig = this.get(optConfigId)
     if (!optConfig) {

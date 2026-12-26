@@ -91,8 +91,6 @@ function DiscSwapModalBody({
 
   const brPt = useMediaQueryUp()
 
-  const filterConfigs = useMemo(() => discFilterConfigs(), [])
-
   const allDiscs = useDataManagerValues(database.discs)
   const totalDiscNum = useMemo(
     () =>
@@ -104,7 +102,7 @@ function DiscSwapModalBody({
   )
   const compareDiscs = useDiscSort(useDisplayDisc())
   const discsIds = useMemo(() => {
-    const filterFunc = filterFunction(filterOption, filterConfigs)
+    const filterFunc = filterFunction(filterOption, discFilterConfigs)
     let discsIds = allDiscs
       .filter(filterFunc)
       .sort(compareDiscs)
@@ -115,14 +113,7 @@ function DiscSwapModalBody({
       discsIds.unshift(discId) // add to beginnig
     }
     return discsIds
-  }, [
-    filterOption,
-    filterConfigs,
-    allDiscs,
-    compareDiscs,
-    discId,
-    database.discs,
-  ])
+  }, [filterOption, allDiscs, compareDiscs, discId, database.discs])
 
   const { numShow, setTriggerElement } = useInfScroll(
     numToShowMap[brPt],

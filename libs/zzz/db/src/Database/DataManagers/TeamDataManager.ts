@@ -1242,9 +1242,6 @@ export function defaultTeam(mainKey: CharacterKey): Team {
 export function getMainCharacterKey(team: Team): CharacterKey {
   return team.teammates[0].characterKey
 }
-export function getMainCharacterOptConfigId(team: Team): string | undefined {
-  return team.teammates[0].optConfigId
-}
 
 export function findTeammate(
   team: Pick<Team, 'teammates'>,

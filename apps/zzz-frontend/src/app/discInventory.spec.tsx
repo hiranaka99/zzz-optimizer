@@ -13,13 +13,16 @@ import {
   ZzzDatabase,
   importZOOD,
 } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import {
+  DatabaseContext,
+  useInventoryDiscs,
+} from '@genshin-optimizer/zzz/db-ui'
 import PageDiscs from '@genshin-optimizer/zzz/page-discs'
 import PageWengine from '@genshin-optimizer/zzz/page-wengines'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
   CompactDiscCard,
-  DiscFilterDisplay,
+  DiscFilterPanel,
   DiscInventory,
   useDiscFilterTotals,
 } from '@genshin-optimizer/zzz/ui/disc'
@@ -1044,15 +1047,13 @@ it('reuses the inventory totals when the matching discs have not changed', () =>
   const db = inventory()
   const filteredIds = ['equipped']
   const { result, rerender } = renderHook(
-    (excludedIds: string[] | undefined) =>
+    () =>
       useDiscFilterTotals({
         allDiscs: db.discs.values,
         filteredIds,
         slotKeys: ['4'],
-        excludedIds,
       }),
     {
-      initialProps: undefined as string[] | undefined,
       wrapper: ({ children }) => page(db, children),
     }
   )
@@ -1060,30 +1061,25 @@ it('reuses the inventory totals when the matching discs have not changed', () =>
   expect(totals.setTotal.AstralVoice).toBe('1/3')
   rerender()
   expect(result.current).toBe(totals)
-  rerender([])
-  expect(result.current).toBe(totals)
 })
 
-it('updates fixed-slot and exclusion counts when a matching disc is edited', () => {
+it('updates fixed-slot counts when a matching disc is edited', () => {
   const db = inventory()
-  render(
-    page(
-      db,
-      <DiscFilterDisplay
+  function Filters() {
+    return (
+      <DiscFilterPanel
+        allDiscs={useInventoryDiscs()}
         disableSlotFilter
-        enableExclusionFilter
-        excludedIds={['equipped', 'spare', 'otherSlot']}
         filteredIds={['equipped']}
         filterOption={{ ...db.displayDisc.get().filterOption, slotKeys: ['4'] }}
         filterOptionDispatch={() => {}}
       />
     )
-  )
+  }
+  render(page(db, <Filters />))
   expect(
     screen.getByRole('button', { name: '4 1/3' }).hasAttribute('disabled')
   ).toBe(true)
-  expect(screen.getByRole('button', { name: /excluded 1\/2/i })).toBeTruthy()
-  expect(screen.getByRole('button', { name: /included 0\/1/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Locked 1/2' })).toBeTruthy()
   act(() => {
     db.discs.set('equipped', { lock: false })
@@ -1094,7 +1090,6 @@ it('updates fixed-slot and exclusion counts when a matching disc is edited', () 
     db.discs.set('equipped', { slotKey: '6', location: '' })
   })
   expect(screen.getByRole('button', { name: '4 0/2' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: /excluded 0\/1/i })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Unlocked 0/1' })).toBeTruthy()
 })
 

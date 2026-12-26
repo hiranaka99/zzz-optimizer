@@ -24,16 +24,24 @@ function measure(fn: () => void, setup?: () => void) {
   return ms.sort((a, b) => a - b)[3].toFixed(2)
 }
 
-// Original review loop, also used to verify the indexed groups before timing.
+// Links each disc to its later duplicates one by one, to verify the indexed
+// groups before timing.
 function reference(db: ZzzDatabase) {
-  const ids = [...db.discs.keys]
-  const groups = []
-  while (ids.length) {
-    const disc = db.discs.get(ids.shift()!)!
-    const { duplicated } = db.discs.findDups(disc, ids)
-    if (duplicated.length) groups.push([disc, ...duplicated])
-  }
-  return groups
+  const { keys, values } = db.discs
+  const order = new Map(keys.map((id, i) => [id, i]))
+  const groupOf = new Map<string, string[]>()
+  values.forEach((disc, i) => {
+    for (const { id } of db.discs.findDups(disc).duplicated) {
+      if (order.get(id)! <= i) continue
+      const group = groupOf.get(disc.id) ?? [disc.id]
+      const merged = [...new Set([...group, ...(groupOf.get(id) ?? [id])])]
+      for (const member of merged) groupOf.set(member, merged)
+    }
+  })
+  const byOrder = (a: string, b: string) => order.get(a)! - order.get(b)!
+  return [...new Set(groupOf.values())]
+    .map((group) => group.sort(byOrder))
+    .sort(([a], [b]) => byOrder(a, b))
 }
 
 function benchmarkImport(db: ZzzDatabase) {
@@ -95,40 +103,35 @@ for (const count of [500, 1000, 2000, 4000, 8500]) {
     Math.random = random
   }
   assert.equal(db.discs.keys.length, count)
-  const review = () => db.discs.findDuplicateGroups?.() ?? reference(db)
-  assert.deepEqual(review(), reference(db))
+  assert.deepEqual(db.discs.duplicateCopyIds, reference(db))
   const queries = db.discs.values.slice(0, 100)
-  for (const disc of queries)
-    assert.deepEqual(
-      db.discs.findDups(disc),
-      db.discs.findDups(disc, db.discs.keys)
-    )
   const editor100Ms = measure(() => {
     for (const disc of queries) db.discs.findDups(disc)
   })
-  const excludedIds = db.discs.keys.filter((_, i) => i % 2 === 0)
-  const filters = discFilterConfigs({ excludedIds })
   const filter = () =>
     db.discs.values.filter(
       filterFunction(
-        {
-          ...initialDiscFilterOption(),
-          excluded: ['included'],
-          lines: [3],
-        },
-        filters
+        { ...initialDiscFilterOption(), lines: [3] },
+        discFilterConfigs
       )
     )
   assert.deepEqual(
     filter(),
-    db.discs.values.filter((disc, i) => {
+    db.discs.values.filter((disc) => {
       const lines = disc.substats.filter((stat) => stat.upgrades).length
-      return i % 2 !== 0 && (lines === 0 || lines === 3)
+      return lines === 0 || lines === 3
     })
   )
+  // The groups stay cached until a disc changes.
+  let fresh: ZzzDatabase
   console.log({
     count,
-    duplicateMs: measure(review),
+    duplicateMs: measure(
+      () => fresh.discs.duplicateCopyIds,
+      () => {
+        fresh = new ZzzDatabase(db.dbIndex, db.storage)
+      }
+    ),
     editor100Ms,
     filterMs: measure(filter),
     ...benchmarkImport(db),

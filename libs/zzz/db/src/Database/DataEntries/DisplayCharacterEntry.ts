@@ -12,9 +12,6 @@ import { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 
-export const characterSortKeys = ['new', 'level', 'rarity', 'name'] as const
-export type CharacterSortKey = (typeof characterSortKeys)[number]
-
 const persistedSortKeys = ['level', 'rarity', 'name'] as const
 type PersistedSortKey = (typeof persistedSortKeys)[number]
 

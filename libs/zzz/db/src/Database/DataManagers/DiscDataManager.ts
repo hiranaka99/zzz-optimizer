@@ -278,30 +278,6 @@ export class DiscDataManager extends EquipmentDataManager<
       return
     }
   }
-  findDuplicateGroups(
-    discs: readonly ICachedDisc[] = this.values
-  ): ICachedDisc[][] {
-    // Only the requested output can be quadratic. A longer copy in a
-    // prefix bucket leads its own row in its exact-length bucket.
-    const rows = new Map<ICachedDisc, ICachedDisc[]>()
-    for (const bucket of duplicateBuckets(discs)) {
-      for (let i = 0; i < bucket.length - 1; i++) {
-        const disc = bucket[i]
-        if (disc.substats.length !== bucket[0].substats.length) continue
-        rows.set(disc, [
-          disc,
-          ...prioritizeLocation(bucket.slice(i + 1), disc.location),
-        ])
-      }
-    }
-    const groups: ICachedDisc[][] = []
-    for (const disc of discs) {
-      const row = rows.get(disc)
-      if (row) groups.push(row)
-    }
-    return groups
-  }
-
   groupMatches(
     disc: IDisc,
     bucket: DiscBucket,
@@ -331,10 +307,10 @@ export class DiscDataManager extends EquipmentDataManager<
     }
   }
 
-  findDups(
-    editorDisc: IDisc,
-    idList?: Iterable<string>
-  ): { duplicated: ICachedDisc[]; upgraded: ICachedDisc[] } {
+  findDups(editorDisc: IDisc): {
+    duplicated: ICachedDisc[]
+    upgraded: ICachedDisc[]
+  } {
     // The editor can start matching before a level or substats are entered.
     if (editorDisc.level === undefined || editorDisc.substats === undefined)
       editorDisc = {
@@ -342,30 +318,10 @@ export class DiscDataManager extends EquipmentDataManager<
         level: editorDisc.level ?? 0,
         substats: editorDisc.substats ?? [],
       }
-    if (!idList) {
-      const bucket = this.buckets.get(discGroup(editorDisc))
-      return bucket
-        ? this.groupMatches(editorDisc, bucket, bucket.copies(editorDisc))
-        : { duplicated: [], upgraded: [] }
-    }
-    const duplicated: ICachedDisc[] = []
-    const upgraded: ICachedDisc[] = []
-    const mask = statMask(editorDisc)
-    for (const id of idList) {
-      const candidate = this.get(id)
-      if (
-        !candidate ||
-        !sameGroup(editorDisc, candidate) ||
-        !matches(editorDisc, candidate, mask, statMask(candidate))
-      )
-        continue
-      if (candidate.level === editorDisc.level) duplicated.push(candidate)
-      else upgraded.push(candidate)
-    }
-    return {
-      duplicated: prioritizeLocation(duplicated, editorDisc.location),
-      upgraded: prioritizeLocation(upgraded, editorDisc.location),
-    }
+    const bucket = this.buckets.get(discGroup(editorDisc))
+    return bucket
+      ? this.groupMatches(editorDisc, bucket, bucket.copies(editorDisc))
+      : { duplicated: [], upgraded: [] }
   }
 }
 

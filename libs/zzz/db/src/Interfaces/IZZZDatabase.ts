@@ -1,7 +1,6 @@
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 
 export const zzzSource = 'Zenless Optimizer' as const
-export const zzzFormat = 'ZZZ' as const
 
 export type IZenlessObjectDescription = {
   format: string

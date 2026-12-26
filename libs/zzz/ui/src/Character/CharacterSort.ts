@@ -2,7 +2,8 @@ import type { SortConfigs } from '@genshin-optimizer/common/util'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-export const characterSortKeys = ['new', 'level', 'rarity', 'name'] as const
+
+const characterSortKeys = ['new', 'level', 'rarity', 'name'] as const
 export type CharacterSortKey = (typeof characterSortKeys)[number]
 
 // sortFunction subtracts numeric values in the opposite order to strings.

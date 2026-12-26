@@ -250,7 +250,6 @@ export const liveAgent = z
 export const liveWengine = z
   .custom<LiveWengine>(validWengine)
   .transform((w) => ({ ...w }))
-export type VerifiedAccount = z.infer<typeof verified>
 type LiveItems = {
   discs: LiveDisc[]
   wengines: LiveWengine[]
