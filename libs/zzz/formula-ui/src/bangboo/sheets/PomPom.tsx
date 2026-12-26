@@ -1,4 +1,3 @@
-import { bangbooAsset } from '@genshin-optimizer/zzz/assets/bangboos'
 import type { BangbooKey } from '@genshin-optimizer/zzz/consts'
 import * as PomPom from '@genshin-optimizer/zzz/formula/meta/bangboo/PomPom'
 import { fieldForBuff } from '../../char/sheetUtil'
@@ -13,7 +12,6 @@ const buff = PomPom.buffs
 const sheet: BangbooUISheet = {
   additionalAbility: {
     title: chg('additionalAbility.name'),
-    img: bangbooAsset(key, 'icon'),
     documents: [
       {
         type: 'text',

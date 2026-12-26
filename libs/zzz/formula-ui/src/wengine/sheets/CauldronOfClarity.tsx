@@ -1,5 +1,4 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as CauldronOfClarity from '@genshin-optimizer/zzz/formula/meta/wengine/CauldronOfClarity'
 import { st, tagToTagField, trans } from '../../util'
@@ -7,13 +6,11 @@ import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'CauldronOfClarity'
 const [chg, _ch] = trans('wengine', key)
-const icon = wengineAsset(key, 'icon')
 const cond = CauldronOfClarity.conditionals
 const buff = CauldronOfClarity.buffs
 
 const sheet: UISheetElement = {
   title: chg('phase'),
-  img: icon,
   documents: [
     {
       type: 'text',
