@@ -1,40 +1,28 @@
 import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/OriginalTransmorpher'
-import { allBoolConditionals, own, ownBuff, registerBuff } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allBoolConditionals, own, ownBuff } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'OriginalTransmorpher'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { equipperHit } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'passive_hp_',
-    ownBuff.combat.hp_.add(
-      cmpSpecialtyAndEquipped(key, subscript(phase, dm.passive_hp_))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.hp_.add(gate(subscript(phase, dm.passive_hp_)))
   ),
 
-  registerBuff(
+  buff(
     'impact_',
     ownBuff.combat.impact_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        equipperHit.ifOn(subscript(phase, dm.impact_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(equipperHit.ifOn(subscript(phase, dm.impact_)))
+    )
   )
 )
 export default sheet

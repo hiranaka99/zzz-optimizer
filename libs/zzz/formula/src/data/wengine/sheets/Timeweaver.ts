@@ -1,46 +1,36 @@
 import { cmpGE, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/Timeweaver'
-import { allBoolConditionals, own, ownBuff, registerBuff } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allBoolConditionals, own, ownBuff } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'Timeweaver'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { hit_anomaly } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'passive_electric_anomBuildup_',
     ownBuff.combat.anomBuildup_.electric.add(
-      cmpSpecialtyAndEquipped(key, subscript(phase, dm.electric_anom_buildup_))
+      gate(subscript(phase, dm.electric_anom_buildup_))
     )
   ),
 
-  registerBuff(
+  buff(
     'cond_anomProf',
     ownBuff.combat.anomProf.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        hit_anomaly.ifOn(subscript(phase, dm.anomProf))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(hit_anomaly.ifOn(subscript(phase, dm.anomProf)))
+    )
   ),
-  registerBuff(
+  buff(
     'passive_disorder_dmg_',
     ownBuff.combat.buff_.addWithDmgType(
       'disorder',
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         cmpGE(
           own.final.anomProf,
           dm.anomProf_thresh,

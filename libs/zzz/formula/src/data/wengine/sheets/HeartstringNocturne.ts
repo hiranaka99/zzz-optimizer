@@ -1,47 +1,31 @@
 import { prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/HeartstringNocturne'
-import {
-  allNumConditionals,
-  namedEntries,
-  own,
-  ownBuff,
-  registerBuff,
-} from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allNumConditionals, namedEntries, own, ownBuff } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'HeartstringNocturne'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { heartstring } = allNumConditionals(key, true, 0, dm.stacks)
 
-const chain_ult_resIgn_fire_ = cmpSpecialtyAndEquipped(
-  key,
+const chain_ult_resIgn_fire_ = gate(
   prod(heartstring, subscript(phase, dm.chain_ult_resIgn_fire_))
 )
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'passive_crit_dmg_',
-    ownBuff.combat.crit_dmg_.add(
-      cmpSpecialtyAndEquipped(key, subscript(phase, dm.passive_crit_dmg_))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.crit_dmg_.add(gate(subscript(phase, dm.passive_crit_dmg_)))
   ),
 
   // Listed once, and applied per damage type
-  registerBuff(
+  buff(
     'chain_ult_resIgn_fire_',
     ownBuff.combat.resIgn_.fire.add(chain_ult_resIgn_fire_),
-    showSpecialtyAndEquipped(key),
     undefined,
     false
   ),

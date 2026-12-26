@@ -7,57 +7,41 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
   teamBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'Thoughtbop'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { offField } = allBoolConditionals(key)
 const { physExSpecialUsed } = allNumConditionals(key, true, 0, dm.maxStacks)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'cond_enerRegen',
     ownBuff.combat.enerRegen.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        offField.ifOn(percent(subscript(phase, dm.enerRegen)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(offField.ifOn(percent(subscript(phase, dm.enerRegen))))
+    )
   ),
-  registerBuff(
+  buff(
     'team_common_dmg_',
     teamBuff.combat.common_dmg_.addOnce(
       key,
-      cmpSpecialtyAndEquipped(
-        key,
-        prod(physExSpecialUsed, percent(subscript(phase, dm.common_dmg_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(prod(physExSpecialUsed, percent(subscript(phase, dm.common_dmg_))))
+    )
   ),
-  registerBuff(
+  buff(
     'team_atk_',
     teamBuff.combat.atk_.addOnce(
       key,
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         cmpGE(physExSpecialUsed, dm.stackThreshold, subscript(phase, dm.atk_))
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   )
 )
 export default sheet

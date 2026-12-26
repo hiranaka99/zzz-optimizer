@@ -8,26 +8,20 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/BloodmarrowCoffer'
-import { own, ownBuff, percent, registerBuff } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { own, ownBuff, percent } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'BloodmarrowCoffer'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'passive_common_dmg_',
     ownBuff.combat.common_dmg_.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         min(
           percent(subscript(phase, dm.max_dmg_)),
           prod(
@@ -37,8 +31,7 @@ const sheet = registerWengine(
           )
         )
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   )
 )
 export default sheet

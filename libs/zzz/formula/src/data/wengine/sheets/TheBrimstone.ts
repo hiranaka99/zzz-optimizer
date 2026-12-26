@@ -1,32 +1,23 @@
 import { prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/TheBrimstone'
-import { allNumConditionals, own, ownBuff, registerBuff } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allNumConditionals, own, ownBuff } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'TheBrimstone'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { hit_basic_dash_dodge } = allNumConditionals(key, true, 0, dm.stack)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'cond_atk_',
     ownBuff.combat.atk_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        prod(hit_basic_dash_dodge, subscript(phase, dm.atk_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(prod(hit_basic_dash_dodge, subscript(phase, dm.atk_)))
+    )
   )
 )
 export default sheet

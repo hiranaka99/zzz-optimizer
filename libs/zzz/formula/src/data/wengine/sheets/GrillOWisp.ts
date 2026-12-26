@@ -1,46 +1,28 @@
 import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/GrillOWisp'
-import {
-  allBoolConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allBoolConditionals, own, ownBuff, percent } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'GrillOWisp'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { hpDecreased } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'fire_dmg_',
-    ownBuff.combat.dmg_.fire.add(
-      cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.fire_dmg_)))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.dmg_.fire.add(gate(percent(subscript(phase, dm.fire_dmg_))))
   ),
 
-  registerBuff(
+  buff(
     'crit_',
     ownBuff.combat.crit_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        hpDecreased.ifOn(percent(subscript(phase, dm.crit_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(hpDecreased.ifOn(percent(subscript(phase, dm.crit_))))
+    )
   )
 )
 export default sheet

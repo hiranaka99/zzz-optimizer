@@ -1,48 +1,29 @@
 import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/CandlelitScheme'
-import {
-  allBoolConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allBoolConditionals, own, ownBuff, percent } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'CandlelitScheme'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { exSpecialUsed, enemyHpBelowHalf } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'cond_crit_',
     ownBuff.combat.crit_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        exSpecialUsed.ifOn(percent(subscript(phase, dm.crit_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(exSpecialUsed.ifOn(percent(subscript(phase, dm.crit_))))
+    )
   ),
-  registerBuff(
+  buff(
     'cond_common_dmg_',
     ownBuff.combat.common_dmg_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        enemyHpBelowHalf.ifOn(percent(subscript(phase, dm.dmg_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(enemyHpBelowHalf.ifOn(percent(subscript(phase, dm.dmg_))))
+    )
   )
 )
 export default sheet

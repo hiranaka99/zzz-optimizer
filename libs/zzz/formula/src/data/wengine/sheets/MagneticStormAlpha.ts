@@ -1,32 +1,23 @@
 import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/MagneticStormAlpha'
-import { allBoolConditionals, own, ownBuff, registerBuff } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allBoolConditionals, own, ownBuff } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'MagneticStormAlpha'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { anomalyBuildupIncreased } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'anomMas',
     ownBuff.combat.anomMas.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        anomalyBuildupIncreased.ifOn(subscript(phase, dm.anomMas))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(anomalyBuildupIncreased.ifOn(subscript(phase, dm.anomMas)))
+    )
   )
 )
 export default sheet

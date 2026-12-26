@@ -1,53 +1,36 @@
 import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/CrimsonThirst'
-import {
-  allBoolConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allBoolConditionals, own, ownBuff, percent } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'CrimsonThirst'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { exSpecialMaim } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'passive_crit_',
-    ownBuff.combat.crit_.add(
-      cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.crit_)))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.crit_.add(gate(percent(subscript(phase, dm.crit_))))
   ),
-  registerBuff(
+  buff(
     'passive_electric_dmg_',
     ownBuff.combat.dmg_.electric.add(
-      cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.electric_dmg_)))
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(percent(subscript(phase, dm.electric_dmg_)))
+    )
   ),
 
-  registerBuff(
+  buff(
     'cond_electric_sharp_dmg_',
     ownBuff.combat.sharp_dmg_.electric.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         exSpecialMaim.ifOn(percent(subscript(phase, dm.electric_sharp_dmg_)))
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   )
 )
 export default sheet

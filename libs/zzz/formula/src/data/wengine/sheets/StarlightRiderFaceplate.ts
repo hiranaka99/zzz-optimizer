@@ -1,45 +1,27 @@
 import { prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/StarlightRiderFaceplate'
-import {
-  allNumConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allNumConditionals, own, ownBuff, percent } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'StarlightRiderFaceplate'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { specialUsed } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'passive_crit_',
-    ownBuff.combat.crit_.add(
-      cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.crit_)))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.crit_.add(gate(percent(subscript(phase, dm.crit_))))
   ),
-  registerBuff(
+  buff(
     'cond_physical_sheer_dmg_',
     ownBuff.combat.sheer_dmg_.physical.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        prod(specialUsed, percent(subscript(phase, dm.physical_sheer_dmg_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(prod(specialUsed, percent(subscript(phase, dm.physical_sheer_dmg_))))
+    )
   )
 )
 export default sheet

@@ -6,44 +6,30 @@ import {
   allNumConditionals,
   own,
   ownBuff,
-  registerBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'Housekeeper'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { offField } = allBoolConditionals(key)
 const { exSpecialHits } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'enerRegen',
     ownBuff.combat.enerRegen.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        offField.ifOn(subscript(phase, dm.enerRegen))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(offField.ifOn(subscript(phase, dm.enerRegen)))
+    )
   ),
-  registerBuff(
+  buff(
     'physical_dmg_',
     ownBuff.combat.dmg_.physical.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        prod(exSpecialHits, subscript(phase, dm.physical_dmg_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(prod(exSpecialHits, subscript(phase, dm.physical_dmg_)))
+    )
   )
 )
 export default sheet

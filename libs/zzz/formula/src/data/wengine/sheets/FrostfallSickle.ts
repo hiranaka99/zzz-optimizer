@@ -1,42 +1,29 @@
 import { cmpEq, cmpGE, prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/FrostfallSickle'
-import {
-  allNumConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allNumConditionals, own, ownBuff, percent } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'FrostfallSickle'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { specialUsed } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'cond_ice_dmg_',
     ownBuff.combat.common_dmg_.ice.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         cmpEq(
           own.char.attribute,
           'ice',
           prod(specialUsed, percent(subscript(phase, dm.ice_dmg_)))
         )
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   ),
   // Applied when Abloom DMG is dealt, as `Actor_BuffDamageRatio`, while the Ice
   // DMG above is an ordinary DMG Bonus (`Actor_AddedDamageRatio_Ice`):
@@ -46,12 +33,11 @@ const sheet = registerWengine(
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14156.json#L128
   // A 3.4 capture of Joyau Dore is consistent with a separate multiplier:
   // https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891334213
-  registerBuff(
+  buff(
     'cond_abloom_buff_',
     ownBuff.combat.buff_.addWithDmgType(
       'abloom',
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         cmpEq(
           own.char.attribute,
           'ice',
@@ -62,8 +48,7 @@ const sheet = registerWengine(
           )
         )
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   )
 )
 export default sheet

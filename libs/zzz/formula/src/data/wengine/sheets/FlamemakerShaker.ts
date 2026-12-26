@@ -6,62 +6,48 @@ import {
   allNumConditionals,
   own,
   ownBuff,
-  registerBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'FlamemakerShaker'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { offField } = allBoolConditionals(key)
 const { exSpecialAssistHits } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'enerRegen',
     ownBuff.combat.enerRegen.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        offField.ifOn(subscript(phase, dm.enerRegen))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(offField.ifOn(subscript(phase, dm.enerRegen)))
+    )
   ),
-  registerBuff(
+  buff(
     'common_dmg_',
     ownBuff.combat.common_dmg_.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         prod(
           exSpecialAssistHits,
           subscript(phase, dm.common_dmg_),
           offField.ifOn(2, 1)
         )
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   ),
-  registerBuff(
+  buff(
     'anomProf',
     ownBuff.combat.anomProf.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         cmpGE(
           exSpecialAssistHits,
           dm.stackThreshold,
           subscript(phase, dm.anomProf)
         )
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   )
 )
 export default sheet

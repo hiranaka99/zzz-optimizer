@@ -1,30 +1,24 @@
 import { prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/StreetSuperstar'
-import { allNumConditionals, own, ownBuff, registerBuff } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allNumConditionals, own, ownBuff } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'StreetSuperstar'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { charge } = allNumConditionals(key, true, 0, dm.max_stack)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'cond_ult_dmg_',
     ownBuff.combat.common_dmg_.addWithDmgType(
       'ult',
-      cmpSpecialtyAndEquipped(key, prod(charge, subscript(phase, dm.dmg_)))
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(prod(charge, subscript(phase, dm.dmg_)))
+    )
   )
 )
 export default sheet

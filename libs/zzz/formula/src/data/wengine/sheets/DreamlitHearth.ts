@@ -6,54 +6,37 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
   teamBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'DreamlitHearth'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { etherVeilActive } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'enerRegen',
-    ownBuff.combat.enerRegen.add(
-      cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.enerRegen)))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.enerRegen.add(gate(percent(subscript(phase, dm.enerRegen))))
   ),
 
-  registerBuff(
+  buff(
     'common_dmg_',
     teamBuff.combat.common_dmg_.addOnce(
       key,
-      cmpSpecialtyAndEquipped(
-        key,
-        etherVeilActive.ifOn(percent(subscript(phase, dm.common_dmg_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(etherVeilActive.ifOn(percent(subscript(phase, dm.common_dmg_))))
+    )
   ),
-  registerBuff(
+  buff(
     'hp_',
     teamBuff.combat.hp_.addOnce(
       key,
-      cmpSpecialtyAndEquipped(
-        key,
-        etherVeilActive.ifOn(percent(subscript(phase, dm.hp_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(etherVeilActive.ifOn(percent(subscript(phase, dm.hp_))))
+    )
   )
 )
 export default sheet

@@ -15,18 +15,13 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
   teamBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'JoyauDore'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { windExSpecialUsed } = allNumConditionals(key, true, 0, dm.stacks)
 
@@ -52,27 +47,21 @@ const stacks = cmpEq(
   cmpEq(remielleFluxAttribute, 'wind', windExSpecialUsed),
   cmpEq(own.char.attribute, 'wind', windExSpecialUsed)
 )
-const damageBonus = cmpSpecialtyAndEquipped(
-  key,
+const damageBonus = gate(
   prod(stacks, percent(subscript(phase, dm.vortex_windswept_dmg_)))
 )
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'passive_anomProf',
-    ownBuff.combat.anomProf.add(
-      cmpSpecialtyAndEquipped(key, subscript(phase, dm.anomProf))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.anomProf.add(gate(subscript(phase, dm.anomProf)))
   ),
   // Listed once, and applied to Vortex and to the Wind Attribute Anomaly
-  registerBuff(
+  buff(
     'cond_vortex_windswept_buff_',
     ownBuff.combat.buff_.add(damageBonus),
-    showSpecialtyAndEquipped(key),
     undefined,
     false
   ),
@@ -81,7 +70,7 @@ const sheet = registerWengine(
     ownBuff.combat.buff_.addWithDmgType('vortex', damageBonus),
     ownBuff.combat.buff_.wind.addWithDmgType('anomaly', damageBonus)
   ),
-  registerBuff(
+  buff(
     'cond_anomProf',
     // "Only one instance of this effect can exist in the same squad"
     // (HakushinData weapon/14156.json). The team modifier goes to TeamAvatars
@@ -89,13 +78,9 @@ const sheet = registerWengine(
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Weapon_Ability_14156_1.json#L14-L35
     teamBuff.combat.anomProf.addOnce(
       key,
-      cmpSpecialtyAndEquipped(
-        key,
-        cmpGE(stacks, dm.stackThreshold, subscript(phase, dm.teamAnomProf))
-      ),
+      gate(cmpGE(stacks, dm.stackThreshold, subscript(phase, dm.teamAnomProf))),
       coverage
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   )
 )
 export default sheet

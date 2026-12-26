@@ -1,16 +1,12 @@
 import { cmpGE, prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/SeveredInnocence'
-import { allNumConditionals, own, ownBuff, registerBuff } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allNumConditionals, own, ownBuff } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'SeveredInnocence'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { basicSpecialAftershockHit } = allNumConditionals(
   key,
@@ -21,39 +17,29 @@ const { basicSpecialAftershockHit } = allNumConditionals(
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'passive_crit_dmg_',
-    ownBuff.combat.crit_dmg_.add(
-      cmpSpecialtyAndEquipped(key, subscript(phase, dm.passive_crit_dmg_))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.crit_dmg_.add(gate(subscript(phase, dm.passive_crit_dmg_)))
   ),
 
-  registerBuff(
+  buff(
     'crit_dmg_',
     ownBuff.combat.crit_dmg_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        prod(basicSpecialAftershockHit, subscript(phase, dm.crit_dmg_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(prod(basicSpecialAftershockHit, subscript(phase, dm.crit_dmg_)))
+    )
   ),
-  registerBuff(
+  buff(
     'electric_dmg_',
     ownBuff.combat.dmg_.electric.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         cmpGE(
           basicSpecialAftershockHit,
           dm.stackThreshold,
           subscript(phase, dm.electric_dmg_)
         )
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   )
 )
 export default sheet

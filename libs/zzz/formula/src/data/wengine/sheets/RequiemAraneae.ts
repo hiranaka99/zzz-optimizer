@@ -1,48 +1,34 @@
 import { cmpEq, cmpGE, prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/RequiemAraneae'
-import {
-  allNumConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allNumConditionals, own, ownBuff, percent } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'RequiemAraneae'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { electricExSpecialUsed } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'cond_anomProf',
     ownBuff.combat.anomProf.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         cmpEq(
           own.char.attribute,
           'electric',
           prod(electricExSpecialUsed, subscript(phase, dm.anomProf))
         )
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   ),
-  registerBuff(
+  buff(
     'cond_common_dmg_',
     ownBuff.combat.common_dmg_.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         cmpEq(
           own.char.attribute,
           'electric',
@@ -53,15 +39,13 @@ const sheet = registerWengine(
           )
         )
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   ),
-  registerBuff(
+  buff(
     'cond_disorder_dmg_',
     ownBuff.combat.buff_.addWithDmgType(
       'disorder',
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         cmpEq(
           own.char.attribute,
           'electric',
@@ -72,8 +56,7 @@ const sheet = registerWengine(
           )
         )
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   )
 )
 export default sheet

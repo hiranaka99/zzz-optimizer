@@ -5,6 +5,7 @@ import type {
   SpecialtyKey,
   WengineKey,
 } from '@genshin-optimizer/zzz/consts'
+import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import {
   charTagMapNodeEntries,
@@ -1355,5 +1356,26 @@ describe('Disc sheets test', () => {
 
     expect(calc.compute(char.combat.dmg_.physical).val).toBeCloseTo(3 * 0.24)
     // TODO: check anomaly buildup rate
+  })
+})
+
+describe('A W-Engine on an Agent of another specialty', () => {
+  const shownBuffs = (key: WengineKey, wearer?: CharacterKey) => {
+    const { data, characterKey } = testCharacterData(key, wearer)
+    return new Calculator(keys, values, compileTagMapValues(keys, data))
+      .withTag({ src: characterKey, dst: characterKey })
+      .listFormulas(own.listing.buffs)
+      .filter(({ tag }) => tag.sheet === key)
+      .map(({ tag }) => tag.name)
+  }
+
+  it.each(allWengineKeys)('%s lists no buff', (key) => {
+    const other = getWengineStat(key).type === 'stun' ? 'Billy' : 'Anby'
+    expect(shownBuffs(key, other)).toEqual([])
+  })
+
+  it('lists them on one of its own', () => {
+    expect(shownBuffs('ChiefSidekick')).toContain('cond_energyRegen')
+    expect(shownBuffs('Timeweaver')).toContain('passive_disorder_dmg_')
   })
 })

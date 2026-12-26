@@ -14,18 +14,13 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
   type Tag,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'CrimsonMoonCasket'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { windExSpecialUsed } = allBoolConditionals(key)
 
@@ -41,8 +36,7 @@ const { windExSpecialUsed } = allBoolConditionals(key)
  * with two once-per-squad winners: the first triggered wearer buffs every other
  * member, and a second triggered wearer, if any, buffs the first.
  */
-const squadDmg = cmpSpecialtyAndEquipped(
-  key,
+const squadDmg = gate(
   windExSpecialUsed.ifOn(percent(subscript(phase, dm.dmg_)))
 )
 const firstWearer = stackToken<Tag>(key, squadDmg, 'squadDmgFirst')
@@ -56,45 +50,35 @@ const targetIsFirstWearer = cmpNE(firstWearer.out.with('et', 'target'), 0, 1)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'passive_crit_',
-    ownBuff.combat.crit_.add(
-      cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.crit_)))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.crit_.add(gate(percent(subscript(phase, dm.crit_))))
   ),
   // The game ignores Wind RES in `OnHitOther`, which only covers direct hits.
   // A Windswept capture agrees (#272 Run B):
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14162.json#L18-L26
   // https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891334213
-  registerBuff(
+  buff(
     'passive_wind_resIgn_',
     ownBuff.combat.direct_resIgn_.wind.add(
-      cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.wind_resIgn_)))
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(percent(subscript(phase, dm.wind_resIgn_)))
+    )
   ),
 
-  registerBuff(
+  buff(
     'cond_dazeInc_',
     ownBuff.combat.dazeInc_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        windExSpecialUsed.ifOn(percent(subscript(phase, dm.dazeInc_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(windExSpecialUsed.ifOn(percent(subscript(phase, dm.dazeInc_))))
+    )
   ),
   firstWearer.entries,
   secondWearer.entries,
-  registerBuff(
+  buff(
     'cond_common_dmg_',
     notOwnBuff.combat.common_dmg_.add(
       sum(firstWearer.out, prod(secondWearer.out, targetIsFirstWearer))
     ),
-    showSpecialtyAndEquipped(key),
     true
   )
 )

@@ -7,22 +7,16 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'CordisGermina'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { basic_exSpecial_used } = allNumConditionals(key, true, 0, dm.stacks)
 
-const basic_ult_defIgn_ = cmpSpecialtyAndEquipped(
-  key,
+const basic_ult_defIgn_ = gate(
   percent(
     cmpGE(
       basic_exSpecial_used,
@@ -34,30 +28,23 @@ const basic_ult_defIgn_ = cmpSpecialtyAndEquipped(
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'passive_crit_',
-    ownBuff.combat.crit_.add(
-      cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.passive_crit_)))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.crit_.add(gate(percent(subscript(phase, dm.passive_crit_))))
   ),
-  registerBuff(
+  buff(
     'cond_electric_dmg_',
     ownBuff.combat.dmg_.electric.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         percent(prod(basic_exSpecial_used, subscript(phase, dm.electric_dmg_)))
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   ),
   // Listed once, and applied per damage type
-  registerBuff(
+  buff(
     'cond_basic_ult_defIgn_',
     ownBuff.combat.defIgn_.add(basic_ult_defIgn_),
-    showSpecialtyAndEquipped(key),
     undefined,
     false
   ),

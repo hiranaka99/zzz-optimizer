@@ -1,46 +1,35 @@
 import { cmpGE, prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/SharpenedStinger'
-import { allNumConditionals, own, ownBuff, registerBuff } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allNumConditionals, own, ownBuff } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'SharpenedStinger'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { predatoryInstinct } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'physical_dmg_',
     ownBuff.combat.dmg_.physical.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        prod(predatoryInstinct, subscript(phase, dm.physical_dmg_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(prod(predatoryInstinct, subscript(phase, dm.physical_dmg_)))
+    )
   ),
-  registerBuff(
+  buff(
     'anomBuildup_',
     ownBuff.combat.anomBuildup_.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         cmpGE(
           predatoryInstinct,
           dm.stackThreshold,
           subscript(phase, dm.anomBuildup_)
         )
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   )
 )
 export default sheet

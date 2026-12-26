@@ -7,44 +7,30 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'KrakensCradle'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { hpBelow50 } = allBoolConditionals(key)
 const { hpDecreased } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'ice_sheer_dmg_',
     ownBuff.combat.sheer_dmg_.ice.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        prod(hpDecreased, percent(subscript(phase, dm.ice_sheer_dmg_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(prod(hpDecreased, percent(subscript(phase, dm.ice_sheer_dmg_))))
+    )
   ),
-  registerBuff(
+  buff(
     'crit_',
     ownBuff.combat.crit_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        hpBelow50.ifOn(percent(subscript(phase, dm.crit_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(hpBelow50.ifOn(percent(subscript(phase, dm.crit_))))
+    )
   )
 )
 export default sheet

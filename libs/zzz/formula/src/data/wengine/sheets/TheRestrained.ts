@@ -1,44 +1,31 @@
 import { prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/TheRestrained'
-import { allNumConditionals, own, ownBuff, registerBuff } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allNumConditionals, own, ownBuff } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'TheRestrained'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { dmg_daze_ } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'basic_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(
       'basic',
-      cmpSpecialtyAndEquipped(
-        key,
-        prod(dmg_daze_, subscript(phase, dm.dmg_daze_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(prod(dmg_daze_, subscript(phase, dm.dmg_daze_)))
+    )
   ),
-  registerBuff(
+  buff(
     'basic_daze_',
     ownBuff.combat.dazeInc_.addWithDmgType(
       'basic',
-      cmpSpecialtyAndEquipped(
-        key,
-        prod(dmg_daze_, subscript(phase, dm.dmg_daze_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(prod(dmg_daze_, subscript(phase, dm.dmg_daze_)))
+    )
   )
 )
 export default sheet

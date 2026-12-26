@@ -9,18 +9,13 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
   teamBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = '<%= sheet %>'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 // TODO: Add conditionals
 const { boolConditional } = allBoolConditionals(key)
@@ -29,32 +24,23 @@ const { numConditional } = allNumConditionals(key, true, 0, 2)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
   // TODO: Add formulas/buffs
-  registerBuff(
+  buff(
     'cond_dmg_',
     ownBuff.combat.common_dmg_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        boolConditional.ifOn(percent(subscript(phase, dm.cond_dmg_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(boolConditional.ifOn(percent(subscript(phase, dm.cond_dmg_))))
+    )
   ),
-  registerBuff(
+  buff(
     'team_dmg_',
     teamBuff.combat.common_dmg_.add(
-      cmpSpecialtyAndEquipped(key, listConditional.map({ val1: 1, val2: 2 }))
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(listConditional.map({ val1: 1, val2: 2 }))
+    )
   ),
-  registerBuff(
+  buff(
     'enemy_defIgn_',
-    enemyDebuff.common.dmgRed_.add(
-      cmpSpecialtyAndEquipped(key, numConditional)
-    ),
-    showSpecialtyAndEquipped(key)
+    enemyDebuff.common.dmgRed_.add(gate(numConditional))
   )
 )
 export default sheet

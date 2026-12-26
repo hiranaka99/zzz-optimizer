@@ -1,7 +1,7 @@
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { entriesForWengine, registerWengine } from '../util'
+import { registerWengine } from '../util'
 
 const key: WengineKey = 'ReelProjector'
 
-const sheet = registerWengine(key, entriesForWengine(key))
+const sheet = registerWengine(key)
 export default sheet

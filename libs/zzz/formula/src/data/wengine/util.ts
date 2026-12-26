@@ -17,16 +17,17 @@ import {
   getWengineStat,
 } from '@genshin-optimizer/zzz/stats/wengine'
 import type { Tag, TagMapNodeEntries, TagMapNodeEntry } from '../util'
-import { own, ownBuff } from '../util'
+import { own, ownBuff, registerBuff } from '../util'
 
+/** Registers the W-Engine's base stats, second stat and `data`. */
 export function registerWengine(
-  sheet: WengineKey,
+  key: WengineKey,
   ...data: (TagMapNodeEntry | TagMapNodeEntries)[]
 ): TagMapNodeEntries {
-  return registerEquipment<Tag>(sheet, 'wengine', ...data)
+  return registerEquipment<Tag>(key, 'wengine', entriesForWengine(key), ...data)
 }
 
-export function entriesForWengine(key: WengineKey): TagMapNodeEntries {
+function entriesForWengine(key: WengineKey): TagMapNodeEntries {
   const { lvl, modification } = own.wengine
   const { base_statkey, second_statkey, second_statvalue } = getWengineStat(key)
   const wengineCount = own.common.count.sheet(key)
@@ -57,14 +58,31 @@ export function entriesForWengine(key: WengineKey): TagMapNodeEntries {
   ]
 }
 
-export function cmpSpecialtyAndEquipped(key: WengineKey, num: NumNode) {
-  const weCount = own.common.count.sheet(key)
-  const type = getWengineStat(key).type
-  return cmpGE(weCount, 1, cmpEq(type, own.char.specialty, num))
-}
-
-export function showSpecialtyAndEquipped(key: WengineKey) {
-  const weCount = own.common.count.sheet(key)
-  const type = getWengineStat(key).type
-  return cmpGE(weCount, 1, cmpEq(type, own.char.specialty, 'infer', ''), '')
+/**
+ * The checks that a W-Engine's passive needs: it is equipped, by an Agent of its
+ * specialty.
+ * @returns `gate` makes a value 0 without them, `shown` hides a listing without
+ * them, and `buff` is a `registerBuff` that uses `shown`. `buff` leaves the value
+ * as it is, so wrap that in `gate`.
+ */
+export function wengineBuffs(key: WengineKey) {
+  const count = own.common.count.sheet(key)
+  const { type } = getWengineStat(key)
+  const shown = cmpGE(
+    count,
+    1,
+    cmpEq(type, own.char.specialty, 'infer', ''),
+    ''
+  )
+  return {
+    gate: (value: NumNode) =>
+      cmpGE(count, 1, cmpEq(type, own.char.specialty, value)),
+    shown,
+    buff: (
+      name: string,
+      entries: TagMapNodeEntry | TagMapNodeEntries,
+      team?: boolean,
+      includeOriginalEntry?: boolean
+    ) => registerBuff(name, entries, shown, team, includeOriginalEntry),
+  }
 }

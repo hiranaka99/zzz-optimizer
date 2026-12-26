@@ -7,17 +7,12 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'QingmingBirdcage'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { qingmingCompanionStacks } = allNumConditionals(
   key,
@@ -26,8 +21,7 @@ const { qingmingCompanionStacks } = allNumConditionals(
   dm.maxStacks
 )
 
-const ult_exSpecial_ether_sheer_dmg_ = cmpSpecialtyAndEquipped(
-  key,
+const ult_exSpecial_ether_sheer_dmg_ = gate(
   prod(
     qingmingCompanionStacks,
     percent(subscript(phase, dm.ult_exSpecial_sheer_ether_dmg_))
@@ -36,30 +30,23 @@ const ult_exSpecial_ether_sheer_dmg_ = cmpSpecialtyAndEquipped(
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'crit_',
-    ownBuff.combat.crit_.add(
-      cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.crit_)))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.crit_.add(gate(percent(subscript(phase, dm.crit_))))
   ),
-  registerBuff(
+  buff(
     'qingmingCompanionStacks_ether_dmg_',
     ownBuff.combat.dmg_.ether.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         prod(qingmingCompanionStacks, percent(subscript(phase, dm.ether_dmg_)))
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   ),
   // Listed once, and applied per damage type
-  registerBuff(
+  buff(
     'qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_',
     ownBuff.combat.sheer_dmg_.ether.add(ult_exSpecial_ether_sheer_dmg_),
-    showSpecialtyAndEquipped(key),
     undefined,
     false
   ),

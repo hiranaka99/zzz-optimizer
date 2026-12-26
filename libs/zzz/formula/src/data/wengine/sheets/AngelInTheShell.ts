@@ -7,22 +7,16 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'AngelInTheShell'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { onFieldOrSpecialUsed, enemyAnomaly } = allBoolConditionals(key)
 
-const anomaly_disorder_dmg_ = cmpSpecialtyAndEquipped(
-  key,
+const anomaly_disorder_dmg_ = gate(
   onFieldOrSpecialUsed.ifOn(
     cmpEq(
       own.char.attribute,
@@ -34,20 +28,15 @@ const anomaly_disorder_dmg_ = cmpSpecialtyAndEquipped(
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'passive_anomProf',
-    ownBuff.combat.anomProf.add(
-      cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.anomProf)))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.anomProf.add(gate(percent(subscript(phase, dm.anomProf))))
   ),
-  registerBuff(
+  buff(
     'cond_common_dmg_',
     ownBuff.combat.common_dmg_.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         onFieldOrSpecialUsed.ifOn(
           cmpEq(
             own.char.attribute,
@@ -56,14 +45,12 @@ const sheet = registerWengine(
           )
         )
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   ),
   // Listed once, and applied per damage type
-  registerBuff(
+  buff(
     'cond_anomaly_disorder_dmg_',
     ownBuff.combat.buff_.add(anomaly_disorder_dmg_),
-    showSpecialtyAndEquipped(key),
     undefined,
     false
   ),

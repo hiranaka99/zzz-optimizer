@@ -7,35 +7,27 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
   teamBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'RoaringFurnace'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { chainOrUlt } = allNumConditionals(key, true, 0, dm.maxStacks)
 
-const exSpecial_chain_ult_dazeInc_ = cmpSpecialtyAndEquipped(
-  key,
+const exSpecial_chain_ult_dazeInc_ = gate(
   percent(subscript(phase, dm.exSpecial_chain_ult_dazeInc_))
 )
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
   // Listed once, and applied per damage type
-  registerBuff(
+  buff(
     'exSpecial_chain_ult_dazeInc_',
     ownBuff.combat.dazeInc_.add(exSpecial_chain_ult_dazeInc_),
-    showSpecialtyAndEquipped(key),
     undefined,
     false
   ),
@@ -48,16 +40,12 @@ const sheet = registerWengine(
 
   // Fire DMG triggers it, and it raises the DMG of every Attribute:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Weapon_Ability_14139_1.json#L42-L77
-  registerBuff(
+  buff(
     'team_chainOrUlt_common_dmg_',
     teamBuff.combat.common_dmg_.addOnce(
       key,
-      cmpSpecialtyAndEquipped(
-        key,
-        prod(chainOrUlt, percent(subscript(phase, dm.common_dmg_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(prod(chainOrUlt, percent(subscript(phase, dm.common_dmg_))))
+    )
   )
 )
 export default sheet

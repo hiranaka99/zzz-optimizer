@@ -1,44 +1,31 @@
 import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/ReverbMarkII'
-import { allBoolConditionals, own, registerBuff, teamBuff } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allBoolConditionals, own, teamBuff } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'ReverbMarkII'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { exSpecialOrChainUsed } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'anomMas',
     teamBuff.combat.anomMas.addOnce(
       key,
-      cmpSpecialtyAndEquipped(
-        key,
-        exSpecialOrChainUsed.ifOn(subscript(phase, dm.anomMas_anomProf))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(exSpecialOrChainUsed.ifOn(subscript(phase, dm.anomMas_anomProf)))
+    )
   ),
-  registerBuff(
+  buff(
     'anomProf',
     teamBuff.combat.anomProf.addOnce(
       key,
-      cmpSpecialtyAndEquipped(
-        key,
-        exSpecialOrChainUsed.ifOn(subscript(phase, dm.anomMas_anomProf))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(exSpecialOrChainUsed.ifOn(subscript(phase, dm.anomMas_anomProf)))
+    )
   )
 )
 export default sheet

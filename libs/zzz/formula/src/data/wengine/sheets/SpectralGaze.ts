@@ -13,41 +13,30 @@ import {
   enemyDebuff,
   own,
   ownBuff,
-  registerBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'SpectralGaze'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { hit_aftershock_electric } = allBoolConditionals(key)
 const { spiritLock } = allNumConditionals(key, true, 0, dm.max_stack)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'cond_defRed_',
     enemyDebuff.common.defRed_.addOnce(
       key,
-      cmpSpecialtyAndEquipped(
-        key,
-        hit_aftershock_electric.ifOn(subscript(phase, dm.defRed_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(hit_aftershock_electric.ifOn(subscript(phase, dm.defRed_)))
+    )
   ),
-  registerBuff(
+  buff(
     'cond_impact_',
     ownBuff.combat.impact_.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         sum(
           prod(spiritLock, subscript(phase, dm.impact_)),
           cmpGE(
@@ -57,8 +46,7 @@ const sheet = registerWengine(
           )
         )
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   )
 )
 export default sheet

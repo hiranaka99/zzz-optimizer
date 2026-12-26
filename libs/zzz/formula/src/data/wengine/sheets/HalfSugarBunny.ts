@@ -6,47 +6,30 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
   teamBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'HalfSugarBunny'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { activateExtendEtherVeil } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'passive_enerRegen',
-    ownBuff.combat.enerRegen.add(
-      cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.enerRegen)))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.enerRegen.add(gate(percent(subscript(phase, dm.enerRegen))))
   ),
-  registerBuff(
+  buff(
     'passive_atk_',
-    teamBuff.combat.atk_.addOnce(
-      key,
-      cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.atk_)))
-    ),
-    showSpecialtyAndEquipped(key)
+    teamBuff.combat.atk_.addOnce(key, gate(percent(subscript(phase, dm.atk_))))
   ),
-  registerBuff(
+  buff(
     'passive_hp_',
-    teamBuff.combat.hp_.addOnce(
-      key,
-      cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.hp_)))
-    ),
-    showSpecialtyAndEquipped(key)
+    teamBuff.combat.hp_.addOnce(key, gate(percent(subscript(phase, dm.hp_))))
   ),
   // Unconfirmed whether two wearers stack this (#684). "Only one instance" comes
   // before it in the text, and only ATK and Max HP are `GlobalUnique` in the game
@@ -55,15 +38,13 @@ const sheet = registerWengine(
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Weapon_Ability_14134.json#L33-L41
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Weapon_Ability_14134_1.json#L38-L45
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Weapon_Ability_14145_1.json#L31-L40
-  registerBuff(
+  buff(
     'cond_crit_dmg_',
     teamBuff.combat.crit_dmg_.add(
-      cmpSpecialtyAndEquipped(
-        key,
+      gate(
         activateExtendEtherVeil.ifOn(percent(subscript(phase, dm.crit_dmg_)))
       )
-    ),
-    showSpecialtyAndEquipped(key)
+    )
   )
 )
 export default sheet

@@ -1,38 +1,23 @@
 import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/CinderCobalt'
-import {
-  allBoolConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allBoolConditionals, own, ownBuff, percent } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'CinderCobalt'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { enteringCombatOrSwitchingIn } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'enteringCombatOrSwitchingIn_atk_',
     ownBuff.combat.atk_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        enteringCombatOrSwitchingIn.ifOn(percent(subscript(phase, dm.atk_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(enteringCombatOrSwitchingIn.ifOn(percent(subscript(phase, dm.atk_))))
+    )
   )
 )
 export default sheet

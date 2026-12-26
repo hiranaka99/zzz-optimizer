@@ -1,49 +1,30 @@
 import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/Metanukimorphosis'
-import {
-  allBoolConditionals,
-  own,
-  ownBuff,
-  registerBuff,
-  teamBuff,
-} from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allBoolConditionals, own, ownBuff, teamBuff } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'Metanukimorphosis'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { physical_exSpecial_ult, aftershock } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'physical_exSpecial_ult_anomMas',
     ownBuff.combat.anomMas.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        physical_exSpecial_ult.ifOn(subscript(phase, dm.anomMas))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(physical_exSpecial_ult.ifOn(subscript(phase, dm.anomMas)))
+    )
   ),
-  registerBuff(
+  buff(
     'aftershock_team_anomProf',
     teamBuff.combat.anomProf.addOnce(
       key,
-      cmpSpecialtyAndEquipped(
-        key,
-        aftershock.ifOn(subscript(phase, dm.anomProf))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(aftershock.ifOn(subscript(phase, dm.anomProf)))
+    )
   )
 )
 export default sheet

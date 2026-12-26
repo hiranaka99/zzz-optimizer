@@ -1,32 +1,23 @@
 import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/LunarDecrescent'
-import { allBoolConditionals, own, ownBuff, registerBuff } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allBoolConditionals, own, ownBuff } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'LunarDecrescent'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { chainOrUltUsed } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'common_dmg_',
     ownBuff.combat.common_dmg_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        chainOrUltUsed.ifOn(subscript(phase, dm.common_dmg_))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(chainOrUltUsed.ifOn(subscript(phase, dm.common_dmg_)))
+    )
   )
 )
 export default sheet

@@ -1,48 +1,29 @@
 import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/TheSimmeringPot'
-import {
-  allBoolConditionals,
-  own,
-  ownBuff,
-  percent,
-  registerBuff,
-} from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { allBoolConditionals, own, ownBuff, percent } from '../../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'TheSimmeringPot'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { assistFollowUp } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'cond_dazeInc_',
     ownBuff.combat.dazeInc_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        assistFollowUp.ifOn(percent(subscript(phase, dm.dazeInc_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(assistFollowUp.ifOn(percent(subscript(phase, dm.dazeInc_))))
+    )
   ),
-  registerBuff(
+  buff(
     'cond_common_dmg_',
     ownBuff.combat.common_dmg_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        assistFollowUp.ifOn(percent(subscript(phase, dm.common_dmg_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(assistFollowUp.ifOn(percent(subscript(phase, dm.common_dmg_))))
+    )
   )
 )
 export default sheet

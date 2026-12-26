@@ -7,18 +7,13 @@ import {
   own,
   ownBuff,
   percent,
-  registerBuff,
   teamBuff,
 } from '../../util'
-import {
-  cmpSpecialtyAndEquipped,
-  entriesForWengine,
-  registerWengine,
-  showSpecialtyAndEquipped,
-} from '../util'
+import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'OdeOfResurrectedWings'
 const { phase } = own.wengine
+const { buff, gate } = wengineBuffs(key)
 
 const { refringeTriggered } = allBoolConditionals(key)
 // 3.4 wengine_OdeOfResurrectedWings_gen.json. Both effects last
@@ -37,14 +32,10 @@ const buildupBonus = cmpEq(
 
 const sheet = registerWengine(
   key,
-  entriesForWengine(key),
 
-  registerBuff(
+  buff(
     'passive_anomProf',
-    ownBuff.combat.anomProf.add(
-      cmpSpecialtyAndEquipped(key, subscript(phase, dm.anomProf))
-    ),
-    showSpecialtyAndEquipped(key)
+    ownBuff.combat.anomProf.add(gate(subscript(phase, dm.anomProf)))
   ),
 
   // Needs an `AbnormalDamage` hit, so it covers Attribute Anomaly but not
@@ -58,26 +49,18 @@ const sheet = registerWengine(
   // Not fully settled: the filter's group list does name Disorder. This has no
   // effect today, because only Remielle can trigger Refringe (3.4
   // char_Remielle_gen.json `core`) and Remielle deals no Disorder DMG.
-  registerBuff(
+  buff(
     'cond_anomaly_buff_',
     ownBuff.combat.buff_.addWithDmgType(
       'anomaly',
-      cmpSpecialtyAndEquipped(
-        key,
-        refringeTriggered.ifOn(percent(subscript(phase, dm.anomaly_buff_)))
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(refringeTriggered.ifOn(percent(subscript(phase, dm.anomaly_buff_))))
+    )
   ),
-  registerBuff(
+  buff(
     'cond_common_dmg_',
     teamBuff.combat.common_dmg_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        cmpEq(tagVal('buildup'), 'luminize', buildupBonus, currentBonus)
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+      gate(cmpEq(tagVal('buildup'), 'luminize', buildupBonus, currentBonus))
+    )
   )
 )
 export default sheet
