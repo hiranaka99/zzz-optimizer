@@ -8,7 +8,7 @@ import { currentStatus, renderOptimize } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
-// 3.4 char_Aria_gen.json:217,232–240 and Aria.json:7–34. ZenlessData
+// 3.4 char_Aria_gen.json core, mindscapes and Aria.json. ZenlessData
 // e3945772 BuffTemplateTb Ether_System and AbilityConfigTemplateTb 15011401/2.
 it('uses the Optimize hit mode for M2 Perfect Pitch Abloom during Moment', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
@@ -48,7 +48,7 @@ it('uses the Optimize hit mode for M2 Perfect Pitch Abloom during Moment', async
   }
 }, 30000)
 
-// 3.4 char_Promeia_gen.json:275 and Promeia.json:7–34. A slot 6 Mastery
+// 3.4 char_Promeia_gen.json core and Promeia.json. A slot 6 Mastery
 // disc (consts/src/disc.ts) takes Core F from 148 to 159.1, over the 150 where
 // the squad Abloom bonus starts. Each point above it adds 0.35%.
 it('keeps the saved Perfect Pitch Abloom and raises it with Promeia’s squad bonus', async () => {

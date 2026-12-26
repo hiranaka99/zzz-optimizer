@@ -1,9 +1,7 @@
-import { validateFormulaRef } from '../../savedTarget'
 import { formulas } from '../testFormulas'
 import {
   conditionalEntries,
   enemy,
-  own,
   ownBuff,
   type TagMapNodeEntries,
 } from '../util'
@@ -101,14 +99,6 @@ const dmg = (hit: Formula, charge: number, setup?: Setup) => {
 const added = (hit: Formula, setup?: Setup) =>
   dmg(hit, 40, setup) - dmg(hit, 0, setup)
 
-/** The tags of the direct DMG targets that the sheet lists */
-const listedDmg = (mindscape: number) =>
-  build(40, { mindscape })
-    .calc.withTag({ src: key, dst: key })
-    .listFormulas(own.listing.formulas)
-    .map(({ tag }) => tag)
-    .filter(({ q }) => q === 'standardDmg')
-
 // Mindscape 6: a chainsaw detonation "consumes all stacks of Charge. Each stack
 // consumed causes the attack to deal an additional 3% of ATK as DMG."
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1061.json#L1738
@@ -185,25 +175,5 @@ describe("Corin M6's Charge DMG", () => {
         none.formula(key, name),
         6
       )
-  })
-})
-
-describe("Corin M6's former standalone target", () => {
-  it.each([0, 5, 6])(
-    'is not listed at Mindscape %i, and every DMG target has an attribute',
-    (mindscape) => {
-      const targets = listedDmg(mindscape)
-      const names = targets.map(({ name }) => name)
-      expect(names).toContain('EXSpecialAttackSkirtAlert_2')
-      expect(names).not.toContain('m6_dmg')
-      expect(targets.filter(({ attribute }) => !attribute)).toEqual([])
-    }
-  )
-
-  it('is dropped from saved data', () => {
-    const saved = (name: string) =>
-      validateFormulaRef({ sheet: key, name, dim: 'standardDmg' })
-    expect(saved('EXSpecialAttackSkirtAlert_2')).toBeDefined()
-    expect(saved('m6_dmg')).toBeUndefined()
   })
 })

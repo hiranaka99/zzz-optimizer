@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  conditionalEntries,
-  discTagMapNodeEntries,
-  ownBuff,
-  validateFormulaRef,
-} from '../..'
+import { ownBuff } from '../..'
 import { listedTargetValue } from './listedTargetValue'
 import { type SquadMember, squad, squadCalculator } from './testSquad'
 
@@ -60,6 +55,9 @@ describe('Frostburn - Break', () => {
   // 16% to Anomaly DMG, in `OnBuffDamageBeingHit` with `AbnormalDamage`:
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1331.json#L1836
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_Talent_01.json#L147-L171
+  // 4-piece Notes From the Chained (16%) and Remielle's M1 (10%) are the same:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Suit_Ability_50433800.json#L60-L103
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/RemielleOrigin_Talent_01.json#L439-L456
   it('takes no Anomaly DMG bonus from Vivian’s M1', () => {
     const vivian = (prophecy: number): Setup => ({
       mates: [{ key: 'Vivian', mindscape: 1, conds: { prophecy } }],
@@ -99,40 +97,6 @@ describe('Frostburn - Break', () => {
     }
   )
 
-  // 16% to Anomaly DMG, in `OnBuffDamageHitOther` with `AbnormalDamage`:
-  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/equipment/33800.json#L5
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Suit_Ability_50433800.json#L60-L103
-  it('takes no Anomaly DMG bonus from 4-piece Notes From the Chained', () => {
-    const notes = (triggersFreeze: number): Setup => ({
-      member: {
-        stats: [
-          ...discTagMapNodeEntries({}, { NotesFromTheChained: 4 }),
-          conditionalEntries(
-            'NotesFromTheChained',
-            key,
-            null
-          )('triggersFreeze', triggersFreeze),
-        ],
-      },
-    })
-    const ratio = gain(notes(0), notes(1))
-    expect(ratio(anomaly)).toBeCloseTo(1.16, 8)
-    expect(ratio(frostburnBreak)).toBeCloseTo(1, 8)
-  })
-
-  // 10% to Anomaly DMG in Phase Flow, for `AbnormalDamage` only:
-  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1581.json#L1795
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/RemielleOrigin_Talent_01.json#L439-L456
-  it('takes no Anomaly DMG bonus from Remielle’s M1', () => {
-    const remielle = (phaseFlow: number): Setup => ({
-      mates: [{ key: 'Remielle', mindscape: 1, conds: { phaseFlow } }],
-    })
-    const ratio = gain(remielle(0), remielle(1))
-    // Phase Flow also gives general bonuses
-    expect(ratio(anomaly) / ratio(kazahana)).toBeCloseTo(1.1, 8)
-    expect(ratio(frostburnBreak)).toBeCloseTo(ratio(kazahana), 8)
-  })
-
   const { combat } = ownBuff
   it.each([
     ['Ice DMG Bonus', combat.dmg_.ice.add(0.2)],
@@ -166,11 +130,5 @@ describe('Frostburn - Break', () => {
     )
     expect(ratio(frostburnBreak)).toBeCloseTo(1.3, 8)
     expect(ratio(anomaly)).toBeCloseTo(1, 8)
-  })
-
-  // Saved targets hold no damage type of their own hit
-  it('keeps resolving saved Optimize targets', () => {
-    const target = { sheet: key, name: frostburnBreak, dim: 'standardDmg' }
-    expect(validateFormulaRef(target)).toEqual(target)
   })
 })

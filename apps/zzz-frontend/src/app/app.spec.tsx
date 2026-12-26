@@ -33,6 +33,7 @@ import {
 } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
+import { stubReload } from '../../../../tools/testing/stubReload'
 import App from './App'
 import Header from './Header'
 
@@ -72,21 +73,6 @@ const missingFile = () => {
 /** A part that a page only loads once it renders. */
 const missingPart = () =>
   lazy(async (): Promise<{ default: ComponentType }> => missingFile())
-
-/** Counts the reloads that are requested, since jsdom can't do them. */
-function stubReload() {
-  const reload = vi.fn()
-  const address = location
-  vi.stubGlobal(
-    'location',
-    new Proxy({} as Location, {
-      get: (_, key) =>
-        key === 'reload' ? reload : Reflect.get(address, key, address),
-      set: (_, key, value) => Reflect.set(address, key, value, address),
-    })
-  )
-  return reload
-}
 
 /** Waits long enough for a failed load to have requested a reload. */
 async function expectNoReload(reload: ReturnType<typeof vi.fn>, earlier = 0) {

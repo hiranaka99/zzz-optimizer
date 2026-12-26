@@ -164,7 +164,7 @@ function renderSheet(
   return { view, optimize, choose, target, refresh }
 }
 
-// #141 Testing Decisions, CNPRODWin3.4.0, Core F Physical Vortex.
+// Worked examples in #141, CNPRODWin3.4.0, Core F Physical Vortex.
 it('configures Vortex from Piper’s teammate card with one shared clock and both M1 rows', () => {
   const { view, choose, optimize, refresh } = renderSheet(
     ['Piper', 'Velina', 'Roxy'],
@@ -216,8 +216,8 @@ it('configures Vortex from Piper’s teammate card with one shared clock and bot
   expect(optimize('Piper', hit)).toBe(spent)
 })
 
-// 3.4 stats/Data/Characters/Aria.json, char_Aria_gen.json:192–226,
-// char_Velina_gen.json:245–246 and #141 Ether Vortex (13s remaining).
+// 3.4 stats/Data/Characters/Aria.json, char_Aria_gen.json core, ability,
+// char_Velina_gen.json ability and #141 Ether Vortex (13s remaining).
 it('shows Aria’s Core upgrades on both Optimize listings and Velina’s sheet', () => {
   const members: CharacterKey[] = ['Velina', 'Aria']
   const { view, refresh, choose, optimize } = renderSheet(members)
@@ -264,7 +264,7 @@ it('shows Vortex and Wind Abloom with Promeia above 150 Mastery', () => {
   ).toBeTruthy()
 })
 
-// CNPRODWin3.4.0, #141 Testing Decisions. With five seconds of Burn left,
+// CNPRODWin3.4.0, worked examples in #141. With five seconds of Burn left,
 // spending two Windbite at Core F raises the multiplier from 1,400% to 1,550%.
 it('retains the Vortex clock but withholds a replaced contributor on both listings', () => {
   const members: CharacterKey[] = ['Velina', 'Soldier11', 'Piper']

@@ -106,17 +106,6 @@ describe('FormulaRef catalog invariants', () => {
     }
   })
 
-  it('round-trips Yixuan sheer ability via FormulaRef', () => {
-    const tag = toTag({
-      sheet: 'Yixuan',
-      name: 'BasicAttackCirrusStrike_0',
-      dim: 'sheerDmg',
-    })
-    expect(tag?.q).toBe('sheerDmg')
-    expect(tag?.name).toBe('BasicAttackCirrusStrike_0')
-    expect(formulaCatalog.Yixuan!.BasicAttackCirrusStrike_0.skill).toBe('basic')
-  })
-
   it('allows overlays on generic inst and not on ability-stamped entries', () => {
     const inst = formulaCatalog.Anby!.standardDmgInst
     expect(inst.overlays?.damageType1).toBe(true)
@@ -228,21 +217,24 @@ describe('FormulaRef catalog invariants', () => {
     ])
   })
 
-  it.each([
-    ['a direct hit', 'Anby', 'BasicAttackTurboVolt_0', 'standardDmg', true],
-    ['Sheer DMG', 'Yixuan', 'BasicAttackCirrusStrike_0', 'sheerDmg', true],
-    ['an Anomaly', 'Anby', 'anomalyDmgInst', 'anomalyDmg', true],
-    ['Disorder', 'Anby', 'disorderDmgInst_electric', 'anomalyDmg', true],
-    ['Abloom', 'Phoenix', 'basicAbloomDmg', 'anomalyDmg', true],
-    ['Wind Abloom', 'Velina', 'windAbloomDmg', 'derivedDmg', true],
-    ['Daze', 'Anby', 'BasicAttackTurboVolt_0', 'dazeBuildup', false],
-    ['Anomaly Buildup', 'Anby', 'BasicAttackTurboVolt_0', 'anomBuildup', false],
-    ['a shield', 'Seth', 'core_shield', 'shield', false],
-    ['a stat', STAT_SHEET, 'atk', 'final', false],
-  ] as const)('%s, %s %s %s: is DMG %s', (_, sheet, name, dim, damage) => {
-    const ref = validateFormulaRef({ sheet, name, dim })!
-    expect(ref).toBeDefined()
-    expect(isDamageRef(ref)).toBe(damage)
+  it('gives every direct DMG target an attribute, unless it varies or is unknown', () => {
+    const missing = Object.values(formulaCatalog)
+      .flatMap((entries) => Object.values(entries))
+      .filter(({ dims }) => dims.standardDmg && !dims.standardDmg.attribute)
+      // Lumiflux hits take another member's attribute, see remielleFlux.ts
+      .filter(({ sheet }) => sheet !== 'Remielle')
+      .map(({ sheet, name }) => `${sheet} ${name}`)
+    expect(missing.sort()).toEqual([
+      'BigCylinder damage',
+      'CannonRotor damage',
+      // Unconfirmed (#466)
+      'JuFufu m6_dmg',
+      'Seed m6_dmg',
+      // These copy an attribute, see velinaCyclone.ts and yuzuhaFlavorMatch.ts
+      'Velina SweepingCyclone_1',
+      'Yuzuha BasicAttackSugarburstSparklesMax_0',
+      'Yuzuha BasicAttackSugarburstSparkles_0',
+    ])
   })
 
   it('sameFormula ignores dim', () => {

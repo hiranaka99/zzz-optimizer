@@ -1,6 +1,5 @@
 import { render } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { incompleteCharSheets } from './incompleteSheets'
 import {
   label,
   nangongYuSheet,
@@ -32,8 +31,4 @@ it('shows the Core Passive stats, and the 30s buff only while its setting is on'
   view.rerender(nangongYuSheet({ core: 6, conds: { coreBuff: 1 } }))
   for (const [title, value] of Object.entries(buffs))
     expect(row(title)).toMatch(new RegExp(`${value}(\\.0)?%`))
-})
-
-it('has no incomplete-sheet warning', () => {
-  expect(incompleteCharSheets.NangongYu).toBeUndefined()
 })

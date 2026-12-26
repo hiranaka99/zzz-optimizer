@@ -17,8 +17,8 @@ function changeShare(member: string, value: string, card = 0) {
   fireEvent.blur(input)
 }
 
-// ZZZ 3.4 stats/Data/Characters/Piper.json:15, wengine_JoyauDore_gen.json:6.
-// Remielle takes Wind from the next member, Velina (Velina.json:4).
+// ZZZ 3.4 stats/Data/Characters/Piper.json, wengine_JoyauDore_gen.json
+// phaseDescs. Remielle takes Wind from the next member, Velina (Velina.json).
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/TextMap/TextMap_ENTemplateTb.json#L123010
 it('syncs Piper’s coverage on both two-stack cards and counts the squad AP once', async () => {
   const database = new ZzzDatabase(1, new SandboxStorage(), validation)
@@ -58,8 +58,8 @@ it('syncs Piper’s coverage on both two-stack cards and counts the squad AP onc
   expect(values('Velina')).toEqual(['100', '100'])
 }, 20000)
 
-// ZZZ 3.4 stats/Data/Characters/Roxy.json:15 and
-// dm-localization/assets/locales/en/wengine_JoyauDore_gen.json:6.
+// ZZZ 3.4 stats/Data/Characters/Roxy.json and
+// dm-localization/assets/locales/en/wengine_JoyauDore_gen.json phaseDescs.
 it('saves Roxy’s Windswept coverage separately on Velina’s Joyau Dore card', async () => {
   const storage = new SandboxStorage()
   const database = new ZzzDatabase(1, storage, validation)
@@ -99,8 +99,8 @@ it('saves Roxy’s Windswept coverage separately on Velina’s Joyau Dore card',
   expect(score() / full).toBeCloseTo(63 / 123, 8)
 }, 20000)
 
-// 3.4 stats/Data/Characters/Velina.json:15,28–34 (165 AP at Core F),
-// wengine_JoyauDore_gen.json:6 (+70 wearer, +60 squad). Remielle's EX
+// 3.4 stats/Data/Characters/Velina.json (165 AP at Core F),
+// wengine_JoyauDore_gen.json phaseDescs (+70 wearer, +60 squad). Remielle's EX
 // takes Wind from the next member, Velina (formula/src/data/char/remielleFlux.ts).
 it('keeps coverage but switches the stack control when Velina takes Joyau Dore from Remielle', async () => {
   const storage = new SandboxStorage()

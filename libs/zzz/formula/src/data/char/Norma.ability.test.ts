@@ -22,8 +22,8 @@ function build(
 const enemyStun = (s: ReturnType<typeof squad>) =>
   s.calc.compute(enemy.common.stun_).val
 
-// 3.4 char_Norma_gen.json:245–249 (Additional Ability) and :266 (M2);
-// stats/Data/Characters/Norma.json:259 (abilityParams: 3% Stun DMG Multiplier
+// 3.4 char_Norma_gen.json ability (Additional Ability) and mindscapes.2 (M2);
+// stats/Data/Characters/Norma.json (abilityParams: 3% Stun DMG Multiplier
 // per Tech Divide stack up to 10, ATK 44 + 14 per level up to 870, 20% squad
 // DMG) and :262 (M2: 6% per stack). From HakushinData c89ce79 character/1571.json.
 describe('Norma — Advantage in Numbers', () => {

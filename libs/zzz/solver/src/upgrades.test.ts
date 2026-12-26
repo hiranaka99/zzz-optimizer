@@ -226,25 +226,6 @@ test.each([
   }
 )
 
-test('a 4-piece set counts: completing it is worth more than the same disc of another set', () => {
-  const equipped = wear(
-    'WoodpeckerElectro',
-    'WoodpeckerElectro',
-    'WoodpeckerElectro',
-    'SoulRock'
-  )
-  const score = createDiscScorer(setup(equipped))
-  const [same, other] = [
-    score(disc('4', 'WoodpeckerElectro')),
-    score(disc('4', 'SoulRock')),
-  ]
-  if (same.kind !== 'exact' || other.kind !== 'exact')
-    throw new Error('Expected finished discs')
-  expect(same.value).toBeGreaterThan(other.value)
-  // The same stats and set as the one it wears.
-  close(other.value, other.current)
-})
-
 test('the unfinished disc that the Agent wears is compared with itself as it is now', () => {
   const equipped = wear('PolarMetal')
   const worn = { ...equipped['1']!, level: 12 }

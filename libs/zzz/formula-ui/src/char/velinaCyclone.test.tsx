@@ -12,7 +12,6 @@ import {
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { OptTargetSelectedLabel } from '../optTargetDisplay'
-import { incompleteCharSheets } from './incompleteSheets'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
 const key = 'Velina'
@@ -96,7 +95,6 @@ it('explains the verified Lumiflux setup and contributor limits', () => {
       'Vortex and Wind Abloom each use buildup from one agent at a time.'
     )
   ).toBeTruthy()
-  expect(incompleteCharSheets.Velina).toBeUndefined()
 })
 
 it('locks one localized Tint and shows the same two hits as Optimize', () => {

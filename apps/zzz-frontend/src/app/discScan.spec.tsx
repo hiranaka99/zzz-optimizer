@@ -26,6 +26,7 @@ import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/e
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import statKey_gen from '../../../../libs/zzz/localization/assets/locales/en/statKey_gen.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
+import { stubReload } from '../../../../tools/testing/stubReload'
 
 vi.setConfig({ testTimeout: 30_000 })
 const i18n = createInstance()
@@ -549,23 +550,6 @@ it.each<{
     ])
   }
 )
-
-function stubReload() {
-  const reload = vi.fn()
-  const address = location
-  vi.stubGlobal(
-    'location',
-    new Proxy({} as Location, {
-      get: (_, key) => {
-        if (key === 'reload') return reload
-        const value = Reflect.get(address, key, address)
-        return typeof value === 'function' ? value.bind(address) : value
-      },
-      set: (_, key, value) => Reflect.set(address, key, value, address),
-    })
-  )
-  return reload
-}
 
 it.each(['loadError', 'coreLoadReject'] as const)(
   'ends the scan with a reload message without auto-reloading when OCR fails with %s',

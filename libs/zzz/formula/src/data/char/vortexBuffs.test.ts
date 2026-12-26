@@ -8,7 +8,7 @@ function expectUnchangedVortex(before: number, after: number) {
 }
 
 // 3.4 HakushinData c89ce79: character/1261.json:2049–2053 (18%),
-// weapon/14156.json:96–99 (7%) and char_Velina_gen.json:245–246 (10%).
+// weapon/14156.json:96–99 (7%) and char_Velina_gen.json ability (10%).
 // Catalysis cannot trigger M4, but an earlier Assault or Disorder can.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/JsonBytes/NewAbility/AvatarAbility/JaneDoeAbility/JaneDoe_Talent_03.json#L40-L101
 it('adds an active Jane M4 once alongside Tea Party and Joyau Dore on both Vortex targets', () => {
@@ -48,7 +48,7 @@ it('adds an active Jane M4 once alongside Tea Party and Joyau Dore on both Vorte
   expect(damage(1, 1) / base).toBeCloseTo(1.35 / 1.1, 8)
 })
 
-// 3.4 stats/Data/Characters/Roxy.json:4 and Jane M4 above. No Tea Party.
+// 3.4 stats/Data/Characters/Roxy.json and Jane M4 above. No Tea Party.
 it('applies Jane M4 to Roxy’s Vortex without Velina in the squad', () => {
   const attack = (triggered: number) =>
     squad([
@@ -70,7 +70,7 @@ it('applies Jane M4 to Roxy’s Vortex without Velina in the squad', () => {
   expect(on('Roxy', shock)).toBe(on('Anby', shock))
 })
 
-// 3.4 char_Alice_gen.json:246. M2 specifies Assault and Disorder.
+// 3.4 char_Alice_gen.json mindscapes.2. M2 specifies Assault and Disorder.
 it('keeps Alice’s M2 Assault bonus off Physical Vortex', () => {
   const attack = (mindscape: number) =>
     squad([{ key: 'Velina' }, { key: 'Alice', mindscape }]).formula
@@ -84,8 +84,8 @@ it('keeps Alice’s M2 Assault bonus off Physical Vortex', () => {
   expectUnchangedVortex(off('Velina', hit), on('Velina', hit))
 })
 
-// 3.4 char_Vivian_gen.json:285–293. Prophecy gives 16% to Anomaly DMG.
-// The 12% for Corruption does not enter the Vortex multiplier.
+// 3.4 char_Vivian_gen.json ability, mindscapes.1. Prophecy gives 16% to Anomaly
+// DMG. The 12% for Corruption does not enter the Vortex multiplier.
 it('applies Vivian’s M1 but excludes her Corruption bonus from Ether Vortex', () => {
   const damage = (prophecy: number) =>
     squad([
@@ -123,7 +123,7 @@ it('keeps Notes From the Chained on the Ice contributor', () => {
   expect(on('Ellen', hit)).toBe(off('Velina', hit))
 })
 
-// 3.4 char_Kafka_gen.json:254. M1 gives the squad 25% Disorder DMG.
+// 3.4 char_Kafka_gen.json mindscapes.1. M1 gives the squad 25% Disorder DMG.
 it('excludes a squad Disorder bonus even when it reaches the Wind owner', () => {
   const attack = (mindscape: number) =>
     squad([{ key: 'Velina' }, { key: 'Kafka', mindscape }]).formula

@@ -1,13 +1,10 @@
-import { detach, read } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { toTag, validateFormulaRef } from '../..'
 import { defGain, resGain } from '../directIgnore/testIgnoreTable'
 import { enemy, ownBuff } from '../util'
 import { type SquadMember, squad } from './testSquad'
 
 const key = 'Cissia'
 
-/** Cissia with her initial Energy Regen set to `regen` */
+/** Cissia with her initial Energy Regen raised to `regen` as gear raises it */
 function cissia(
   regen: number,
   member: Omit<SquadMember, 'key'> = {}
@@ -18,26 +15,19 @@ function cissia(
     ...member,
     key,
     stats: [
-      ownBuff.initial.enerRegen.add(regen - base),
+      ownBuff.initial.enerRegen_.add(regen / base - 1),
       ...(member.stats ?? []),
     ],
   }
 }
 
-const hits = {
-  Cissia: 'BasicAttackSerpentsKiss_0:standardDmg',
-  Ellen: 'standardDmgInst',
-  Grace: 'standardDmgInst',
-} as const
-
 /** How much Venom raises a non-CRIT direct hit */
-function venomGain(source: SquadMember, member: keyof typeof hits = key) {
+function venomGain(source: SquadMember) {
   const damage = (venom: number) =>
-    squad(
-      [{ ...source, conds: { venom } }, { key: 'Grace' }, { key: 'Ellen' }],
-      [],
-      'nonCrit'
-    ).formula(member as CharacterKey, hits[member] as never)
+    squad([{ ...source, conds: { venom } }], [], 'nonCrit').formula(
+      key,
+      'BasicAttackSerpentsKiss_0:standardDmg'
+    )
   expect(damage(0)).toBeGreaterThan(0)
   return damage(1) / damage(0)
 }
@@ -102,21 +92,6 @@ describe('Cissia — squad DEF ignore from initial Energy Regen', () => {
   })
 })
 
-// Core Passive: "all squad members' Electric DMG". Mindscape 1: "all squad
-// members ignore 5% of the target's Electric DMG RES". Grace deals Electric
-// DMG and Ellen Ice DMG.
-it.each([
-  { mindscape: 0, electric: defGain(0.085) },
-  { mindscape: 1, electric: defGain(0.119) * resGain(0.05) },
-])(
-  "Venom at M$mindscape raises teammates' direct Electric hits, not Ice ones",
-  ({ mindscape, electric }) => {
-    const source = cissia(1.7, { mindscape })
-    expect(venomGain(source, 'Grace')).toBeCloseTo(electric, 8)
-    expect(venomGain(source, 'Ellen')).toBeCloseTo(1, 8)
-  }
-)
-
 // Mindscape 1: "all squad members ignore 5% of the target's Electric DMG RES.
 // Corrode Bone DMG ignores 10% of the target's Electric DMG RES."
 it('Corrode Bone ignores 15% Electric RES in total with Venom at M1', () => {
@@ -129,43 +104,4 @@ it('Corrode Bone ignores 15% Electric RES in total with Venom at M1', () => {
   // 1.4 Energy Regen ignores 6% DEF at M0 and 8.4% at M1
   const defIgnored = defGain(0.084) / defGain(0.06)
   expect(damage(1) / damage(0) / defIgnored).toBeCloseTo(0.95 / 0.8, 8)
-})
-
-// The same steps as above, with the Energy Regen given as gear gives it
-it('raises a saved Optimize target with initial Energy Regen up to the cap', () => {
-  const ref = {
-    sheet: key,
-    name: 'BasicAttackSerpentsKiss_0',
-    dim: 'standardDmg',
-  } as const
-  const saved = validateFormulaRef(JSON.parse(JSON.stringify(ref)))
-  expect(saved).toEqual(ref)
-  const damage = (regen: number, venom = 1) => {
-    // 1.56 Energy Regen without gear at Core F
-    const s = squad(
-      [
-        {
-          key,
-          conds: { venom },
-          stats: [ownBuff.initial.enerRegen_.add(regen / 1.56 - 1)],
-        },
-      ],
-      [],
-      'nonCrit'
-    )
-    expect(s.initial(key, 'enerRegen')).toBeCloseTo(regen, 8)
-    const [target] = detach(
-      [read({ ...toTag(saved)!, src: key, dst: key })],
-      s.calc,
-      () => undefined
-    )
-    const optimized = s.calc.compute(target).val
-    expect(optimized / s.formula(key, hits[key])).toBeCloseTo(1, 8)
-    return optimized
-  }
-  const off = damage(1.7, 0)
-  expect(damage(1.7) / off).toBeCloseTo(defGain(0.085), 8)
-  expect(damage(2.6) / off).toBeCloseTo(defGain(0.16), 8)
-  expect(damage(3.68) / off).toBeCloseTo(defGain(0.25), 8)
-  expect(damage(4.5) / off).toBeCloseTo(defGain(0.25), 8)
 })

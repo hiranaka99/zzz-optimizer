@@ -70,7 +70,6 @@ import { loadTeamSheets } from '../teamSheets'
 import { BuildCalcProvider, CharCalcProvider } from './CharCalcProvider'
 import { CharStatsDisplay } from './CharStatsDisplay'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { incompleteCharSheets } from './incompleteSheets'
 import { useLuminizeTargetNotices } from './OrdinaryLuminizeStatus'
 
 beforeAll(() => {
@@ -144,7 +143,7 @@ function TeamBuffs({ teammateKey }: { teammateKey: CharacterKey }) {
   ))
 }
 
-// 3.4 char_Aria_gen.json:221–227. At 10s, Collaborative Stage adds 3s
+// 3.4 char_Aria_gen.json ability. At 10s, Collaborative Stage adds 3s
 // to Nicole’s Corruption, taking Ether Disorder from 450% to 825%.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L151-L187
 it('updates Nicole’s equipped Ether Disorder score and Aria’s teammate card together', async () => {
@@ -186,7 +185,7 @@ it('updates Nicole’s equipped Ether Disorder score and Aria’s teammate card 
 })
 
 // 3.4, #310. Genesis Flare's 450% plus Yanagi's Core 0 bonus of 125%
-// (char_Yanagi_gen.json:177). The 25% Fire DMG bonus is synthetic.
+// (char_Yanagi_gen.json core). The 25% Fire DMG bonus is synthetic.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/BuffTemplateTb.json#L596-L631
 it('keeps Fire and additive Disorder bonuses on Sunbringer’s Optimize target', async () => {
   const key = 'Sunbringer'
@@ -226,10 +225,11 @@ it('keeps Fire and additive Disorder bonuses on Sunbringer’s Optimize target',
   expect(result.current).toBeCloseTo(base * 1.25 * (575 / 450), 8)
 })
 
-// ZZZ 3.4 char_Aria_gen.json:138. Delusion Reprise grants the whole squad
-// 50 ATK for 30s and replaces the previous instance when reactivated.
-// Sunna.json:7–34 and HakushinData c89ce79 character/1491.json:701,1569.
-// Lv. 1 with no equipment or Core upgrades grants 30% of 108 ATK.
+// ZZZ 3.4 char_Aria_gen.json chain.Ultimate100Energy. Delusion Reprise grants
+// the whole squad 50 ATK for 30s and replaces the previous instance when
+// reactivated. Sunna.json and HakushinData c89ce79
+// character/1491.json:701,1569. Lv. 1 with no equipment or Core upgrades grants
+// 30% of 108 ATK.
 const squadBuffs = {
   Aria: {
     labels: ariaLabels,
@@ -482,7 +482,7 @@ it('keeps Lucia’s M6 ATK from another Ether Veil or a squad member’s Wellspr
         .at(-1)!
     )
   const check = (atk: number) => expect(state.score()).toBeCloseTo(atk, 6)
-  // Level 1 ATK and HP, from stats/Data/Characters/Lucia.json:8-12
+  // Level 1 ATK and HP, from stats/Data/Characters/Lucia.json
   const baseline = 109
   const inVeil = baseline + 681 * 0.02
   check(baseline)
@@ -702,7 +702,7 @@ it('keeps White Water Ballad’s CRIT Rate from its saved setting or a squad mem
   check(false)
 })
 
-// HakushinData c89ce79 character/1491.json:1679. Anby.json:8, level 1 ATK.
+// HakushinData c89ce79 character/1491.json:1679. Anby.json, level 1 ATK.
 it('shows Sunna’s M2 ATK from another Veil or Aria and ignores locked saved settings', async () => {
   const { storage, database } = await veilSquad()
   database.chars.set('Anby', { level: 1, promotion: 0, core: 0 })
@@ -736,17 +736,9 @@ it('shows Sunna’s M2 ATK from another Veil or Aria and ignores locked saved se
   expect(shared.view.getByText('10%')).toBeTruthy()
 })
 
-it('explains which Cat’s Gaze bonuses and trigger mechanics remain unmodelled', () => {
-  const note = incompleteCharSheets.Sunna?.note
-  expect(note).toMatch(/Focused Creation!/)
-  expect(note).toMatch(/skill-specific bonuses/i)
-  expect(note).toMatch(/unverified/)
-  expect(note).toMatch(/Claw Sharpener/)
-  expect(note).not.toMatch(/Mindscape 6 is not modelled|only base stats/i)
-})
-
-// ZZZ 3.4, Anby.json:7–41 and HakushinData c89ce79 character/1491.json:1654,1673,1691.
-// Lv. 1 Turbo Volt starts at 95 × 31.2%, with 50 Level Factor vs 50 DEF.
+// ZZZ 3.4, Anby.json and HakushinData c89ce79
+// character/1491.json:1654,1673,1691. Lv. 1 Turbo Volt starts at 95 × 31.2%,
+// with 50 Level Factor vs 50 DEF.
 it('keeps Sunna’s combat states and Anby’s displayed and saved hit in sync', async () => {
   await loadTeamSheets(['Anby', 'Sunna', 'Ellen'], [])
   i18n.addResourceBundle('en', 'char_Anby_gen', anby)
@@ -908,7 +900,7 @@ function useCatsGazeTarget(key: CharacterKey) {
   }
 }
 
-// 3.4 Sunna.json:7–34 and HakushinData c89ce79 character/1491.json:1569,1679,1703.
+// 3.4 Sunna.json and HakushinData c89ce79 character/1491.json:1569,1679,1703.
 // Lv1 Core 0, 108 initial ATK gives 3.24% extra CRIT DMG.
 it('suspends and restores Sunna’s saved Cat’s Gaze with Focused Creation!', async () => {
   const key = 'Sunna'
@@ -1319,19 +1311,6 @@ it.each([
   20_000
 )
 
-// #264, #266: one shared store is modelled. The evidence issues track the rest.
-it('warns about Remielle’s remaining limitations and links their evidence issues', () => {
-  const warning = incompleteCharSheets.Remielle!
-  expect(warning.issues).toEqual([260, 261, 262])
-  const note = String(warning.note)
-  expect(note).not.toMatch(/separately|solo/i)
-  for (const caveat of [
-    /teammate of Remielle’s level/i,
-    /ordinary damage still needs verification/i,
-  ])
-    expect(note).toMatch(caveat)
-})
-
 // 3.4 stats/Data/Characters/{Billy,Ben}.json and Wengine/{CannonRotor,BigCylinder}.json.
 it.each([
   ['Billy', 'CannonRotor', 'BigCylinder'],
@@ -1404,8 +1383,8 @@ it('reopens the selected Special Voidflare cast without reviving a canceled refi
     database.teams.setConditional(key, key, name, key, null, value)
   const entry = reopen()!
   expect(entry).toBeGreaterThan(0)
-  // 3.4 char_Remielle_gen.json:270,285,347. Radiant Turn alone follows
-  // Phase Flow, so the entry store has already been cleared.
+  // 3.4 char_Remielle_gen.json core, mindscapes.1, mindscapes.6. Radiant Turn
+  // alone follows Phase Flow, so the entry store has already been cleared.
   set('phaseFlow', 2)
   expect(reopen()).toBeUndefined()
   set('m6SpecialVoidflares', 1)
@@ -1465,7 +1444,8 @@ it('does not turn unsupported saved choices into Lumiflux Tint or Ultimate Abloo
   expect(result.current).toBeGreaterThan(0)
 })
 
-// #141 Testing Decisions, CNPRODWin3.4.0. Joyau Dore at Lv. 1 gives 1.488 initial Energy Regen.
+// Worked examples in #141, CNPRODWin3.4.0. Joyau Dore at Lv. 1 gives 1.488
+// initial Energy Regen.
 it('reopens Velina’s generated build and suspends the Ultimate target until eligible again', async () => {
   const key = 'Velina'
   await loadTeamSheets([key, 'Piper', 'Anby'], ['JoyauDore'])
@@ -1804,7 +1784,7 @@ it('keeps a preview calculator across unrelated equips and tracks its gear, Agen
 })
 
 // Dialyn's Additional Ability: 320% ATK of the Attack Agent before Dialyn
-// (char_Dialyn_gen.json:272), who is the last teammate on Dialyn's page
+// (char_Dialyn_gen.json ability), who is the last teammate on Dialyn's page
 it('reads the previous squad member of Dialyn from the saved squad and its gear', async () => {
   await loadTeamSheets(
     ['Dialyn', 'Billy', 'Soldier11', 'Nicole'],
@@ -2053,9 +2033,10 @@ function openSheet(
   }
 }
 
-// 3.4 Aria.json and Anby.json:7–34, char_Aria_gen.json:138–141,217,232–240.
-// ZenlessData e3945772 AbilityConfigTemplateTb 15011401/2 and BuffTemplateTb
-// Ether_System / Electric_System. 151 Mastery gives 50.5% rate at 25% DMG.
+// 3.4 Aria.json and Anby.json, char_Aria_gen.json chain.Ultimate100Energy,
+// core, mindscapes. ZenlessData e3945772 AbilityConfigTemplateTb 15011401/2 and
+// BuffTemplateTb Ether_System / Electric_System. 151 Mastery gives 50.5% rate
+// at 25% DMG.
 it('saves Moment independently of Veil and matches Abloom on the sheet and in Optimize', async () => {
   await loadTeamSheets(['Aria', 'Anby'], [])
   i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
@@ -2131,7 +2112,7 @@ it('saves Moment independently of Veil and matches Abloom on the sheet and in Op
     state.database.teams.setTargetSettings('Aria', { critMode: 'crit' })
   )
   check(shock(0) * normal * 1.25, '16%')
-  // Aria.json:80–86. The direct Lv. 1 third hit deals 275% of Aria's ATK.
+  // Aria.json. The direct Lv. 1 third hit deals 275% of Aria's ATK.
   act(() => {
     state.database.teams.setTargetHit('Aria', {
       sheet: 'Aria',
@@ -2151,7 +2132,7 @@ it('saves Moment independently of Veil and matches Abloom on the sheet and in Op
   }
 }, 30000)
 
-// 3.4 Aria.json:7–34, char_Aria_gen.json:216 and ZenlessData e3945772
+// 3.4 Aria.json, char_Aria_gen.json core and ZenlessData e3945772
 // Aria_UniqueSkill.json:123–135,443–515. At Core F, 151 initial Mastery
 // contributes 415.25% of Ether_System (BuffTemplateTb.json, 62.5% ATK).
 it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and damage', async () => {
@@ -2218,8 +2199,8 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
   choose(getCharacterMeta('Aria').id)
   check('635.25%', tick * 6.3525 * 1.75)
   choose(getCharacterMeta('Anby').id)
-  // 3.4 Anby.json:7–34, Electric_System 125% (BuffTemplateTb.json:40–334).
-  // char_Aria_gen.json:217, 14.3% per ten points, 154 Mastery and Stun.
+  // 3.4 Anby.json, Electric_System 125% (BuffTemplateTb.json:40–334).
+  // char_Aria_gen.json core, 14.3% per ten points, 154 Mastery and Stun.
   const shock =
     (95 + 59 * 5.423 + 169 + 75) * 1.25 * 0.93 * 2 * (794 / (794 + 953))
   const expected = shock * 3.3033 * 1.75

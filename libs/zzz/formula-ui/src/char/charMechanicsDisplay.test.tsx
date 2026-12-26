@@ -200,7 +200,7 @@ function renderSheet(
   }
 }
 
-// 3.4 char_Aria_gen.json:192–216. The field shows the bonus alone.
+// 3.4 char_Aria_gen.json core. The field shows the bonus alone.
 it('shows Aria’s Core Anomaly Proficiency once at the selected rank', () => {
   const { show } = renderSheet('Aria', 0, ['listConditional', 'numConditional'])
   expectField('Anomaly Proficiency', '90')
@@ -242,9 +242,10 @@ function chooseContributor(name: string, agent: string) {
   fireEvent.change(field, { target: { value: option.value } })
 }
 
-// ZZZ 3.4 stats/Data/Characters/{Aria,Remielle}.json and char_Aria_gen.json:192–216.
-// char_Remielle_gen.json:210,266–278: Lv.1 Assist, Core F, two Anomaly agents.
-// #172 ordinary estimate with three Voidflares and the default 953 DEF.
+// ZZZ 3.4 stats/Data/Characters/{Aria,Remielle}.json and char_Aria_gen.json
+// core. char_Remielle_gen.json assist.AssistFlowerFeatherDance, core, ability:
+// Lv.1 Assist, Core F, two Anomaly agents. #172 ordinary estimate with three
+// Voidflares and the default 953 DEF.
 it('updates ordinary Luminize on the sheet and saved Optimize target with Aria’s Core', async () => {
   await loadTeamSheets(['Nicole'], [])
   const { setTeammate, setTeammateCore } = renderSheet('Remielle', 0, [], {
@@ -508,8 +509,8 @@ it('labels what the full store holds on the sheet and in Optimize', async () => 
   contents('1 Special Physical + 1 Electric + 1 Physical')
 }, 20_000)
 
-// #264, #266. 3.4 char_Remielle_gen.json:270,285: Phase Flow clears Special
-// Voidflares, so only a store without them stays available.
+// #264, #266. 3.4 char_Remielle_gen.json core, mindscapes.1: Phase Flow clears
+// Special Voidflares, so only a store without them stays available.
 it('shows no live full-store value while a kind it holds is unavailable', async () => {
   const { setTeammate } = renderSheet('Remielle', 1, [], {
     sheet: 'Remielle',
@@ -557,7 +558,7 @@ it('explains the shared store beside the full-store and single-kind targets', ()
   expect(screen.queryByText(/Mixed stores.*unverified/)).toBeNull()
 })
 
-// ZZZ 3.4, #172 [B]. Anby supplies Attribute Flux without Invitation to Bloom.
+// ZZZ 3.4, #172. Anby supplies Attribute Flux without Invitation to Bloom.
 it('shares Remielle’s buff windows across her sheet and Optimize', async () => {
   const { setTeammate } = renderSheet('Remielle', 2, [], {
     sheet: 'Remielle',

@@ -62,7 +62,7 @@ it('lists the same Fire Vortex for the only Wind owner and Burn contributor', as
   expect(targets('Velina')).toEqual(targets('Burnice'))
 })
 
-// 3.4 stats/Data/Characters/Promeia.json:14,15,33 and char_Promeia_gen.json:275.
+// 3.4 stats/Data/Characters/Promeia.json and char_Promeia_gen.json core.
 // Core F gives 148 Mastery and 114 AP. Each point above 150 adds 1.5 AP.
 it('uses Promeia’s AP with the Core conversion for Roxy’s Ice Vortex on both lists', async () => {
   const targets = (members: CharacterKey[], extra: number) =>
@@ -95,7 +95,7 @@ it('keeps individual Vortex targets without summing ambiguous sources when Velin
     expect(owners(key).vortexDmgInst_physical).toBeGreaterThan(0)
 })
 
-// 3.4 tooltips_gen.json:396–399. Windswept settles the other Anomaly
+// 3.4 tooltips_gen.json 3000004. Windswept settles the other Anomaly
 // regardless of which Wind agent owns the hit. Lumiflux cannot supply it.
 it('keeps Refringed Burn on both Vortex lists with Roxy as the Wind owner', async () => {
   const active = conditionalEntries(
@@ -114,9 +114,9 @@ it('keeps Refringed Burn on both Vortex lists with Roxy as the Wind owner', asyn
 
 const select = conditionalEntries('Velina', 'Velina', null)
 
-// 3.4 stats/Data/Characters/Aria.json and char_Aria_gen.json:216–226.
+// 3.4 stats/Data/Characters/Aria.json and char_Aria_gen.json core, ability.
 // #141 Ether Vortex: 650% + 125% × 13s, including Collaborative Stage once.
-// char_Velina_gen.json:245–246, Tea Party grants another 10% at M0.
+// char_Velina_gen.json ability, Tea Party grants another 10% at M0.
 it('uses Aria’s Corruption when inferred or selected alongside Nicole', async () => {
   const solo = await squad(['Velina', 'Aria'])
   const atk = 124 + 59 * 7.4992 + 222 + 75

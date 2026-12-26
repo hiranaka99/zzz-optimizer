@@ -129,7 +129,7 @@ function squad({
 }
 
 // 3.4 stats/Data/Characters/Promeia.json (112 + 36 at F) and
-// char_Promeia_gen.json:275. A point of initial Mastery above 150 adds 0.35%
+// char_Promeia_gen.json core. A point of initial Mastery above 150 adds 0.35%
 // squad Abloom DMG. It joins the 10% of Velina's Tea Party.
 it('raises Wind Abloom with Promeia’s squad Abloom bonus, but not Windswept or Vortex', () => {
   const compare = (mastery: number) =>
@@ -149,7 +149,7 @@ it('raises Wind Abloom with Promeia’s squad Abloom bonus, but not Windswept or
   }
 })
 
-// #141 Testing Decisions, CNPRODWin3.4.0 abilities 15611201–15611207.
+// Worked examples in #141, CNPRODWin3.4.0 abilities 15611201–15611207.
 it.each([
   [0, 0.85, 1.35],
   [1, 0.95, 1.55],

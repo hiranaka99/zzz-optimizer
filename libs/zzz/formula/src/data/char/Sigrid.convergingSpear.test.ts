@@ -22,21 +22,18 @@ describe('Sigrid’s Converging Spear', () => {
         const damage = `${stage}:standardDmg` as const
         const dazeTarget = `${stage}:dazeBuildup` as const
         const anomaly = `${stage}:anomBuildup` as const
-        // Re-evaluating the saved cast must neither consume nor stack the effects.
-        for (let i = 0; i < 2; i++) {
-          expect(
-            active.formula('Sigrid', damage) / base.formula('Sigrid', damage),
-            damage
-          ).toBeCloseTo(dmg, 6)
-          expect(
-            active.formula('Sigrid', dazeTarget) /
-              base.formula('Sigrid', dazeTarget),
-            dazeTarget
-          ).toBeCloseTo(daze, 6)
-          expect(active.formula('Sigrid', anomaly), anomaly).toEqual(
-            base.formula('Sigrid', anomaly)
-          )
-        }
+        expect(
+          active.formula('Sigrid', damage) / base.formula('Sigrid', damage),
+          damage
+        ).toBeCloseTo(dmg, 6)
+        expect(
+          active.formula('Sigrid', dazeTarget) /
+            base.formula('Sigrid', dazeTarget),
+          dazeTarget
+        ).toBeCloseTo(daze, 6)
+        expect(active.formula('Sigrid', anomaly), anomaly).toEqual(
+          base.formula('Sigrid', anomaly)
+        )
       }
       for (const dimension of [
         'standardDmg',

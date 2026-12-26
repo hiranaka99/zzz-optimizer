@@ -125,8 +125,8 @@ function parts(setup: Setup = {}) {
 }
 
 describe('the Anomaly on the enemy, for Kafka’s Lightning Surge and Polarity Disorder', () => {
-  // Values from before the setting existed (1422cff9d), at 20% Electric RES,
-  // in the order of `hits`. Both Polarity Disorders share their numbers.
+  // Electric is the default. At Lv. 60, Core F and 20% Electric RES, in the
+  // order of `hits`. Both Polarity Disorders share their numbers.
   it.each([
     [0, 0, [4133.056802, 1813.327358, 18182.125994, 0, 26938.210746]],
     [0, 4, [3801.548368, 1702.824547, 16524.583824, 0, 24175.640463]],
@@ -137,7 +137,7 @@ describe('the Anomaly on the enemy, for Kafka’s Lightning Surge and Polarity D
       [5642.923359, 2915.623627, 33039.626811, 23619.975919, 33976.960738],
     ],
   ])(
-    'keeps today’s Electric values when unset or Electric (M%i, %is elapsed)',
+    'deals the Electric values when unset or Electric (M%i, %is elapsed)',
     (mindscape, time, values) => {
       const expected = [...values, values[4]]
       for (const anomaly of [undefined, 'electric' as const]) {
@@ -249,29 +249,26 @@ describe('the Anomaly on the enemy, for Kafka’s Lightning Surge and Polarity D
     }
   )
 
-  it.each(choices.filter((choice) => choice !== 'electric'))(
-    'keeps Kafka’s Mindscape effects with %s',
-    (anomaly) => {
-      const at = (mindscape: number) => kafka({ anomaly, mindscape })
-      const [m0, m1, m3, m4Kafka, m5, m6] = [0, 1, 3, 4, 5, 6].map(at)
-      // M1: +25% Disorder DMG on all, and Lightning Surges ignore 15% RES
-      for (const name of lightningSurges)
-        expect(m1.hit(name) / m0.hit(name), name).toBeCloseTo(1.25 * 1.15, 8)
-      for (const name of polarityDisorders)
-        expect(m1.hit(name) / m0.hit(name), name).toBeCloseTo(1.25, 8)
-      expect(m3.listed).not.toContain(m4)
-      expect(m4Kafka.listed).toContain(m4)
-      expect(m4Kafka.hit(m4)).toBeGreaterThan(0)
-      // M6: only Recitative's Lightning Surge ignores DEF
-      expect(
-        m6.hit('exSpecial_lightningSurge_dmg') /
-          m5.hit('exSpecial_lightningSurge_dmg')
-      ).toBeGreaterThan(1.05)
-      for (const name of hits)
-        if (name !== 'exSpecial_lightningSurge_dmg')
-          expect(m6.hit(name), name).toBeCloseTo(m5.hit(name), 8)
-    }
-  )
+  it.each(choices)('keeps Kafka’s Mindscape effects with %s', (anomaly) => {
+    const at = (mindscape: number) => kafka({ anomaly, mindscape })
+    const [m0, m1, m3, m4Kafka, m5, m6] = [0, 1, 3, 4, 5, 6].map(at)
+    // M1: +25% Disorder DMG on all, and Lightning Surges ignore 15% RES
+    for (const name of lightningSurges)
+      expect(m1.hit(name) / m0.hit(name), name).toBeCloseTo(1.25 * 1.15, 8)
+    for (const name of polarityDisorders)
+      expect(m1.hit(name) / m0.hit(name), name).toBeCloseTo(1.25, 8)
+    expect(m3.listed).not.toContain(m4)
+    expect(m4Kafka.listed).toContain(m4)
+    expect(m4Kafka.hit(m4)).toBeGreaterThan(0)
+    // M6: only Recitative's Lightning Surge ignores DEF
+    expect(
+      m6.hit('exSpecial_lightningSurge_dmg') /
+        m5.hit('exSpecial_lightningSurge_dmg')
+    ).toBeGreaterThan(1.05)
+    for (const name of hits)
+      if (name !== 'exSpecial_lightningSurge_dmg')
+        expect(m6.hit(name), name).toBeCloseTo(m5.hit(name), 8)
+  })
 
   it.each(choices)(
     'leaves every other listed value alone with %s',
@@ -408,7 +405,7 @@ describe('whose stats Kafka’s Polarity Disorder uses', () => {
   })
 
   // Core Passive: +18% to the 100% multiplier of a non-Stunned enemy at base
-  // level, +35% at level F (char_Kafka_gen.json:190 and :232)
+  // level, +35% at level F (char_Kafka_gen.json core)
   it('keeps Kafka’s Stun DMG Multiplier and Mindscape 1 bonus', () => {
     const at = (setup: Setup) => parts(withAria([], setup))
     for (const name of polarityDisorders) {

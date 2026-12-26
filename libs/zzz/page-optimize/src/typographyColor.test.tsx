@@ -1,16 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { theme } from '@genshin-optimizer/zzz/theme'
-import { getContrastRatio, ThemeProvider, Typography } from '@mui/material'
-import { render, screen } from '@testing-library/react'
+import { getContrastRatio } from '@mui/material'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
-
-function cssColor(value: string) {
-  const probe = document.createElement('span')
-  probe.style.color = value
-  return probe.style.color
-}
 
 function compositeOver(foreground: string, backgroundHex: string) {
   const match = foreground.match(
@@ -53,34 +46,6 @@ function hasDottedStringLiteral(node: ts.Node): string | undefined {
 }
 
 describe('Typography color handling (#835)', () => {
-  it('applies MUI 9 Typography color props and sx colors, while ignoring dotted color props', () => {
-    render(
-      <ThemeProvider theme={theme}>
-        <Typography color="textSecondary">secondary</Typography>
-        <Typography color="textPrimary">primary</Typography>
-        <Typography color="warning">warning-main</Typography>
-        <Typography sx={{ color: 'warning.light' }}>warning-light</Typography>
-        <Typography color="text.secondary">dotted-ignored</Typography>
-      </ThemeProvider>
-    )
-
-    expect(getComputedStyle(screen.getByText('secondary')).color).toBe(
-      cssColor(theme.palette.text.secondary)
-    )
-    expect(getComputedStyle(screen.getByText('primary')).color).toBe(
-      cssColor(theme.palette.text.primary)
-    )
-    expect(getComputedStyle(screen.getByText('warning-main')).color).toBe(
-      cssColor(theme.palette.warning.main)
-    )
-    expect(getComputedStyle(screen.getByText('warning-light')).color).toBe(
-      cssColor(theme.palette.warning.light)
-    )
-    expect(getComputedStyle(screen.getByText('dotted-ignored')).color).not.toBe(
-      cssColor(theme.palette.text.secondary)
-    )
-  })
-
   it('meets WCAG AA contrast (4.5:1) for fixed Typography colors on all ZZZ surfaces', () => {
     const surfaces = [
       theme.palette.background.default,

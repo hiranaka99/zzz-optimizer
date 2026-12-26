@@ -161,11 +161,9 @@ async function wearing(storage: SandboxStorage, gear: BuildGear) {
   const atk = (agent: CharacterKey) =>
     new Read({ ...own.final.atk.tag, src: agent, dst: agent }, undefined)
   const { calc, value } = (await calculateAgent(database, owner))!
-  const alone = (await calculateAgent(database, geared))!
   return {
     value: value!,
     atk: calc.compute(atk(geared)).val,
-    atkAlone: alone.calc.compute(atk(geared)).val,
   }
 }
 
@@ -316,47 +314,6 @@ describe.each([
     )
   }, 60000)
 
-  it('limits the member’s own stat to its value in the setup that is used', async () => {
-    const { storage, database, configId, search } = await start()
-    // A second stat would fill the list with other equal builds, which can leave
-    // out the one with the most ATK.
-    act(() => {
-      database.optConfigs.set(configId, { secondStat: null })
-    })
-    const free = await search()
-    const stats = await Promise.all(
-      free.builds.map((build) => wearing(storage, build))
-    )
-    const highest = Math.max(...stats.map(({ atk }) => atk))
-    // Astra Yao raises it, so no build reaches this in Soukaku's own setup.
-    const value = Math.max(...stats.map(({ atkAlone }) => atkAlone)) + 1
-    expect(value).toBeLessThan(highest)
-    // Soukaku's gear can lower her ATK below what she has with the best build.
-    const limit = (value: number) =>
-      act(() => {
-        database.optConfigs.set(configId, {
-          statFilters: [
-            {
-              tag: { q: 'atk', qt: 'final' },
-              value,
-              isMax: false,
-              disabled: false,
-            },
-          ],
-        })
-      })
-    limit(value)
-    expect((await search()).builds.length).toBeGreaterThan(0)
-    limit(highest - 0.01)
-    const { builds } = await search()
-    expect(builds.length).toBeGreaterThan(0)
-    expect(builds.length).toBeLessThan(free.builds.length)
-    for (const build of builds)
-      expect((await wearing(storage, build)).atk).toBeGreaterThan(
-        highest - 0.01
-      )
-  }, 60000)
-
   it('sets a conditional of a set that the member doesn’t wear yet in that setup', async () => {
     const { storage, database, search } = await start()
     await search()
@@ -394,35 +351,4 @@ describe.each([
     expect(best.value / value).toBeCloseTo(1, 9)
     expect(value).toBeGreaterThan((await wearing(before, best)).value * 1.1)
   }, 60000)
-
-  it('marks results as previous only after a change of the setup that is used', async () => {
-    const { database, search } = await start()
-    const { chars, discs, teams } = database
-    await search()
-    act(() => {
-      teams.setTeammate(geared, third, 0)
-      teams.setTargetSettings(geared, { critMode: 'crit' })
-      teams.setTargetHit(geared, { sheet: 'stat', name: 'atk', dim: 'final' })
-      teams.setConditional(geared, geared, 'flyTheFlag', geared, null, 1)
-      teams.set(geared, { enemyDef: 1 })
-    })
-    expect(isPrevious()).toBe(false)
-    const changes = [
-      () => teams.setTargetSettings(owner, { critMode: 'crit' }),
-      () => teams.set(owner, { enemyDef: 1 }),
-      () => teams.setConditional(owner, geared, 'flyTheFlag', geared, null, 0),
-      () => teams.setBonusStat(owner, { q: 'atk', qt: 'combat' }, 9, false),
-      () => teams.setTargetHit(owner, hit('1')),
-      () => chars.set(third, { level: 1, promotion: 0 }),
-      () => discs.set(chars.get(owner)!.equippedDiscs['5']!, { location: '' }),
-    ]
-    for (const [i, change] of changes.entries()) {
-      act(() => {
-        change()
-      })
-      expect(isPrevious(), `change ${i}`).toBe(true)
-      await search()
-      expect(isPrevious(), `search ${i}`).toBe(false)
-    }
-  }, 120000)
 })

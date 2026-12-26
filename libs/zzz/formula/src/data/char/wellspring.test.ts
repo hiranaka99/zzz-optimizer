@@ -1,6 +1,5 @@
 import { conditionalEntries } from '../util'
-import { type CritMode, squad } from './testSquad'
-import { wellspringOn } from './wellspring'
+import { squad } from './testSquad'
 
 const toggles = {
   Lucia: 'etherVeil',
@@ -9,19 +8,11 @@ const toggles = {
 } as const
 type Source = keyof typeof toggles
 
-type Setup = {
-  mindscape?: number
-  extra?: Record<string, number>
-}
 /** A member, with their Wellspring on if they are in `on` */
-const member = (
-  key: Source,
-  on: readonly Source[],
-  { mindscape = 0, extra = {} }: Setup = {}
-) => ({
+const member = (key: Source, on: readonly Source[], mindscape = 0) => ({
   key,
   mindscape,
-  conds: { [toggles[key]]: +on.includes(key), ...extra },
+  conds: { [toggles[key]]: +on.includes(key) },
 })
 
 const subsets = (agents: readonly Source[]) =>
@@ -59,25 +50,6 @@ describe('Ether Veil: Wellspring', () => {
     )
   })
 
-  // Sheer Force is 30% of ATK and 10% of Max HP (see common/index.ts). Zhao's
-  // own Wellspring also gives 1,000 ATK at Core F.
-  it.each(
-    subsets(['Lucia', 'Yidhari', 'Zhao']).map((on) => ({
-      on,
-      hp_: on.length ? 0.05 : 0,
-      atk: on.includes('Zhao') ? 1000 : 0,
-    }))
-  )("raises Yidhari's Sheer Force once with $on on", ({ on, hp_, atk }) => {
-    const { initial, final } = squad([
-      member('Yidhari', on),
-      member('Lucia', on),
-      member('Zhao', on),
-    ])
-    expect(
-      final('Yidhari', 'sheerForce') - initial('Yidhari', 'sheerForce')
-    ).toBeCloseTo(initial('Yidhari', 'hp') * hp_ * 0.1 + atk * 0.3, 6)
-  })
-
   it.each([
     { absent: 'Lucia', present: 'Yidhari' },
     { absent: 'Lucia', present: 'Zhao' },
@@ -99,97 +71,15 @@ describe('Ether Veil: Wellspring', () => {
       expect(ratio([present])).toBeCloseTo(1.05, 8)
     }
   )
-
-  it.each(subsets(['Lucia', 'Yidhari', 'Zhao']).map((on) => ({ on })))(
-    'tells every member whether it is on with $on on',
-    ({ on }) => {
-      const { calc } = squad([
-        member('Lucia', on),
-        member('Yidhari', on),
-        member('Zhao', on),
-      ])
-      for (const key of ['Lucia', 'Yidhari', 'Zhao'] as const)
-        expect(
-          calc.withTag({ src: key, dst: key }).compute(wellspringOn()).val
-        ).toBe(on.length ? 1 : 0)
-    }
-  )
 })
 
-// Lucia's Mindscapes (#556) and Yidhari's M4 (#638) work in any Agent's
-// Wellspring. See Lucia.test.ts for other Ether Veils. Zhao's ATK follows her own
-// toggle only (#464), because the game needs her to activate it.
+// Yidhari's M4 works in any Agent's Wellspring (#638), as Lucia's Mindscapes do
+// (#556, see Lucia.test.ts). Zhao's ATK follows her own toggle only (#464),
+// because the game needs her to activate it.
 describe('personal Ether Veil: Wellspring effects', () => {
   const everySubset = subsets(['Lucia', 'Yidhari', 'Zhao']).map((on) => ({
     on,
   }))
-
-  // HakushinData c89ce79, character/1451.json:1851
-  it.each(everySubset)("gives Lucia's M2 Sheer DMG with $on on", ({ on }) => {
-    const { final } = squad([
-      member('Lucia', on, { mindscape: 2, extra: { darkbreaker: 1 } }),
-      member('Yidhari', on),
-      member('Zhao', on),
-    ])
-    expect(final('Yidhari', 'sheer_dmg_')).toBeCloseTo(on.length ? 0.15 : 0, 8)
-  })
-
-  // HakushinData c89ce79, character/1451.json:1875
-  it.each(everySubset)("gives Lucia's M6 ATK with $on on", ({ on }) => {
-    const { initial, final } = squad([
-      member('Lucia', on, { mindscape: 6 }),
-      member('Yidhari', on),
-      member('Zhao', on),
-    ])
-    expect(final('Lucia', 'atk') - initial('Lucia', 'atk')).toBeCloseTo(
-      (on.length ? initial('Lucia', 'hp') * 0.02 : 0) +
-        (on.includes('Zhao') ? 1000 : 0),
-      6
-    )
-  })
-
-  const harmony = 'SpecialAttackSymphonyOfTheReaperStorm_1:standardDmg'
-  const harmonyDmg = (
-    on: readonly Source[],
-    mindscape: number,
-    critMode: CritMode
-  ) =>
-    squad(
-      [member('Lucia', on, { mindscape }), member('Yidhari', on)],
-      [],
-      critMode
-    ).formula('Lucia', harmony)
-
-  // HakushinData c89ce79, character/1451.json:1851
-  it.each(
-    subsets(['Lucia', 'Yidhari']).map((on) => ({
-      on,
-      mult: on.length ? 1.15 : 1,
-    }))
-  )(
-    "multiplies Lucia's M2 Harmony DMG by $mult with $on on",
-    ({ on, mult }) => {
-      const base = harmonyDmg(on, 1, 'nonCrit')
-      expect(base).toBeGreaterThan(0)
-      expect(harmonyDmg(on, 2, 'nonCrit') / base).toBeCloseTo(mult, 8)
-    }
-  )
-
-  // HakushinData c89ce79, character/1451.json:1875, over the 5% CRIT Rate and
-  // 50% CRIT DMG at :56-57
-  it.each([
-    { on: [], average: 1.025, crit: 1.5 },
-    { on: ['Yidhari'], average: 1.8, crit: 1.8 },
-    { on: ['Lucia'], average: 1.8, crit: 1.8 },
-    { on: ['Lucia', 'Yidhari'], average: 1.8, crit: 1.8 },
-  ] as const)(
-    "crits Lucia's M6 Harmony for $crit with $on on",
-    ({ on, average, crit }) => {
-      const base = harmonyDmg(on, 6, 'nonCrit')
-      expect(harmonyDmg(on, 6, 'avg') / base).toBeCloseTo(average, 8)
-      expect(harmonyDmg(on, 6, 'crit') / base).toBeCloseTo(crit, 8)
-    }
-  )
 
   // HakushinData c89ce79, character/1051.json:1949. The game checks for the zone
   // `ThemeSpace_Type_01`, whoever activated it:
@@ -197,7 +87,7 @@ describe('personal Ether Veil: Wellspring effects', () => {
   it.each(everySubset)("gives Yidhari's M4 Max HP with $on on", ({ on }) => {
     const { initial, final } = squad([
       member('Lucia', on),
-      member('Yidhari', on, { mindscape: 4 }),
+      member('Yidhari', on, 4),
       member('Zhao', on),
     ])
     expect(final('Yidhari', 'hp') / initial('Yidhari', 'hp')).toBeCloseTo(

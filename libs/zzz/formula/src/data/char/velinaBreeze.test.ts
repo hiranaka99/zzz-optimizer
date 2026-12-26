@@ -46,7 +46,7 @@ function velina(stats: TagMapNodeEntries = [], mindscape = 0) {
   ]).withTag({ src: key, dst: key })
 }
 
-// Independent examples from #141, Testing Decisions (CNPRODWin3.4.0).
+// Worked examples from #141 (CNPRODWin3.4.0).
 it('keeps fractional Breeze in Bloom steps with a level 1 Joyau Dore', () => {
   const calc = velina(
     wengineTagMapNodeEntries({

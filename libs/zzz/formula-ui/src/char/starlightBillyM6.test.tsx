@@ -1,6 +1,5 @@
 import { render } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { incompleteCharSheets } from './incompleteSheets'
 import { label } from './nangongYuTestFixture'
 import {
   rows,
@@ -41,8 +40,4 @@ it('hides the Mindscape 6 effects below Mindscape 6, even with a saved setting',
   expect(view.queryByText(setting)).toBeNull()
   expect(rows(view, sheerDmg)).toEqual([])
   expect(rows(view, extraDmg)).toEqual([])
-})
-
-it('no longer warns that the sheet is incomplete', () => {
-  expect(incompleteCharSheets.StarlightBilly).toBeUndefined()
 })

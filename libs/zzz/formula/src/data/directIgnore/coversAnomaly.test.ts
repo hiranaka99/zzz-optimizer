@@ -94,6 +94,7 @@ testSharedIgnores([
     squad: (on) => [{ key: 'Kafka', mindscape: on ? 6 : 5 }],
     direct: [
       ['Kafka', 'EXSpecialAttackNocturneHuntRecitative_0', defGain(0.3)],
+      ['Kafka', 'EXSpecialAttackNocturneHuntRecitative_1', defGain(0.3)],
       ['Kafka', 'standardDmgInst', 1],
     ],
     anomaly: [

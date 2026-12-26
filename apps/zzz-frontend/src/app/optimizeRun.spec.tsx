@@ -7,6 +7,7 @@ import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { stubReload } from '../../../../tools/testing/stubReload'
 import {
   openBuildsTab,
   renderOptimize,
@@ -700,23 +701,6 @@ it('shows the details of a search that ruled out every build', async () => {
   fireEvent.click(details)
   expect(screen.queryByText(/^Computed:/)).toBeNull()
 }, 30000)
-
-function stubReload() {
-  const reload = vi.fn()
-  const address = location
-  vi.stubGlobal(
-    'location',
-    new Proxy({} as Location, {
-      get: (_, key) => {
-        if (key === 'reload') return reload
-        const value = Reflect.get(address, key, address)
-        return typeof value === 'function' ? value.bind(address) : value
-      },
-      set: (_, key, value) => Reflect.set(address, key, value, address),
-    })
-  )
-  return reload
-}
 
 it('reloads once when the search worker cannot load, then shows a reload message if it still fails', async () => {
   const { buildIds: ids } = await openSearch(1)

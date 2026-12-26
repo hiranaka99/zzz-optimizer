@@ -135,7 +135,7 @@ function setElapsed(seconds: number) {
   expect(slider.checkValidity()).toBe(true)
 }
 
-// 3.4 char_Aria_gen.json:221–227 and Aria.json abilityParams[2].
+// 3.4 char_Aria_gen.json ability and Aria.json abilityParams[2].
 it('shows Collaborative Stage changing with the squad on Aria’s sheet', () => {
   const name = 'disorderDmgInst_ether'
   const view = render(<Sheet members={['Aria']} name={name} />)
@@ -147,11 +147,11 @@ it('shows Collaborative Stage changing with the squad on Aria’s sheet', () => 
   expect(view.getByText('3s')).toBeTruthy()
 })
 
-// 3.4 tooltips_gen.json:392–393 (original Anomaly), char_Aria_gen.json:221–227
+// 3.4 tooltips_gen.json 3000003 (original Anomaly), char_Aria_gen.json ability
 // (+3s), #141 (10s), and Ether_System (450% + 62.5% per half second).
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L151-L187
 // Level 1, no DEF or RES. ATK and base AP from stats/Data/Characters/{Aria,Nicole}.json.
-// Aria’s 116 AP plus 45 AP at Core 0 (char_Aria_gen.json:192) gives 161 AP.
+// Aria’s 116 AP plus 45 AP at Core 0 (char_Aria_gen.json core) gives 161 AP.
 it.each(['Aria', 'Nicole'] as const)(
   'matches %s’s Ether Disorder tooltip, calculator and Optimize through both expiries',
   (source) => {

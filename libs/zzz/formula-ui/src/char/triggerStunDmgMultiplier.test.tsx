@@ -33,7 +33,7 @@ import { loadTeamSheets } from '../teamSheets'
 import { CharCalcMockCountProvider, CharCalcProvider } from './CharCalcProvider'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 
-// 3.4 char_Trigger_gen.json:198 (35% at Core F, also on a non-Stunned enemy)
+// 3.4 char_Trigger_gen.json core (35% at Core F, also on a non-Stunned enemy)
 // and :211 (M1, 20%), #511
 const key = 'Trigger'
 

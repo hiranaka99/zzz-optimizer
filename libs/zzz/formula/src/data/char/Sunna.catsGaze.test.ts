@@ -3,7 +3,7 @@ import { listedTargetValue } from './listedTargetValue'
 import { squad } from './testSquad'
 
 // ZZZ 3.4, HakushinData c89ce79 character/1491.json:1569–1653,1679.
-// Soldier11.json:1–34, Core 0. Normalize ATK to 1,000 and add 10 flat DMG
+// Soldier11.json, Core 0. Normalize ATK to 1,000 and add 10 flat DMG
 // per hit. Lv60 and the squad fixture give 794/(794+953) DEF and 10% Fire RES.
 const key = 'Soldier11'
 const baseAtk = squad([{ key, core: 0 }]).final(key, 'atk')
@@ -32,7 +32,7 @@ it.each([
   }
 )
 
-// HakushinData c89ce79 character/1491.json:1569–1653,1679. Piper.json:1–34.
+// HakushinData c89ce79 character/1491.json:1569–1653,1679. Piper.json.
 // 1,000 combat ATK, 10 flat DMG per hit and 50% ordinary CRIT DMG.
 it.each([
   [0, 1, 2430, 2.3],
@@ -67,8 +67,8 @@ it.each([
   }
 )
 
-// 3.4 Soldier11.json and Ellen.json:1–34. Only Warmup Sparks should take
-// the synthetic Basic Attack bonus (34.4% at Lv1, Soldier11.json:38–45).
+// 3.4 Soldier11.json and Ellen.json. Only Warmup Sparks should take
+// the synthetic Basic Attack bonus (34.4% at Lv1, Soldier11.json).
 it('keeps Fire and Ice triggers separate and leaves ordinary skill hits alone', () => {
   const levelOne = { level: 1, promotion: 0, core: 0 } as const
   const build = (mindscape: number, atk = 0) =>
@@ -113,7 +113,7 @@ it('keeps Fire and Ice triggers separate and leaves ordinary skill hits alone', 
     )
 })
 
-// Lv1, Core 0, Basic Lv1: Soldier11.json and Piper.json:1–44. Start Piper
+// Lv1, Core 0, Basic Lv1: Soldier11.json and Piper.json. Start Piper
 // at 25% CRIT Rate and 100% CRIT DMG, then vary one combat stat at a time.
 const levelOne = { level: 1, promotion: 0, core: 0, skills: { basic: 1 } }
 const moreAtk = ownBuff.combat.atk.add(40)
@@ -191,7 +191,7 @@ it.each([
   }
 )
 
-// 3.4 Remielle.json, Soldier11.json and Sunna.json:1–34. Attribute Flux:
+// 3.4 Remielle.json, Soldier11.json and Sunna.json. Attribute Flux:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/TextMap/TextMap_ENTemplateTb.json#L123010
 it('resolves Remielle’s Cat’s Gaze against the next agent’s attribute, including wraparound', () => {
   const remielle = {
@@ -217,7 +217,7 @@ it('resolves Remielle’s Cat’s Gaze against the next agent’s attribute, inc
 })
 
 // HakushinData c89ce79 character/1491.json:1703. M5 and M6 both have
-// Basic Lv5 (Sunna.json:38–41, Lv1 + four growth steps = 59.4%).
+// Basic Lv5 (Sunna.json, Lv1 + four growth steps = 59.4%).
 it.each([
   [5, 1, 3499, 0],
   [6, 0, 3499, 0],

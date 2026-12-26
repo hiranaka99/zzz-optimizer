@@ -19,10 +19,10 @@ function impact(crit_: number, { core = 6, combatCrit_ = 0 } = {}) {
 // "If her initial CRIT Rate surpasses 50%, her Impact increases by 2 for each
 // additional 1%, up to a maximum increase of 100" at Core F, 1.4 without Core
 // Skills (HakushinData c89ce79, character/1481.json, in
-// stats/Data/Characters/Dialyn.json:230-235). The game reads `property(Crit)`,
+// stats/Data/Characters/Dialyn.json). The game reads `property(Crit)`,
 // not `Crit_Battle`, and doesn't round to whole percents:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Azural_UniqueSkill.json#L247
-// Dialyn's own Impact is 110 (stats/Data/Characters/Dialyn.json:16).
+// Dialyn's own Impact is 110 (stats/Data/Characters/Dialyn.json).
 describe('Dialyn — Core Passive Impact', () => {
   it.each([0, 0.2])(
     'is 148.8 at 69.4% initial CRIT Rate, with +%f in combat',
@@ -63,7 +63,7 @@ function critDmg(hit: string, teammate: CharacterKey) {
 
 // "When another character in your squad is an Attack or Rupture character:
 // Dialyn's EX Special Attack CRIT DMG is increased by 50%" (HakushinData
-// c89ce79, character/1481.json, in char_Dialyn_gen.json:264-269). The game adds
+// c89ce79, character/1481.json, in char_Dialyn_gen.json ability). The game adds
 // it on hits tagged `AttackSpecial` + `ExSp`:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Azural_MathSkill.json#L52-L69
 // Mindscape 6's hit "is treated as EX Special Attack DMG". Dialyn's own CRIT DMG

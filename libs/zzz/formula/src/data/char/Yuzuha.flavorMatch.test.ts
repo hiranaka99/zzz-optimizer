@@ -94,40 +94,9 @@ const resReduction = (attribute: AttributeKey): Setup => ({
 const buildupBonus = (attribute: AttributeKey): Setup => ({
   stats: [ownBuff.combat.anomBuildup_[attribute].add(0.4)],
 })
-
-// "changing the attribute of Basic Attack: Sugarburst Sparkles and Basic Attack:
-// Sugarburst Sparkles - Max against that enemy to match that of the character
-// who triggered Flavor Match":
-// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1411.json#L967
-it.each([
-  [undefined, 'physical', 'fire'],
-  ['physical', 'physical', 'fire'],
-  ['fire', 'fire', 'physical'],
-  ['electric', 'electric', 'physical'],
-] as const)(
-  'with Flavor Match %s, both Sugarburst Sparkles hits take the %s DMG Bonus',
-  (choice, matched, other) => {
-    expectBoth(ratios(choice, dmgBonus(matched)), 1.5, matched)
-    expectBoth(ratios(choice, dmgBonus(other)), 1, other)
-  }
-)
-
-it.each([
-  [undefined, 'physical', 'fire'],
-  // `squad` starts from 10% Fire RES
-  ['fire', 'fire', 'physical'],
-  ['electric', 'electric', 'physical'],
-] as const)(
-  'with Flavor Match %s, both hits meet the enemy’s %s RES',
-  (choice, matched, other) => {
-    expectBoth(
-      ratios(choice, resReduction(matched)),
-      matched === 'fire' ? 1.1 / 0.9 : 1.2,
-      matched
-    )
-    expectBoth(ratios(choice, resReduction(other)), 1, other)
-  }
-)
+const buildupRes = (attribute: AttributeKey): Setup => ({
+  extra: [enemy.common.anomBuildupRes_[attribute].add(0.25)],
+})
 
 // Anomaly Buildup Rate +7% + 1.5% × Basic level, on both hits:
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1411.json#L282-L287
@@ -155,38 +124,9 @@ it.each([undefined, ...choices])(
   }
 )
 
-it.each([
-  [undefined, 'physical', 'fire'],
-  ['fire', 'fire', 'physical'],
-  ['electric', 'electric', 'physical'],
-] as const)(
-  'with Flavor Match %s, both hits build up %s Anomaly',
-  (choice, matched, other) => {
-    expectBoth(
-      ratios(choice, buildupBonus(matched), 'anomBuildup'),
-      1.635 / 1.235,
-      matched
-    )
-    expectBoth(ratios(choice, buildupBonus(other), 'anomBuildup'), 1, other)
-    const buildupRes = (attribute: AttributeKey): Setup => ({
-      extra: [enemy.common.anomBuildupRes_[attribute].add(0.25)],
-    })
-    expectBoth(
-      ratios(choice, buildupRes(matched), 'anomBuildup'),
-      0.75,
-      `${matched} RES`
-    )
-    expectBoth(
-      ratios(choice, buildupRes(other), 'anomBuildup'),
-      1,
-      `${other} RES`
-    )
-  }
-)
-
 /** Expects only `attribute`'s bonuses to reach both hits, or nobody's */
 function expectAttribute(
-  choice: Choice,
+  choice: Choice | undefined,
   attribute: AttributeAnomalyKey | undefined,
   members?: readonly CharacterKey[]
 ) {
@@ -209,20 +149,34 @@ function expectAttribute(
       matched ? 1.635 / 1.235 : 1,
       `${other} buildup`
     )
+    expectBoth(
+      ratios(choice, { members, ...buildupRes(other) }, 'anomBuildup'),
+      matched ? 0.75 : 1,
+      `${other} buildup RES`
+    )
   }
 }
 
-it.each(['physical', 'fire', 'ice', 'electric', 'ether', 'wind'] as const)(
-  'follows %s alone',
-  (choice) => {
-    expectAttribute(choice, choice)
+// "changing the attribute of Basic Attack: Sugarburst Sparkles and Basic Attack:
+// Sugarburst Sparkles - Max against that enemy to match that of the character
+// who triggered Flavor Match":
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1411.json#L967
+it.each([
+  [undefined, 'physical'],
+  ['physical', 'physical'],
+  ['fire', 'fire'],
+  ['ice', 'ice'],
+  ['electric', 'electric'],
+  ['ether', 'ether'],
+  ['wind', 'wind'],
+  // Frost deals Ice DMG
+  ['frost', 'ice'],
+] as const)(
+  'with Flavor Match %s, both hits follow %s alone',
+  (choice, attribute) => {
+    expectAttribute(choice, attribute)
   }
 )
-
-// Frost deals Ice DMG
-it('follows Ice for Frost', () => {
-  expectAttribute('frost', 'ice')
-})
 
 // 3.4 stats/Data/Characters attributes
 it.each([

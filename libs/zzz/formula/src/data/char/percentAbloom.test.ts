@@ -51,9 +51,9 @@ function squad(
 const attributes = ['Vivian', 'Grace', 'Burnice', 'Piper', 'Miyabi'] as const
 
 describe('Vivian’s, Burnice’s and Grace’s Abloom', () => {
-  // Recorded from the combined hit at commit 7bbb8a10d, before the split, with
-  // one source on: Lv60, skills 11, Core F, no gear, 953 DEF, 10% Fire RES.
-  // Burnice's Physical share was the rounded 40% then
+  // Recorded from the hit that once combined the three sources, with one on:
+  // Lv60, skills 11, Core F, no gear, 953 DEF, 10% Fire RES. Burnice's Physical
+  // share was the rounded 40% then
   it.each([
     [
       'Burnice',
@@ -233,10 +233,9 @@ describe('Next to another Abloom source', () => {
   })
 })
 
-// Today's behaviour: the bonuses of the member whose Anomaly was triggered
-// apply. It isn't confirmed in game that the W-Engine of an Agent who didn't
-// trigger the Abloom raises it. #406 will check. Only that the hit rises is
-// asserted, because #383 changes how the bonus multiplies.
+// The bonuses of the member whose Anomaly was triggered apply. Not confirmed in
+// game (#406): whether the W-Engine of an Agent who didn't trigger the Abloom
+// raises it.
 it.each(owners)(
   'Frostfall Sickle’s Abloom bonus raises its wearer’s hit from %s',
   (owner) => {

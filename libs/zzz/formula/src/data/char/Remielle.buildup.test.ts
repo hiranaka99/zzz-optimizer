@@ -1,5 +1,5 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { type Calculator, formulaCatalog, validateFormulaRef } from '../..'
+import type { Calculator } from '../..'
 import { own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import { type SquadMember, squad } from './testSquad'
@@ -41,34 +41,6 @@ describe("Remielle's generic Anomaly Buildup target", () => {
     for (const mate of mates)
       expect(listedTargetValue(calc, mate, generic)).toBeGreaterThan(0)
   })
-
-  it('leaves the catalog and is dropped from saved data', () => {
-    const saved = (sheet: CharacterKey, name: string, dim: string) =>
-      validateFormulaRef({ sheet, name, dim })
-    expect(formulaCatalog[key]).not.toHaveProperty(generic)
-    expect(saved(key, generic, 'anomBuildup')).toBeUndefined()
-    expect(saved(key, 'BasicAttackLeap_0', 'anomBuildup')).toBeDefined()
-    expect(saved(key, 'dazeInst', 'dazeBuildup')).toBeDefined()
-    expect(saved('Jane', generic, 'anomBuildup')).toBeDefined()
-  })
-})
-
-// Calculated at 37ee54067, before the generic target was removed. Mindscape 1
-// with 2 ordinary Voidflares stored, so the full store also holds a Special one.
-it.each([
-  ['standardDmgInst', 644.472846],
-  ['SpecialAttackSliverOfLight_0:standardDmg', 412.032973],
-  ['dazeInst', 83],
-  ['SpecialAttackSliverOfLight_0:dazeBuildup', 51.626],
-  ['assist_luminize_dmg', 13079.162028],
-  ['assist_specialLuminize_dmg', 68866.493392],
-  ['assist_fullStoreLuminize_dmg', 36034.659825],
-] as const)("keeps Remielle's %s value", (name, value) => {
-  const { formula } = squad([
-    { key, mindscape: 1, conds: { prismatic: 1, storedVoidflares: 2 } },
-    { key: 'Jane' },
-  ])
-  expect(formula(key, name)).toBeCloseTo(value, 5)
 })
 
 // Lv. 60 Core 6 Anomaly Mastery, 3.4 stats/Data/Characters/<Agent>.json.

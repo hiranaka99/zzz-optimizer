@@ -16,7 +16,7 @@ beforeAll(() => {
   i18n.addResourceBundle('en', 'char_Nicole', english)
 })
 
-// "all units deal 25% more Ether DMG" (char_Nicole_gen.json:180)
+// "all units deal 25% more Ether DMG" (char_Nicole_gen.json ability)
 it('shows the Additional Ability as Ether DMG Bonus, not as DMG Bonus', () => {
   const view = render(
     <VelinaSheet

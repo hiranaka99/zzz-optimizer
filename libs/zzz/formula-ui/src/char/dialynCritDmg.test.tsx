@@ -8,7 +8,7 @@ setupDialynSheet(['Soldier11', 'Yixuan', 'Nicole'])
 beforeAll(addSourceNames)
 
 // "Dialyn's EX Special Attack CRIT DMG is increased by 50%" with an Attack or
-// Rupture teammate (char_Dialyn_gen.json:264-269)
+// Rupture teammate (char_Dialyn_gen.json ability)
 it.each<{ teammate: CharacterKey; values: number[] }>([
   { teammate: 'Soldier11', values: [50] },
   { teammate: 'Yixuan', values: [50] },

@@ -11,7 +11,8 @@ function renderAnby(width = 1440) {
 }
 
 it('names roster filters and announces their counts and selected options', () => {
-  // Anby's rank, attribute and specialty: libs/zzz/stats/Data/Characters/Anby.json:3–5.
+  // Anby's rank, attribute and specialty:
+  // libs/zzz/stats/Data/Characters/Anby.json.
   renderAnby()
   const specialty = within(screen.getByRole('group', { name: 'Specialty' }))
   const attribute = within(screen.getByRole('group', { name: 'Attribute' }))

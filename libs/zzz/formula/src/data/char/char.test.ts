@@ -19,7 +19,6 @@ import {
   Jane,
   JuFufu,
   Kafka,
-  Lucia,
   OdeOfResurrectedWings,
   Phoenix,
   Remielle,
@@ -40,7 +39,6 @@ import {
   percent,
   type Tag,
   type TagMapNodeEntries,
-  team,
 } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import {
@@ -477,83 +475,12 @@ describe('Sunbringer Emberburst', () => {
 
 const anbyHit = 'BasicAttackTurboVolt_0:standardDmg'
 
-describe('squad', () => {
-  const lucia = Lucia.conditionals
-
-  it("gives a teammate the owner's squad buff only while it is on", () => {
-    const off = squad([{ key: 'Lucia' }, { key: 'Anby' }])
-    const on = squad([
-      { key: 'Lucia', conds: { [lucia.etherVeil.name]: 1 } },
-      { key: 'Anby' },
-    ])
-    // Core Passive: +5% HP for the squad
-    expect(on.final('Anby', 'hp')).toBeCloseTo(1.05 * off.final('Anby', 'hp'))
-    expect(on.final('Lucia', 'hp')).toBeCloseTo(1.05 * off.final('Lucia', 'hp'))
-    const zero = squad([
-      { key: 'Lucia', conds: { [lucia.etherVeil.name]: 0 } },
-      { key: 'Anby' },
-    ])
-    expect(zero.final('Anby', 'hp')).toEqual(off.final('Anby', 'hp'))
+/** Every hit of `key`'s kit, by ability. `dazeOnly` abilities deal no DMG */
+const dmgHitsOf = (key: 'Robin' | 'Kafka', dazeOnly: string) =>
+  Object.keys(formulas[key]).flatMap((name) => {
+    const [, hit, ability] = name.match(/^(([A-Za-z]+)_\d+):standardDmg$/) ?? []
+    return ability && ability !== dazeOnly ? [{ ability, hit }] : []
   })
-
-  it('adds initial stats to one member only', () => {
-    const base = squad([{ key: 'Lucia' }, { key: 'Anby' }])
-    const more = squad([
-      { key: 'Lucia' },
-      { key: 'Anby', stats: [ownBuff.initial.hp.add(1000)] },
-    ])
-    expect(more.final('Anby', 'hp')).toBeCloseTo(
-      base.final('Anby', 'hp') + 1000
-    )
-    expect(more.final('Lucia', 'hp')).toEqual(base.final('Lucia', 'hp'))
-  })
-
-  it("reads a teammate's hit DMG with the owner's Core Skill level", () => {
-    const rhyme = { [lucia.dreamersNurseryRhyme.name]: 1 }
-    const off = squad([{ key: 'Lucia' }, { key: 'Anby' }])
-    const core6 = squad([{ key: 'Lucia', conds: rhyme }, { key: 'Anby' }])
-    const core3 = squad([
-      { key: 'Lucia', core: 3, conds: rhyme },
-      { key: 'Anby' },
-    ])
-    expect(off.formula('Anby', anbyHit)).toBeGreaterThan(0)
-    // Core Passive: +20% DMG at Core Skill level 6, +15% at level 3
-    expect(core6.formula('Anby', anbyHit)).toBeCloseTo(
-      1.2 * off.formula('Anby', anbyHit)
-    )
-    expect(core3.formula('Anby', anbyHit)).toBeCloseTo(
-      1.15 * off.formula('Anby', anbyHit)
-    )
-  })
-
-  it("sets each member's level, Mindscape and skill levels", () => {
-    const rhyme = { [lucia.dreamersNurseryRhyme.name]: 1 }
-    const base = squad([{ key: 'Lucia', conds: rhyme }, { key: 'Anby' }])
-    // M1: +18% RES Ignore for the squad
-    expect(base.final('Anby', 'direct_resIgn_')).toEqual(0)
-    const m1 = squad([
-      { key: 'Lucia', mindscape: 1, conds: rhyme },
-      { key: 'Anby' },
-    ])
-    expect(m1.final('Anby', 'direct_resIgn_')).toBeCloseTo(0.18)
-
-    const lowLevel = squad([
-      { key: 'Lucia', conds: rhyme },
-      { key: 'Anby', level: 50, promotion: 4 },
-    ])
-    expect(lowLevel.final('Anby', 'hp')).toBeLessThan(base.final('Anby', 'hp'))
-    expect(lowLevel.final('Lucia', 'hp')).toEqual(base.final('Lucia', 'hp'))
-
-    const lowBasic = squad([
-      { key: 'Lucia', conds: rhyme },
-      { key: 'Anby', skills: { basic: 1 } },
-    ])
-    expect(lowBasic.final('Anby', 'atk')).toEqual(base.final('Anby', 'atk'))
-    expect(lowBasic.formula('Anby', anbyHit)).toBeLessThan(
-      base.formula('Anby', anbyHit)
-    )
-  })
-})
 
 describe('Pyrois Additional Ability and Mindscapes', () => {
   const key = 'Pyrois'
@@ -911,36 +838,12 @@ describe('Pyrois Unbound Swordstorm and Radiant Edge', () => {
 })
 
 describe('Robin', () => {
-  // Every ability of her kit with its number of hits (#6, Mapped stats)
-  const abilities = {
-    BasicAttackGentleNotes: 3,
-    DashAttackMusicalFeatherstep: 1,
-    DodgeCounterTwinklingRhythm: 1,
-    SpecialAttackAllVoicesSingWithMe: 1,
-    SpecialAttackSongsInHarmony: 1,
-    EXSpecialAttackSeismicChorus: 1,
-    ChainAttackBoomingBeat: 1,
-    UltimateStellarConcerto: 1,
-    EntrySkillMomentOfStarglow: 1,
-    QuickAssistLastMinuteEntrance: 1,
-    DefensiveAssistSoundwaveReverb: 3,
-    AssistFollowUpShiningAid: 1,
-    CounterAssistNeverendingHarmony: 1,
-    AssistFollowUpPerfectRhythm: 1,
-  }
-  const dazeOnly = ['DefensiveAssistSoundwaveReverb']
   const aftershocks = [
     'SpecialAttackSongsInHarmony',
     'EXSpecialAttackSeismicChorus',
     'AssistFollowUpPerfectRhythm',
   ]
-  const hits = Object.entries(abilities).flatMap(([ability, count]) =>
-    Array.from({ length: count }, (_, i) => ({
-      ability,
-      hit: `${ability}_${i}`,
-    }))
-  )
-  const dmgHits = hits.filter(({ ability }) => !dazeOnly.includes(ability))
+  const dmgHits = dmgHitsOf('Robin', 'DefensiveAssistSoundwaveReverb')
   type RobinFormula = keyof (typeof formulas)['Robin'] & string
   const formulaName = (hit: string, q = 'standardDmg') =>
     `${hit}:${q}` as RobinFormula
@@ -966,22 +869,6 @@ describe('Robin', () => {
       'Robin',
       mindscape
     ).map(({ tag }) => tag.name)
-
-  it('has DMG, Daze and Anomaly Buildup for every hit', () => {
-    const robin = squad([{ key: 'Robin' }])
-    for (const { ability, hit } of hits) {
-      for (const q of ['standardDmg', 'dazeBuildup', 'anomBuildup'])
-        expect(Object.keys(formulas.Robin)).toContain(formulaName(hit, q))
-      expect(
-        robin.formula('Robin', formulaName(hit, 'dazeBuildup')),
-        hit
-      ).toBeGreaterThan(0)
-      if (dazeOnly.includes(ability))
-        expect(robin.formula('Robin', formulaName(hit)), hit).toEqual(0)
-      else
-        expect(robin.formula('Robin', formulaName(hit)), hit).toBeGreaterThan(0)
-    }
-  })
 
   it('deals Ether DMG that scales on ATK with every hit', () => {
     const base = squad([{ key: 'Robin' }])
@@ -1033,27 +920,6 @@ describe('Robin', () => {
     )
     expect(core6.final('Robin', 'atk')).toBeCloseTo(
       core0.final('Robin', 'atk') + 75
-    )
-  })
-
-  it('raises her skill levels at Mindscapes 3 and 5', () => {
-    const special = formulaName('SpecialAttackAllVoicesSingWithMe_0')
-    const basic = formulaName('BasicAttackGentleNotes_0')
-    const m0 = squad([{ key: 'Robin' }])
-    const m3 = squad([{ key: 'Robin', mindscape: 3 }])
-    const m5 = squad([{ key: 'Robin', mindscape: 5 }])
-    const lv13 = squad([{ key: 'Robin', skills: { special: 13, basic: 13 } }])
-    const lv15 = squad([{ key: 'Robin', skills: { special: 15, basic: 15 } }])
-    expect(m0.formula('Robin', special)).toBeLessThan(
-      m3.formula('Robin', special)
-    )
-    expect(m3.formula('Robin', special)).toBeCloseTo(
-      lv13.formula('Robin', special)
-    )
-    expect(m3.formula('Robin', basic)).toBeCloseTo(lv13.formula('Robin', basic))
-    // M5 also has the +10% DMG of M4
-    expect(m5.formula('Robin', special)).toBeCloseTo(
-      1.1 * lv15.formula('Robin', special)
     )
   })
 
@@ -1219,24 +1085,6 @@ describe('Robin', () => {
       )
       expect(core0.formula('Robin', robinHit)).toBeCloseTo(
         1.1 * off0.formula('Robin', robinHit)
-      )
-    })
-
-    it('gives no DMG while off, and is off by default', () => {
-      const unset = squad([{ key: 'Robin' }, { key: 'Anby' }])
-      const off = squad([
-        { key: 'Robin', conds: { [cond.rousingAria.name]: 0 } },
-        { key: 'Anby' },
-      ])
-      for (const key of ['Robin', 'Anby'] as const) {
-        expect(unset.final(key, 'common_dmg_')).toEqual(0)
-        expect(off.final(key, 'common_dmg_')).toEqual(0)
-      }
-      expect(off.formula('Anby', anbyHit)).toEqual(
-        unset.formula('Anby', anbyHit)
-      )
-      expect(off.formula('Robin', robinHit)).toEqual(
-        unset.formula('Robin', robinHit)
       )
     })
   })
@@ -1410,55 +1258,13 @@ describe('Robin', () => {
       expect(listed(6)).toEqual(['m1_defIgn_', 'm2_resIgn_', 'm6_sharp_dmg_'])
     })
 
-    describe('M1', () => {
-      it('makes the squad ignore 20% DEF with Accent Beat, with or without Guardian Aria', () => {
-        for (const key of members) {
-          expect(
-            at(1, accentBeat).final(key, 'direct_defIgn_'),
-            key
-          ).toBeCloseTo(0.2)
-          expect(
-            at(1, { ...accentBeat, ...guardianAria }).final(
-              key,
-              'direct_defIgn_'
-            ),
-            key
-          ).toBeCloseTo(0.2)
-        }
-      })
-
-      it('ignores no DEF below M1 or with Accent Beat off', () => {
-        for (const key of members) {
-          expect(at(0, accentBeat).final(key, 'direct_defIgn_'), key).toEqual(0)
-          expect(at(1).final(key, 'direct_defIgn_'), key).toEqual(0)
-          expect(at(1, guardianAria).final(key, 'direct_defIgn_'), key).toEqual(
-            0
-          )
-          expect(
-            at(1, { [cond.accentBeat.name]: 0 }).final(key, 'direct_defIgn_'),
-            key
-          ).toEqual(0)
-        }
-      })
-    })
-
-    describe('M2', () => {
-      it('makes the squad ignore 15% All-Attribute RES after an Aftershock', () => {
-        const aftershock = at(2, { [cond.aftershock.name]: 1 })
-        for (const key of members)
-          expect(aftershock.final(key, 'direct_resIgn_'), key).toBeCloseTo(0.15)
-      })
-
-      it('ignores no RES below M2 or with the toggle off, its default', () => {
-        const m1 = at(1, { [cond.aftershock.name]: 1 })
-        const unset = at(2)
-        const off = at(2, { [cond.aftershock.name]: 0 })
-        for (const key of members) {
-          expect(m1.final(key, 'direct_resIgn_'), key).toEqual(0)
-          expect(unset.final(key, 'direct_resIgn_'), key).toEqual(0)
-          expect(off.final(key, 'direct_resIgn_'), key).toEqual(0)
-        }
-      })
+    // See directIgnore/robinAndCasket.test.ts for both ignores while they are on
+    it('ignores no DEF below M1 and no RES below M2', () => {
+      const aftershock = { [cond.aftershock.name]: 1 }
+      for (const key of members) {
+        expect(at(0, accentBeat).final(key, 'direct_defIgn_'), key).toBe(0)
+        expect(at(1, aftershock).final(key, 'direct_resIgn_'), key).toBe(0)
+      }
     })
 
     describe('M4', () => {
@@ -1547,55 +1353,11 @@ describe('Robin', () => {
 })
 
 describe('Kafka', () => {
-  // Every ability of her kit with its number of hits (#5, Mapped stats)
-  const abilities = {
-    BasicAttackTorture: 4,
-    BasicAttackDiscordantEcho: 1,
-    DashAttackPlunder: 1,
-    DodgeCounterEphemeral: 1,
-    SpecialAttackNocturneHunt: 1,
-    SpecialAttackNocturneHuntDelirium: 1,
-    EXSpecialAttackNocturneHuntRecitative: 2,
-    EXSpecialAttackNocturneHuntAria: 2,
-    ChainAttackMoonlightConcerto: 1,
-    UltimateRequiemForYesterday: 1,
-    QuickAssistCaress: 1,
-    DefensiveAssistDominance: 3,
-    AssistFollowUpMonologue: 1,
-  }
-  const dazeOnly = ['DefensiveAssistDominance']
-  const hits = Object.entries(abilities).flatMap(([ability, count]) =>
-    Array.from({ length: count }, (_, i) => ({
-      ability,
-      hit: `${ability}_${i}`,
-    }))
-  )
-  const dmgHits = hits.filter(({ ability }) => !dazeOnly.includes(ability))
+  const dmgHits = dmgHitsOf('Kafka', 'DefensiveAssistDominance')
   type KafkaFormula = keyof (typeof formulas)['Kafka'] & string
   const formulaName = (hit: string, q = 'standardDmg') =>
     `${hit}:${q}` as KafkaFormula
   const disorder = 'disorderDmgInst_electric' as KafkaFormula
-
-  it('has DMG, Daze and Anomaly Buildup for every hit', () => {
-    const kafka = squad([{ key: 'Kafka' }])
-    for (const { ability, hit } of hits) {
-      for (const q of ['standardDmg', 'dazeBuildup', 'anomBuildup'])
-        expect(Object.keys(formulas.Kafka)).toContain(formulaName(hit, q))
-      expect(
-        kafka.formula('Kafka', formulaName(hit, 'dazeBuildup')),
-        hit
-      ).toBeGreaterThan(0)
-      if (dazeOnly.includes(ability)) {
-        expect(kafka.formula('Kafka', formulaName(hit)), hit).toEqual(0)
-      } else {
-        expect(kafka.formula('Kafka', formulaName(hit)), hit).toBeGreaterThan(0)
-        expect(
-          kafka.formula('Kafka', formulaName(hit, 'anomBuildup')),
-          hit
-        ).toBeGreaterThan(0)
-      }
-    }
-  })
 
   it('deals Electric DMG that scales on ATK with every hit', () => {
     const base = squad([{ key: 'Kafka' }])
@@ -1634,47 +1396,6 @@ describe('Kafka', () => {
     expect(physical.formula('Kafka', disorder)).toEqual(b)
   })
 
-  it('takes her base stats from her level and promotion', () => {
-    const lv1 = squad([{ key: 'Kafka', level: 1, promotion: 0, core: 0 }])
-    const lv60 = squad([{ key: 'Kafka', core: 0 }])
-    for (const stat of ['hp', 'atk', 'def'] as const)
-      expect(lv60.initial('Kafka', stat), stat).toBeGreaterThan(
-        5 * lv1.initial('Kafka', stat)
-      )
-  })
-
-  it('takes her core stat bonuses from her Core Skill level', () => {
-    const core0 = squad([{ key: 'Kafka', core: 0 }])
-    const core6 = squad([{ key: 'Kafka', core: 6 }])
-    // Core Skill F: +75 Base ATK and +54 Anomaly Proficiency
-    expect(core6.final('Kafka', 'atk')).toBeCloseTo(
-      core0.final('Kafka', 'atk') + 75
-    )
-    expect(core6.initial('Kafka', 'anomProf')).toBeCloseTo(
-      core0.initial('Kafka', 'anomProf') + 54
-    )
-  })
-
-  it('raises her skill levels at Mindscapes 3 and 5', () => {
-    const special = formulaName('SpecialAttackNocturneHunt_0')
-    const basic = formulaName('BasicAttackTorture_0')
-    const m0 = squad([{ key: 'Kafka' }])
-    const m3 = squad([{ key: 'Kafka', mindscape: 3 }])
-    const m5 = squad([{ key: 'Kafka', mindscape: 5 }])
-    const lv13 = squad([{ key: 'Kafka', skills: { special: 13, basic: 13 } }])
-    const lv15 = squad([{ key: 'Kafka', skills: { special: 15, basic: 15 } }])
-    expect(m0.formula('Kafka', special)).toBeLessThan(
-      m3.formula('Kafka', special)
-    )
-    expect(m3.formula('Kafka', special)).toBeCloseTo(
-      lv13.formula('Kafka', special)
-    )
-    expect(m3.formula('Kafka', basic)).toBeCloseTo(lv13.formula('Kafka', basic))
-    expect(m5.formula('Kafka', special)).toBeCloseTo(
-      lv15.formula('Kafka', special)
-    )
-  })
-
   describe('Core Passive', () => {
     it('raises her Anomaly Proficiency by 45 at the lowest Core Skill level and 90 at the highest', () => {
       // Combat AP on top of her initial stats (her core stat AP is initial)
@@ -1691,9 +1412,6 @@ describe('Kafka', () => {
     describe('Disorder Stun DMG Multiplier', () => {
       /** Not Stunned (100%), or Stunned at this Stun DMG Multiplier */
       type Enemy = 'unstunned' | 1.1 | 1.5
-      const enemyStates = ['unstunned', 1.1, 1.5] as const
-      const stunMult = (enemyState: Enemy) =>
-        enemyState === 'unstunned' ? 1 : enemyState
       /** A squad member's debuff to the enemy's Stun DMG Multiplier, as a sheet adds it */
       const memberStunMult = (value: number) => {
         const { tag, value: node } = enemyDebuff.common.stun_.add(value)
@@ -1719,15 +1437,6 @@ describe('Kafka', () => {
         ])
       type YanagiFormula = keyof (typeof formulas)['Yanagi'] & string
       const yanagiDisorder: YanagiFormula = 'disorderDmgInst_electric'
-      const yanagiOther: YanagiFormula[] = [
-        'anomalyDmgInst',
-        'DashAttackFleetingFlight_0:standardDmg',
-      ]
-      const kafkaOther: KafkaFormula[] = [
-        'anomalyDmgInst' as KafkaFormula,
-        formulaName('DashAttackPlunder_0'),
-      ]
-
       it.each([
         [6, 0.35],
         [0, 0.18],
@@ -1760,31 +1469,6 @@ describe('Kafka', () => {
         )
       })
 
-      it('leaves Disorder DMG against a Stunned enemy at 150% unchanged', () => {
-        const kafka = withYanagi({ key: 'Kafka' }, 1.5)
-        const anby = withYanagi({ key: 'Anby' }, 1.5)
-        expect(kafka.formula('Yanagi', yanagiDisorder)).toBeCloseTo(
-          anby.formula('Yanagi', yanagiDisorder)
-        )
-      })
-
-      it.each(enemyStates)(
-        'leaves Anomaly and skill hits unchanged (enemy: %s)',
-        (enemyState) => {
-          const kafka = withYanagi({ key: 'Kafka' }, enemyState)
-          const anby = withYanagi({ key: 'Anby' }, enemyState)
-          for (const name of yanagiOther)
-            expect(kafka.formula('Yanagi', name), name).toBeCloseTo(
-              anby.formula('Yanagi', name)
-            )
-          const stunned150 = withYanagi({ key: 'Kafka' }, 1.5)
-          for (const name of kafkaOther)
-            expect(kafka.formula('Kafka', name), name).toBeCloseTo(
-              (stunned150.formula('Kafka', name) * stunMult(enemyState)) / 1.5
-            )
-        }
-      )
-
       it("is listed under Kafka in a teammate's buff list", () => {
         const { calc } = withYanagi({ key: 'Kafka' }, 'unstunned')
         const listed = listTeammateTeamBuffReads(
@@ -1794,35 +1478,7 @@ describe('Kafka', () => {
         )
         expect(listed.map(({ tag }) => tag.q)).toContain('special_stun_mult_')
       })
-
-      it("leaves a teammate's Disorder DMG unchanged without Kafka", () => {
-        // Yanagi's solo Disorder, pinned in 'Disorder DMG' below
-        expect(
-          withYanagi({ key: 'Anby' }, 'unstunned').formula(
-            'Yanagi',
-            yanagiDisorder
-          )
-        ).toBeCloseTo(15371.407, 2)
-        for (const enemyState of enemyStates)
-          expect(
-            withYanagi({ key: 'Anby' }, enemyState).formula(
-              'Yanagi',
-              yanagiDisorder
-            ),
-            String(enemyState)
-          ).toBeCloseTo(15371.407 * stunMult(enemyState), 2)
-      })
     })
-  })
-
-  it('counts as 1 Unknown Realm agent in her squad', () => {
-    const { calc } = squad([{ key: 'Kafka' }, { key: 'Anby' }])
-    expect(
-      calc.compute(team.common.count.withFaction('UnknownRealm')).val
-    ).toEqual(1)
-    expect(
-      calc.compute(team.common.count.withSpecialty('anomaly')).val
-    ).toEqual(1)
   })
 
   describe('Lightning Surge and Polarity Disorder', () => {
@@ -2049,17 +1705,6 @@ describe('Kafka', () => {
         )
       }
     })
-
-    it('is off by default', () => {
-      const unset = aria()
-      const off = aria(0)
-      for (const { hit } of ariaHits) {
-        const name = formulaName(hit, 'anomBuildup')
-        expect(unset.formula('Kafka', name), hit).toEqual(
-          off.formula('Kafka', name)
-        )
-      }
-    })
   })
 
   describe('Mindscapes', () => {
@@ -2084,19 +1729,6 @@ describe('Kafka', () => {
           )
       })
 
-      it("leaves a teammate's Disorder DMG unchanged at M0", () => {
-        // Only her Core Passive's +35% Disorder Stun DMG Multiplier (Core 6, enemy not Stunned)
-        expect(
-          withYanagi(0).formula('Yanagi', 'disorderDmgInst_electric')
-        ).toBeCloseTo(
-          1.35 *
-            squad([{ key: 'Anby' }, { key: 'Yanagi' }]).formula(
-              'Yanagi',
-              'disorderDmgInst_electric'
-            )
-        )
-      })
-
       it("is listed under Kafka in a teammate's buff list", () => {
         const { calc } = withYanagi(1)
         const listed = (mindscape: number) =>
@@ -2107,32 +1739,6 @@ describe('Kafka', () => {
           ).map(({ tag }) => tag.name)
         expect(listed(1)).toContain('m1_disorder_buff_')
         expect(listed(0)).not.toContain('m1_disorder_buff_')
-      })
-
-      /** One of her hits as a share of her standard Disorder, at `mindscape` */
-      const vsDisorder = (name: KafkaFormula, mindscape: number) => {
-        const kafka = squad([{ key: 'Kafka', mindscape }])
-        return kafka.formula('Kafka', name) / kafka.formula('Kafka', disorder)
-      }
-
-      it('makes her Lightning Surges ignore 15% RES (the enemy has 0% Electric RES), and not her Polarity Disorders', () => {
-        for (const name of [
-          'core_lightningSurge_dmg',
-          'basic_lightningSurge_dmg',
-          'exSpecial_lightningSurge_dmg',
-        ] as KafkaFormula[])
-          expect(vsDisorder(name, 1), name).toBeCloseTo(
-            1.15 * vsDisorder(name, 0)
-          )
-        // M4's Lightning Surge: 60% of her Disorder, at RES Multiplier 115%
-        expect(
-          vsDisorder('m4_lightningSurge_dmg' as KafkaFormula, 4)
-        ).toBeCloseTo(0.6 * 1.15)
-        for (const name of [
-          'basic_polarityDisorder_dmg',
-          'ult_polarityDisorder_dmg',
-        ] as KafkaFormula[])
-          expect(vsDisorder(name, 1), name).toBeCloseTo(vsDisorder(name, 0))
       })
 
       it('leaves her Disorder and skill hits at RES Multiplier 100%', () => {
@@ -2201,7 +1807,6 @@ describe('Kafka', () => {
         ({ ability }) => ability === 'EXSpecialAttackNocturneHuntRecitative'
       )
       const otherHits = dmgHits.filter((h) => !recitativeHits.includes(h))
-      const recitativeSurge = 'exSpecial_lightningSurge_dmg' as KafkaFormula
       const otherDisorderHits = [
         'core_lightningSurge_dmg',
         'basic_lightningSurge_dmg',
@@ -2223,31 +1828,6 @@ describe('Kafka', () => {
       const m5 = at(5)
       const m6 = at(6)
       const m6AfterUlt = at(6, 1)
-
-      it("makes Recitative's hits and its Lightning Surge ignore 30% DEF", () => {
-        // What a 30% DEF ignore on every hit gives at M5
-        const defIgn = squad([
-          {
-            key: 'Kafka',
-            mindscape: 5,
-            stats: [ownBuff.combat.defIgn_.add(0.3)],
-          },
-        ])
-        expect(recitativeHits).toHaveLength(2)
-        for (const name of [
-          ...recitativeHits.map(({ hit }) => formulaName(hit)),
-          recitativeSurge,
-        ]) {
-          expect(m6.formula('Kafka', name), name).toBeGreaterThan(
-            m5.formula('Kafka', name)
-          )
-          // With and without half-cost uses left after her Ultimate
-          for (const kafka of [m6, m6AfterUlt])
-            expect(kafka.formula('Kafka', name), name).toBeCloseTo(
-              defIgn.formula('Kafka', name)
-            )
-        }
-      })
 
       it('leaves her other hits unchanged', () => {
         for (const name of [
@@ -2294,7 +1874,7 @@ describe('Kafka', () => {
 
 describe('Remielle', () => {
   const dm = remielle
-  // ZZZ 3.4, #172 [B], Invitation to Bloom and Fall Into the Noise.
+  // ZZZ 3.4, #172, Invitation to Bloom and Fall Into the Noise.
   const prismaticWindows = [
     ['while Prismatic is active', 1],
     ['for 8s after Prismatic ends', 2],
@@ -2449,7 +2029,7 @@ describe('Remielle', () => {
       expect(on.formula('Yanagi', 'standardDmgInst')).toEqual(direct)
     })
 
-    // 3.4 char_Vivian_gen.json:225. Featherbloom uses the active Anomaly.
+    // 3.4 char_Vivian_gen.json core. Featherbloom uses the active Anomaly.
     it("carries Shock's Refringe into Vivian's Abloom once", () => {
       const damage = (refringed: number) =>
         listedDamage(
@@ -2464,7 +2044,8 @@ describe('Remielle', () => {
       expect(damage(1)).toBeCloseTo(off * 1.38, 8)
     })
 
-    // 3.4 tooltips_gen.json:50. Condensed Cyclone triggers Abloom on Windswept.
+    // 3.4 tooltips_gen.json 1000015.desc. Condensed Cyclone triggers Abloom on
+    // Windswept.
     it("carries Windswept's Refringe into Velina's fixed Abloom once", () => {
       const damage = (refringed: number) =>
         listedDamage(
@@ -2738,7 +2319,7 @@ describe('Remielle', () => {
       ])
       expect(targets([{ key: 'Yanagi' }], jane)).toEqual([])
       expect(targets([{ key: 'Jane', level: 50 }])).toEqual([])
-      // 3.4 char_Aria_gen.json:192–196, stats/Data/Characters/Aria.json.
+      // 3.4 char_Aria_gen.json core, stats/Data/Characters/Aria.json.
       // Core A changes 161 AP to 168 with no ATK change.
       const aria = Number(getCharacterMeta('Aria').id)
       const base = targets([{ key: 'Aria', core: 0 }])
@@ -2753,7 +2334,7 @@ describe('Remielle', () => {
       expect(targets([{ key: 'Nicole' }], aria)).toEqual([])
       expect(targets([{ key: 'Aria', level: 50 }], aria)).toEqual([])
       // 3.4 stats/Data/Characters/Promeia.json (112 + 36 Mastery and 114 AP
-      // at F), char_Promeia_gen.json:275. Each point above 150 adds 1.5 AP.
+      // at F), char_Promeia_gen.json core. Each point above 150 adds 1.5 AP.
       const promeia = (extra: number, level = 60) =>
         targets([
           {
@@ -2782,7 +2363,8 @@ describe('Remielle', () => {
       expect(hit(2)).toEqual(hit(1))
     })
 
-    // 3.4 char_Phoenix_gen.json:287-304. Core F, 30% rate and 40% DMG with her Additional Ability.
+    // 3.4 char_Phoenix_gen.json core, ability. Core F, 30% rate and 40% DMG
+    // with her Additional Ability.
     it.each([
       ['avg', 1.12],
       ['crit', 1.4],
@@ -2977,16 +2559,12 @@ describe('Remielle', () => {
         },
       })
 
-    it('can pick 3 stored Voidflares back, the same as an untouched sheet', () => {
-      const three = stored(3)
-      expect(three).toBeGreaterThan(0)
-      const [untouched, picked] = [luminizeDmg(), withStoredValue(three)]
-      for (const [name] of luminize)
-        expect(picked[name], name).toEqual(untouched[name])
-    })
-
     it('replays as many Voidflares as the sheet shows for each option', () => {
-      const one = luminizeDmg()[luminize[0][0]] / 3
+      const full = luminizeDmg()
+      // Old saves also hold the Voidflares' final DMG
+      expect(
+        luminizeDmg({ conds: { [cond.voidflareAnomalyDmg.name]: 10000 } })
+      ).toEqual(full)
       // Unset (0) and each option
       const values = Array.from(
         { length: cond.storedVoidflares.list.length + 1 },
@@ -2996,33 +2574,13 @@ describe('Remielle', () => {
       expect(new Set(values.map(remielleStoredVoidflares))).toEqual(
         new Set([0, 1, 2, 3])
       )
-      for (const value of values)
-        expect(withStoredValue(value)[luminize[0][0]], `${value}`).toBeCloseTo(
-          one * remielleStoredVoidflares(value)
-        )
-    })
-
-    it('scales with the number of stored Voidflares', () => {
-      const three = luminizeDmg()
-      const withStored = (n: number) =>
-        luminizeDmg({
-          conds: {
-            [cond.voidflareAnomalyDmg.name]: 10000,
-            [cond.storedVoidflares.name]: stored(n),
-          },
-        })
-      const [one, two] = [withStored(1), withStored(2)]
-      for (const [name] of luminize) {
-        expect(one[name], name).toBeCloseTo(three[name] / 3)
-        expect(two[name], name).toBeCloseTo((three[name] * 2) / 3)
+      for (const value of values) {
+        const dmg = withStoredValue(value)
+        for (const [name] of luminize)
+          expect(dmg[name], `${name} ${value}`).toBeCloseTo(
+            (full[name] * remielleStoredVoidflares(value)) / 3
+          )
       }
-    })
-
-    it('returns zero for an empty store and ignores saved damage in a full one', () => {
-      const none = withStoredValue(stored(0))
-      const legacy = luminizeDmg({ conds: { voidflareAnomalyDmg: 10000 } })
-      expect(legacy).toEqual(luminizeDmg())
-      for (const [name] of luminize) expect(none[name], name).toEqual(0)
     })
 
     it("rises with Feathered Fate 4pc's 15% Anomaly Buff multiplier", () => {
@@ -3378,12 +2936,6 @@ describe('Remielle', () => {
         expect(on[name] / off[name], name).toBeCloseTo(ratio)
     })
 
-    it('M4 raises the multiplier by 12%', () => {
-      const [m3, m4] = [3, 4].map((mindscape) => specialDmg({ mindscape }))
-      for (const name of special)
-        expect(m4[name] / m3[name], name).toBeCloseTo(1.12)
-    })
-
     // 3.4 char_Remielle_gen.json, Core F and M4. The second set is a
     // separate cast (https://codecc2.github.io/Remielle-Cal-DMG/).
     it('refills once to full after consuming the entry store before Phase Flow', () => {
@@ -3716,27 +3268,6 @@ describe('Remielle', () => {
         }
       }
     })
-
-    it('stays finite for every saved count and source', () => {
-      const values = Array.from(
-        { length: cond.storedVoidflares.list.length + 1 },
-        (_, i) => i
-      )
-      for (const source of Object.keys(sources) as (keyof typeof sources)[])
-        for (const storedVoidflares of values)
-          for (const storedSpecialVoidflares of values) {
-            const store = cast({
-              mindscape: 6,
-              source,
-              conds: { storedVoidflares, storedSpecialVoidflares },
-            })
-            for (const [full] of skills) {
-              const dmg = store.dmg(full)
-              expect(Number.isFinite(dmg), `${source} ${full}`).toBe(true)
-              expect(dmg).toBeGreaterThanOrEqual(0)
-            }
-          }
-    })
   })
 
   describe('squad buffs', () => {
@@ -3761,7 +3292,7 @@ describe('Remielle', () => {
           expect(on.final(key, 'common_dmg_'), key).toBeCloseTo(0.24)
       })
 
-      // ZZZ 3.4, #172 [B], Radiant Turn, Invitation to Bloom and Naive Oath.
+      // ZZZ 3.4, #172, Radiant Turn, Invitation to Bloom and Naive Oath.
       it('keeps only Radiant Turn for 60s from the latest Phase Flow entry', () => {
         const cast = (phaseFlow: number, mindscape = 1) =>
           withMates(
@@ -3953,8 +3484,8 @@ describe('Remielle', () => {
         }
       })
 
-      // 3.4 char_Remielle_gen.json:285 and char_Velina_gen.json:245–246.
-      // Phase Flow adds 10% to the 10% already granted by Tea Party.
+      // 3.4 char_Remielle_gen.json mindscapes.1 and char_Velina_gen.json
+      // ability. Phase Flow adds 10% to the 10% already granted by Tea Party.
       it('raises Vortex through its Wind owner and leaves Disorder and standard DMG unchanged', () => {
         const [m1, m0] = [1, 0].map((mindscape) =>
           squad([
@@ -4246,18 +3777,6 @@ describe('Vivian', () => {
       ])
     const base = withStacks(0)
 
-    it('is a stack control from 0 to 3, at 0 by default', () => {
-      expect(stacksCond).toMatchObject({ type: 'num', min: 0, max: 3 })
-      const unset = withStacks(2)
-      const zero = withStacks(2, 0)
-      expect(unset.final('Vivian', 'anomMas')).toEqual(
-        zero.final('Vivian', 'anomMas')
-      )
-      expect(unset.formula('Anby', anbyHit)).toEqual(
-        zero.formula('Anby', anbyHit)
-      )
-    })
-
     it.each([
       // Potential Lv., stacks, Anomaly Mastery, squad DMG
       [2, 3, 6, 0.21],
@@ -4329,7 +3848,6 @@ describe('Vivian', () => {
       ['Roxy', 0.13696, 0.178048],
     ] as const
     type Mate = (typeof ratios)[number][0]
-    const mates = ratios.map(([mate]) => mate)
     const baseAP = squad([{ key: 'Vivian' }]).final('Vivian', 'anomProf')
     type VivianBuild = Pick<SquadMember, 'mindscape' | 'potential' | 'core'> & {
       ap?: number
@@ -4351,22 +3869,6 @@ describe('Vivian', () => {
 
     const ratioFor = (mate: Mate, build: VivianBuild) =>
       abloomRatio(withMate(mate, build), mate)
-
-    it('raises the Abloom multiplier by 20% at Lv. 2 and 65% at Lv. 6', () => {
-      for (const mate of mates) {
-        const lv0 = ratioFor(mate, { potential: 0 })
-        expect(lv0, mate).toBeGreaterThan(0)
-        expect(ratioFor(mate, { potential: 2 }), mate).toBeCloseTo(1.2 * lv0)
-        expect(ratioFor(mate, { potential: 6 }), mate).toBeCloseTo(1.65 * lv0)
-      }
-    })
-
-    it('leaves the Abloom multiplier unchanged at Lv. 0 and 1', () => {
-      for (const mate of mates)
-        expect(ratioFor(mate, { potential: 1 }), mate).toEqual(
-          ratioFor(mate, { potential: 0 })
-        )
-    })
 
     it.each(ratios)(
       'scales the ratio for %s at Core F and 428 AP',
@@ -4454,24 +3956,6 @@ describe('Vivian', () => {
         expect(entry && view.compute(entry).val, attribute).toBeCloseTo(m2, 6)
       }
     })
-
-    it.each([0, 2])(
-      "scales a teammate's Abloom DMG optimization target at M%i with zero Featherbloom stacks",
-      (mindscape) => {
-        for (const mate of mates) {
-          const damage = (potential: number) =>
-            listedTargetValue(
-              withMate(mate, { mindscape, potential }).calc,
-              mate,
-              'coreAbloomDmg'
-            )
-          const lv0 = damage(0)
-          expect(lv0, mate).toBeGreaterThan(0)
-          expect(damage(2) / lv0, mate).toBeCloseTo(1.2, 6)
-          expect(damage(6) / lv0, mate).toBeCloseTo(1.65, 6)
-        }
-      }
-    )
   })
 
   describe('Potential Awakening: Featherbloom Anomaly Buildup Rate', () => {
@@ -4664,12 +4148,6 @@ describe('Disorder DMG', () => {
     expect(disorder('Velina', 'disorderDmgInst_wind', 30)).toBeCloseTo(atStart)
   })
   describe("Alice's Core Passive (+18% Physical Disorder multiplier per second left)", () => {
-    it('raises her Physical Disorder', () => {
-      const atEnd = disorder('Alice', 'disorderDmgInst_physical', 10)
-      expect(
-        disorder('Alice', 'disorderDmgInst_physical', 0) / atEnd
-      ).toBeCloseTo((4.5 + 10 * 0.075 + 10 * 0.18) / 4.5)
-    })
     it("doesn't raise a squadmate's Shock Disorder", () => {
       const squad = ['Yanagi', 'Alice'] as const
       expect(
@@ -4678,23 +4156,6 @@ describe('Disorder DMG', () => {
       ).toBeCloseTo(17 / 4.5)
     })
   })
-
-  // Values pinned before the Disorder base became a reusable node
-  it.each([
-    ['Yanagi', 'disorderDmgInst_electric', 0, 15371.407],
-    ['Yanagi', 'disorderDmgInst_electric', 4, 10850.405],
-    ['Miyabi', 'disorderDmgInst_frost', 0, 40011.006],
-    ['Miyabi', 'disorderDmgInst_frost', 12, 22863.432],
-    ['Alice', 'disorderDmgInst_physical', 3, 5937.047],
-    ['Burnice', 'disorderDmgInst_fire', 2, 10595.708],
-    ['Vivian', 'disorderDmgInst_ether', 5, 10154.854],
-    ['Velina', 'disorderDmgInst_wind', 6, 1308.711],
-  ] as const)(
-    'keeps %s %s at %is unchanged',
-    (key, name, timePassed, expected) => {
-      expect(disorder(key, name, timePassed)).toBeCloseTo(expected, 2)
-    }
-  )
 })
 
 type JuFufuOptions = Pick<

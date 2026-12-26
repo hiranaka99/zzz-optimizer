@@ -6,7 +6,6 @@ import english from '../../../localization/assets/locales/en/char_Caesar.json'
 import { calc } from '../formulaTestUtils'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { rows } from './cissiaTestFixture'
-import { incompleteCharSheets } from './incompleteSheets'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
 const key = 'Caesar'
@@ -47,8 +46,4 @@ it('shows the full Mindscape 6 DMG Bonus against the primary target', () => {
   expect(rows(caesarSheet(6), m6Dmg)).toEqual([
     { section: "Overlord's Will", value: 100 },
   ])
-})
-
-it('no longer warns that the Counter Assist has no formulas', () => {
-  expect(incompleteCharSheets.Caesar).toBeUndefined()
 })

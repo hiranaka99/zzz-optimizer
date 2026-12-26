@@ -2,10 +2,10 @@ import { conditionalEntries, wengineTagMapNodeEntries } from '../..'
 import { listedTargetValue } from './listedTargetValue'
 import { squadCalculator } from './testSquad'
 
-// 3.4 wengine_OdeOfResurrectedWings_gen.json:6. At W1 the squad gains 30% DMG
-// Bonus and the wearer's Anomaly DMG a separate 20%. Vivian has no other DMG
-// Bonus here, and only her own Core Passive triggers Abloom (3.4
-// char_Vivian_gen.json:225).
+// 3.4 wengine_OdeOfResurrectedWings_gen.json phaseDescs. At W1 the squad gains
+// 30% DMG Bonus and the wearer's Anomaly DMG a separate 20%. Vivian has no
+// other DMG Bonus here, and only her own Core Passive triggers Abloom (3.4
+// char_Vivian_gen.json core).
 it.each([
   ['anomalyDmgInst', 1.3 * 1.2],
   ['coreAbloomDmg', 1.3 * 1.2],

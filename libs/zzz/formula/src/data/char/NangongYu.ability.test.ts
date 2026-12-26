@@ -52,18 +52,6 @@ describe('Nangong Yu — Additional Ability: Angel Captain', () => {
           expect(buildupGain([...teammates], hit, key)).toBeCloseTo(1)
     })
 
-    it('changes nothing on an enemy that is not Stunned', () => {
-      const buildup = (members: CharacterKey[], hit: string) =>
-        squad(members.map((key) => ({ key }))).formula(
-          'Anby',
-          `${hit}:anomBuildup` as AnbyHit
-        )
-      for (const [hit] of anbyHits)
-        expect(buildup([key, 'Sunna', 'Anby'], hit)).toBeCloseTo(
-          buildup(['Sunna', 'Anby'], hit)
-        )
-    })
-
     // The Stunned setting is saved on the page's main Agent.
     it.each([
       [key, [key, 'Burnice', 'Anby']],

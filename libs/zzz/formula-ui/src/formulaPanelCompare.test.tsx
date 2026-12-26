@@ -28,7 +28,8 @@ const wengine = (key: WengineKey) =>
   wengineTagMapNodeEntries({ key, level: 60, modification: 5, phase: 1 })
 
 // 4 Fanged Metal give 10% Physical DMG
-// (3.4 text, libs/zzz/dm-localization/assets/locales/en/disc_FangedMetal_gen.json:3)
+// (3.4 text,
+// libs/zzz/dm-localization/assets/locales/en/disc_FangedMetal_gen.json desc2)
 const generated: TagMapNodeEntries = [
   ...wengine('SteamOven'),
   ...discTagMapNodeEntries(
@@ -37,7 +38,7 @@ const generated: TagMapNodeEntries = [
   ),
 ]
 // Cannon Rotor gives CRIT Rate (libs/zzz/stats/Data/Wengine/CannonRotor.json),
-// and so do 4 Woodpecker Electro (8%, disc_WoodpeckerElectro_gen.json:3)
+// and so do 4 Woodpecker Electro (8%, disc_WoodpeckerElectro_gen.json desc2)
 const equipped: TagMapNodeEntries = [
   ...wengine('CannonRotor'),
   ...discTagMapNodeEntries({ crit_: 0.12 }, { WoodpeckerElectro: 4 }),
@@ -132,7 +133,7 @@ describe('comparing two builds in the formula panel', () => {
     )
     const bonus = /^DMG Bonus \d/
     follow(bonus, /^From ATK/)
-    // Ben gains 80% of his initial DEF as ATK (char_Ben_gen.json:183)
+    // Ben gains 80% of his initial DEF as ATK (char_Ben_gen.json core)
     follow(/^Final ATK/, /flat ATK/, /^Ben/)
 
     fireEvent.click(within(dialog).getByRole('tab', { name: 'Equipped build' }))
@@ -171,7 +172,7 @@ describe('comparing two builds in the formula panel', () => {
   })
 
   it('says so when only one of the builds has the hit', () => {
-    // Only Cannon Rotor adds this hit (wengine_CannonRotor_gen.json:6)
+    // Only Cannon Rotor adds this hit (wengine_CannonRotor_gen.json phaseDescs)
     const { dialog, statRows } = openPanel(
       'Billy',
       'damage',

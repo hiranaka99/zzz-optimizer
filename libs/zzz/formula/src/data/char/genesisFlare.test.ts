@@ -83,7 +83,7 @@ it.each([
   }
 )
 
-// Velina's selector takes the game ID. Tea Party (char_Velina_gen.json:245–246)
+// Velina's selector takes the game ID. Tea Party (char_Velina_gen.json ability)
 // raises Vortex DMG by 10%, and Windbite adds 150% at Core F (see
 // velinaVortex.test.ts). Velina and Burnice meet Burnice's Additional Ability,
 // so Burn lasts 13s there. Both listings must show the same hit.

@@ -5,7 +5,6 @@ import { expect, it } from 'vitest'
 import { calc } from '../formulaTestUtils'
 import { section } from './cissiaTestFixture'
 import { dialynSheet, key, setupDialynSheet } from './dialynTestFixture'
-import { incompleteCharSheets } from './incompleteSheets'
 
 setupDialynSheet(['Billy', 'Yixuan', 'Nicole'])
 
@@ -58,8 +57,4 @@ it('says who the previous squad member is, without asking for their stats', () =
   expect(
     within(view.container).queryByText(/Previous (Teammate|Member)/)
   ).toBeNull()
-})
-
-it('has no incomplete-sheet warning', () => {
-  expect(incompleteCharSheets.Dialyn).toBeUndefined()
 })

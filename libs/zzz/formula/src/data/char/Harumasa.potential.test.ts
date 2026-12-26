@@ -35,25 +35,9 @@ const finishingSlash = [
 // Special Attack, Chain Attack or Ultimate starts it:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Harumasa_Upgrade_02.json#L40-L95
 describe('Harumasa Potential Awakening: Focus', () => {
-  // Combat log B of #78 adds the 12% to other combat ATK%
-  it.each([
-    { potential: 0, atk_: 0 },
-    { potential: 1, atk_: 0 },
-    { potential: 2, atk_: 0.04 },
-    { potential: 6, atk_: 0.12 },
-  ])(
-    'adds $atk_ to combat ATK% at Potential Lv. $potential',
-    ({ potential, atk_ }) => {
-      const [off, on] = [harumasa(potential, 0), harumasa(potential, 1)]
-      const initial = on.initial(key, 'atk')
-      expect(off.final(key, 'atk') / initial).toBeCloseTo(1.1)
-      expect(on.final(key, 'atk') / initial).toBeCloseTo(1.1 + atk_)
-    }
-  )
-
   // The three Slash hits and Chasing Thunder are the ones tagged
   // `FinishingSlash` in combat log B of #78, which shows the RES ignore on them
-  // and on no other Electric hit
+  // and on no other Electric hit. The log adds the 12% to other combat ATK%.
   it.each([
     { potential: 0, atk_: 0, resIgn_: 0 },
     { potential: 1, atk_: 0, resIgn_: 0 },

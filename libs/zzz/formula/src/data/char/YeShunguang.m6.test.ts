@@ -1,10 +1,8 @@
-import { validateFormulaRef } from '../../savedTarget'
 import { formulas } from '../testFormulas'
 import {
   conditionalEntries,
   enemy,
   enemyDebuff,
-  own,
   ownBuff,
   type TagMapNodeEntries,
 } from '../util'
@@ -165,29 +163,5 @@ describe("Ye Shunguang M6's additional DMG", () => {
     [raisedRows[1].hit, 58.883],
   ])('adds nothing to %s at Mindscape 0', (hit, mult) => {
     expect(dmg(hit, 0)).toBeCloseTo(mult * 1.25 * veil, 6)
-  })
-})
-
-describe("Ye Shunguang M6's former standalone target", () => {
-  it.each([0, 5, 6])(
-    'is not listed at Mindscape %i, and every DMG target has an attribute',
-    (mindscape) => {
-      const targets = build(mindscape)
-        .calc.withTag({ src: key, dst: key })
-        .listFormulas(own.listing.formulas)
-        .map(({ tag }) => tag)
-        .filter(({ q }) => q === 'standardDmg')
-      const names = targets.map(({ name }) => name)
-      expect(names).toContain('UltimateCleavingHeavens_0')
-      expect(names).not.toContain('m6_dmg')
-      expect(targets.filter(({ attribute }) => !attribute)).toEqual([])
-    }
-  )
-
-  it('is dropped from saved data', () => {
-    const saved = (name: string) =>
-      validateFormulaRef({ sheet: key, name, dim: 'standardDmg' })
-    expect(saved('UltimateCleavingHeavens_0')).toBeDefined()
-    expect(saved('m6_dmg')).toBeUndefined()
   })
 })

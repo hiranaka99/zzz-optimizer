@@ -36,7 +36,8 @@ import {
 import { loadTeamSheets } from './teamSheets'
 
 // Numbers of a kit are cited by file and line of the 3.4 game text in
-// libs/zzz/dm-localization/assets/locales/en, e.g. char_Lucy_gen.json:219
+// libs/zzz/dm-localization/assets/locales/en, e.g. char_Lucy_gen.json
+// mindscapes.4
 
 beforeAll(async () => {
   addSourceNames()
@@ -86,7 +87,7 @@ const benHit = 'BasicAttackDebtReconciliation_0:standardDmg'
 const yixuanHit = 'BasicAttackCirrusStrike_0:sheerDmg'
 
 // Her bonus from initial Anomaly Mastery starts above 150
-// (char_Promeia_gen.json:275)
+// (char_Promeia_gen.json core)
 const promeiaSetup: Setup = {
   squad: ['Promeia'],
   squadMindscape: { Promeia: 6 },
@@ -95,11 +96,11 @@ const promeiaSetup: Setup = {
     conditionalEntries('Promeia', 'Promeia', null)(name, 1)
   ),
 }
-// char_Promeia_gen.json:349
+// char_Promeia_gen.json mindscapes.6
 const promeiaM6ResIgn = expect.stringMatching(/^Promeia · Mindscape 6 .* 15%$/)
 
 // Steam Oven, 4 Fanged Metal and disc stats. 2 Fanged Metal give 10% Physical
-// DMG (disc_FangedMetal_gen.json:3)
+// DMG (disc_FangedMetal_gen.json desc2)
 const anbyGear: TagMapNodeEntries = [
   ...wengineTagMapNodeEntries({
     key: 'SteamOven',
@@ -189,8 +190,9 @@ describe('stats in the formula panel', () => {
   })
 
   it('lists what only direct hits ignore on those hits alone', () => {
-    // Robin's M1 ignores 20% DEF and her M2 15% RES (char_Robin_gen.json:314 and
-    // 322). Both work in `OnHitOther`, which covers direct hits only:
+    // Robin's M1 ignores 20% DEF and her M2 15% RES (char_Robin_gen.json
+    // mindscapes.1 and mindscapes.2). Both work in `OnHitOther`, which covers
+    // direct hits only:
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Robin_Talent_01.json#L292-L302
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Robin_Talent_02.json#L31-L41
     const robin = conditionalEntries('Robin', 'Robin', null)
@@ -371,7 +373,7 @@ describe('stats in the formula panel', () => {
     })
     // 30% of ATK and 10% of HP, row 1371501 of
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/AvatarSkillLevelTemplateTb.json#L47997-L48019
-    // and 18% of Pan Yinhu’s initial ATK (char_PanYinhu_gen.json:165)
+    // and 18% of Pan Yinhu’s initial ATK (char_PanYinhu_gen.json core)
     expect(sources(/^Sheer Force/)).toEqual([
       'From ATK 392.23',
       'From HP 1439.5',
@@ -463,7 +465,7 @@ describe('stats in the formula panel', () => {
   })
 
   it('names the teammate a buff comes from', () => {
-    // Lucy's M4 gives the squad 10% CRIT DMG (char_Lucy_gen.json:219)
+    // Lucy's M4 gives the squad 10% CRIT DMG (char_Lucy_gen.json mindscapes.4)
     const { sources } = openPanel('Anby', basicHit, {
       squad: ['Lucy'],
       squadMindscape: { Lucy: 4 },
@@ -489,7 +491,8 @@ describe('stats in the formula panel', () => {
   })
 
   it('names a buff by its label and its place on the sheet', () => {
-    // Of Yixuan's Basic Attacks only two get this bonus (char_Yixuan_gen.json:303)
+    // Of Yixuan's Basic Attacks only two get this bonus (char_Yixuan_gen.json
+    // core)
     const { sources } = openPanel('Yixuan', 'BasicAttackAuricArray_0:sheerDmg')
     expect(sources(/^DMG Bonus/)).toEqual([
       'Yixuan · Core Passive: Grandmaster of Mysticism Basic Attack: Auric Array, Basic Attack: Qingming Eruption DMG 60%',
@@ -498,7 +501,7 @@ describe('stats in the formula panel', () => {
 
   it('tells the buffs of one sheet to the same stat apart', () => {
     // Anby's M2 applies to Basic Attack: Thunderbolt only, and M6 to every Basic
-    // Attack (char_Anby_gen.json:180 and 207)
+    // Attack (char_Anby_gen.json mindscapes.2, mindscapes.6)
     const { sources } = openPanel('Anby', 'BasicAttackThunderbolt_0', {
       mindscape: 6,
       conds: { m6ChargeConsumed: 1 },
@@ -512,7 +515,7 @@ describe('stats in the formula panel', () => {
 
   it('names a buff that is applied per damage type, apart from another to the same stat', () => {
     // The 50% CRIT DMG that Assault has against Gnawed enemies, and 50% more at
-    // M2 (char_Jane_gen.json:225 and 247)
+    // M2 (char_Jane_gen.json core, mindscapes.2)
     const { sources } = openPanel('Jane', 'anomalyDmgInst', {
       mindscape: 2,
       conds: { gnawed: 1 },
@@ -524,8 +527,9 @@ describe('stats in the formula panel', () => {
   })
 
   // The bonuses of one Abloom source, which every squad member's hit takes:
-  // Phoenix's 40% CRIT DMG and M6 DEF Ignore (char_Phoenix_gen.json:25 and
-  // 370), and Vivian's M2 RES Ignore (char_Vivian_gen.json:303)
+  // Phoenix's 40% CRIT DMG and M6 DEF Ignore (char_Phoenix_gen.json
+  // basic.BasicAttackPurifyingFlame and mindscapes.6), and Vivian's M2 RES
+  // Ignore (char_Vivian_gen.json mindscapes.2)
   it.each(['Miyabi', 'Phoenix', 'Vivian'] as const)(
     'names the owner of an Abloom source on the hit of %s',
     (src) => {
@@ -584,7 +588,7 @@ describe('stats in the formula panel', () => {
       expect(sources(/^Buff Bonus/)).toEqual([
         expect.stringMatching(/^Promeia · Core Passive: Thief of Flames .*%$/),
       ])
-      // char_Promeia_gen.json:290 and :296
+      // char_Promeia_gen.json ability, mindscapes.1
       expect(sources(/^Enemy DEF Reduction/)).toEqual([
         expect.stringMatching(
           /^Promeia · Additional Ability: Vessel of Ice .* 40%$/
@@ -636,7 +640,7 @@ describe('stats in the formula panel', () => {
           ],
         }
       )
-      // char_NangongYu_gen.json:232, :252, :226 and :267
+      // char_NangongYu_gen.json core, mindscapes.1, mindscapes.4
       expect(sources(/^DMG Bonus/)).toEqual([
         expect.stringMatching(
           /^Nangong Yu · Core Passive: Prodigious Idol .* 25%$/
@@ -658,9 +662,9 @@ describe('stats in the formula panel', () => {
   )
 
   it('names the one of two buffs that a hit gets', () => {
-    // Velina's M4 gives 15% ATK (char_Velina_gen.json:285), which an Anomaly gets
-    // for the share of its buildup that had the bonus, here half (inferred, see
-    // velinaM4.ts)
+    // Velina's M4 gives 15% ATK (char_Velina_gen.json mindscapes.4), which an
+    // Anomaly gets for the share of its buildup that had the bonus, here half
+    // (inferred, see velinaM4.ts)
     const conds = { exSpecialAtk: 1, windBuildupAtk: 0.5 }
     const atk = (hit: string) => {
       const { follow } = openPanel('Velina', hit, { mindscape: 4, conds })
@@ -678,7 +682,7 @@ describe('stats in the formula panel', () => {
 
   it('credits a bonus that another sheet passes on to where it comes from', () => {
     // Sunna's Core Passive gives Cat's Gaze 150% CRIT DMG if an Anomaly Agent
-    // triggers it, and her M6 50% DMG (char_Sunna_gen.json:237 and 320)
+    // triggers it, and her M6 50% DMG (char_Sunna_gen.json core, mindscapes.6)
     const catsGaze = (key: CharacterKey, setup: Setup) => {
       const { sources } = openPanel(key, 'catsGaze', setup)
       const lines = [sources(/^DMG Bonus/), sources(/^CRIT DMG/)]
@@ -737,8 +741,9 @@ describe('stats in the formula panel', () => {
   })
 
   it('shows the label a setting has for its current value', () => {
-    // 1.5% DMG per Special Attack level (char_Remielle_gen.json:120), in either
-    // state of the setting
+    // 1.5% DMG per Special Attack level (char_Remielle_gen.json
+    // special.SpecialAttackOdeToDawnRadiantTurn), in either state of the
+    // setting
     const dmgBonus = (phaseFlow: number) => {
       const { sources } = openPanel('Remielle', 'BasicAttackSoloDance_0', {
         conds: { phaseFlow },
@@ -756,7 +761,7 @@ describe('stats in the formula panel', () => {
 
   it('traces a bonus from the previous squad member to their stat', () => {
     // Dialyn's Additional Ability: 320% of the ATK of an Attack Agent, or 400%
-    // of the Sheer Force of a Rupture Agent (char_Dialyn_gen.json:272-273)
+    // of the Sheer Force of a Rupture Agent (char_Dialyn_gen.json ability)
     const flatDmg = (squad: CharacterKey[], ...path: RegExp[]) => {
       const { follow } = openPanel('Dialyn', 'EXSpecialAttackRock_0', {
         squad,
@@ -847,7 +852,7 @@ describe('stats in the formula panel', () => {
 
   it('does not offer one buff of that stat as if it were the stat', () => {
     // Deep Sea Visitor has two buffs that give 10% CRIT Rate each
-    // (wengine_DeepSeaVisitor_gen.json:6)
+    // (wengine_DeepSeaVisitor_gen.json phaseDescs)
     const crit = conditionalEntries('DeepSeaVisitor', 'Ellen', null)
     const { statRows, sources } = openPanel('Ellen', own.final.crit_.tag, {
       member: wengineTagMapNodeEntries({
@@ -955,7 +960,7 @@ describe('stats in the formula panel', () => {
 
 describe('enemy values in the formula panel', () => {
   // Trigger's Core Passive (35%) and M1 (20%), on Stunned and other enemies
-  // (char_Trigger_gen.json:198 and 211)
+  // (char_Trigger_gen.json core, mindscapes.1)
   const trigger = conditionalEntries('Trigger', 'Trigger', null)
   const isStunned = (key: CharacterKey) =>
     conditionalEntries('enemy', key, null)('isStunned', 1)
@@ -975,8 +980,8 @@ describe('enemy values in the formula panel', () => {
   })
 
   it('lists only the debuffs for the attribute of the hit, each with who applies it', () => {
-    // Lighter reduces Ice and Fire RES by 15% (char_Lighter_gen.json:222),
-    // Caesar's M1 every RES by 15% (char_Caesar_gen.json:260)
+    // Lighter reduces Ice and Fire RES by 15% (char_Lighter_gen.json core),
+    // Caesar's M1 every RES by 15% (char_Caesar_gen.json mindscapes.1)
     const setup: Setup = {
       squad: ['Lighter', 'Caesar'],
       squadMindscape: { Caesar: 1 },
@@ -1008,7 +1013,7 @@ describe('enemy values in the formula panel', () => {
 
   it('lists a debuff for one damage type on hits of that type alone', () => {
     // Promeia's Additional Ability and M1 ignore DEF for Abloom alone
-    // (char_Promeia_gen.json:290 and :296)
+    // (char_Promeia_gen.json ability, mindscapes.1)
     const defReduction = (name: string) => {
       const { sources } = openPanel(
         'Miyabi',
@@ -1117,7 +1122,7 @@ describe('enemy values in the formula panel', () => {
   })
 
   it('opens a Stun DMG Multiplier that an Agent adds to', () => {
-    // Sigrid adds 20% (char_Sigrid_gen.json:262)
+    // Sigrid adds 20% (char_Sigrid_gen.json core)
     const setup: Setup = {
       conds: { aerialPatrolSpear: 1 },
       team: [isStunned('Sigrid')],
@@ -1133,7 +1138,7 @@ describe('enemy values in the formula panel', () => {
 
     // Sigrid's 20% is for direct hits only. Kafka raises the multiplier of
     // Disorder to at least 135%, which is less than 150%
-    // (char_Kafka_gen.json:239)
+    // (char_Kafka_gen.json ability)
     const disorder = openPanel('Sigrid', 'disorderDmgInst_ice', {
       ...setup,
       squad: ['Kafka'],

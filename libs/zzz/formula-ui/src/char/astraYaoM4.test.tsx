@@ -10,7 +10,6 @@ import english from '../../../localization/assets/locales/en/char_AstraYao.json'
 import { calc } from '../formulaTestUtils'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { section } from './cissiaTestFixture'
-import { incompleteCharSheets } from './incompleteSheets'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
 const key = 'AstraYao'
@@ -70,8 +69,4 @@ it('shows a teammate only the Mindscape 4 buff of their specialty', () => {
 it('hides the Mindscape 4 buffs below Mindscape 4 or outside Idyllic Cadenza', () => {
   expect(m4Rows(key, { mindscape: 3 }).rows).toEqual([])
   expect(m4Rows(key, { idyllic_cadenza: 0 }).rows).toEqual([])
-})
-
-it('no longer warns that the Mindscape 4 extra DMG is unverified', () => {
-  expect(incompleteCharSheets.AstraYao).toBeUndefined()
 })

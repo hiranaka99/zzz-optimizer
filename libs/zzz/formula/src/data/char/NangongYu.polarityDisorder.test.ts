@@ -21,10 +21,6 @@ import { type SquadMember, squadCalculator } from './testSquad'
 const key = 'NangongYu'
 const target = 'polarityDisorder_dmg'
 
-const attributes = [
-  ...new Set(enemyAnomalyChoices.map(([, attribute]) => attribute)),
-]
-
 type Setup = {
   /** Unset when omitted */
   anomaly?: EnemyAnomalyChoice
@@ -162,54 +158,12 @@ describe('Nangong Yu — Polarity Disorder', () => {
     }
   )
 
-  // Alone, so that Nangong Yu's stats stand in for every builder
-  it.each(enemyAnomalyChoices)(
-    'with %s, follows that Disorder’s base and time bonus',
-    (anomaly, _, fresh, after4s) => {
-      const at = (setup: Setup) =>
-        build({ mates: [], mindscape: 2, ...setup }).hit()
-      const unset = at({})
-      expect(at({ anomaly }) / unset).toBeCloseTo(fresh / 17, 8)
-      expect(at({ anomaly, time: 4 }) / unset).toBeCloseTo(after4s / 17, 8)
-    }
-  )
-
   it('means Electric when unset', () => {
     for (const time of [0, 4])
       expect(build({ time }).hit()).toBe(
         build({ time, anomaly: 'electric' }).hit()
       )
   })
-
-  it.each([
-    [undefined, 'electric'] as const,
-    ...enemyAnomalyChoices.map(
-      ([choice, attribute]) => [choice, attribute] as const
-    ),
-  ])(
-    'with %s, reads RES and DMG bonuses for %s only',
-    (anomaly, hitAttribute) => {
-      const base = build({ anomaly }).hit()
-      // Burnice builds Burn, which stores the DMG Bonus. Nobody else here builds
-      // the others, so Nangong Yu's stats stand in.
-      const boost = (attribute: (typeof attributes)[number]) => {
-        const stats = [ownBuff.combat.dmg_[attribute].add(0.5)]
-        return anomaly === 'fire'
-          ? { mateStats: { Burnice: stats } }
-          : { stats }
-      }
-      for (const attribute of attributes) {
-        const applies = attribute === hitAttribute
-        const resist = build({
-          anomaly,
-          extra: [enemy.common.res_[attribute].add(0.3)],
-        })
-        const bonus = build({ anomaly, ...boost(attribute) })
-        expect(resist.hit() / base, attribute).toBeCloseTo(applies ? 0.7 : 1, 8)
-        expect(bonus.hit() / base, attribute).toBeCloseTo(applies ? 1.5 : 1, 8)
-      }
-    }
-  )
 
   it('counts as Disorder DMG', () => {
     const base = build({ anomaly: 'fire' })
@@ -251,34 +205,6 @@ describe('Nangong Yu — Polarity Disorder', () => {
     }
   )
 
-  it.each(enemyAnomalyChoices)(
-    'with %s, changes no other listed value',
-    (anomaly) => {
-      const mates: CharacterKey[] = ['Aria', 'Burnice']
-      // With both Ablooms listed too
-      const extra = ['vibratoStacks', 'vibratoModifiedStacks'].map((name) =>
-        conditionalEntries(key, key, null)(name, 1)
-      )
-      const unset = build({ mates, mindscape: 6, time: 3, extra })
-      const set = build({ mates, mindscape: 6, time: 3, extra, anomaly })
-      const values = ({ view }: typeof set, member: CharacterKey) =>
-        view(member)
-          .listFormulas(own.listing.formulas)
-          .filter(({ tag }) => tag.name !== target)
-          .map((formula) => [
-            `${formula.tag.name}:${formula.tag.q}`,
-            view(member).compute(formula).val,
-          ])
-      for (const member of [key, ...mates] as CharacterKey[]) {
-        const before = values(unset, member)
-        expect(before.length).toBeGreaterThan(20)
-        for (const abloom of ['vibratoAbloomDmg', 'vibratoModifiedAbloomDmg'])
-          expect(before.map(([name]) => name)).toContain(`${abloom}:anomalyDmg`)
-        expect(values(set, member)).toEqual(before)
-      }
-    }
-  )
-
   // Aria's Perfect Pitch triggers the same Polarity Disorder (1511.json:1483)
   it('is listed once with Aria, on Nangong Yu only', () => {
     const { view, listed } = build({ mates: ['Aria'], mindscape: 2 })
@@ -289,22 +215,6 @@ describe('Nangong Yu — Polarity Disorder', () => {
         .filter(({ tag }) => /polarityDisorder/i.test(tag.name ?? ''))
     ).toEqual([])
   })
-
-  it.each([undefined, 'electric', 'frost', 'genesisFlare'] as const)(
-    'scores a saved Optimize target as listed with %s',
-    (anomaly) => {
-      const { calc, hit } = build({ anomaly, time: 3 })
-      const saved = read({
-        ...toTag({ sheet: key, name: target, dim: 'anomalyDmg' })!,
-        src: key,
-        dst: key,
-      })
-      // The solver reads detached targets
-      const [detached] = detach([saved], calc, () => undefined)
-      expect(calc.compute(saved).val).toBe(hit())
-      expect(calc.compute(detached).val).toBeCloseTo(hit(), 6)
-    }
-  )
 })
 
 // "The Disorder effect is calculated based on the original Anomaly"

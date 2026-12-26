@@ -52,7 +52,7 @@ describe('Promeia — squad Abloom bonus from initial Anomaly Mastery', () => {
   )
 
   // Vivian's Additional Ability raises Corruption, and so its Abloom, by 12%
-  // (3.4 char_Vivian_gen.json:287). It is the same kind of multiplier.
+  // (3.4 char_Vivian_gen.json ability). It is the same kind of multiplier.
   it('adds to other bonuses of the same multiplier', () => {
     expect(
       featherbloom(250)('Vivian', 'coreAbloomDmg') /
@@ -228,7 +228,7 @@ describe('Promeia — squad Abloom bonus from initial Anomaly Mastery', () => {
       expect(abloom(148)).toBeGreaterThan(0)
       expect(abloom(150)).toBeCloseTo(abloom(148), 6)
       // Tea Party's 10% is the same kind of multiplier (3.4
-      // char_Velina_gen.json:245–246)
+      // char_Velina_gen.json ability)
       expect(abloom(250) / abloom(148)).toBeCloseTo((1.1 + 0.35) / 1.1, 8)
     }
   )

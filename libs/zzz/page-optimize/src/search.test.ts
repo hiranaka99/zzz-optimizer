@@ -8,12 +8,12 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import {
   type FilterField,
+  importZOOD,
   initialWengine,
   type OptConfig,
   type StatFilter,
   type TargetHit,
   ZzzDatabase,
-  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import type { Calculator } from '@genshin-optimizer/zzz/formula'
 import {
@@ -24,6 +24,7 @@ import {
 } from '@genshin-optimizer/zzz/solver'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { rejectStorageWrite } from '../../../../tools/testing/rejectStorageWrite'
+import { stubReload } from '../../../../tools/testing/stubReload'
 import { createSearch, type SearchInputs, type StopReason } from './search'
 
 beforeEach(() => {
@@ -716,24 +717,32 @@ it.each([
   expect(searches).toEqual([])
 })
 
+/** Swaps `before` for `after` during a search and once another has finished. */
+async function expectOutdated(
+  before: TargetHit[],
+  after: SearchInputs['hits'],
+  outdated: boolean
+) {
+  const running = setup()
+  running.render({ hits: before })
+  await running.start()
+  running.render({ hits: after })
+  expect(running.search.get()).toMatchObject(
+    outdated ? { status: 'stopped', stopped: 'target' } : { status: 'running' }
+  )
+
+  const finished = setup()
+  finished.render({ hits: before })
+  await finished.start()
+  await finished.finish()
+  expect(finished.saved()).toMatchObject([{ hits: before }])
+  finished.render({ hits: after })
+  expect(finished.search.get().current).toBe(!outdated)
+}
+
 it.each(listEdits)(
   'with several hits, a changed %s counts: %s',
-  async (_, counts, hits) => {
-    const running = setup()
-    running.render({ hits: several })
-    await running.start()
-    running.render({ hits })
-    expect(running.search.get()).toMatchObject(
-      counts ? { status: 'stopped', stopped: 'target' } : { status: 'running' }
-    )
-
-    const finished = setup()
-    finished.render({ hits: several })
-    await finished.start()
-    await finished.finish()
-    finished.render({ hits })
-    expect(finished.search.get().current).toBe(!counts)
-  }
+  (_, counts, hits) => expectOutdated(several, hits, counts)
 )
 
 it.each<[string, boolean, TargetHit[]]>([
@@ -756,24 +765,7 @@ it.each<[string, boolean, TargetHit[]]>([
   ],
 ])(
   'follows %s of hits with a Stunned enemy and without (outdated: %s)',
-  async (_, outdated, hits) => {
-    const running = setup()
-    running.render({ hits: mixed })
-    await running.start()
-    running.render({ hits })
-    expect(running.search.get()).toMatchObject(
-      outdated
-        ? { status: 'stopped', stopped: 'target' }
-        : { status: 'running' }
-    )
-    const finished = setup()
-    finished.render({ hits: mixed })
-    await finished.start()
-    await finished.finish()
-    expect(finished.saved()).toMatchObject([{ hits: mixed }])
-    finished.render({ hits })
-    expect(finished.search.get().current).toBe(!outdated)
-  }
+  (_, outdated, hits) => expectOutdated(mixed, hits, outdated)
 )
 
 it('saves every hit of a search for several, and only then', async () => {
@@ -986,19 +978,7 @@ it('tells a search that never started from one that broke off, and can retry', a
 })
 
 it('reloads once and reports searchLoadFailed for missing worker or dynamic sheet chunks even after progress', async () => {
-  const reload = vi.fn()
-  const address = location
-  vi.stubGlobal(
-    'location',
-    new Proxy({} as Location, {
-      get: (_, key) => {
-        if (key === 'reload') return reload
-        const value = Reflect.get(address, key, address)
-        return typeof value === 'function' ? value.bind(address) : value
-      },
-      set: (_, key, value) => Reflect.set(address, key, value, address),
-    })
-  )
+  const reload = stubReload()
   const { render, start, search, searches } = setup()
   render()
   await start()

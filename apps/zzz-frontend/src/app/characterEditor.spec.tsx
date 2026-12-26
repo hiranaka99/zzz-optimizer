@@ -99,7 +99,7 @@ it('protects an Agent’s gear while Live Import locks the inventory', async () 
 it('keeps Escape inside a skill menu with only the current level', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.chars.getOrCreate('Soldier0Anby')
-  // Only skill level 1 is available here (libs/zzz/consts/src/common.ts:338–339).
+  // Only skill level 1 is available here (libs/zzz/consts/src/common.ts).
   database.chars.set('Soldier0Anby', { level: 1, promotion: 0 })
   renderRoster(database)
   await openEditor()

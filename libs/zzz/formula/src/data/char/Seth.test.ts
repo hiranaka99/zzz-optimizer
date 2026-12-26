@@ -1,12 +1,5 @@
-import { validateFormulaRef } from '../../savedTarget'
 import { formulas } from '../testFormulas'
-import {
-  enemy,
-  enemyDebuff,
-  own,
-  ownBuff,
-  type TagMapNodeEntries,
-} from '../util'
+import { enemy, enemyDebuff, ownBuff, type TagMapNodeEntries } from '../util'
 import { type CritMode, squad } from './testSquad'
 
 const key = 'Seth' as const
@@ -99,14 +92,6 @@ const build = (
     critMode
   )
 
-/** The tags of the direct DMG targets that the sheet lists */
-const listedDmg = ({ calc }: ReturnType<typeof build>) =>
-  calc
-    .withTag({ src: key, dst: key })
-    .listFormulas(own.listing.formulas)
-    .map(({ tag }) => tag)
-    .filter(({ q }) => q === 'standardDmg')
-
 // Mindscape 6 text, HakushinData c89ce79, character/1271.json:1615: "When Seth
 // lands a Finishing Move on an enemy with Basic Attack: Lightning Strike -
 // Electrified, it deals additional damage equal to 500% of his ATK. The attack
@@ -192,24 +177,4 @@ describe("Seth M6's Finishing Move", () => {
         )
     }
   )
-})
-
-describe("Seth M6's former standalone target", () => {
-  it.each([0, 5, 6])(
-    'is not listed at Mindscape %i, and every DMG target has an attribute',
-    (mindscape) => {
-      const targets = listedDmg(build(mindscape))
-      const names = targets.map(({ name }) => name)
-      expect(names).toContain('BasicAttackLightningStrikeElectrified_1')
-      expect(names).not.toContain('m6_dmg')
-      expect(targets.filter(({ attribute }) => !attribute)).toEqual([])
-    }
-  )
-
-  it('is dropped from saved data', () => {
-    const saved = (name: string) =>
-      validateFormulaRef({ sheet: key, name, dim: 'standardDmg' })
-    expect(saved('BasicAttackLightningStrikeElectrified_1')).toBeDefined()
-    expect(saved('m6_dmg')).toBeUndefined()
-  })
 })

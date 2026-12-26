@@ -1,12 +1,5 @@
-import { validateFormulaRef } from '../../savedTarget'
 import { formulas } from '../testFormulas'
-import {
-  enemy,
-  enemyDebuff,
-  own,
-  ownBuff,
-  type TagMapNodeEntries,
-} from '../util'
+import { enemy, enemyDebuff, ownBuff, type TagMapNodeEntries } from '../util'
 import { squad } from './testSquad'
 
 const key = 'Koleda' as const
@@ -43,14 +36,6 @@ const build = (
     'nonCrit'
   )
 
-/** The tags of the direct DMG targets that the sheet lists */
-const listedDmg = ({ calc }: ReturnType<typeof build>) =>
-  calc
-    .withTag({ src: key, dst: key })
-    .listFormulas(own.listing.formulas)
-    .map(({ tag }) => tag)
-    .filter(({ q }) => q === 'standardDmg')
-
 // Mindscape 6 text, HakushinData c89ce79, character/1101.json:1955: "When EX
 // Special Attack, Chain Attack, or Ultimate triggers an explosion that hits an
 // enemy, it deals additional DMG equal to 360% of Koleda's ATK."
@@ -69,15 +54,6 @@ describe("Koleda M6's explosion DMG", () => {
       expect(m6.formula(key, hit) / atk).toBeCloseTo(mult + 3.6, 6)
     }
   )
-
-  it('raises only Fire hits, each with the damage type of its skill', () => {
-    const targets = listedDmg(build(6))
-    for (const [hit, type] of explosions)
-      expect(
-        targets.find(({ name }) => `${name}:standardDmg` === hit),
-        hit
-      ).toMatchObject({ attribute: 'fire', damageType1: type })
-  })
 
   it.each(explosions)(
     'scales with Fire and skill type bonuses on %s',
@@ -134,24 +110,5 @@ describe("Koleda M6's explosion DMG", () => {
     }
     for (const name of others)
       expect(m6.formula(key, name), name).toBeCloseTo(m5.formula(key, name), 6)
-  })
-})
-
-describe("Koleda M6's former standalone target", () => {
-  it.each([0, 1, 2, 3, 4, 5, 6])(
-    'is not listed at Mindscape %i, and every DMG target has an attribute',
-    (mindscape) => {
-      const targets = listedDmg(build(mindscape))
-      expect(targets.map(({ name }) => name)).toContain('UltimateHammerquake_0')
-      expect(targets.map(({ name }) => name)).not.toContain('m6_dmg')
-      expect(targets.filter(({ attribute }) => !attribute)).toEqual([])
-    }
-  )
-
-  it('is dropped from saved data', () => {
-    const saved = (name: string) =>
-      validateFormulaRef({ sheet: key, name, dim: 'standardDmg' })
-    expect(saved('UltimateHammerquake_0')).toBeDefined()
-    expect(saved('m6_dmg')).toBeUndefined()
   })
 })

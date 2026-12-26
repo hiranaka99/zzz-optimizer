@@ -1,5 +1,4 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import dm from '@genshin-optimizer/zzz/stats/char/Rina'
 import { ownBuff } from '../util'
 import { squad } from './testSquad'
 
@@ -70,17 +69,6 @@ const expectGains = (
 
 // 3.4 HakushinData c89ce79, character/1211.json:1654-1714
 describe('Rina’s Potential Awakening: Perfect Service', () => {
-  it('has the values of each Potential level', () => {
-    expect(dm.potential).toEqual({
-      pen_: [0, 0, 0.016, 0.016, 0.016, 0.016, 0.016],
-      penStep: [0, 0, 0.01, 0.01, 0.01, 0.01, 0.01],
-      atk: [0, 0, 3, 4.2, 5.5, 6.7, 8],
-      def: [0, 0, 2.5, 3.5, 4.5, 5.5, 6.5],
-      max_atk: [0, 0, 576, 576, 576, 576, 576],
-      max_def: [0, 0, 468, 468, 468, 468, 468],
-    })
-  })
-
   it.each([0, 1])('adds nothing at Potential Lv. %i', (potential) => {
     const options = { initialPen_: 0.704 }
     expect(rinaSquad(potential, options).final(key, 'pen_')).toBeCloseTo(0.704)

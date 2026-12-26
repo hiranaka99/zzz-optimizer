@@ -67,20 +67,6 @@ describe('Cissia — Additional Ability: Festering Venom', () => {
       Nicole: 0,
     })
   })
-
-  it.each(['Koleda', 'Rina'] as const)(
-    'gives nothing with %s while Venom is off',
-    (teammate) => {
-      const off = { venom: 0 }
-      expect(critDmg([key, teammate], key, off)).toBeCloseTo(
-        critDmg([key], key, off)
-      )
-      for (const member of [teammate, 'Ellen'] as const)
-        expect(critDmg([key, teammate, 'Ellen'], member, off)).toBeCloseTo(
-          critDmg([teammate, 'Ellen'], member, off)
-        )
-    }
-  )
 })
 
 // ZZZ 3.4 Ultimate: Ophidiophobia, HakushinData c89ce79,

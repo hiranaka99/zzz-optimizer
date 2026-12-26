@@ -25,7 +25,7 @@ function wearing(key: CharacterKey, stacks: number, phase: 1 | 5 = 1) {
         ],
       },
       // Featherbloom triggers Abloom on Ice Anomaly, including Miyabi's Frost
-      // (3.4 char_Vivian_gen.json:225). The calculator gives that Abloom the
+      // (3.4 char_Vivian_gen.json core). The calculator gives that Abloom the
       // Anomaly owner's bonuses, Frostfall Sickle's included. In game, Vivian's
       // may apply instead:
       // https://github.com/hiranaka99/zzz-optimizer/issues/406
@@ -57,8 +57,8 @@ const listedBuffs = (key: CharacterKey, stacks: number) => {
   )
 }
 
-// 3.4 wengine_FrostfallSickle_gen.json:6–10. Ice DMG joins the other 50% DMG
-// Bonus. The Abloom bonus at two stacks multiplies the Abloom only.
+// 3.4 wengine_FrostfallSickle_gen.json phaseDescs. Ice DMG joins the other 50%
+// DMG Bonus. The Abloom bonus at two stacks multiplies the Abloom only.
 it.each([
   // Phase, Ice DMG per stack, Abloom bonus
   [1, 0.2, 0.35],

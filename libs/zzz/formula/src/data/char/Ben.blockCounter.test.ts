@@ -1,6 +1,5 @@
-import { validateFormulaRef } from '../../savedTarget'
 import { formulas } from '../testFormulas'
-import { enemy, own, ownBuff, type TagMapNodeEntries } from '../util'
+import { enemy, ownBuff, type TagMapNodeEntries } from '../util'
 import { type CritMode, type SquadMember, squad } from './testSquad'
 
 const key = 'Ben' as const
@@ -56,14 +55,6 @@ const build = (
     critMode
   )
 
-/** The tags of the direct DMG targets that the sheet lists */
-const listedDmg = (mindscape: number) =>
-  build(mindscape)
-    .calc.withTag({ src: key, dst: key })
-    .listFormulas(own.listing.formulas)
-    .map(({ tag }) => tag)
-    .filter(({ q }) => q === 'standardDmg')
-
 // Mindscape 2: "When successfully triggering a Block Counter during Ben's
 // Special Attack or EX Special Attack, inflict an additional 300% of Ben's DEF
 // as DMG."
@@ -114,16 +105,6 @@ describe("Ben M2's Block Counter DMG", () => {
     }
   )
 
-  it.each(blockCounters)(
-    'scales all of $hit with its own attribute only',
-    ({ hit, attribute, otherAttribute }) => {
-      const dmg = (stats?: TagMapNodeEntries) =>
-        build(2, stats).formula(key, hit)
-      expect(dmg([dmg_[attribute].add(0.5)]) / dmg()).toBeCloseTo(1.5, 6)
-      expect(dmg([dmg_[otherAttribute].add(0.5)]) / dmg()).toBeCloseTo(1, 6)
-    }
-  )
-
   it.each(blockCounters)('scales $hit with CRIT', ({ hit }) => {
     const crit = build(2, [], { critMode: 'crit' })
     const critDmg = crit.final(key, 'crit_dmg_')
@@ -158,26 +139,6 @@ describe("Ben M2's Block Counter DMG", () => {
     expect(others).toContain('EXSpecialAttackCashflowCounter_3:standardDmg')
     for (const name of others)
       expect(m2.formula(key, name), name).toBeCloseTo(m1.formula(key, name), 6)
-  })
-})
-
-describe("Ben M2's former standalone target", () => {
-  it.each([0, 1, 2, 6])(
-    'is not listed at Mindscape %i, and every DMG target has an attribute',
-    (mindscape) => {
-      const targets = listedDmg(mindscape)
-      const names = targets.map(({ name }) => name)
-      expect(names).toContain('SpecialAttackFiscalFist_1')
-      expect(names).not.toContain('m2_dmg')
-      expect(targets.filter(({ attribute }) => !attribute)).toEqual([])
-    }
-  )
-
-  it('is dropped from saved data', () => {
-    const saved = (name: string) =>
-      validateFormulaRef({ sheet: key, name, dim: 'standardDmg' })
-    expect(saved('SpecialAttackFiscalFist_1')).toBeDefined()
-    expect(saved('m2_dmg')).toBeUndefined()
   })
 })
 

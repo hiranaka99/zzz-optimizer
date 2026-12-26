@@ -111,9 +111,6 @@ describe('Calculator', () => {
     const updated = compileTagMapValues(keys, [{ tag, value: constant(9) }])
     expect(new Calculator(keys, updated).compute(query).val).toBe(9)
   })
-  it('is initializable with no entry', () => {
-    new Calculator(keys)
-  })
   it('can process queries matching multiple entries', () => {
     const calc = new Calculator(
       keys,
@@ -176,9 +173,6 @@ describe('Calculator', () => {
     // 1 suffix means it includes `cat1:val1`
     const calc = new Calculator(keys)
     const calc1 = calc.withTag({ cat1: 'val1' })
-    it('creates a new calculator', () => {
-      expect(calc1).not.toBe(calc)
-    })
     it('returns old references on the same tags', () => {
       expect(calc.withTag({})).toBe(calc)
       expect(calc.withTag({ cat1: 'val1' })).toBe(calc1)

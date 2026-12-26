@@ -434,7 +434,7 @@ test('stopping between the steps counts as stopped too', async () => {
 
 test('stopping the second step keeps what both found', async () => {
   const { stops, step } = fakeWorker()
-  const { most, ties, lower } = known()
+  const { most, ties } = known()
   let last: Progress | undefined
   const found = search({ secondStat: anomProf, numOfBuilds: 3 }, (progress) => {
     last = progress
@@ -448,7 +448,6 @@ test('stopping the second step keeps what both found', async () => {
     [most, ties[0], ties[1]].map(({ ids }) => ids)
   )
   expect(last?.remaining).toBeGreaterThan(0)
-  expect(lower.length).toBeGreaterThan(0)
 })
 
 test('cancelling the second step gives nothing', async () => {

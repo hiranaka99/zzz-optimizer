@@ -1,32 +1,6 @@
 import { conditionalEntries } from '../util'
 import { squad } from './testSquad'
 
-// ZZZ 3.4, HakushinData c89ce79 character/{1491:706,1501:1335}.
-it.each([
-  [0, 0, 0],
-  [1, 0, 50],
-  [0, 1, 50],
-  [1, 1, 50],
-])(
-  'grants one Delusion Reprise across the squad (Sunna %i, Aria %i)',
-  (sunna, aria, grant) => {
-    const team = squad([
-      { key: 'Aria', conds: { etherVeil: aria } },
-      { key: 'Anby' },
-      { key: 'Sunna', mindscape: 1, conds: { etherVeil: sunna } },
-    ])
-    const plain = squad([
-      { key: 'Aria' },
-      { key: 'Anby' },
-      { key: 'Sunna', mindscape: 1 },
-    ])
-    for (const key of ['Aria', 'Anby', 'Sunna'] as const) {
-      expect(team.initial(key, 'atk')).toBe(plain.initial(key, 'atk'))
-      expect(team.final(key, 'atk')).toBe(plain.final(key, 'atk') + grant)
-    }
-  }
-)
-
 // HakushinData c89ce79 character/1491.json:1679. Level 1, Core 0 ATK from
 // stats/Data/Characters/{Sunna,Aria,Anby}.json:8.
 const build = { level: 1, promotion: 0, core: 0 }

@@ -120,7 +120,8 @@ describe('Phoenix’s Abloom hits', () => {
     expect(listed('Remielle')).toEqual([])
   })
 
-  // 3.4 char_Phoenix_gen.json:25,172. M4's Abloom has no such line.
+  // 3.4 char_Phoenix_gen.json basic.BasicAttackPurifyingFlame,
+  // chain.SoulSearchingBlaze. M4's Abloom has no such line.
   it('crit for 40% more on the Basic and Ultimate hits only', () => {
     const members = [phoenix(allSettings), { key: 'Piper' as const }]
     const crit = squad(members, 'crit')
@@ -152,7 +153,7 @@ describe('Phoenix’s Abloom hits', () => {
 })
 
 describe('Phoenix’s Abloom bonuses', () => {
-  // 3.4 char_Phoenix_gen.json:370. Lv60 attackers against 953 DEF.
+  // 3.4 char_Phoenix_gen.json mindscapes.6. Lv60 attackers against 953 DEF.
   it('ignore 40% DEF at M6 on the three hits only', () => {
     const members = (mindscape: number): SquadMember[] => [
       phoenix(allSettings, mindscape),
@@ -162,7 +163,7 @@ describe('Phoenix’s Abloom bonuses', () => {
     const [m5, m6] = [5, 6].map((mindscape) => squad(members(mindscape)))
     const defIgn = (794 + 953) / (794 + 953 * 0.6)
     // M6 also gives Phoenix 15% RES ignore on all of Phoenix's own damage
-    // (3.4 char_Phoenix_gen.json:368). The enemy has 10% Fire RES.
+    // (3.4 char_Phoenix_gen.json mindscapes.6). The enemy has 10% Fire RES.
     const ownResIgn = (0.9 + 0.15) / 0.9
     for (const [key, attribute, resIgn] of [
       ['Phoenix', 'fire', ownResIgn],

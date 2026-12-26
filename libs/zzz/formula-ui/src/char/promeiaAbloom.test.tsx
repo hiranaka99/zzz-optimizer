@@ -15,7 +15,6 @@ import generated from '../../../dm-localization/assets/locales/en/char_Promeia_g
 import english from '../../../localization/assets/locales/en/char_Promeia.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { incompleteCharSheets } from './incompleteSheets'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
 const key = 'Promeia'
@@ -117,8 +116,4 @@ it('hides the Mindscape 2 and 6 multipliers below them', () => {
     setting(mercilessJudgment, 'Mindscape 6 Abloom DMG Multiplier', '200')
   )
   expect(text).not.toContain(m6Hit)
-})
-
-it('has no incomplete-sheet warning', () => {
-  expect(incompleteCharSheets.Promeia).toBeUndefined()
 })

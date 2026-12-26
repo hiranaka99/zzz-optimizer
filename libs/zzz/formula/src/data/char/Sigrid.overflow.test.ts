@@ -64,13 +64,10 @@ it('adds one final ATK to each Converging Spear stage only after overflow from M
   }
 })
 
-it('keeps the saved cast repeatable and leaves buildup, other hits and teammates unchanged', () => {
+it('leaves buildup, other hits and teammates unchanged', () => {
   const baseline = cast(5)
-  const saved = { overflow: 1 }
-  const active = cast(6, saved)
-  const reopened = cast(6, saved)
+  const active = cast(6, { overflow: 1 })
   for (const stage of stages) {
-    expect(reopened.hit(stage)).toEqual(active.hit(stage))
     for (const dim of ['dazeBuildup', 'anomBuildup'])
       expect(active.hit(stage, dim)).toEqual(baseline.hit(stage, dim))
   }

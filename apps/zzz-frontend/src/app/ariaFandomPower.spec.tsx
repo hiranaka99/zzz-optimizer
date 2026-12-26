@@ -8,7 +8,8 @@ afterEach(() => vi.unstubAllGlobals())
 
 // ZZZ 3.4, stats/Data/Characters/Aria.json: Core 0 gives 115 AM and
 // Charge Level Three has 130 infliction. Against 30% RES, M1 leaves 20%.
-// char_Aria_gen.json:24,232 gives 10% per stack and 10% RES ignore.
+// char_Aria_gen.json basic.BasicAttackPerfectPitch, mindscapes.1 gives 10% per
+// stack and 10% RES ignore.
 it('updates Perfect Pitch on the Optimize sheet and reloads the saved Fandom Power count', async () => {
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)

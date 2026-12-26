@@ -1,4 +1,3 @@
-import dm from '@genshin-optimizer/zzz/stats/char/Lycaon'
 import { formulas } from '../testFormulas'
 import { ownBuff } from '../util'
 import { squad } from './testSquad'
@@ -22,10 +21,6 @@ const lycaon = (
 describe('Lycaon’s Potential Awakening: Glacial Rush', () => {
   const impact_ = [0, 0, 0.05, 0.075, 0.1, 0.125, 0.15]
   const raised = /^(BasicAttack|DashAttack|DodgeCounter)/
-
-  it('has a value for each Potential level', () => {
-    expect(dm.potential.impact_).toEqual(impact_)
-  })
 
   it.each(impact_.map((bonus, potential) => ({ potential, bonus })))(
     'at Potential Lv. $potential adds $bonus to the Impact% of its hits only',

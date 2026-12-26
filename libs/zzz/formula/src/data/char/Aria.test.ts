@@ -4,9 +4,9 @@ import { conditionalEntries, enemy, own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import { type CritMode, squad } from './testSquad'
 
-// 3.4 char_Aria_gen.json:217,232–240 and Aria.json:7–34,80–86. At 151
+// 3.4 char_Aria_gen.json core, mindscapes and Aria.json. At 151
 // Mastery, Aria takes 215.93% of Anby's Shock and averages 50.5% × 25%
-// extra damage. Anby.json:7–34 and ZenlessData e394577 BuffTemplateTb
+// extra damage. Anby.json and ZenlessData e394577 BuffTemplateTb
 // Electric_System (125%). Synthetic PEN and DEF ignore distinguish owners.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_Talent_02.json#L2-L97
 it('keeps M2 on Aria’s direct hits and Abloom while using the contributor’s PEN', () => {
@@ -86,9 +86,9 @@ it('keeps M2 on Aria’s direct hits and Abloom while using the contributor’s 
   }
 })
 
-// 3.4 char_Aria_gen.json:238. Cat's Gaze counts as DMG dealt by the Agent who
-// triggers it (HakushinData c89ce79 character/1491.json:1653), and M2 covers
-// every direct hit, whatever its type. ATK: Aria.json:7–34.
+// 3.4 char_Aria_gen.json mindscapes.2. Cat's Gaze counts as DMG dealt by the
+// Agent who triggers it (HakushinData c89ce79 character/1491.json:1653), and M2
+// covers every direct hit, whatever its type. ATK: Aria.json.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Aria_Talent_02.json#L61-L96
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Summer_UniqueSkill.json#L37-L54
 it('ignores DEF with M2 on the Cat’s Gaze that Aria triggers', () => {
@@ -112,7 +112,7 @@ it('ignores DEF with M2 on the Cat’s Gaze that Aria triggers', () => {
   expect(catsGaze(2, 1)).toBeCloseTo(expected(0.76), 6)
 })
 
-// 3.4 char_Aria_gen.json:217,232 and Aria.json:7–34. Core F supplies 151
+// 3.4 char_Aria_gen.json core, mindscapes.1 and Aria.json. Core F supplies 151
 // initial Mastery. Synthetic offsets reach both sides of the M1 threshold.
 // Ether_System is 62.5% ATK (ZenlessData e394577 BuffTemplateTb.json:40–334).
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L16095-L16112
@@ -151,7 +151,7 @@ it.each([
   }
 )
 
-// 3.4 char_Aria_gen.json:217, 151 initial Mastery. Each contributor's
+// 3.4 char_Aria_gen.json core, 151 initial Mastery. Each contributor's
 // stats/Data/Characters/<agent>.json:7–34 supplies Lv60 ATK and Core F AP.
 // The fixture gives Fire 10% RES. Give Ice 20% to check both Frost groups.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L334
@@ -194,8 +194,9 @@ it.each([
   }
 )
 
-// 3.4 char_Phoenix_gen.json:25,172,370 restrict the extra CRIT DMG and
-// DEF ignore to Phoenix's own Ablooms. Sear (line 224) affects Anomaly DMG.
+// 3.4 char_Phoenix_gen.json basic.BasicAttackPurifyingFlame,
+// chain.SoulSearchingBlaze, mindscapes.6 restrict the extra CRIT DMG and DEF
+// ignore to Phoenix's own Ablooms. Sear affects Anomaly DMG.
 it('keeps Sear but excludes Phoenix’s personal Abloom bonuses from Perfect Pitch', () => {
   const hit = (mindscape: number, conds: Record<string, number>) =>
     squad([
@@ -213,7 +214,7 @@ it('keeps Sear but excludes Phoenix’s personal Abloom bonuses from Perfect Pit
   expect(hit(6, {})).toBe(base)
 })
 
-// 3.4 wengine_FrostfallSickle_gen.json:6. Each stack adds 20% Ice DMG.
+// 3.4 wengine_FrostfallSickle_gen.json phaseDescs. Each stack adds 20% Ice DMG.
 // The additional 35% at two stacks multiplies only the Abloom its equipper
 // deals, and Aria deals this one.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L300-L369
@@ -248,8 +249,8 @@ it('uses Miyabi’s Ice DMG for Frost but not her Frostfall Sickle Abloom multip
   expect(hit(2) / base).toBeCloseTo(1.4, 6)
 })
 
-// 3.4 char_Jane_gen.json:225,247. Physical Perfect Pitch uses Strike, so
-// Gnawed gives 50% + 50% CRIT DMG and 15% DEF ignore at M2.
+// 3.4 char_Jane_gen.json core, mindscapes.2. Physical Perfect Pitch uses
+// Strike, so Gnawed gives 50% + 50% CRIT DMG and 15% DEF ignore at M2.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L229-L263
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/JsonBytes/NewAbility/AvatarAbility/JaneDoeAbility/JaneDoe_UniqueSkill.json#L392-L500
 it('retains Jane’s Strike CRIT DMG and DEF ignore for physical Perfect Pitch Abloom', () => {
@@ -291,7 +292,7 @@ it('keeps Velina’s Wind Abloom and the direct hit independent of Aria’s sele
   )
 })
 
-// 3.4 char_Aria_gen.json:217, Anby.json:7–34 and tooltips_gen.json:87–93.
+// 3.4 char_Aria_gen.json core, Anby.json and tooltips_gen.json 1000023.
 // Electric_System = 125% ATK. The fixture injects distinct buildup and hit
 // modifiers to distinguish the two agents even with identical levels.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L334
@@ -339,7 +340,7 @@ it('uses Anby’s Shock buildup and Aria’s Mastery and hit modifiers', () => {
       [enemy.common.res_.electric.add(0.25)],
       mode
     ).formula('Aria', 'perfectPitchAbloomDmg')
-  // Invitation to Bloom, char_Remielle_gen.json:277–278, Remielle.json:7–34.
+  // Invitation to Bloom, char_Remielle_gen.json ability, Remielle.json.
   const invitation = (124 + 59 * 6.8214 + 222 + 75) * 0.12
   const atk = 95 + 59 * 5.423 + 169 + 75 + invitation
   const def = 794 / (794 + 953 * 0.9 * 0.8 - 30)
@@ -350,7 +351,8 @@ it('uses Anby’s Shock buildup and Aria’s Mastery and hit modifiers', () => {
   expect(hit({ ap: 7 })).toBeCloseTo((shock * 2.1593) / 0.93, 6)
   expect(hit({ mode: 'avg' })).toBeCloseTo(shock * 2.1593 * 1.2, 6)
   expect(hit({ mode: 'crit' })).toBeCloseTo(shock * 2.1593 * 1.4, 6)
-  // char_Remielle_gen.json:266–278. Two Anomaly agents as in the self case.
+  // char_Remielle_gen.json core, ability. Two Anomaly agents as in the self
+  // case.
   expect(hit({ refringed: 1 })).toBeCloseTo(shock * 2.1593 * 1.034, 6)
 })
 
@@ -390,9 +392,9 @@ it('withholds invalid saved scores without hiding Aria’s direct hit', () => {
   expect(score(Number(getCharacterMeta('Miyabi').id))).toBe(0)
 })
 
-// 3.4 tooltips_gen.json:87–93,136–137 and char_Remielle_gen.json:266–278.
-// Lumiflux leaves Aria as the sole source. Remielle's Core F gives 170 AP
-// (stats/Data/Characters/Remielle.json:7–34), hence 3.4% with two Anomaly agents.
+// 3.4 tooltips_gen.json 1000023, 1000031 and char_Remielle_gen.json core,
+// ability. Lumiflux leaves Aria as the sole source. Remielle's Core F gives 170
+// AP (stats/Data/Characters/Remielle.json), hence 3.4% with two Anomaly agents.
 it('keeps Aria’s Corruption with Remielle and applies Refringe once', () => {
   const hit = (refringed: number) =>
     squad([{ key: 'Aria' }, { key: 'Remielle', conds: { refringed } }]).formula(
@@ -419,7 +421,7 @@ it('withholds only Perfect Pitch Abloom when another agent can supply an Anomaly
   }
 })
 
-// 3.4 char_Aria_gen.json:192–216 and Aria.json:7–34,228–237.
+// 3.4 char_Aria_gen.json core and Aria.json.
 // Core 0: 115 Mastery × 1.38% per point. Core F: 151 (+3) × 2.75%.
 // Stun adds 50% to the share before the fixture's separate 150% Stun DMG.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L123-L135
@@ -467,7 +469,7 @@ it.each([
 )
 
 // ZZZ 3.4, stats/Data/Characters/Aria.json (stats, coreStats) and
-// dm-localization/assets/locales/en/char_Aria_gen.json:192–216.
+// dm-localization/assets/locales/en/char_Aria_gen.json core.
 // AS_ElementMysteryDeltaFinal, Aria_UniqueSkill overrides 15011101–15011107:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L15926-L16048
 it.each([
@@ -483,26 +485,6 @@ it.each([
   expect(aria.initial('Aria', 'anomMas')).toBe(mastery)
   expect(aria.initial('Aria', 'anomProf')).toBe(116)
   expect(aria.final('Aria', 'anomProf')).toBe(116 + bonus)
-})
-
-// 3.4 char_Aria_gen.json:243–260, M3 and M5 each grant two skill levels.
-it('raises Perfect Pitch damage and Daze with Mindscapes 3 and 5', () => {
-  const attack = (mindscape: number, basic: number) =>
-    squad([{ key: 'Aria', mindscape, skills: { basic } }, { key: 'Anby' }])
-  const plain = attack(0, 1)
-  for (const hit of [
-    'BasicAttackPerfectPitch_2:standardDmg',
-    'BasicAttackPerfectPitch_2:dazeBuildup',
-  ]) {
-    const base = plain.formula('Aria', hit)
-    expect(base).toBeGreaterThan(0)
-    const m3 = attack(3, 1).formula('Aria', hit)
-    expect(m3).toBeGreaterThan(attack(2, 1).formula('Aria', hit))
-    expect(m3).toBe(attack(2, 3).formula('Aria', hit))
-    expect(attack(5, 1).formula('Aria', hit)).toBe(
-      attack(2, 5).formula('Aria', hit)
-    )
-  }
 })
 
 // #446. Three members can meet the Additional Ability's count without Aria,

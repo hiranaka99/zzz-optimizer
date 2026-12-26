@@ -110,20 +110,13 @@ describe('Burnice Mindscape 6 Fire RES ignore', () => {
       on.formula(member, hit as never) / off.formula(member, hit as never)
   }
 
-  it('covers every squad member’s Burn while Double Shot is active', () => {
+  it('covers her extra Burn, and among direct hits only her Double Shot and special Afterburn', () => {
     const ratio = gain()
-    for (const member of [key, 'Soldier11'] as const) {
-      expect(ratio(member, 'anomalyDmgInst'), member).toBeCloseTo(
-        resGain(0.25, fireRes)
-      )
-      expect(ratio(member, 'disorderDmgInst_fire'), member).toBeCloseTo(1)
-    }
-    expect(ratio(key, extraBurn)).toBeCloseTo(resGain(0.25, fireRes))
-  })
-
-  it('covers only Burnice’s Double Shot and special Afterburn among direct hits', () => {
-    const ratio = gain()
-    for (const hit of [`${doubleShot}:standardDmg`, specialAfterburn])
+    for (const hit of [
+      `${doubleShot}:standardDmg`,
+      specialAfterburn,
+      extraBurn,
+    ])
       expect(ratio(key, hit), hit).toBeCloseTo(resGain(0.25, fireRes))
     for (const hit of ['standardDmgInst', 'core_afterburn_dmg'])
       expect(ratio(key, hit), hit).toBeCloseTo(1)

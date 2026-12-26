@@ -25,7 +25,6 @@ import english from '../../../localization/assets/locales/en/char_Pyrois.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { loadTeamSheets } from '../teamSheets'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { incompleteCharSheets } from './incompleteSheets'
 
 beforeAll(async () => {
   await loadTeamSheets(['Pyrois', 'Anby'], [])
@@ -129,11 +128,6 @@ function renderSheet(mindscape: number) {
   }
   return { view, expectField, expectControl }
 }
-
-it('no longer flags Pyrois’s kit as incomplete', () => {
-  expect(incompleteCharSheets.Pyrois).toBeUndefined()
-  expect(english).not.toHaveProperty('incompleteSheet')
-})
 
 it('shows Mirage, Sunflare, Totalize and Glorious Legion at M0', () => {
   const { expectControl, expectField } = renderSheet(0)

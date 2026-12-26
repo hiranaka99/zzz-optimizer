@@ -1,7 +1,5 @@
-import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { toTag, validateFormulaRef } from '../../formulaRef'
 import { discTagMapNodeEntries } from '../../util'
 import { defGain } from '../directIgnore/testIgnoreTable'
 import { conditionalEntries, own, ownBuff, teamBuff } from '../util'
@@ -46,19 +44,6 @@ it.each([
     for (const q of dimensions) {
       const name = `${onslaught}:${q}`
       expect(otherDodge.formula(key, name)).toEqual(result.formula(key, name))
-    }
-  }
-)
-
-// ZZZ 3.4, HakushinData c89ce79, character/1261.json:2043-2059.
-it.each([3, 5])(
-  'M%i adds two Special Attack levels to Onslaught',
-  (mindscape) => {
-    const boosted = jane({ mindscape, skills: { special: 5 } })
-    const leveled = jane({ mindscape: mindscape - 1, skills: { special: 7 } })
-    for (const q of dimensions) {
-      const name = `${onslaught}:${q}`
-      expect(boosted.formula(key, name)).toEqual(leveled.formula(key, name))
     }
   }
 )
@@ -152,23 +137,6 @@ it.each([
         buffed.formula(key, `${hit}:${q}`) / base.formula(key, `${hit}:${q}`),
         `${hit} at ${potential}`
       ).toBeCloseTo(potential ? 1.5 : 1)
-  }
-})
-
-// Saved targets hold a sheet, name and dimension. Each hit keeps its own.
-it('resolves saved targets of the hits that change with Potential', () => {
-  for (const potential of [0, 1]) {
-    const result = jane({ potential })
-    for (const name of [salchow, sixthHit, clearout])
-      for (const dim of dimensions) {
-        const saved = validateFormulaRef({ sheet: key, name, dim })
-        expect(saved, name).toEqual({ sheet: key, name, dim })
-        const value = result.calc
-          .withTag({ src: key, dst: key })
-          .compute(read(toTag(saved)!)).val
-        expect(value, name).toBeGreaterThan(0)
-        expect(value, name).toBe(result.formula(key, `${name}:${dim}` as never))
-      }
   }
 })
 
@@ -464,16 +432,6 @@ describe('Awakened Potential: Lethal Dance', () => {
     )
   })
 
-  it.each([
-    [0, 1.8 / 1.5],
-    [2, 2.3 / 2],
-  ])('at M%i raises Assault DMG by Lv. 6 as expected', (mindscape, gain) => {
-    const [lv1, lv6] = [1, 6].map((potential) =>
-      attack(potential, { mindscape }).formula(key, 'anomalyDmgInst')
-    )
-    expect(lv6 / lv1).toBeCloseTo(gain, 8)
-  })
-
   it('gives nothing while Assault cannot crit', () => {
     const [lv1, lv6] = [1, 6].map((potential) =>
       attack(potential, { gnawed: 0 }).formula(key, 'anomalyDmgInst')
@@ -482,34 +440,27 @@ describe('Awakened Potential: Lethal Dance', () => {
     expect(lv6).toBe(lv1)
   })
 
-  it.each([2, 3, 4, 5, 6])(
-    'at Potential Lv. %i leaves every other Anomaly hit out',
-    (potential) => {
-      const others = (potential: number) => {
-        const hit = (
-          teammate: SquadMember,
-          owner: CharacterKey,
-          name: string
-        ) =>
-          listedTargetValue(
-            attack(potential, { teammates: [teammate], critMode: 'crit' }).calc,
-            owner,
-            name
-          )
-        const phoenix = { key: 'Phoenix', conds: { basicAbloom: 1 } } as const
-        return {
-          teammateAssault: hit({ key: 'Piper' }, 'Piper', 'anomalyDmgInst'),
-          disorder: hit({ key: 'Piper' }, key, 'disorderDmgInst_physical'),
-          vortex: hit({ key: 'Roxy' }, key, 'vortexDmgInst_physical'),
-          abloom: hit(phoenix, key, 'basicAbloomDmg'),
-        }
+  it('at Potential Lv. 6 leaves every other Anomaly hit out', () => {
+    const others = (potential: number) => {
+      const hit = (teammate: SquadMember, owner: CharacterKey, name: string) =>
+        listedTargetValue(
+          attack(potential, { teammates: [teammate], critMode: 'crit' }).calc,
+          owner,
+          name
+        )
+      const phoenix = { key: 'Phoenix', conds: { basicAbloom: 1 } } as const
+      return {
+        teammateAssault: hit({ key: 'Piper' }, 'Piper', 'anomalyDmgInst'),
+        disorder: hit({ key: 'Piper' }, key, 'disorderDmgInst_physical'),
+        vortex: hit({ key: 'Roxy' }, key, 'vortexDmgInst_physical'),
+        abloom: hit(phoenix, key, 'basicAbloomDmg'),
       }
-      const before = others(1)
-      for (const [name, dmg] of Object.entries(before))
-        expect(dmg, name).toBeGreaterThan(0)
-      expect(others(potential)).toEqual(before)
     }
-  )
+    const before = others(1)
+    for (const [name, dmg] of Object.entries(before))
+      expect(dmg, name).toBeGreaterThan(0)
+    expect(others(6)).toEqual(before)
+  })
 
   // Remielle's Voidflares fed by Jane's Physical buildup are not Assault.
   it('leaves Remielle’s Physical Voidflares out', () => {

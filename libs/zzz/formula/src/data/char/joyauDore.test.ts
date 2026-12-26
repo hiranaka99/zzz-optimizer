@@ -4,8 +4,8 @@ import { conditionalEntries, ownBuff, wengineTagMapNodeEntries } from '../..'
 import { listedTargetValue } from './listedTargetValue'
 import { squadCalculator } from './testSquad'
 
-// 3.4 W1, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json:6.
-// 70 passive AP, 7% per stack, 60 squad AP at two stacks.
+// 3.4 W1, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json
+// phaseDescs. 70 passive AP, 7% per stack, 60 squad AP at two stacks.
 function joyauDore(key: CharacterKey, stacks = 2) {
   return [
     ...wengineTagMapNodeEntries({
@@ -21,7 +21,7 @@ function joyauDore(key: CharacterKey, stacks = 2) {
 const missed = (key: CharacterKey, missedShare: number) =>
   conditionalEntries('JoyauDore', key, null)('buildupMissed', missedShare)
 
-// 3.4 stats/Data/Characters/Piper.json:15,28–34. 118 AP at Core F.
+// 3.4 stats/Data/Characters/Piper.json. 118 AP at Core F.
 it('weights Assault, Disorder, Vortex and Aria’s Perfect Pitch by Piper’s coverage alone', () => {
   const hits = (missedShare?: number) => {
     const piper = Number(getCharacterMeta('Piper').id)
@@ -91,7 +91,7 @@ it('applies one squad buff to ordinary Voidflares and keeps full AP for Special 
   expect(cast(0.5).ordinary).toBeCloseTo(cast(0.5, 0).ordinary, 8)
 })
 
-// 3.4 wengine_Timeweaver_gen.json:8. Piper has 118 + 197 = 315 AP.
+// 3.4 wengine_Timeweaver_gen.json phaseDescs. Piper has 118 + 197 = 315 AP.
 // The second stack gets her to Timeweaver's 375 threshold at hit time.
 it('keeps Timeweaver’s 25% Disorder bonus when all buildup predates the squad AP', () => {
   const damage = (stacks: number) => {
@@ -118,7 +118,7 @@ it('keeps Timeweaver’s 25% Disorder bonus when all buildup predates the squad 
   expect(damage(2) / damage(1)).toBeCloseTo(1.25, 8)
 })
 
-// 3.4 stats/Data/Characters/Velina.json:15,28–34 and char_Velina_gen.json:247–248.
+// 3.4 stats/Data/Characters/Velina.json and char_Velina_gen.json ability.
 // Core F gives 165 AP before the passive 70. Tea Party adds 10% to both hits.
 it('keeps the wearer’s passive AP and stack bonuses independent of coverage', () => {
   const hits = (stacks: number, missedShare: number) => {

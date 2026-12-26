@@ -24,7 +24,6 @@ import english from '../../../localization/assets/locales/en/char_Norma.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { loadTeamSheets } from '../teamSheets'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { incompleteCharSheets } from './incompleteSheets'
 
 const key = 'Norma'
 
@@ -94,12 +93,4 @@ it('shows the Core Passive CRIT DMG, Daze and ATK fields', () => {
     '16.0%'
   )
   expectField('ATK from Sheer Force', '625')
-})
-
-it('flags only the open turret DMG type and missile Daze questions', () => {
-  const norma = incompleteCharSheets.Norma
-  expect(norma?.issues).toEqual([254, 257])
-  expect(norma?.note).toMatch(/turret/i)
-  expect(norma?.note).toMatch(/missile/i)
-  expect(norma?.note).not.toMatch(/not modelled yet/i)
 })

@@ -24,13 +24,13 @@ function critDmgBonus(member: SquadMember) {
   return s.final(key, 'crit_dmg_') - s.initial(key, 'crit_dmg_')
 }
 
-// 3.4 char_Norma_gen.json:188–240 (Core Passive text by Core level) and
-// stats/Data/Characters/Norma.json:242–258 (coreParams, from HakushinData
+// 3.4 char_Norma_gen.json core (Core Passive text by Core level) and
+// stats/Data/Characters/Norma.json (coreParams, from HakushinData
 // c89ce79 character/1571.json).
 describe('Norma — Core Passive: Precise Guidance', () => {
   describe('CRIT DMG from initial CRIT Rate', () => {
     // Core F: +1.7% CRIT DMG per 1% initial CRIT Rate over 50%, up to +85%
-    // (char_Norma_gen.json:234, Norma.json:243–246), e.g. 20 × 1.7% = 34%.
+    // (char_Norma_gen.json core, Norma.json), e.g. 20 × 1.7% = 34%.
     it.each([
       [0.3, 0],
       [0.5, 0],
@@ -42,8 +42,8 @@ describe('Norma — Core Passive: Precise Guidance', () => {
       expect(critDmgBonus(norma(crit_))).toBeCloseTo(bonus)
     })
 
-    // Spec #248: caps by Core level, from no Core Skill up to Core F
-    // (Norma.json:246).
+    // #248: caps by Core level, from no Core Skill up to Core F
+    // (Norma.json).
     it.each(Array.from([0.43, 0.5, 0.57, 0.64, 0.71, 0.78, 0.85].entries()))(
       'caps the bonus at Core level %i to +%f',
       (core, cap) => {
@@ -58,7 +58,7 @@ describe('Norma — Core Passive: Precise Guidance', () => {
       expect(squad([buffed]).final(key, 'crit_')).toBeCloseTo(
         squad([plain]).final(key, 'crit_') + 0.3
       )
-      // 10 steps over 50% × 1.7% at Core F (Norma.json:245)
+      // 10 steps over 50% × 1.7% at Core F (Norma.json)
       expect(critDmgBonus(buffed)).toBeCloseTo(0.17)
       expect(critDmgBonus(plain)).toBeCloseTo(0.17)
     })
@@ -75,8 +75,8 @@ describe('Norma — Core Passive: Precise Guidance', () => {
       'SpecialAttackTargetPractice_0',
       'UltimateDoctrineOfSuperiorFirepower_0',
     ] as const)('raises Daze of %s, capped at +40% at Core F', (hit) => {
-      // Core F: +0.8% Daze per 1% over 50%, up to +40% (char_Norma_gen.json:235,
-      // Norma.json:247–250): 20 × 0.8% = 16%.
+      // Core F: +0.8% Daze per 1% over 50%, up to +40% (char_Norma_gen.json
+      // core, Norma.json): 20 × 0.8% = 16%.
       expect(daze(0.7, hit) / daze(0.5, hit)).toBeCloseTo(1.16)
       expect(daze(1, hit) / daze(0.5, hit)).toBeCloseTo(1.4)
       expect(daze(1.2, hit) / daze(0.5, hit)).toBeCloseTo(1.4)
@@ -94,8 +94,8 @@ describe('Norma — Core Passive: Precise Guidance', () => {
     })
   })
 
-  // 1.25 ATK per Sheer Force, up to 1,200 ATK (char_Norma_gen.json:236,
-  // Norma.json:251–253).
+  // 1.25 ATK per Sheer Force, up to 1,200 ATK (char_Norma_gen.json core,
+  // Norma.json).
   describe('ATK from Sheer Force', () => {
     const atk = (sheerForce?: number) =>
       squad([

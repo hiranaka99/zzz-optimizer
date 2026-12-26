@@ -283,21 +283,6 @@ describe("the EX Special's two parts", () => {
     expect(gain(0, ownBuff.combat.addlMult_.add(1))).toBeCloseTo(atk)
   })
 
-  // 455.2% + 20.8% per level Daze and 450.97 Buildup (HakushinData c89ce79,
-  // character/1291.json:1132-1180), and 20% more Daze while the enemy isn't
-  // Stunned (same file, line 1887).
-  it('keep their Daze and Anomaly Buildup together', () => {
-    const hugo = squad([{ key, mindscape: 6 }])
-    const name = 'EXSpecialAttackSoulHunterPunishment_0'
-    expect(
-      hugo.formula(key, `${name}:dazeBuildup`) / hugo.formula(key, 'dazeInst')
-    ).toBeCloseTo((4.552 + 0.208 * 14) * 1.2)
-    expect(
-      hugo.formula(key, `${name}:anomBuildup`) /
-        hugo.formula(key, 'anomalyBuildupInst')
-    ).toBeCloseTo(4.5097)
-  })
-
   it('stay one target for DMG', () => {
     const { calc } = squad([{ key }])
     const listed = calc

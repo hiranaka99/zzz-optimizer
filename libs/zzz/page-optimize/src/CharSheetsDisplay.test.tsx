@@ -1,6 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import { CharacterContext } from '@genshin-optimizer/zzz/db-ui'
+import { incompleteCharSheets } from '@genshin-optimizer/zzz/formula-ui'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { render, screen, within } from '@testing-library/react'
@@ -24,38 +25,24 @@ const renderSheet = (key: CharacterKey) =>
     </ThemeProvider>
   )
 
-it.each([
-  [
-    'Sunna',
-    /Cat’s Gaze.*Skill-specific bonuses are excluded because the hit types are unverified/,
-  ],
-  [
-    'Aria',
-    /Perfect Pitch Abloom.*Its damage is unavailable if the levels differ/,
-  ],
-  [
-    'ZhuYuan',
-    /Physical\/Ether split.*Assist Follow-Up: Defensive Counter counts as Ether DMG.*2nd, 4th and 5th hits of Basic Attack: Don’t Move! count as Physical DMG/,
-  ],
-] as const)('links %s’s note to the open verification issue', (key, note) => {
-  renderSheet(key)
+it('shows Norma’s note with links to its issues', () => {
+  const { note, issues } = incompleteCharSheets.Norma!
+  renderSheet('Norma')
   const warning = screen.getByRole('alert')
-  expect(warning.textContent).toMatch(note)
+  expect(warning.textContent).toContain(note)
   expect(
     within(warning)
       .getAllByRole('link')
       .map((link) => [link.textContent, link.getAttribute('href')])
-  ).toEqual([
-    ['#466', 'https://github.com/hiranaka99/zzz-optimizer/issues/466'],
-  ])
+  ).toEqual(
+    issues.map((issue) => [
+      `#${issue}`,
+      `https://github.com/hiranaka99/zzz-optimizer/issues/${issue}`,
+    ])
+  )
 })
 
-it('does not claim that Zhu Yuan’s Assist Follow-Up misses buffs', () => {
-  renderSheet('ZhuYuan')
-  expect(screen.getByRole('alert').textContent).not.toMatch(/buff|override/i)
-})
-
-it('shows no incomplete-sheet warning for Seth, whose Counter Assist has formulas', () => {
+it('shows no warning for an Agent without a note', () => {
   renderSheet('Seth')
   expect(screen.queryByRole('alert')).toBeNull()
 })

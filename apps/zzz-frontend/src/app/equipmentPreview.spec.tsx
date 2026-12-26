@@ -104,9 +104,9 @@ it('previews White Water Ballad in a squad member’s Ether Veil', async () => {
   expect(rows()).toEqual([])
 }, 40000)
 
-// 3.4, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json:6, phase 1.
-// Remielle's EX Special Attack takes the Attribute of the next squad member, here
-// Velina's Wind (#282).
+// 3.4, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json phaseDescs,
+// phase 1. Remielle's EX Special Attack takes the Attribute of the next squad
+// member, here Velina's Wind (#282).
 it('previews Joyau Dore on Remielle next to a Wind Agent who wears it too', async () => {
   const { database, saveSetting } = setup('Remielle', 'Velina')
   database.wengines.new({ ...initialWengine('JoyauDore'), location: 'Velina' })

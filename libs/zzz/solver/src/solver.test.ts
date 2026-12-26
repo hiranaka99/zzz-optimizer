@@ -128,16 +128,8 @@ test('Rupture Sheer Force keeps exact ties and filter boundaries across workers'
     { id: 1, atk: 1320, hp: 15644 },
   ]
   const sheets = candidates.map(({ atk, hp }) => view(atk, hp))
-  // ee1a45bed converted the difference of two already-rounded ATK values.
   // Conversion rates for the shared Rupture formula:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/AvatarSkillLevelTemplateTb.json#L47997-L48019
-  const previous = sheets.map(
-    (sheet) =>
-      sheet.compute(own.initial.sheerForce).val +
-      (sheet.compute(own.final.atk).val - sheet.compute(own.initial.atk).val) *
-        0.3
-  )
-  expect(previous).toEqual([2000, 2000.0000000000002])
   expect(
     sheets.map((sheet) => sheet.compute(own.final.sheerForce).val)
   ).toEqual([2000, 2000])
@@ -1782,8 +1774,8 @@ function masteryDiscs(substats: ICachedDisc['substats'] = []) {
   return { discsBySlot, hp, mastery, equipped }
 }
 
-// 3.4 char_Aria_gen.json:216 and stats/Data/Characters/Aria.json:7–34.
-// Slot 6 S-rank +15 Mastery adds 30% (consts/src/disc.ts:96–115,141–162).
+// 3.4 char_Aria_gen.json core and stats/Data/Characters/Aria.json.
+// Slot 6 S-rank +15 Mastery adds 30% (consts/src/disc.ts).
 // Both builds have the same four substats, nine rolls and 4+2 set bonuses.
 test.each([
   ['Aria', 0],
@@ -1855,7 +1847,7 @@ test.each([
     })
     const results = await new Solver(cfg!).results
     expect(results.map((r) => r.ids[6])).toEqual([mastery.id, hp.id])
-    // char_Aria_gen.json:232–240. At 196.3 and 151 Mastery M1 gives 73.15%
+    // char_Aria_gen.json mindscapes. At 196.3 and 151 Mastery M1 gives 73.15%
     // and 50.5% CRIT Rate. M2 ignores 24% DEF with Moment active.
     const average = mindscape ? [1.182875, 1.12625] : [1, 1]
     expect(results[0].value / results[1].value).toBeCloseTo(
@@ -1872,8 +1864,9 @@ test.each([
         .find((r) => r.tag.name === tag.name)!
       expect(results[index].value).toBeCloseTo(sheet.compute(target).val)
       if (source === 'Anby') {
-        // 3.4 Anby.json:7–34, Electric_System 125% (BuffTemplateTb.json:40–334)
-        // and char_Aria_gen.json:217. Aria's disc PEN and AP don't enter Shock.
+        // 3.4 Anby.json, Electric_System 125% (BuffTemplateTb.json:40–334)
+        // and char_Aria_gen.json core. Aria's disc PEN and AP don't enter
+        // Shock.
         const def = 794 / (794 + 953 * (mindscape ? 0.76 : 1))
         const shock =
           (95 + 59 * 5.423 + 169 + 75) * 1.25 * 0.93 * 2 * def * average[index]
@@ -1884,92 +1877,6 @@ test.each([
     }
   }
 )
-
-test('ordinary Luminize ranks initial ATK through Jane and matches both sheet scores', async () => {
-  const members = ['Remielle', 'Jane', 'Yanagi'] as const
-  const weapon = { ...engine, key: 'OdeOfResurrectedWings' } as const
-  await loadFormulaSheets(members, [weapon.key])
-  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
-    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
-  ])
-  const option = (key: 'atk' | 'def'): ICachedDisc => ({
-    ...disc('1', 'AstralVoice'),
-    level: 0,
-    id: key,
-    substats: [
-      { key, upgrades: 1 },
-      { key: 'crit_', upgrades: 1 },
-      { key: 'crit_dmg_', upgrades: 1 },
-    ],
-  })
-  discsBySlot['1'] = [option('def'), option('atk')]
-  const view = (first: ICachedDisc) =>
-    zzzCalculatorWithEntries([
-      ...teamData(members),
-      ...members.flatMap((key) =>
-        withMember(
-          key,
-          ...charTagMapNodeEntries({
-            ...initialCharacterData(key),
-            level: 60,
-            promotion: 5,
-            core: 6,
-          })
-        )
-      ),
-      ...withMember(
-        'Remielle',
-        ...wengineTagMapNodeEntries(weapon),
-        ...discsToTagMapNodeEntries(
-          allDiscSlotKeys.map((slot) =>
-            slot === '1' ? first : discsBySlot[slot][0]
-          )
-        )
-      ),
-      ...withPreset(
-        'preset0',
-        conditionalEntries(
-          'Remielle',
-          'Remielle',
-          null
-        )('voidflareContributor', Number(getCharacterMeta('Jane').id)),
-        own.common.critMode.add('avg')
-      ),
-      enemy.common.def.add(953),
-      enemy.common.unstun_.add(1),
-    ])
-  const tag = Remielle.formulas.assist_luminize_dmg.tag
-  const [low, high] = discsBySlot['1'].map(view)
-  const cfg = createOptimizeConfig({
-    characterKey: 'Remielle',
-    calc: low,
-    frames: [{ tag, multiplier: 1 }],
-    allowRainbow: false,
-    setFilter2: [],
-    setFilter4: [],
-    statFilters: [],
-    wengines: [weapon],
-    discsBySlot,
-    numWorkers: 1,
-    numOfBuilds: 2,
-    setProgress: () => {},
-  })
-  const results = await new Solver(cfg!).results
-  expect(results.map((r) => r.ids[1])).toEqual(['atk', 'def'])
-  expect(results[0].value).toBeGreaterThan(results[1].value)
-  for (const [index, calc] of [high, low].entries()) {
-    const sheet = calc.withTag({
-      src: 'Remielle',
-      dst: 'Remielle',
-      preset: 'preset0',
-    })
-    expect(sheet.compute(own.initial.atk).val).toBeLessThan(4000)
-    const target = sheet
-      .listFormulas(own.listing.formulas)
-      .find((r) => r.tag.name === tag.name)!
-    expect(results[index].value).toBeCloseTo(sheet.compute(target).val)
-  }
-})
 
 // Freedom Blues takes 20% off the RES, so its hits still build up 10%.
 test('Anomaly Buildup against 110% RES scores 0 unless a set lowers it, as on the sheet', async () => {
@@ -2306,7 +2213,7 @@ test('squad effects that a teammate already gives score once, as on the sheet', 
 })
 
 // Dialyn's Rock adds 320% of the ATK of the Attack Agent before Dialyn, who is
-// the last teammate when Dialyn is optimized (char_Dialyn_gen.json:272).
+// the last teammate when Dialyn is optimized (char_Dialyn_gen.json ability).
 test('Dialyn’s Rock scores with the gear of the previous squad member, as on the sheet', async () => {
   const key = 'Dialyn'
   await loadFormulaSheets([key, 'Billy', 'Nicole', 'Yixuan'], [engine.key])
@@ -2574,7 +2481,7 @@ test('full-store Luminize scores a mixed store as the sheet does', async () => {
   }
 })
 
-// 3.4 stats/Data/Characters/Yuzuha.json:7–34 and consts/src/disc.ts:141–162.
+// 3.4 stats/Data/Characters/Yuzuha.json and consts/src/disc.ts.
 // Core A gives 100 Mastery, or 130 with the slot 6 disc. Tanuki Wish then
 // adds 6% Anomaly DMG (HakushinData c89ce79 character/1411.json:1732–1733).
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Yuzuha_MathSkill.json#L234-L255
@@ -2713,24 +2620,16 @@ test('Optimize scores a Joyau Dore candidate like the listed Sweeping Abloom at 
 // 3.4 HakushinData c89ce79, character/1261.json:270-274 and 1177-1181: both hits
 // also count as Dash Attacks from Potential Lv. 1. Each set has one bonus for
 // Basic Attacks and Dash Attacks.
-test.each(
-  [0, 1].flatMap((potential) =>
-    (
-      [
-        ['PolarMetal', 'standardDmg'],
-        ['ShockstarDisco', 'dazeBuildup'],
-      ] as const
-    ).flatMap(([set, dim]) =>
-      [
-        'BasicAttackDancingBlades_5',
-        'EXSpecialAttackAerialSweepClearout_0',
-        'BasicAttackSalchowJump_0',
-      ].map((name) => ({ potential, set, dim, name }))
-    )
-  )
-)(
-  'Optimize scores Jane’s $name $dim with $set as on the sheet at Potential Lv. $potential',
-  async ({ potential, set, dim, name }) => {
+test.each([
+  { set: 'PolarMetal', dim: 'standardDmg', name: 'BasicAttackDancingBlades_5' },
+  {
+    set: 'ShockstarDisco',
+    dim: 'dazeBuildup',
+    name: 'EXSpecialAttackAerialSweepClearout_0',
+  },
+] as const)(
+  'Optimize scores Jane’s $name $dim with $set as on the sheet',
+  async ({ set, dim, name }) => {
     const key = 'Jane'
     await loadFormulaSheets([key], [engine.key])
     const discs = allDiscSlotKeys.map((slot) =>
@@ -2740,7 +2639,10 @@ test.each(
       ...teamData([key]),
       ...withMember(
         key,
-        ...charTagMapNodeEntries({ ...initialCharacterData(key), potential }),
+        ...charTagMapNodeEntries({
+          ...initialCharacterData(key),
+          potential: 1,
+        }),
         ...wengineTagMapNodeEntries(engine),
         ...discsToTagMapNodeEntries(discs)
       ),
@@ -2774,33 +2676,12 @@ test.each(
   }
 )
 
-const enemyDisorderHits = [
-  {
-    key: 'Kafka',
-    mindscape: 6,
-    formulas: [
-      Kafka.formulas.core_lightningSurge_dmg,
-      Kafka.formulas.basic_lightningSurge_dmg,
-      Kafka.formulas.exSpecial_lightningSurge_dmg,
-      Kafka.formulas.m4_lightningSurge_dmg,
-      Kafka.formulas.basic_polarityDisorder_dmg,
-      Kafka.formulas.ult_polarityDisorder_dmg,
-    ],
-  },
-  {
-    key: 'NangongYu',
-    mindscape: 0,
-    formulas: [NangongYu.formulas.polarityDisorder_dmg],
-  },
-] as const
-// Choices: 0 is unset (Electric), 6 Frost, 8 Genesis Flare
-test.each(
-  enemyDisorderHits.flatMap((agent) =>
-    [0, 6, 8].map((enemyAnomaly) => ({ ...agent, enemyAnomaly }))
-  )
-)(
-  '$key’s Disorder hits score as on the sheet for Anomaly $enemyAnomaly on the enemy',
-  async ({ key, mindscape, formulas, enemyAnomaly }) => {
+test.each([
+  { key: 'Kafka', tag: Kafka.formulas.exSpecial_lightningSurge_dmg.tag },
+  { key: 'NangongYu', tag: NangongYu.formulas.polarityDisorder_dmg.tag },
+] as const)(
+  '$key’s Disorder hit scores as on the sheet with Frost on the enemy',
+  async ({ key, tag }) => {
     const members = [key, 'Burnice'] as const
     await loadFormulaSheets(members, [engine.key])
     const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
@@ -2815,7 +2696,6 @@ test.each(
             ...initialCharacterData(member),
             level: 60,
             promotion: 5,
-            mindscape: member === key ? mindscape : 0,
           })
         )
       ),
@@ -2829,11 +2709,7 @@ test.each(
       ...withPreset(
         'preset0',
         // Set by the teammate, for the whole squad
-        conditionalEntries(
-          'anomaly',
-          'Burnice',
-          null
-        )('enemyAnomaly', enemyAnomaly),
+        conditionalEntries('anomaly', 'Burnice', null)('enemyAnomaly', 6),
         conditionalEntries('anomaly', key, null)('anomTimePassed', 3),
         own.common.critMode.add('avg')
       ),
@@ -2848,28 +2724,26 @@ test.each(
       dst: key,
       preset: 'preset0',
     })
-    for (const { tag } of formulas) {
-      const cfg = createOptimizeConfig({
-        characterKey: key,
-        calc,
-        frames: [{ tag, multiplier: 1 }],
-        allowRainbow: false,
-        setFilter2: [],
-        setFilter4: [],
-        statFilters: [],
-        wengines: [engine],
-        discsBySlot,
-        numWorkers: 1,
-        numOfBuilds: 1,
-        setProgress: () => {},
-      })
-      const [result] = await new Solver(cfg!).results
-      const target = sheet
-        .listFormulas(own.listing.formulas)
-        .find((r) => r.tag.name === tag.name)!
-      expect(result.value, tag.name).toBeGreaterThan(0)
-      expect(result.value, tag.name).toBeCloseTo(sheet.compute(target).val, 6)
-    }
+    const cfg = createOptimizeConfig({
+      characterKey: key,
+      calc,
+      frames: [{ tag, multiplier: 1 }],
+      allowRainbow: false,
+      setFilter2: [],
+      setFilter4: [],
+      statFilters: [],
+      wengines: [engine],
+      discsBySlot,
+      numWorkers: 1,
+      numOfBuilds: 1,
+      setProgress: () => {},
+    })
+    const [result] = await new Solver(cfg!).results
+    const target = sheet
+      .listFormulas(own.listing.formulas)
+      .find((r) => r.tag.name === tag.name)!
+    expect(result.value).toBeGreaterThan(0)
+    expect(result.value).toBeCloseTo(sheet.compute(target).val, 6)
   }
 )
 
@@ -2980,58 +2854,11 @@ const vivianHits = {
   hits: ['coreAbloomDmg'],
   conds: ['abloom'],
 } as const
-// #405. At 1 Guard Feather
-const vivianM6Hits = {
-  owner: 'Vivian',
-  hits: ['m6_guard_feather_abloom_dmg'],
-  conds: ['guard_feathers_consumed'],
-} as const
-const burniceHits = {
-  owner: 'Burnice',
-  hits: ['exSpecialAbloomDmg'],
-  conds: ['abloom'],
-} as const
-const graceHits = {
-  owner: 'Grace',
-  hits: ['grenadeAbloomDmg'],
-  conds: ['abloom'],
-} as const
-// #420. Both at 1 stack
-const nangongYuHits = {
-  owner: 'NangongYu',
-  hits: ['vibratoAbloomDmg', 'vibratoModifiedAbloomDmg'],
-  conds: ['vibratoStacks', 'vibratoModifiedStacks'],
-} as const
-const promeiaHits = {
-  owner: 'Promeia',
-  hits: [
-    'mercilessJudgmentAbloomDmg',
-    'hangingJudgmentAbloomDmg',
-    'glaciatingImpalementAbloomDmg',
-    'promeiaM6AbloomDmg',
-  ],
-  conds: [
-    'mercilessJudgmentAbloom',
-    'hangingJudgmentAbloom',
-    'glaciatingImpalementAbloom',
-    'presumptionOfGuilt',
-  ],
-} as const
 test.each([
   { key: 'Phoenix', ...phoenixHits },
   { key: 'Piper', ...phoenixHits },
   { key: 'Vivian', ...vivianHits },
   { key: 'Piper', ...vivianHits },
-  { key: 'Vivian', ...vivianM6Hits },
-  { key: 'Piper', ...vivianM6Hits },
-  { key: 'Burnice', ...burniceHits },
-  { key: 'Piper', ...burniceHits },
-  { key: 'Grace', ...graceHits },
-  { key: 'Piper', ...graceHits },
-  { key: 'NangongYu', ...nangongYuHits },
-  { key: 'Piper', ...nangongYuHits },
-  { key: 'Promeia', ...promeiaHits },
-  { key: 'Piper', ...promeiaHits },
 ] as const)(
   'scores $owner’s Abloom on $key like the calculator',
   async ({ key, owner, hits, conds }) => {

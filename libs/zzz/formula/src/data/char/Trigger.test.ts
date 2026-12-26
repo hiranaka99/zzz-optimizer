@@ -4,8 +4,8 @@ import { type SquadMember, squad } from './testSquad'
 
 const key = 'Trigger'
 
-// 3.4 char_Trigger_gen.json:192–198 (Core Passive) and :211 (M1). The game adds
-// the two together:
+// 3.4 char_Trigger_gen.json core (Core Passive) and mindscapes.1 (M1). The game
+// adds the two together:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/TriggerAbility/Trigger_UniqueSkill.json#L506-L512
 // It applies the sum to a Stunned and to a non-Stunned enemy alike, without
 // naming a damage type (#511):
@@ -99,7 +99,7 @@ describe('Trigger — Soul-Searching Gaze', () => {
   })
 
   // Kafka raises Disorder by 35% on a non-Stunned enemy, and to no less than
-  // 135% on a Stunned one (char_Kafka_gen.json:232–233)
+  // 135% on a Stunned one (char_Kafka_gen.json core)
   it.each([
     [0, 1.35 + 0.35],
     [1, 1.85],
@@ -119,7 +119,7 @@ describe('Trigger — Soul-Searching Gaze', () => {
 
   // Her Veil Vulnerability copies the Stun DMG Multiplier (150% + 35% + 20%),
   // capped at 210%, and replaces it whether the enemy is Stunned or not
-  // (char_YeShunguang_gen.json:383)
+  // (char_YeShunguang_gen.json core)
   it.each([
     [0, 0, 1.85],
     [0, 1, 1.85],
@@ -138,7 +138,8 @@ describe('Trigger — Soul-Searching Gaze', () => {
   )
 })
 
-// 3.4 char_Trigger_gen.json:205. The game compares CRIT Rate with 40% first:
+// 3.4 char_Trigger_gen.json ability. The game compares CRIT Rate with 40%
+// first:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/TriggerAbility/Trigger_MathSkill.json#L60-L112
 describe('Trigger — Silver Lantern’s Gaze', () => {
   /** Trigger's Daze at this CRIT Rate. Evelyn (Attack) turns the ability on. */

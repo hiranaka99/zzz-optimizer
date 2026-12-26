@@ -38,7 +38,7 @@ it('keeps the full agent name available and names the whole card as an edit acti
   )
 })
 
-// Level cap for the following card checks: libs/zzz/consts/src/common.ts:290.
+// Level cap for the following card checks: libs/zzz/consts/src/common.ts.
 it('describes the visible level, Mindscape and each skill as the agent changes', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   db.chars.getOrCreate('Soldier0Anby')

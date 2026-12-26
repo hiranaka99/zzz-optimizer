@@ -5,7 +5,7 @@ import { squad } from './testSquad'
 const key = 'Norma'
 type Hit = keyof (typeof formulas)[typeof key] & string
 
-// 3.4 char_Norma_gen.json:255 and stats/Data/Characters/Norma.json:261
+// 3.4 char_Norma_gen.json mindscapes.1 and stats/Data/Characters/Norma.json
 // (M1: All-Attribute DMG RES −15%), from HakushinData c89ce79 character/1571.json.
 describe('Norma — M1 Warhead hit', () => {
   it.each([
@@ -44,7 +44,7 @@ describe('Norma — M1 Warhead hit', () => {
   })
 })
 
-// 3.4 char_Norma_gen.json:305 and stats/Data/Characters/Norma.json:266
+// 3.4 char_Norma_gen.json mindscapes.6 and stats/Data/Characters/Norma.json
 // (M6: 200% ATK missiles, Armor-Piercing Daze +30%, High-Explosive DMG +30%).
 describe('Norma — M6 warheads', () => {
   // Initial CRIT Rate stays at or below 50%, so the Core Passive Daze bonus is 0

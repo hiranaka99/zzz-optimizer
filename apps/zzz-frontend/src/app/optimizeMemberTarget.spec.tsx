@@ -10,10 +10,10 @@ import {
 import {
   type FormulaRef,
   getTeamTarget,
+  importZOOD,
   initialWengine,
   type TargetHit,
   ZzzDatabase,
-  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { calculateAgent } from '@genshin-optimizer/zzz/formula-ui'
@@ -382,6 +382,7 @@ it('marks results as previous, and stops a search, for what changes on Ellen’s
   await change(() => {
     teams.setTargetHit(geared, { ...ownTarget, name: 'atk' })
     teams.setTargetSettings(geared, { critMode: 'crit' })
+    teams.setConditional(geared, geared, 'flyTheFlag', geared, null, 1)
     teams.set(geared, { enemyDef: 1 })
   })
   expect(isPrevious()).toBe(false)
@@ -416,6 +417,19 @@ it('marks results as previous, and stops a search, for what changes on Ellen’s
     [
       'enemy',
       [1, 2].map((enemyDef) => () => teams.set(dealer, { enemyDef })),
+      anything,
+    ],
+    [
+      'bonus stat',
+      [9, 8].map(
+        (value) => () =>
+          teams.setBonusStat(dealer, { q: 'atk', qt: 'combat' }, value, false)
+      ),
+      anything,
+    ],
+    [
+      'level of the third member',
+      [1, 2].map((level) => () => chars.set(third, { level, promotion: 0 })),
       anything,
     ],
   ]

@@ -150,7 +150,7 @@ it.each([
   }
 )
 
-// Preserve the existing continuous time model outside Fire Vortex.
+// Outside Fire Vortex, the time left counts continuously.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L112
 it('uses fresh Burn when Windswept came first without resetting Disorder', () => {
   const burnFirst = squad('Soldier11', 5.25)
@@ -170,7 +170,7 @@ it('keeps fractional time for Electric Vortex', () => {
   )
 })
 
-// 3.4 char_Aria_gen.json:221–227 and stats/Data/Characters/Aria.json
+// 3.4 char_Aria_gen.json ability and stats/Data/Characters/Aria.json
 // abilityParams[2]. Ether_System (BuffTemplateTb) gives Disorder 450% plus
 // 62.5% per half second and Vortex 650% plus the same rate.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L151-L187
@@ -193,7 +193,7 @@ it('keeps Disorder on Nicole’s own elapsed time when Vortex has a later clock'
 
 // 3.4 stats/Data/Characters/{Aria,Anby,Nicole,Piper,Soldier11}.json.
 // Aria has 124 ATK and 116 AP at level 1, plus 45 AP at Core 0
-// (char_Aria_gen.json:192).
+// (char_Aria_gen.json core).
 it('requires a qualifying teammate and grants Aria only one extension', () => {
   const factor = 124 * 1.61
   const damage = (mates: CharacterKey[], extra: TagMapNodeEntries = []) => {

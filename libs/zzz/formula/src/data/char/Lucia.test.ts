@@ -181,6 +181,17 @@ function veilSquad(
 // Veil: Wellspring, and Mindscape 6 (line 1875) any Ether Veil:
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L1851
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L1875
+it("raises a teammate's DMG with Dreamer's Nursery Rhyme by her Core Skill level", () => {
+  const anby = (core: number, dreamersNurseryRhyme: number) =>
+    squad([
+      { key, core, conds: { dreamersNurseryRhyme } },
+      { key: 'Anby' },
+    ]).formula('Anby', 'BasicAttackTurboVolt_0:standardDmg')
+  // Core Passive: +20% DMG at Core Skill level 6, +15% at level 3
+  expect(anby(6, 1) / anby(6, 0)).toBeCloseTo(1.2)
+  expect(anby(3, 1) / anby(3, 0)).toBeCloseTo(1.15)
+})
+
 describe("Lucia's Mindscapes in an Ether Veil", () => {
   /**
    * What the squad gains at `mindscape`. ATK and Harmony DMG are compared with
@@ -211,7 +222,7 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
       harmonyDmg:
         nonCrit /
         veilSquad(setup, { mindscape: 1, atk, extra }).formula(key, harmony),
-      sheerDmg: final(key, 'sheer_dmg_'),
+      sheerDmg: members.map((member) => final(member, 'sheer_dmg_')),
       squadHp: members.map(
         (member) => final(member, 'hp') / initial(member, 'hp')
       ),
@@ -245,7 +256,8 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
       m2 ? (1 + squadDmg + 0.15) / (1 + squadDmg) : 1,
       6
     )
-    expect(actual.sheerDmg).toBeCloseTo(m2 ? 0.15 : 0, 8)
+    for (const sheerDmg of actual.sheerDmg)
+      expect(sheerDmg).toBeCloseTo(m2 ? 0.15 : 0, 8)
     for (const ratio of actual.squadHp)
       expect(ratio).toBeCloseTo(wellspring ? 1.05 : 1, 8)
   }

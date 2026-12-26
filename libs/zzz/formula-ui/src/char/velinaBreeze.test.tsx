@@ -15,7 +15,7 @@ import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 const key = 'Velina'
 setupVelinaSheet([key])
 
-// #141, Testing Decisions. At 2.87 only the DMG bonus has reached its cap.
+// Worked examples in #141. At 2.87 only the DMG bonus has reached its cap.
 it.each([
   [1.2, '0%', '0'],
   [2.87, '35%', '83.50'],

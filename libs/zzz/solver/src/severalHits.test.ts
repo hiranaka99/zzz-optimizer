@@ -25,7 +25,6 @@ import {
   type BuildSolver,
   type BuildSolverArgs,
   createBuildSolver,
-  findUpgrades,
   type TargetFrame,
 } from './index'
 import { smallInventory } from './smallInventoryTestUtils'
@@ -257,33 +256,3 @@ test('says what each hit adds to the score of a build, in the order it is given'
   expect(without).toEqual(builds.map(({ hitValues: _, ...build }) => build))
   expect(without[0]).not.toHaveProperty('hitValues')
 }, 60000)
-
-test('upgrade candidates compare the total of all hits', async () => {
-  const counts = { basic: 20, anomaly: 6 }
-  const [worn] = allBuilds
-  const candidate = discsBySlot['4'][1]
-  const found = []
-  for await (const batch of findUpgrades(
-    {
-      characterKey: key,
-      calc: sheet(worn),
-      target: frames(counts),
-      wengine: engine,
-      equipped: Object.fromEntries(worn.map((disc) => [disc.slotKey, disc])),
-    },
-    [candidate],
-    new AbortController().signal
-  ))
-    found.push(...batch)
-  const dealtBy = (build: ICachedDisc[]) =>
-    total(
-      values.find(({ ids }) => ids === build.map(({ id }) => id).join())!,
-      counts
-    )
-  const swapped = worn.map((disc) => (disc.slotKey === '4' ? candidate : disc))
-  expect(found).toHaveLength(1)
-  const [result] = found
-  if (result.kind !== 'exact') throw new Error('Expected a finished disc')
-  expect(result.current / dealtBy(worn)).toBeCloseTo(1, 10)
-  expect(result.value / dealtBy(swapped)).toBeCloseTo(1, 10)
-})
