@@ -4,7 +4,6 @@ import {
   allDiscSlotKeys,
   allDiscSubStatKeys,
   type DiscMainStatKey,
-  type DiscMainSubStatKey,
   type DiscRarityKey,
   type DiscSlotKey,
   type DiscSubStatKey,
@@ -45,7 +44,7 @@ function statsFrom(disc: Partial<IDisc>) {
     },
   ])
   const without = calc([])
-  return (key: DiscMainSubStatKey) => {
+  return (key: DiscMainStatKey | DiscSubStatKey) => {
     const stat = getStatFromStatKey(own.initial, key)
     return worn.compute(stat).val - without.compute(stat).val
   }

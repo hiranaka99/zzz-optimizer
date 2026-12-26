@@ -34,11 +34,6 @@ export const createConvert =
     ) as any
   }
 
-// Custom tags
-export const allStatics = <Tag_ extends Tag>(sheet: Sheet<Tag>) =>
-  (reader as Read<Tag_>)
-    .withTag({ et: 'own', sheet, qt: 'misc' } as Tag_)
-    .withAll('q', [])
 export const createAllBoolConditionals =
   <Tag_ extends Tag>(nullTag: Tag_) =>
   (sheet: Sheet<Tag>, ignored?: CondIgnored) =>

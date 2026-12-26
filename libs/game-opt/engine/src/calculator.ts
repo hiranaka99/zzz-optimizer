@@ -396,14 +396,6 @@ export class Calculator<
     this.listings.set(cache, formulas)
     return formulas
   }
-  listCondFormulas(
-    read: Read<Tag_>
-  ): CondInfo<Member<Tag_> | 'All', Sheet<Tag_>> {
-    let conds: CalcMeta<Tag_, COp>['conds'] = emptyConds
-    for (const x of this.listFormulas(read))
-      conds = merge(conds, this.compute(x).meta.conds)
-    return conds
-  }
 }
 
 class ListingCalculator<T extends Tag> extends BaseCalculator<T | undefined> {

@@ -146,7 +146,3 @@ export type AnyNode<PermitOP extends OP = OP> =
   | TagValRead<PermitOP>
   | BaseRead
   | Custom<AnyNode<PermitOP>, PermitOP>
-
-export type NumOP = NumNode['op']
-export type StrOP = StrNode['op']
-export type AnyOP = AnyNode['op']

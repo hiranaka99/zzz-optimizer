@@ -165,7 +165,7 @@ export class ImageProcessor {
 function zzzPreprocessImage(pixelData: ImageData) {
   const { data, width, height } = pixelData
   const binary = new Uint8ClampedArray(data.length)
-  // Match thresholdFilter(inverted, 0.5), including rounding at the cutoff.
+  // Half brightness, rounded down.
   const threshold = Math.floor(0.5 * 255)
   for (let i = 0; i < data.length; i += 4) {
     const gray =

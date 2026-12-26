@@ -87,9 +87,6 @@ export type DiscMainStatKey = (typeof allDiscMainStatKeys)[number]
 export const allDiscRarityKeys = ['S', 'A', 'B'] as const
 export type DiscRarityKey = (typeof allDiscRarityKeys)[number]
 
-export const allDiscSetCountKeys = [2, 4] as const
-export type DiscSetCountKey = (typeof allDiscSetCountKeys)[number]
-
 export const discMaxLevel: Record<DiscRarityKey, number> = {
   S: 15,
   A: 12,
@@ -113,11 +110,6 @@ export const discSlotToMainStatKeys: Record<DiscSlotKey, DiscMainStatKey[]> = {
   '5': ['hp_', 'atk_', 'def_', 'pen_', ...allElementalDmgMainStatKeys],
   '6': ['hp_', 'atk_', 'def_', 'anomMas_', 'impact_', 'enerRegen_'],
 }
-
-export const allDiscMainSubStatKeys = Array.from(
-  new Set([...allDiscSubStatKeys, ...allDiscMainStatKeys] as const)
-)
-export type DiscMainSubStatKey = (typeof allDiscMainSubStatKeys)[number]
 
 // The values of one roll in ZZZ 3.4, from libraries 2000 (B-Rank), 3000 (A) and
 // 4000 (S). Discs store their number of rolls, never a value from here.
@@ -227,40 +219,4 @@ export const disc2pEffect: Record<
   FeatheredFate: { anomProf: 30 },
   MonumentOfTheStar: { def_: 0.16 },
   BloodwingNocturne: { enerRegen_: 0.2 },
-}
-
-// Copied from libs\zzz\dm\src\dm\disc\discNames.json, mainly used for scanner.
-export const discSetNames: Record<DiscSetKey, string> = {
-  WoodpeckerElectro: 'Woodpecker Electro',
-  PufferElectro: 'Puffer Electro',
-  ShockstarDisco: 'Shockstar Disco',
-  FreedomBlues: 'Freedom Blues',
-  HormonePunk: 'Hormone Punk',
-  SoulRock: 'Soul Rock',
-  SwingJazz: 'Swing Jazz',
-  ChaosJazz: 'Chaos Jazz',
-  ProtoPunk: 'Proto Punk',
-  InfernoMetal: 'Inferno Metal',
-  ChaoticMetal: 'Chaotic Metal',
-  ThunderMetal: 'Thunder Metal',
-  PolarMetal: 'Polar Metal',
-  FangedMetal: 'Fanged Metal',
-  BranchBladeSong: 'Branch & Blade Song',
-  AstralVoice: 'Astral Voice',
-  ShadowHarmony: 'Shadow Harmony',
-  PhaethonsMelody: "Phaethon's Melody",
-  YunkuiTales: 'Yunkui Tales',
-  KingOfTheSummit: 'King of the Summit',
-  DawnsBloom: "Dawn's Bloom",
-  MoonlightLullaby: 'Moonlight Lullaby',
-  WhiteWaterBallad: 'White Water Ballad',
-  ShiningAria: 'Shining Aria',
-  BunnyInWonderland: 'Bunny in Wonderland',
-  NotesFromTheChained: 'Notes From the Chained',
-  WutheringSalon: 'Wuthering Salon',
-  TheSkyAblaze: 'The Sky Ablaze',
-  FeatheredFate: 'Feathered Fate',
-  ThornedRose: 'Thorned Rose',
-  MonumentOfTheStar: 'Monument of the Star',
-  BloodwingNocturne: 'Bloodwing Nocturne',
 }

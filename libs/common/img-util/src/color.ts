@@ -1,4 +1,4 @@
-import { clamp, within } from '@genshin-optimizer/common/util'
+import { clamp } from '@genshin-optimizer/common/util'
 
 export type Color = {
   r: number
@@ -22,12 +22,4 @@ export function modColor(color: Color, value = 10) {
     b: clamp(b + value, 0, 255),
     a,
   }
-}
-
-export function colorWithin(color: Color, colorDark: Color, colorLight: Color) {
-  return (
-    within(color.r, colorDark.r, colorLight.r) &&
-    within(color.g, colorDark.g, colorLight.g) &&
-    within(color.b, colorDark.b, colorLight.b)
-  )
 }

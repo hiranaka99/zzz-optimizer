@@ -1,5 +1,5 @@
 import { ImgIcon } from '@genshin-optimizer/common/ui'
-import { objKeyMap, toggleInArr } from '@genshin-optimizer/common/util'
+import { objKeyMap, toggleArr } from '@genshin-optimizer/common/util'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscSetKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSetKeys, allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
@@ -39,7 +39,7 @@ export function DiscSetFilter({
   const toggle = useCallback<ToggleSet>(
     (rule, key) => {
       database.optConfigs.set(optConfigId, (config) => ({
-        [rule]: toggleInArr([...config[rule]], key),
+        [rule]: toggleArr(config[rule], key),
       }))
     },
     [database, optConfigId]

@@ -10521,7 +10521,6 @@ __metadata:
     gh-pages: "npm:^6.3.0"
     i18next: "npm:^27.2.11"
     i18next-browser-languagedetector: "npm:^8.3.1"
-    i18next-fs-backend: "npm:^2.7.3"
     i18next-http-backend: "npm:^4.1.2"
     jiti: "npm:2.7.0"
     jsdom: "npm:31.0.1"
@@ -11104,13 +11103,6 @@ __metadata:
   dependencies:
     "@babel/runtime": "npm:^7.29.2"
   checksum: 10/a05f891b7b69c6980e5c202f2bd42d04685dad073ab879f249790145adbfe7145a06ce7d140d132a5f078c3b87fa37f8a4f5b386818b53a0ad97c385536a2da4
-  languageName: node
-  linkType: hard
-
-"i18next-fs-backend@npm:^2.7.3":
-  version: 2.7.3
-  resolution: "i18next-fs-backend@npm:2.7.3"
-  checksum: 10/505281a51b2a64bbac5621f3861e56853e7628d1efc2653642e69d4683a24a9d75ee7e24b0a4ebe72e46939f4691520f81c33641ef49707422b22df60138fe16
   languageName: node
   linkType: hard
 

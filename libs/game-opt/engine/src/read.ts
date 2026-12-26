@@ -7,11 +7,9 @@ import type {
   TagMapEntries,
   TagMapEntry,
   TagOverride,
-  TagValRead,
 } from '@genshin-optimizer/pando/engine'
 import {
   tag as baseTag,
-  tagVal as baseTagVal,
   cmpEq,
   cmpNE,
   constant,
@@ -248,7 +246,4 @@ export function tag<Tag_ extends Tag>(
   return typeof v === 'object' && v.op === 'tag'
     ? baseTag(v.x[0], { ...v.tag, ...tag }) // Fold nested tag nodes
     : baseTag(v, tag)
-}
-export function tagVal<Tag_ extends Tag>(cat: string & keyof Tag_): TagValRead {
-  return baseTagVal(cat)
 }

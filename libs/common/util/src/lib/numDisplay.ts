@@ -39,9 +39,3 @@ export function getUnitStr<Key extends string>(key: Key): Unit {
 export function statKeyToFixed(statKey: string) {
   return statKey.endsWith('_') ? 1 : 0
 }
-
-export function roundStat(value: number, statKey: string) {
-  return isPercentStat(statKey)
-    ? Math.round(value * 10000) / 10000
-    : Math.round(value * 100) / 100
-}

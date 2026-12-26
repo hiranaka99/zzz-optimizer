@@ -5,7 +5,7 @@ import {
   ImgIcon,
   ModalWrapper,
 } from '@genshin-optimizer/common/ui'
-import { toggleInArr } from '@genshin-optimizer/common/util'
+import { toggleArr } from '@genshin-optimizer/common/util'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
@@ -218,9 +218,7 @@ function AdvSetFilterDiscCard({
           }
           onClick={() =>
             setSetFilter4(
-              setFilter4.length
-                ? toggleInArr([...setFilter4], setKey)
-                : [setKey]
+              setFilter4.length ? toggleArr(setFilter4, setKey) : [setKey]
             )
           }
         >
@@ -234,9 +232,7 @@ function AdvSetFilterDiscCard({
           }
           onClick={() =>
             setSetFilter2(
-              setFilter2.length
-                ? toggleInArr([...setFilter2], setKey)
-                : [setKey]
+              setFilter2.length ? toggleArr(setFilter2, setKey) : [setKey]
             )
           }
         >

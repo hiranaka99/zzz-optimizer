@@ -3,7 +3,7 @@ import {
   DropdownButton,
   SqBadge,
 } from '@genshin-optimizer/common/ui'
-import { toggleInArr } from '@genshin-optimizer/common/util'
+import { toggleArr } from '@genshin-optimizer/common/util'
 import type {
   DiscMainStatKey,
   DiscSlotKey,
@@ -204,7 +204,7 @@ function MainStatSelector({
               selected={selected}
               color={selected ? 'success' : 'inherit'}
               variant="outlined"
-              onClick={() => allow(toggleInArr([...allowed], key))}
+              onClick={() => allow(toggleArr(allowed, key))}
             >
               <span style={visuallyHidden}>
                 {t('discMainStat', { slot: slotKey })}

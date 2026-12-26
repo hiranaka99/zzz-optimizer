@@ -86,9 +86,8 @@ Unchosen branch is not evaluated.
 `fail` can be omitted if it is 0.
 Supported comparators include
 
-- `Eq` (`x1 == x2`) and `NE` (`x1 != x2`),
-- `GE` (`x1 >= x2`) and `GT` (`x1 > x2`), and
-- `LE` (`x1 <= x2`) and `LT` (`x1 < x2`).
+- `Eq` (`x1 == x2`) and `NE` (`x1 != x2`), and
+- `GE` (`x1 >= x2`), `GT` (`x1 > x2`), and `LT` (`x1 < x2`).
 
 Another branching function is `lookup(key, table, defaultV) := table[key] ?? defaultV`.
 There are two main distinctions between `subscript` and `lookup`:

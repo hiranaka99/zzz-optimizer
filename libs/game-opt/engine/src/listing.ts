@@ -22,5 +22,4 @@ export const presets = [
   'preset9',
 ] as const
 
-export type EntryType = (typeof entryTypes)[number]
 export type Preset = (typeof presets)[number]

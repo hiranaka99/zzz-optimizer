@@ -25,17 +25,6 @@ export const otherStatKeys = [
   'sheer_dmg_',
 ] as const
 
-export const unCondKeys = [
-  'cond_hp',
-  'cond_def',
-  'cond_atk',
-  'cond_hp_',
-  'cond_def_',
-  'cond_atk_',
-  'cond_anomMas',
-  'cond_anomMas_',
-] as const
-
 export const allStatKeys = Array.from(
   new Set([...allDiscMainStatKeys, ...allDiscSubStatKeys, ...otherStatKeys])
 )
@@ -94,7 +83,6 @@ export const allAttributeDamageKeys = [
   'ether_dmg_',
   'wind_dmg_',
 ] as const
-export type AttributeDamageKey = (typeof allAttributeDamageKeys)[number]
 
 // Attribute keys which can proc anomaly effects
 // Also used for Remielle's infusion
@@ -108,14 +96,13 @@ export const allAttributeAnomalyKeys = [
 ] as const
 export type AttributeAnomalyKey = (typeof allAttributeAnomalyKeys)[number]
 
-export const allAnomalyDmgKeys = [
+const allAnomalyDmgKeys = [
   'burn',
   'shock',
   'corruption',
   'shatter',
   'assault',
 ] as const
-export type AnomalyDamageKey = (typeof allAnomalyDmgKeys)[number]
 
 export const statKeyTextMap: Partial<Record<string, string>> = {
   hp_base: 'Base HP',
@@ -294,20 +281,15 @@ export const allMilestoneKeys = [0, 1, 2, 3, 4, 5] as const
 export type MilestoneKey = (typeof allMilestoneKeys)[number]
 
 // Level caps per milestone
-export const milestoneMaxLevelLow = [10, 20, 30, 40, 50] as const
 export const maxLevel = 60
-export const maxLevelLow = 50
-export const milestoneMaxLevel = [...milestoneMaxLevelLow, 60] as const
+export const milestoneMaxLevel = [10, 20, 30, 40, 50, 60] as const
 
 export const ambiguousLevel = (level: number) =>
   level !== maxLevel &&
   milestoneMaxLevel.includes(level as (typeof milestoneMaxLevel)[number])
 
-export const ambiguousLevelLow = (level: number) =>
-  level !== maxLevelLow &&
-  milestoneMaxLevel.includes(level as (typeof milestoneMaxLevel)[number])
-
-export const milestoneLevelsLow = [
+export const milestoneLevels = [
+  [60, 5],
   [50, 5],
   [50, 4],
   [40, 4],
@@ -320,8 +302,6 @@ export const milestoneLevelsLow = [
   [10, 0],
   [1, 0],
 ] as const
-
-export const milestoneLevels = [[60, 5], ...milestoneLevelsLow] as const
 
 export const getLevelString = (
   level: number,

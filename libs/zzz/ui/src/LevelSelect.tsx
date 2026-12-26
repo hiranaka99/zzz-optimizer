@@ -2,24 +2,21 @@ import { DropdownButton, NumberInputLazy } from '@genshin-optimizer/common/ui'
 import { clamp } from '@genshin-optimizer/common/util'
 import {
   ambiguousLevel,
-  ambiguousLevelLow,
   type MilestoneKey,
   maxLevel,
-  maxLevelLow,
   milestoneLevels,
-  milestoneLevelsLow,
   milestoneMaxLevel,
-  milestoneMaxLevelLow,
 } from '@genshin-optimizer/zzz/consts'
 import SwapVertIcon from '@mui/icons-material/SwapVert'
 import { Box, Button, InputAdornment, MenuItem, TextField } from '@mui/material'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
-export function levelSelection(value: number, useLow = false) {
-  const level = clamp(value, 1, useLow ? maxLevelLow : maxLevel)
-  const limits = useLow ? milestoneMaxLevelLow : milestoneMaxLevel
-  const milestone = limits.findIndex((limit) => level <= limit) as MilestoneKey
+export function levelSelection(value: number) {
+  const level = clamp(value, 1, maxLevel)
+  const milestone = milestoneMaxLevel.findIndex(
+    (limit) => level <= limit
+  ) as MilestoneKey
   return { level, milestone }
 }
 
@@ -34,7 +31,6 @@ export function LevelSelect({
   milestone,
   setBoth,
   draft,
-  useLow = false,
   disabled = false,
   warning = false,
   focusMenu = false,
@@ -43,25 +39,20 @@ export function LevelSelect({
   milestone: MilestoneKey
   setBoth: (action: { level?: number; milestone?: MilestoneKey }) => void
   draft?: LevelDraft
-  useLow?: boolean
   disabled?: boolean
   warning?: boolean
   focusMenu?: boolean
 }) {
   const { t } = useTranslation('ui')
-  const milestoneMaxLevels = useLow ? milestoneMaxLevelLow : milestoneMaxLevel
   const setAscension = useCallback(() => {
-    const lowerAscension = milestoneMaxLevels.findIndex(
+    const lowerAscension = milestoneMaxLevel.findIndex(
       (ascenML) => level !== 60 && level === ascenML
     ) as MilestoneKey
     if (milestone === lowerAscension)
       setBoth({ level, milestone: (milestone + 1) as MilestoneKey })
     else setBoth({ level, milestone: lowerAscension })
-  }, [setBoth, milestoneMaxLevels, milestone, level])
-  const canChangeCap =
-    !disabled &&
-    !draft?.error &&
-    (useLow ? ambiguousLevelLow : ambiguousLevel)(level)
+  }, [setBoth, milestone, level])
+  const canChangeCap = !disabled && !draft?.error && ambiguousLevel(level)
   const cap = milestoneMaxLevel[milestone]
   const field = {
     variant: 'filled',
@@ -129,7 +120,7 @@ export function LevelSelect({
         <NumberInputLazy
           {...field}
           value={level}
-          onChange={(value) => setBoth(levelSelection(value || 1, useLow))}
+          onChange={(value) => setBoth(levelSelection(value || 1))}
         />
       )}
       <DropdownButton
@@ -139,24 +130,22 @@ export function LevelSelect({
         disabled={disabled}
         color={warning ? 'warning' : undefined}
       >
-        {[...(useLow ? milestoneLevelsLow : milestoneLevels)].map(
-          ([lv, as]) => {
-            const selected = !draft?.error && lv === level && as === milestone
+        {milestoneLevels.map(([lv, as]) => {
+          const selected = !draft?.error && lv === level && as === milestone
 
-            return (
-              <MenuItem
-                key={`${lv}/${as}`}
-                selected={selected}
-                disabled={selected}
-                onClick={() => setBoth({ level: lv, milestone: as })}
-              >
-                {lv === milestoneMaxLevels[as]
-                  ? `Lv. ${lv}`
-                  : `Lv. ${lv}/${milestoneMaxLevels[as]}`}
-              </MenuItem>
-            )
-          }
-        )}
+          return (
+            <MenuItem
+              key={`${lv}/${as}`}
+              selected={selected}
+              disabled={selected}
+              onClick={() => setBoth({ level: lv, milestone: as })}
+            >
+              {lv === milestoneMaxLevel[as]
+                ? `Lv. ${lv}`
+                : `Lv. ${lv}/${milestoneMaxLevel[as]}`}
+            </MenuItem>
+          )
+        })}
       </DropdownButton>
     </Box>
   )

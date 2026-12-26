@@ -3,7 +3,7 @@ import { CardThemed } from '@genshin-optimizer/common/ui'
 import { evalIfFunc } from '@genshin-optimizer/common/util'
 import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
-import type { SxProps, Theme, TypographyOwnProps } from '@mui/material'
+import type { TypographyOwnProps } from '@mui/material'
 import { Box, Collapse, Typography } from '@mui/material'
 import { type ReactNode, useContext, useState } from 'react'
 import type { Document, FieldsDocument, TextDocument } from '../types'
@@ -27,25 +27,6 @@ export function DocumentGroupProvider({
     <DocumentGroupContext.Provider value={heading}>
       {children}
     </DocumentGroupContext.Provider>
-  )
-}
-
-/** Card wrapper for multiple {@link DocumentContent} siblings sharing one surface. */
-export function DocumentGroup({
-  children,
-  bgt = 'normal',
-  sx,
-}: {
-  children: ReactNode
-  bgt?: CardBackgroundColor
-  sx?: SxProps<Theme>
-}) {
-  return (
-    <DocumentGroupProvider>
-      <CardThemed bgt={bgt} sx={sx}>
-        {children}
-      </CardThemed>
-    </DocumentGroupProvider>
   )
 }
 

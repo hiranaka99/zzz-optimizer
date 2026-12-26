@@ -125,49 +125,6 @@ export function objKeyValMap<K, K2 extends string | number, V>(
   return Object.fromEntries(items.map((t, i) => map(t, i))) as Record<K2, V>
 }
 
-//multiplies every numerical value in the obj by a multiplier.
-export function objMultiplication(obj: Record<string, unknown>, multi: number) {
-  if (multi === 1) return obj
-  Object.keys(obj).forEach((prop: any) => {
-    if (typeof obj[prop] === 'object')
-      objMultiplication(
-        (obj as Record<string, Record<string, unknown>>)[prop],
-        multi
-      )
-    if (typeof obj[prop] === 'number')
-      obj[prop] = (obj as Record<string, number>)[prop] * multi
-  })
-  return obj
-}
-//delete the value denoted by the path. Will also delete empty objects as well.
-export function deletePropPath(
-  obj: Record<string, unknown>,
-  path: readonly string[]
-) {
-  const tempPath = [...path]
-  const lastKey = tempPath.pop()
-  if (!lastKey) return
-  const objPathed = objPathValue(obj, tempPath)
-  delete objPathed?.[lastKey]
-}
-
-//get the value in a nested object, giving array of path
-export function objPathValue(
-  obj: object | undefined,
-  keys: readonly string[]
-): any {
-  if (!obj || !keys) return undefined
-  return keys.reduce((a, k) => (a as any)?.[k], obj)
-}
-
-export function objClearEmpties(o: Record<string, unknown>) {
-  for (const k in o) {
-    if (typeof o[k] !== 'object') continue
-    objClearEmpties(o[k] as Record<string, unknown>)
-    if (!Object.keys(o[k] as Record<string, unknown>).length) delete o[k]
-  }
-}
-
 export const getObjectKeysRecursive = (obj: unknown): string[] =>
   typeof obj === 'object'
     ? Object.values(obj as Record<string, unknown>)
@@ -234,17 +191,6 @@ export function missingObjKeys<K extends string, V>(
   return keys.filter((k) => !(Object.keys(obj) as string[]).includes(k))
 }
 
-/**
- * reverses the keys and values of an object
- */
-export function reverseMap<K extends string, V extends string>(
-  obj: Record<K, V>
-): Record<V, K> {
-  return Object.fromEntries(
-    Object.entries(obj).map(([k, v]) => [v, k])
-  ) as Record<V, K>
-}
-
 export function shallowCompareObj<T extends Record<string, any>>(
   obj1: T,
   obj2: T
@@ -259,36 +205,6 @@ export function shallowCompareObj<T extends Record<string, any>>(
   for (const key of keys1) if (obj1[key] !== obj2[key]) return false
 
   return true
-}
-
-export function objFindValue<K extends string, V extends string>(
-  obj: Record<K, V>,
-  value: V
-): K | undefined {
-  return Object.keys(obj).find((k) => obj[k as K] === value) as K | undefined
-}
-
-/**
- * Returns a new object that is the sum of `a` and `b`
- */
-export function objSum(
-  a: Record<string, number>,
-  b: Record<string, number>
-): Record<string, number> {
-  const sum = { ...a }
-  for (const k in b) sum[k] = (sum[k] ?? 0) + b[k]
-  return sum
-}
-
-/**
- * Apply obj `add` to the `base` object
- */
-export function objSumInPlace(
-  base: Record<string, number>,
-  add: Record<string, number>
-): Record<string, number> {
-  for (const k in add) base[k] = (base[k] ?? 0) + add[k]
-  return base
 }
 
 export function prettify(obj: object | undefined) {
