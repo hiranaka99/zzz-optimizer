@@ -1,6 +1,5 @@
-import { isSkillKey, type SkillKey } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from './data/util'
-import { abilityBaseName, dmgQs, parseAbilityHitFromName } from './formulaMeta'
+import { dmgQs, skillFromSkillType } from './formulaMeta'
 import {
   type FormulaCatalog,
   type FormulaCatalogEntry,
@@ -133,40 +132,9 @@ function finalizeCatalogEntry(entry: FormulaCatalogEntry) {
   }
 
   const sample = entry.dims[dimKeys[0]!]
-  const stamps = stampsFromListingTag(sample)
-  if (stamps) {
-    entry.skill = stamps.skill
-    entry.abilityKey = stamps.abilityKey
-    if (stamps.hitIndex) entry.hitIndex = stamps.hitIndex
-  }
+  const skill = skillFromSkillType(sample.skillType1)
+  if (skill && sample.name) entry.skill = skill
 
   const overlays = overlaysFor(entry.sheet, entry.name, sample)
-  if (overlays && sample.skillType1) {
-    throw new Error(
-      `[zzz-formula] overlays on ability skillType1 entry ${entry.sheet}/${entry.name}`
-    )
-  }
-  if (overlays?.damageType1 && !isGenericDmgInstName(entry.name)) {
-    throw new Error(
-      `[zzz-formula] overlays.damageType1 on non-generic-inst ${entry.sheet}/${entry.name}`
-    )
-  }
   if (overlays) entry.overlays = overlays
-}
-
-function skillFromSkillType(
-  skillType: string | null | undefined
-): SkillKey | undefined {
-  if (!skillType?.endsWith('Skill')) return undefined
-  const skill = skillType.slice(0, -'Skill'.length)
-  return isSkillKey(skill) ? skill : undefined
-}
-
-function stampsFromListingTag(tag: Tag) {
-  const skill = skillFromSkillType(tag.skillType1)
-  if (!skill || !tag.name) return
-  const { abilityKey, hitIndex } = parseAbilityHitFromName(
-    abilityBaseName(tag.name)
-  )
-  return { skill, abilityKey, ...(hitIndex ? { hitIndex } : {}) }
 }

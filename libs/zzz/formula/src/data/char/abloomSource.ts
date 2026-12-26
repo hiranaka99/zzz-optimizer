@@ -70,17 +70,6 @@ export type AbloomSource = {
 )
 
 /**
- * The one place that decides whose bonuses apply when an Abloom hit lands.
- * The member whose Anomaly was triggered supplies everything: the stats the
- * Anomaly stored, and the modifiers of the hit itself. The source's owner only
- * adds the source's `bonuses`. #406 may take the hit's modifiers from `_owner`
- * instead, as Velina's Wind Abloom does with `anomalyDamage(owner, base)`.
- */
-function abloomDamage(_owner: CharacterKey, base: NumNode) {
-  return anomalyDamage(undefined, base)
-}
-
-/**
  * Declares one Abloom trigger as its own hit. A teammate can trigger Abloom
  * from any squad member's Anomaly, so every member whose attribute the source
  * covers lists the hit, with their own stats (see `abloomSourceTeamData`).
@@ -119,8 +108,11 @@ export function abloomSource(source: AbloomSource): TagMapNodeEntries {
     qt: 'formula',
     q: 'anomalyDmg',
   })
-  const damage = abloomDamage(
-    owner,
+  // The member whose Anomaly was triggered supplies everything: the stats the
+  // Anomaly stored, and the modifiers of the hit itself. #406 may take those
+  // from `owner` instead, as Velina's Wind Abloom does.
+  const damage = anomalyDamage(
+    undefined,
     // Names the product, so the damage tooltip shows it as Base DMG
     tag(prod(hitDmgMult(multiplier), own.final.atk, anomalyEffectMult), {
       et: 'own',

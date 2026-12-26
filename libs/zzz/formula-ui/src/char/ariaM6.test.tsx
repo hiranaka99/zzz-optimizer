@@ -7,6 +7,7 @@ import {
   type FormulaRef,
   own,
   ownBuff,
+  sameFormula,
   teamData,
   withMember,
   zzzCalculatorWithEntries,
@@ -17,7 +18,7 @@ import { render, within } from '@testing-library/react'
 import { beforeAll, expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
 import english from '../../../localization/assets/locales/en/char_Aria.json'
-import { joinCatalogRows, listingReadForRef } from '../catalogListing'
+import { dimReadForDisplay, joinCatalogRows } from '../catalogListing'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
@@ -66,7 +67,9 @@ function sheet(mindscape: number, savedToggle = 0) {
       dim = 'standardDmg',
       sheet: FormulaRef['sheet'] = key
     ) {
-      const read = listingReadForRef({ sheet, name, dim }, rows)
+      const ref = { sheet, name, dim }
+      const row = rows.find(({ entry }) => sameFormula(entry, ref))
+      const read = row && dimReadForDisplay(row, dim, ref)?.read
       if (!read) throw new Error(`Missing Optimize target ${name}`)
       return member.compute(read).val
     },

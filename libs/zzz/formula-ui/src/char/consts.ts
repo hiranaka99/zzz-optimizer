@@ -9,8 +9,6 @@ export const allMindscapeSheetElementKeys = [
   'm5',
   'm6',
 ] as const
-export type MindscapeSheetElementKey =
-  (typeof allMindscapeSheetElementKeys)[number]
 
 export const allTalentSheetElementKey = [
   ...allSkillKeys,

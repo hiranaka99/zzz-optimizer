@@ -5,14 +5,16 @@ import {
   charTagMapNodeEntries,
   conditionalEntries,
   enemy,
+  type FormulaRef,
   own,
+  sameFormula,
   teamData,
   withMember,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { joinCatalogRows, listingReadForRef } from '../catalogListing'
+import { dimReadForDisplay, joinCatalogRows } from '../catalogListing'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
 setupVelinaSheet(['Velina', 'Roxy', 'Severian', 'Piper', 'Anby'])
@@ -53,10 +55,13 @@ function renderSheet(mate: 'Roxy' | 'Severian' | 'Piper' | 'Anby') {
       'Velina',
       member.listFormulas(own.listing.formulas)
     )
-    const read = listingReadForRef(
-      { sheet: 'Velina', name: 'windAbloomDmg', dim: 'derivedDmg' },
-      rows
-    )
+    const ref: FormulaRef = {
+      sheet: 'Velina',
+      name: 'windAbloomDmg',
+      dim: 'derivedDmg',
+    }
+    const row = rows.find(({ entry }) => sameFormula(entry, ref))
+    const read = row && dimReadForDisplay(row, ref.dim, ref)?.read
     return {
       damage: read && member.compute(read).val,
       content: <VelinaSheet calc={calc} values={selections} update={update} />,

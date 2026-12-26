@@ -12,13 +12,14 @@ import {
   enemy,
   own,
   ownBuff,
+  sameFormula,
   teamData,
   withMember,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { joinCatalogRows, listingReadForRef } from '../catalogListing'
+import { dimReadForDisplay, joinCatalogRows } from '../catalogListing'
 import { formulaText } from '../formulaText'
 import { useTeammateBuffDisplayData } from '../teammate'
 import { AnomalyTiming } from './AnomalyTiming'
@@ -145,7 +146,9 @@ function renderSheet(
   ) {
     const member = calc.withTag({ src: key, dst: key })
     const rows = joinCatalogRows(key, member.listFormulas(own.listing.formulas))
-    const read = listingReadForRef({ sheet: key, name, dim }, rows)
+    const ref = { sheet: key, name, dim }
+    const row = rows.find(({ entry }) => sameFormula(entry, ref))
+    const read = row && dimReadForDisplay(row, dim, ref)?.read
     return read && member.compute(read)
   }
   function optimize(...args: Parameters<typeof target>) {

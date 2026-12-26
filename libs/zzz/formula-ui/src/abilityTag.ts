@@ -1,19 +1,10 @@
-import { isSkillKey, type SkillKey } from '@genshin-optimizer/zzz/consts'
+import type { SkillKey } from '@genshin-optimizer/zzz/consts'
 import {
   abilityBaseName,
   parseAbilityHitFromName,
+  skillFromSkillType,
   type Tag,
 } from '@genshin-optimizer/zzz/formula'
-
-export { abilityBaseName, parseAbilityHitFromName }
-
-export function skillFromTag(tag: Tag): SkillKey | undefined {
-  const skillType = tag.skillType1
-  if (!skillType?.endsWith('Skill')) return undefined
-
-  const skill = skillType.slice(0, -'Skill'.length)
-  return isSkillKey(skill) ? skill : undefined
-}
 
 /**
  * The generated ability a hit belongs to. A hit that a sheet adds itself, such
@@ -24,7 +15,7 @@ export function skillFromTag(tag: Tag): SkillKey | undefined {
 export function parseAbilityFromTag(
   tag: Tag
 ): { skill: SkillKey; abilityKey: string; hitIndex?: string } | undefined {
-  const skill = skillFromTag(tag)
+  const skill = skillFromSkillType(tag.skillType1)
   if (!skill || !tag.name) return undefined
 
   const { abilityKey, hitIndex } = parseAbilityHitFromName(

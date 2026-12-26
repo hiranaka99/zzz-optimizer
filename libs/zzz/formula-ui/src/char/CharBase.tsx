@@ -2,12 +2,11 @@ import { ColorText } from '@genshin-optimizer/common/ui'
 import type { TagField } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   allAttributeAnomalyKeys,
-  allAttributeDamageKeys,
   allAttributeKeys,
   elementalData,
 } from '@genshin-optimizer/zzz/consts'
 import { specificDmgTypeKeys } from '@genshin-optimizer/zzz/db'
-import type { Attribute, Tag } from '@genshin-optimizer/zzz/formula'
+import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { own } from '@genshin-optimizer/zzz/formula'
 import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import { st, trans } from '../sheetTranslate'
@@ -27,20 +26,6 @@ export const charBaseUiSheet: TagField[] = (
     'anom_crit_dmg_',
   ] as const
 ).map((statKey) => {
-  if (
-    allAttributeDamageKeys.includes(
-      statKey as (typeof allAttributeDamageKeys)[number]
-    )
-  ) {
-    const tag = {
-      ...own.final.dmg_.tag,
-      attribute: statKey.slice(0, -5) as Attribute,
-    } as Tag
-    return {
-      title: <StatDisplay statKey={statKey} />,
-      fieldRef: tag,
-    } as TagField
-  }
   if (statKey === 'crit_')
     return {
       fieldRef: own.common.cappedCrit_.tag,

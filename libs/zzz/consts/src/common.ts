@@ -75,15 +75,6 @@ export const allAttributeKeys = [
 ] as const
 export type AttributeKey = (typeof allAttributeKeys)[number]
 
-export const allAttributeDamageKeys = [
-  'electric_dmg_',
-  'fire_dmg_',
-  'ice_dmg_',
-  'physical_dmg_',
-  'ether_dmg_',
-  'wind_dmg_',
-] as const
-
 // Attribute keys which can proc anomaly effects
 // Also used for Remielle's infusion
 export const allAttributeAnomalyKeys = [

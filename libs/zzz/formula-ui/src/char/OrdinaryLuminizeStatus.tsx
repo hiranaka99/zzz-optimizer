@@ -4,6 +4,7 @@ import {
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import {
+  anomalySources,
   type Calculator,
   isMember,
   legacyVoidflareDmg,
@@ -12,7 +13,6 @@ import {
   member2,
   ordinarySlots,
   remielleStoredCount,
-  voidflareSources,
 } from '@genshin-optimizer/zzz/formula'
 import type * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
 import { Box, Select } from '@mui/material'
@@ -34,7 +34,7 @@ export function ordinaryStore(calc: Calculator) {
       String(calc.compute(member.char.key).val)
     )
   )
-  const options = voidflareSources([...members].filter(isMember))
+  const options = anomalySources([...members].filter(isMember))
   const count = calc.compute(remielleStoredCount).val
   const slots = ordinarySlots.slice(0, count).map((slot) => {
     const id = calc.compute(slot.source.sum).val
@@ -104,7 +104,7 @@ export function OrdinaryLuminizeStatus({
   const agentName = (key: string) =>
     t(`charNames_gen:${key}`, { defaultValue: key })
   const missingName = (id: number) => {
-    const removed = voidflareSources(allCharacterKeys).find(
+    const removed = anomalySources(allCharacterKeys).find(
       (option) => option.id === id
     )
     return removed ? agentName(removed.key) : String(id)

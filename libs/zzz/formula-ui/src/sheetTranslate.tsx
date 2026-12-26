@@ -12,10 +12,6 @@ export function st(strKey: string, values?: Record<string, string | number>) {
   return <Translate ns="sheet" key18={strKey} values={values} />
 }
 
-export function stg(strKey: string) {
-  return <Translate ns="characters_gen" key18={strKey} />
-}
-
 type Translated = [
   trg: (i18key: string, values?: Record<string, string | number>) => ReactNode,
   tr: (i18key: string, values?: Record<string, string | number>) => ReactNode,

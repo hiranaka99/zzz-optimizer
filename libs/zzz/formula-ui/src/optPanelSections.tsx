@@ -1,4 +1,3 @@
-import { ImgIcon } from '@genshin-optimizer/common/ui'
 import {
   commonDefIcon,
   mindscapeDefIcon,
@@ -31,28 +30,6 @@ export function talentSheetElementIcon(key: string): string | undefined {
 /** Flat skill icon asset key for talent-tab section headers. */
 export function skillSectionFlatIconKey(skill: string): string {
   return `${skill}Flat`
-}
-
-export function OptTalentSheetSectionHeader({
-  sheetKey,
-}: {
-  sheetKey: string
-}) {
-  const icon = talentSheetElementIcon(sheetKey)
-  return (
-    <ListSubheader
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1,
-        lineHeight: 2,
-        bgcolor: 'background.paper',
-      }}
-    >
-      {icon && <ImgIcon src={icon} size={1.25} />}
-      {talentSheetElementLabel(sheetKey)}
-    </ListSubheader>
-  )
 }
 
 export function OptCollapsibleSectionHeader({

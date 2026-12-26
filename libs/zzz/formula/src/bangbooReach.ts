@@ -15,7 +15,7 @@ type SquadNeed =
   | { agents: readonly CharacterKey[] }
 
 /** What a squad lacks for a Bangboo's effect, and how many it has of it */
-export type MissingAgents = SquadNeed & { present: number }
+type MissingAgents = SquadNeed & { present: number }
 
 // ZZZ 3.4, the Additional Ability of each:
 // https://github.com/genshin-optimizer/zzz-hakushin-data/tree/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/bangboo

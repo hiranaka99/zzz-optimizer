@@ -95,28 +95,6 @@ export function joinCatalogRows(
 export const liveCatalogRows = (charKey: CharacterKey, calc: Calculator) =>
   joinCatalogRows(charKey, calc.listFormulas(own.listing.formulas))
 
-function readWithTag(read: Read<Tag>, tag: Tag): Read<Tag> {
-  if (typeof read.withTag !== 'function') {
-    throw new Error(
-      '[zzz-formula-ui] listing Read is missing withTag; expected a Pando Read'
-    )
-  }
-  return read.withTag(tag)
-}
-
-/** Live listing Read for a validated ref, with overlays applied. */
-export function listingReadForRef(
-  ref: FormulaRef | undefined,
-  rows: CatalogJoinedRow[]
-): Read<Tag> | undefined {
-  const looked = lookupFormulaRef(ref)
-  if (!looked) return undefined
-  const row = rows.find((r) => sameFormula(r.entry, looked.ref))
-  const base = row?.reads.get(looked.ref.dim)
-  if (!base) return undefined
-  return readWithTag(base, looked.tag)
-}
-
 export function refFromJoinedRow(
   { entry, reads }: CatalogJoinedRow,
   dim = reads.keys().next().value
@@ -171,7 +149,7 @@ export function dimReadForDisplay(
   const tag = dimTagForDisplay(entry, dim, currentRef, read.tag)
   return {
     tag,
-    read: tag === read.tag ? read : readWithTag(read, tag),
+    read: tag === read.tag ? read : read.withTag(tag),
   }
 }
 

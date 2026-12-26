@@ -1,6 +1,9 @@
-import { formulaCatalog } from '@genshin-optimizer/zzz/formula'
+import {
+  formulaCatalog,
+  parseAbilityHitFromName,
+} from '@genshin-optimizer/zzz/formula'
 import { describe, expect, it } from 'vitest'
-import { parseAbilityFromTag, parseAbilityHitFromName } from './abilityTag'
+import { parseAbilityFromTag } from './abilityTag'
 
 describe('parseAbilityHitFromName', () => {
   it('splits numeric hit suffix', () => {

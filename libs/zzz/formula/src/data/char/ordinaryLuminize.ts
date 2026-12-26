@@ -19,7 +19,7 @@ const statics = allStatics('Remielle')
 const { inferredSource, sourceId, legacyVoidflareDamage, ordinaryHit } = statics
 
 export { ordinaryHit }
-export const ordinarySourceId = sourceId.sum
+const ordinarySourceId = sourceId.sum
 export const legacyVoidflareDmg = legacyVoidflareDamage.sum
 // 3.4 tooltip 1000033. Unconfigured slots inherit the whole-store choice.
 export const ordinarySlots = Array.from(

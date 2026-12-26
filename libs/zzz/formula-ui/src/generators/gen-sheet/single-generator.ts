@@ -5,7 +5,7 @@ import {
   allWengineKeys,
 } from '@genshin-optimizer/zzz/consts'
 import type { Tree } from '@nx/devkit'
-import genIndex from './genIndex'
+import genDiscIndex from './genDiscIndex'
 import genSheet from './genSheet'
 import type { GenSheetGeneratorSchema } from './schema'
 export default async function genSheetGenerator(
@@ -31,6 +31,7 @@ export default async function genSheetGenerator(
       return
   }
   await genSheet(tree, options, true)
-  await genIndex(tree, sheet_type)
-  console.log('Generated sheet and index file.')
+  // Agent and W-Engine sheets are discovered by Vite's dynamic imports.
+  if (sheet_type === 'disc') await genDiscIndex()
+  console.log('Generated sheet.')
 }

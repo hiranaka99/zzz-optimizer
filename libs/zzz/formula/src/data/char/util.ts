@@ -55,10 +55,8 @@ import {
   customDaze,
   customDerivedDmg,
   customDmg,
-  customHeal,
   customSharpDmg,
   customSheerDmg,
-  customShield,
   damageTypes,
   hitDmgMult,
   hitDmgPart,
@@ -758,61 +756,6 @@ export function inferDamageType(
     )
   }
   return damageType
-}
-
-/**
- * Creates an array of TagMapNodeEntries representing a levelable ability's shield instance, and registers their formulas
- * @param name Base name to be used as the key
- * @param stat Stat that the damage scales on
- * @param levelScalingMulti Array representing the multiplicative scaling at different levels of the ability
- * @param levelScalingFlat Array representing the flat scaling at different levels of the ability
- * @param abilityScalingType Ability level that the scaling depends on
- * @param arg `{ team: true }` to use `teamBuff` instead of `ownBuff`. `{ cond: <node> }` to hide these instances behind a conditional check.
- * @param extra Buffs that should only apply to this shield instance
- * @returns Array of TagMapNodeEntries representing the shield instance
- */
-export function shield(
-  name: string,
-  stat: Stat,
-  levelScalingMulti: number[],
-  levelScalingFlat: number[],
-  abilityScalingType: AbilityScalingType,
-  arg: FormulaArg = {},
-  ...extra: TagMapNodeEntries
-): TagMapNodeEntries {
-  const abilityLevel = own.char[abilityScalingType]
-  const multi = percent(subscript(abilityLevel, levelScalingMulti))
-  const flat = subscript(abilityLevel, levelScalingFlat)
-  const base = sum(prod(own.final[stat], multi), flat)
-  return customShield(name, base, arg, ...extra)
-}
-
-/**
- * Creates an array of TagMapNodeEntries representing a levelable ability's heal instance, and registers their formulas
- * @param name Base name to be used as the key
- * @param stat Stat that the damage scales on
- * @param levelScalingMulti Array representing the multiplicative scaling at different levels of the ability
- * @param levelScalingFlat Array representing the flat scaling at different levels of the ability
- * @param abilityScalingType Ability level that the scaling depends on
- * @param arg `{ team: true }` to use `teamBuff` instead of `ownBuff`. `{ cond: <node> }` to hide these instances behind a conditional check.
- * @param extra Buffs that should only apply to this heal instance
- * @returns Array of TagMapNodeEntries representing the heal instance
- */
-export function heal(
-  name: string,
-  stat: Stat,
-  levelScalingMulti: number[],
-  levelScalingFlat: number[] | undefined,
-  abilityScalingType: AbilityScalingType,
-  arg: FormulaArg = {},
-  ...extra: TagMapNodeEntries
-): TagMapNodeEntries {
-  const abilityLevel = own.char[abilityScalingType]
-  const multi = percent(subscript(abilityLevel, levelScalingMulti))
-  const flat = levelScalingFlat ? subscript(abilityLevel, levelScalingFlat) : 0
-  const baseScaling = prod(own.final[stat], multi)
-  const base = flat ? sum(baseScaling, flat) : baseScaling
-  return customHeal(name, base, arg, ...extra)
 }
 
 export const anomalyMultipliers: Record<AttributeAnomalyKey, number> = {

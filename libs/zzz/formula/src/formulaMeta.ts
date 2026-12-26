@@ -1,3 +1,4 @@
+import { isSkillKey, type SkillKey } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from './data/util'
 
 export const abilityDims = [
@@ -9,8 +10,7 @@ export const abilityDims = [
 ] as const
 export type AbilityDim = (typeof abilityDims)[number]
 
-export const dmgAbilityDims = ['standardDmg', 'sheerDmg', 'sharpDmg'] as const
-export type DmgAbilityDim = (typeof dmgAbilityDims)[number]
+const dmgAbilityDims = ['standardDmg', 'sheerDmg', 'sharpDmg'] as const
 
 /** Formula `q`s of DMG computed from the hit's own multipliers. `hitDmg` reads these. */
 export const hitDmgQs = [...dmgAbilityDims, 'anomalyDmg'] as const
@@ -32,10 +32,13 @@ export function isAbilityDim(q: string | null | undefined): q is AbilityDim {
   return !!q && (abilityDims as readonly string[]).includes(q)
 }
 
-export function isDmgAbilityDim(
-  q: string | null | undefined
-): q is DmgAbilityDim {
-  return q === 'standardDmg' || q === 'sheerDmg' || q === 'sharpDmg'
+/** The skill that a hit's `skillType1` names, such as `basic` for `basicSkill` */
+export function skillFromSkillType(
+  skillType: string | null | undefined
+): SkillKey | undefined {
+  if (!skillType?.endsWith('Skill')) return undefined
+  const skill = skillType.slice(0, -'Skill'.length)
+  return isSkillKey(skill) ? skill : undefined
 }
 
 /** Base ability hit name without `:standardDmg` meta suffix. */

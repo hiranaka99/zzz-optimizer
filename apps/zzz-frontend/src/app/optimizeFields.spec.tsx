@@ -9,6 +9,7 @@ import {
   DebugReadContext,
   DebugReadProvider,
   useSetDebugTarget,
+  TagContext,
 } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalsDisplay,
@@ -341,42 +342,44 @@ it('evaluates conditional options only when opened and returns focus on Escape',
     const [value, setValue] = useState(0)
     return (
       <ThemeProvider theme={theme}>
-        <CalcContext.Provider value={calc}>
-          <ConditionalValuesContext.Provider
-            value={
-              value
-                ? [
-                    {
-                      sheet: 'Anby',
-                      condKey: 'test',
-                      src: 'Anby',
-                      dst: null,
-                      condValue: value,
-                    },
-                  ]
-                : []
-            }
-          >
-            <SetConditionalContext.Provider
-              value={(...args) => {
-                set(...args)
-                setValue(args[4])
-              }}
+        <TagContext.Provider value={{ src: 'Anby', dst: 'Anby' }}>
+          <CalcContext.Provider value={calc}>
+            <ConditionalValuesContext.Provider
+              value={
+                value
+                  ? [
+                      {
+                        sheet: 'Anby',
+                        condKey: 'test',
+                        src: 'Anby',
+                        dst: null,
+                        condValue: value,
+                      },
+                    ]
+                  : []
+              }
             >
-              <ConditionalsDisplay
-                conditional={{
-                  metadata: {
-                    sheet: 'Anby',
-                    name: 'test',
-                    type: 'list',
-                    list: ['0', '1'],
-                  },
-                  label,
+              <SetConditionalContext.Provider
+                value={(...args) => {
+                  set(...args)
+                  setValue(args[4])
                 }}
-              />
-            </SetConditionalContext.Provider>
-          </ConditionalValuesContext.Provider>
-        </CalcContext.Provider>
+              >
+                <ConditionalsDisplay
+                  conditional={{
+                    metadata: {
+                      sheet: 'Anby',
+                      name: 'test',
+                      type: 'list',
+                      list: ['0', '1'],
+                    },
+                    label,
+                  }}
+                />
+              </SetConditionalContext.Provider>
+            </ConditionalValuesContext.Provider>
+          </CalcContext.Provider>
+        </TagContext.Provider>
       </ThemeProvider>
     )
   }
@@ -485,23 +488,25 @@ it('keeps an unrelated conditional label stable and applies toggles to the right
   }
   const show = (condKey: string) => (
     <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calc}>
-        <SetConditionalContext.Provider value={set}>
-          <ConditionalValuesContext.Provider
-            value={[
-              {
-                sheet: 'Anby',
-                condKey,
-                condValue: 1,
-                src: 'Anby',
-                dst: null,
-              },
-            ]}
-          >
-            <ConditionalsDisplay conditional={conditional} />
-          </ConditionalValuesContext.Provider>
-        </SetConditionalContext.Provider>
-      </CalcContext.Provider>
+      <TagContext.Provider value={{ src: 'Anby', dst: 'Anby' }}>
+        <CalcContext.Provider value={calc}>
+          <SetConditionalContext.Provider value={set}>
+            <ConditionalValuesContext.Provider
+              value={[
+                {
+                  sheet: 'Anby',
+                  condKey,
+                  condValue: 1,
+                  src: 'Anby',
+                  dst: null,
+                },
+              ]}
+            >
+              <ConditionalsDisplay conditional={conditional} />
+            </ConditionalValuesContext.Provider>
+          </SetConditionalContext.Provider>
+        </CalcContext.Provider>
+      </TagContext.Provider>
     </ThemeProvider>
   )
   const view = render(show('m1After4thBasicHit'))

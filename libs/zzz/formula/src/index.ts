@@ -27,7 +27,7 @@ import {
   withMember,
 } from './util'
 
-export { bangbooReach, type MissingAgents } from './bangbooReach'
+export { bangbooReach } from './bangbooReach'
 export { Calculator } from './calculator'
 export * from './conditionalUtil'
 export { moveCombinedAbloomTarget } from './data/char/abloomSource'
@@ -35,7 +35,6 @@ export { ariaAbloomSelection } from './data/char/ariaAbloom'
 export {
   legacyVoidflareDmg,
   ordinarySlots,
-  ordinarySourceId,
 } from './data/char/ordinaryLuminize'
 export { hitPartIndex } from './data/char/partDmg'
 export { remielleFluxAttribute } from './data/char/remielleFlux'
@@ -44,7 +43,6 @@ export * from './data/char/remielleVoidflares'
 export { flavorMatchAttribute } from './data/char/yuzuhaFlavorMatch'
 export {
   anomalySources,
-  anomalySources as voidflareSources,
   type ConsumedAnomaly,
   defaultEnemyAnomaly,
   squadEnemyAnomaly,
@@ -67,7 +65,6 @@ export {
 } from './data/runtime'
 export * from './data/util'
 export { effectiveConditionals } from './effectiveConditionals'
-export * from './formulaCatalogBuild'
 export * from './formulaMeta'
 export * from './formulaRef'
 export * from './hit'

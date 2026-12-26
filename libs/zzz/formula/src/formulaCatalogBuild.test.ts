@@ -43,8 +43,6 @@ describe('buildFormulaCatalog', () => {
     const entry = catalog.Anby!.Hit_0
     expect(Object.keys(entry.dims)).toEqual(['standardDmg', 'dazeBuildup'])
     expect(entry.skill).toBe('basic')
-    expect(entry.abilityKey).toBe('Hit')
-    expect(entry.hitIndex).toBe('0')
     expect(entry.overlays).toBeUndefined()
   })
 

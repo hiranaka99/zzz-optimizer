@@ -1,12 +1,9 @@
 import { writeFileSync } from 'node:fs'
 import { formatText } from '@genshin-optimizer/common/pipeline'
 import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
-import type { Tree } from '@nx/devkit'
 import { workspaceRoot } from '@nx/devkit'
 
-export default async function genIndex(_tree: Tree, sheet_type: string) {
-  // Agent and W-Engine sheets are discovered by Vite's dynamic imports.
-  if (sheet_type !== 'disc') return
+export default async function genDiscIndex() {
   const path = `${workspaceRoot}/libs/zzz/formula-ui/src/disc/sheets/index.ts`
   const index = `
 // WARNING: Generated file, do not modify
