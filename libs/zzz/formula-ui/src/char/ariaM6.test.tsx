@@ -12,7 +12,7 @@ import {
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { render, within } from '@testing-library/react'
 import { beforeAll, expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
@@ -53,7 +53,7 @@ function sheet(mindscape: number, savedToggle = 0) {
       key,
       key,
       null
-    )('abloomContributor', Number(allStats.char.Aria.id)),
+    )('abloomContributor', Number(getCharacterMeta('Aria').id)),
     own.common.critMode.add('nonCrit'),
     enemy.common.unstun_.add(1),
     conditionalEntries(key, key, null)('boolConditional', savedToggle),

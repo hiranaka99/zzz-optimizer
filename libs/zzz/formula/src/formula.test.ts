@@ -7,7 +7,7 @@ import {
   allWengineKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   charTagMapNodeEntries,
   discTagMapNodeEntries,
@@ -624,7 +624,7 @@ describe('team', () => {
 
 describe('generated stats', () => {
   test.each(allCharacterKeys)('%s has a known faction', (key) => {
-    const { faction } = allStats.char[key]
+    const { faction } = getCharacterMeta(key)
     expect(
       allFactionKeys,
       `${key} has unknown faction ${String(faction)}`

@@ -1,5 +1,5 @@
 import { read } from '@genshin-optimizer/pando/engine'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { beforeAll, expect, it } from 'vitest'
 import {
   charTagMapNodeEntries,
@@ -56,7 +56,10 @@ function calculator(
       'Velina',
       'Velina',
       null
-    )(Velina.conditionals.vortexOwner.name, Number(allStats.char.Velina.id)),
+    )(
+      Velina.conditionals.vortexOwner.name,
+      Number(getCharacterMeta('Velina').id)
+    ),
     ...windswept.map((key) =>
       conditionalEntries('anomaly', key, null)('windswept', 1)
     ),

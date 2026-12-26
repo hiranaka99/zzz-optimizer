@@ -1,11 +1,11 @@
 import { getCharactersData } from './executors/gen-stats/src/characterData'
-import { mappedStats } from './index'
+import aria from './mappedStats/char/maps/Aria'
 
 // ZZZ 3.4, HakushinData character/1501.json:496–886, 1341–1426. The skill screen
 // lists each coordinated row as its main hit plus skill 1501022 (#638).
 it('keeps Aria’s saved hit identities and totals her coordinated hits', () => {
   const { Aria } = getCharactersData()
-  for (const skills of [Aria.skillParams, mappedStats.char.Aria]) {
+  for (const skills of [Aria.skillParams, aria]) {
     const pitch = skills.basic.BasicAttackPerfectPitch
     expect(pitch.map((hit) => hit.DamagePercentage)).toEqual([
       1.815, 2.072, 2.75, 3.163, 3.209, 3.622,

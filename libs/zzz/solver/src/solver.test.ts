@@ -62,7 +62,7 @@ import * as BloodwingNocturne from '@genshin-optimizer/zzz/formula/meta/disc/Blo
 import * as BranchBladeSong from '@genshin-optimizer/zzz/formula/meta/disc/BranchBladeSong'
 import * as KingOfTheSummit from '@genshin-optimizer/zzz/formula/meta/disc/KingOfTheSummit'
 import * as ThornedRose from '@genshin-optimizer/zzz/formula/meta/disc/ThornedRose'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
@@ -1831,7 +1831,7 @@ test.each([
             null
           )(
             'abloomContributor',
-            source === key ? 0 : Number(allStats.char[source].id)
+            source === key ? 0 : Number(getCharacterMeta(source).id)
           )
         ),
         enemy.common.def.add(953),
@@ -1932,7 +1932,7 @@ test('ordinary Luminize ranks initial ATK through Jane and matches both sheet sc
           'Remielle',
           'Remielle',
           null
-        )('voidflareContributor', Number(allStats.char.Jane.id)),
+        )('voidflareContributor', Number(getCharacterMeta('Jane').id)),
         own.common.critMode.add('avg')
       ),
       enemy.common.def.add(953),
@@ -2525,7 +2525,7 @@ test('full-store Luminize scores a mixed store as the sheet does', async () => {
       ),
       ...withPreset(
         'preset0',
-        set('voidflareContributor', Number(allStats.char.Jane.id)),
+        set('voidflareContributor', Number(getCharacterMeta('Jane').id)),
         set(
           cond.storedVoidflares.name,
           cond.storedVoidflares.list.indexOf('1') + 1
@@ -2672,7 +2672,7 @@ test('Optimize scores a Joyau Dore candidate like the listed Sweeping Abloom at 
           'Velina',
           'Velina',
           null
-        )('windContributor', Number(allStats.char.Roxy.id)),
+        )('windContributor', Number(getCharacterMeta('Roxy').id)),
         conditionalEntries('JoyauDore', 'Velina', null)('windExSpecialUsed', 2),
         conditionalEntries('JoyauDore', 'Roxy', null)('buildupMissed', 0.5)
       ),

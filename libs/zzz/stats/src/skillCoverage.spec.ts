@@ -1,7 +1,29 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { allCharacterKeys, type SkillKey } from '@genshin-optimizer/zzz/consts'
+import { objKeyMap } from '@genshin-optimizer/common/util'
+import {
+  allCharacterKeys,
+  type CharacterKey,
+  type SkillKey,
+} from '@genshin-optimizer/zzz/consts'
+import type { CharacterDatum, SkillParam } from './char'
 import { getCharacterMeta } from './characterMeta'
-import { allStats, mappedStats, type SkillParam } from './index'
+import { getCharactersData } from './executors/gen-stats/src/characterData'
+import pyrois from './mappedStats/char/maps/Pyrois'
+
+const shipped = objKeyMap(
+  allCharacterKeys,
+  (key): CharacterDatum =>
+    JSON.parse(
+      readFileSync(join(__dirname, `../Data/Characters/${key}.json`), 'utf8')
+    )
+)
+const mapped = {} as Record<CharacterKey, Groups>
+beforeAll(async () => {
+  for (const key of allCharacterKeys)
+    mapped[key] = (await import(`./mappedStats/char/maps/${key}.ts`)).default
+})
 
 type Groups = Partial<Record<SkillKey, Record<string, readonly unknown[]>>>
 type Review = {
@@ -55,7 +77,7 @@ function coverageErrors(
 
 it('keeps every roster identity and filter field aligned with the combat tables', () => {
   for (const key of allCharacterKeys) {
-    const { id, rarity, attribute, specialty, faction } = allStats.char[key]
+    const { id, rarity, attribute, specialty, faction } = shipped[key]
     expect(getCharacterMeta(key), key).toEqual({
       id,
       rarity,
@@ -66,16 +88,18 @@ it('keeps every roster identity and filter field aligned with the combat tables'
   }
 })
 
+it('ships the generated stats', () => {
+  expect(shipped).toEqual(getCharactersData())
+})
+
 it('accounts for every generated skill in the loaded stat maps', () => {
-  const errors = coverageErrors(allStats.char, mappedStats.char, [
-    disappearingTail,
-  ])
+  const errors = coverageErrors(shipped, mapped, [disappearingTail])
   expect(errors.join('\n')).toBe('')
 })
 
 it.each([
-  ['generated', allStats.char.Pyrois.skillParams.special],
-  ['mapped', mappedStats.char.Pyrois.special],
+  ['generated', shipped.Pyrois.skillParams.special],
+  ['mapped', pyrois.special],
 ])(
   'lists only the three named Special Attacks in Pyrois’s %s stats',
   (_, special) => {
@@ -91,8 +115,8 @@ it.each(allCharacterKeys)(
   'names every generated and mapped skill of %s',
   (key) => {
     const groups = [
-      ...Object.values(allStats.char[key].skillParams),
-      ...Object.values(mappedStats.char[key]),
+      ...Object.values(shipped[key].skillParams),
+      ...Object.values(mapped[key]),
     ]
     expect(groups.flatMap((group) => Object.keys(group))).not.toContain('')
   }

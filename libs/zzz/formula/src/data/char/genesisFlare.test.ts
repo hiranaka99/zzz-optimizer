@@ -1,5 +1,5 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { describe, expect, it } from 'vitest'
 import { conditionalEntries, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
@@ -92,7 +92,7 @@ describe.each([
   ['Sunbringer', [9, 9, 9], [9, 9, 9]],
   ['Soldier11', [19, 14, 9], [22, 17, 12]],
 ] as const)('with %s as the Fire contributor', (key, plain, withBurnice) => {
-  const id = Number(allStats.char[key].id)
+  const id = Number(getCharacterMeta(key).id)
   const compare = (
     wind: SquadMember,
     seconds: number,

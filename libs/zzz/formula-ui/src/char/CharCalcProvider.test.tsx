@@ -26,7 +26,7 @@ import * as Dialyn from '@genshin-optimizer/zzz/formula/meta/char/Dialyn'
 import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { CompactDiscCard } from '@genshin-optimizer/zzz/ui/disc'
 import { statHighlightScope } from '@genshin-optimizer/zzz/ui/highlight'
@@ -2126,7 +2126,7 @@ it('saves Moment independently of Veil and matches Abloom on the sheet and in Op
   chars.set('Anby', { promotion: 5, core: 6 })
   act(() => teams.setTeammate('Aria', 'Anby', 0))
   fireEvent.change(state.view.getByLabelText('Perfect Pitch Abloom source'), {
-    target: { value: allStats.char.Anby.id },
+    target: { value: getCharacterMeta('Anby').id },
   })
   const shock = (bonus: number) =>
     (95 + 59 * 5.423 + 169 + 75 + bonus) * 1.25 * 0.93 * 2 * 2.1593
@@ -2232,9 +2232,9 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
   expect(view.container.textContent).toContain(
     'One agent supplies all Anomaly Buildup'
   )
-  choose(allStats.char.Aria.id)
+  choose(getCharacterMeta('Aria').id)
   check('635.25%', tick * 6.3525 * 1.75)
-  choose(allStats.char.Anby.id)
+  choose(getCharacterMeta('Anby').id)
   // 3.4 Anby.json:7–34, Electric_System 125% (BuffTemplateTb.json:40–334).
   // char_Aria_gen.json:217, 14.3% per ten points, 154 Mastery and Stun.
   const shock =
@@ -2259,7 +2259,7 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
     src: 'Aria',
     dst: null,
     condKey: 'abloomContributor',
-    condValue: Number(allStats.char.Anby.id),
+    condValue: Number(getCharacterMeta('Anby').id),
   })
   const score = renderHook(useEquippedOptTargetValue, {
     wrapper: restored.wrapper,
@@ -2365,7 +2365,7 @@ it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy 
       'voidflareContributor',
       key,
       null,
-      Number(allStats.char.Jane.id)
+      Number(getCharacterMeta('Jane').id)
     )
   )
   expect(result.current).toBeGreaterThan(0)
@@ -2427,7 +2427,7 @@ const combinedAbloom = (key: CharacterKey) => ({
 type SavedSettings = Partial<
   Record<CharacterKey | 'anomaly', Record<string, number>>
 >
-const agentId = (key: CharacterKey) => Number(allStats.char[key].id)
+const agentId = (key: CharacterKey) => Number(getCharacterMeta(key).id)
 const keptSettings = {
   multiplier: 2.5,
   critMode: 'crit',

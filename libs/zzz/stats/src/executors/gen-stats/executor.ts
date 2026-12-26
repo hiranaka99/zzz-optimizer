@@ -14,7 +14,6 @@ import { workspaceRoot } from '@nx/devkit'
 import type { GenStatsExecutorSchema } from './schema'
 import { getBangboosData } from './src/bangbooData'
 import { getCharactersData } from './src/characterData'
-import { getDiscsData } from './src/discData'
 import { getEnemyTable, serializeEnemyTable } from './src/enemyData'
 import { extractRecommendedDiscs } from './src/recommendedDiscs'
 import { getWenginesData } from './src/wengineData'
@@ -23,7 +22,6 @@ const proj_path = `${workspaceRoot}/libs/zzz/stats`
 const path = `${proj_path}/Data`
 function getAllStats() {
   return {
-    disc: getDiscsData(),
     char: getCharactersData(),
     wengine: getWenginesData(),
     bangboo: getBangboosData(),
@@ -71,7 +69,6 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
   for (const [folder, entries] of Object.entries({
     Characters: allStat.char,
     Wengine: allStat.wengine,
-    Discs: allStat.disc,
     Bangboo: allStat.bangboo,
   })) {
     for (const [key, data] of Object.entries(entries))
@@ -124,10 +121,6 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
       undefined,
       2
     )
-  )
-  writeFileIfChanged(
-    `${proj_path}/src/allStat_gen.json`,
-    JSON.stringify({ disc: allStat.disc, char: allStat.char }, undefined, 2)
   )
   writeFileIfChanged(
     `${proj_path}/src/wengineStat_gen.json`,

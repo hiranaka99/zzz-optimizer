@@ -4,7 +4,7 @@ import type {
   CharacterKey,
   WengineKey,
 } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   getWengineBaseStat,
   getWengineStat,
@@ -75,7 +75,8 @@ export const windswept = conditionalEntries(
 )('windswept', 1)
 
 /** A character's ID, as the conditionals that pick a squad member store it */
-export const characterId = (key: CharacterKey) => Number(allStats.char[key].id)
+export const characterId = (key: CharacterKey) =>
+  Number(getCharacterMeta(key).id)
 
 /** Her Ultimate triggers the Abloom of the squad's Anomalies */
 export const phoenix: SquadMember = {

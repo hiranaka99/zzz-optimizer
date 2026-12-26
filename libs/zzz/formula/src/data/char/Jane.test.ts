@@ -1,6 +1,6 @@
 import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { toTag, validateFormulaRef } from '../../formulaRef'
 import { discTagMapNodeEntries } from '../../util'
 import { defGain } from '../directIgnore/testIgnoreTable'
@@ -518,7 +518,9 @@ describe('Awakened Potential: Lethal Dance', () => {
         teammates: [
           {
             key: 'Remielle',
-            conds: { voidflareContributor: Number(allStats.char.Jane.id) },
+            conds: {
+              voidflareContributor: Number(getCharacterMeta('Jane').id),
+            },
           },
         ],
         critMode: 'crit',

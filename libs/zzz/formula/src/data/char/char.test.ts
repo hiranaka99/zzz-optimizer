@@ -1,6 +1,11 @@
 import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
+import pyrois, {
+  data_gen as pyroisStats,
+} from '@genshin-optimizer/zzz/stats/char/Pyrois'
+import remielle from '@genshin-optimizer/zzz/stats/char/Remielle'
+import roxyMap from '@genshin-optimizer/zzz/stats/char/Roxy'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   discTagMapNodeEntries,
   listTeammateTeamBuffReads,
@@ -689,11 +694,10 @@ describe('Pyrois Unbound Swordstorm and Radiant Edge', () => {
   const key = 'Pyrois'
   const basic = 'BasicAttackCelestialLight_3:standardDmg'
   const ult = 'UltimateUnboundSwordstorm_0:standardDmg'
-  const { stacksFromContamination, stacksFromSwordstorm } =
-    mappedStats.char[key].m6
+  const { stacksFromContamination, stacksFromSwordstorm } = pyrois.m6
   const full = { radiantEdgeStacks: stacksFromSwordstorm, contamination: 1 }
   const windswept = conditionalEntries('anomaly', key, null)('windswept', 1)
-  const radiantEdge = allStats.char[key].mindscapeParams[5][6]
+  const radiantEdge = pyroisStats.mindscapeParams[5][6]
   // Core F (900% ATK) and M6 (1,000% ATK) apply once each.
   const combinedSwordstormBonus = 19
 
@@ -852,7 +856,7 @@ describe('Pyrois Unbound Swordstorm and Radiant Edge', () => {
     const members = [{ key, mindscape: 6 }, { key: 'Roxy' }] as const
     const roxy = conditionalEntries('anomaly', 'Roxy', null)('windswept', 1)
     const roxyHit = 'standardDmgInst'
-    const direct = 0.1 + mappedStats.char.Roxy.ability.direct_dmg_
+    const direct = 0.1 + roxyMap.ability.direct_dmg_
     const contaminated = squad(members, [
       conditionalEntries(key, key, null)('contamination', 1),
     ])
@@ -2276,7 +2280,7 @@ describe('Kafka', () => {
 })
 
 describe('Remielle', () => {
-  const dm = mappedStats.char.Remielle
+  const dm = remielle
   // ZZZ 3.4, #172 [B], Invitation to Bloom and Fall Into the Noise.
   const prismaticWindows = [
     ['while Prismatic is active', 1],
@@ -2603,8 +2607,8 @@ describe('Remielle', () => {
     it.each([0, 1, 6])(
       'sums the active Physical and Electric hits at M%s',
       (mindscape) => {
-        const jane = Number(allStats.char.Jane.id)
-        const yanagi = Number(allStats.char.Yanagi.id)
+        const jane = Number(getCharacterMeta('Jane').id)
+        const yanagi = Number(getCharacterMeta('Yanagi').id)
         const cast = (conds: Record<string, number>) =>
           squad(
             [
@@ -2642,12 +2646,12 @@ describe('Remielle', () => {
     )
 
     it('withholds the entire cast only while an invalid slot is active', () => {
-      const jane = Number(allStats.char.Jane.id)
+      const jane = Number(getCharacterMeta('Jane').id)
       const cast = (source: SquadMember, count: number) => {
         const conds = {
           voidflareContributor1: jane,
           voidflareContributor2: jane,
-          voidflareContributor3: Number(allStats.char[source.key].id),
+          voidflareContributor3: Number(getCharacterMeta(source.key).id),
           storedVoidflares: stored(count),
         }
         return squad([
@@ -2680,7 +2684,7 @@ describe('Remielle', () => {
     })
 
     it('binds a saved source to its ID and requires a supported, equal-level contributor', () => {
-      const jane = Number(allStats.char.Jane.id)
+      const jane = Number(getCharacterMeta('Jane').id)
       function targets(
         mates: SquadMember[],
         voidflareContributor = 0,
@@ -2716,14 +2720,14 @@ describe('Remielle', () => {
       ).toEqual(hits)
       const boosted = targets([{ key: 'Jane', stats: buildup }, mates[1]], jane)
       hits.forEach((hit, i) => expect(boosted[i]).toBeGreaterThan(hit))
-      expect(targets(mates, Number(allStats.char.Yanagi.id))).toEqual([
+      expect(targets(mates, Number(getCharacterMeta('Yanagi').id))).toEqual([
         0, 0, 0, 0,
       ])
       expect(targets([{ key: 'Yanagi' }], jane)).toEqual([])
       expect(targets([{ key: 'Jane', level: 50 }])).toEqual([])
       // 3.4 char_Aria_gen.json:192–196, stats/Data/Characters/Aria.json.
       // Core A changes 161 AP to 168 with no ATK change.
-      const aria = Number(allStats.char.Aria.id)
+      const aria = Number(getCharacterMeta('Aria').id)
       const base = targets([{ key: 'Aria', core: 0 }])
       expect(base).toHaveLength(4)
       const upgraded = targets([{ key: 'Aria', core: 1 }])
@@ -2776,7 +2780,9 @@ describe('Remielle', () => {
           [
             {
               key: 'Remielle',
-              conds: { voidflareContributor: Number(allStats.char.Jane.id) },
+              conds: {
+                voidflareContributor: Number(getCharacterMeta('Jane').id),
+              },
             },
             { key: 'Jane', mindscape: 2, conds: { gnawed } },
             { key: 'Phoenix', conds: { sear } },
@@ -2874,7 +2880,9 @@ describe('Remielle', () => {
           {
             key: 'Remielle',
             stats: [ownBuff.initial.atk.add(atk)],
-            conds: { voidflareContributor: Number(allStats.char.Jane.id) },
+            conds: {
+              voidflareContributor: Number(getCharacterMeta('Jane').id),
+            },
           },
           { key: 'Jane' },
           { key: 'Yanagi' },
@@ -3468,7 +3476,7 @@ describe('Remielle', () => {
       RemielleFormula,
       RemielleFormula,
     ])[]
-    const jane = Number(allStats.char.Jane.id)
+    const jane = Number(getCharacterMeta('Jane').id)
     /** Conditional value for `n` stored Voidflares of either kind */
     const stored = (n: number) =>
       (cond.storedVoidflares.list as readonly string[]).indexOf(`${n}`) + 1
@@ -4425,7 +4433,7 @@ describe('Vivian', () => {
       )
       expect(listed).toHaveLength(ratios.length)
       for (const [mate, , m2] of ratios) {
-        const attribute = allStats.char[mate].attribute
+        const attribute = getCharacterMeta(mate).attribute
         const entry = listed.find(({ tag }) => tag.attribute === attribute)
         expect(entry && view.compute(entry).val, attribute).toBeCloseTo(m2, 6)
       }

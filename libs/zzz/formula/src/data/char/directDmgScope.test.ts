@@ -1,6 +1,6 @@
 import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { expect, it } from 'vitest'
 import { anomalyMeta } from '../../meta'
 import {
@@ -28,7 +28,7 @@ function windSquad({ on = true, direct = 0 } = {}) {
       conds: {
         // Sweeping Cyclone, a Wind Abloom that needs Windswept
         windAbloom: 2,
-        vortexContributor: Number(allStats.char.Burnice.id),
+        vortexContributor: Number(getCharacterMeta('Burnice').id),
       },
       stats: bonus,
     },
@@ -160,7 +160,7 @@ it('keeps a direct DMG bonus off Aria’s Abloom but on her direct hits', () => 
     const calc = squadCalculator([
       {
         key: 'Aria',
-        conds: { abloomContributor: Number(allStats.char.Anby.id) },
+        conds: { abloomContributor: Number(getCharacterMeta('Anby').id) },
         stats: [ownBuff.combat.direct_dmg_.add(direct)],
       },
       { key: 'Anby' },

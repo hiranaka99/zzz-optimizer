@@ -2,7 +2,7 @@ import {
   allCharacterKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { conditionalEntries } from '../..'
 import type { SquadMember } from '../char/testSquad'
 import { ownBuff, type TagMapNodeEntries } from '../util'
@@ -141,7 +141,7 @@ it.each(allCharacterKeys)('has it once in each DMG formula of %s', (key) => {
   expectFactor(1.05, after, before)
 })
 
-const id = (key: CharacterKey) => Number(allStats.char[key].id)
+const id = (key: CharacterKey) => Number(getCharacterMeta(key).id)
 
 it.each<[string, string[], [SquadMember, ...SquadMember[]]]>([
   [

@@ -1,5 +1,5 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { conditionalEntries, ownBuff, wengineTagMapNodeEntries } from '../..'
 import { listedTargetValue } from './listedTargetValue'
 import { squadCalculator } from './testSquad'
@@ -24,7 +24,7 @@ const missed = (key: CharacterKey, missedShare: number) =>
 // 3.4 stats/Data/Characters/Piper.json:15,28–34. 118 AP at Core F.
 it('weights Assault, Disorder, Vortex and Aria’s Perfect Pitch by Piper’s coverage alone', () => {
   const hits = (missedShare?: number) => {
-    const piper = Number(allStats.char.Piper.id)
+    const piper = Number(getCharacterMeta('Piper').id)
     const calc = squadCalculator(
       [
         {
@@ -67,7 +67,7 @@ it('applies one squad buff to ordinary Voidflares and keeps full AP for Special 
           key: 'Remielle',
           mindscape: 1,
           stats: joyauDore('Remielle', secondStacks),
-          conds: { voidflareContributor: Number(allStats.char.Piper.id) },
+          conds: { voidflareContributor: Number(getCharacterMeta('Piper').id) },
         },
         { key: 'Velina', stats: joyauDore('Velina') },
         { key: 'Piper' },

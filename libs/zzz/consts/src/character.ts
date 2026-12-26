@@ -113,7 +113,6 @@ export type CharacterRarityKey = (typeof allCharacterRarityKeys)[number]
 export const coreLevel = [15, 25, 35, 45, 55, 60] as const
 
 export const allCoreKeys = ['A', 'B', 'C', 'D', 'E', 'F'] as const
-export type CoreKey = (typeof allCoreKeys)[number]
 
 export const allCoreKeysWithNone = [
   'None',

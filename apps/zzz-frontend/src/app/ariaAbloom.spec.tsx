@@ -1,7 +1,7 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { valueString } from '@genshin-optimizer/common/util'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { currentStatus, renderOptimize } from './optimizeTestUtils'
@@ -71,7 +71,7 @@ it('keeps the saved Perfect Pitch Abloom and raises it with Promeia’s squad bo
     'abloomContributor',
     'Aria',
     null,
-    Number(allStats.char.Aria.id)
+    Number(getCharacterMeta('Aria').id)
   )
   await renderOptimize(database, false)
   const atk = 124 + 59 * 7.4992 + 222 + 75
@@ -137,7 +137,9 @@ it('selects one Perfect Pitch Abloom and explains why a saved target becomes una
     unavailable.getByRole('option', { name: /Charge Level Three Attack$/ })
   ).toBeTruthy()
   const contributor = unavailable.getByLabelText('Perfect Pitch Abloom source')
-  fireEvent.change(contributor, { target: { value: allStats.char.Anby.id } })
+  fireEvent.change(contributor, {
+    target: { value: getCharacterMeta('Anby').id },
+  })
   expect(unavailable.getByText(/Anby · Electric/)).toBeTruthy()
   fireEvent.click(unavailable.getByRole('option', { name: label }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -151,7 +153,7 @@ it('selects one Perfect Pitch Abloom and explains why a saved target becomes una
     screen.getByRole('button', { name: /Unavailable Perfect Pitch Abloom/ })
   ).toBeTruthy()
   fireEvent.change(status.getByLabelText('Perfect Pitch Abloom source'), {
-    target: { value: allStats.char.Aria.id },
+    target: { value: getCharacterMeta('Aria').id },
   })
   expect(
     screen.queryByRole('button', { name: /Unavailable Perfect Pitch Abloom/ })
@@ -165,7 +167,7 @@ it('selects one Perfect Pitch Abloom and explains why a saved target becomes una
       'abloomContributor',
       'Aria',
       null,
-      Number(allStats.char.Remielle.id)
+      Number(getCharacterMeta('Remielle').id)
     )
     await vi.dynamicImportSettled()
   })
