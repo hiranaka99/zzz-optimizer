@@ -151,11 +151,7 @@ const sheet = register(
     'core_anomProf',
     ownBuff.combat.anomProf.add(subscript(own.char.core, dm.core.anomProf))
   ),
-  listHitBonus(
-    'm6_ether_dmg_',
-    m6_ether_dmg_,
-    6 // Listed here and applied only by the hit overrides.
-  ),
+  listHitBonus('m6_ether_dmg_', m6_ether_dmg_, 6),
   // Delusion Reprise replaces itself and can outlast Moment of Delusion.
   registerBuff(
     'etherVeil_atk',
