@@ -157,6 +157,7 @@
       ],
       "@genshin-optimizer/zzz/schema": ["./libs/zzz/schema/src/index.ts"],
       "@genshin-optimizer/zzz/solver": ["./libs/zzz/solver/src/index.ts"],
+      "@genshin-optimizer/zzz/stats": ["./libs/zzz/stats/src/allStats.ts"],
       "@genshin-optimizer/zzz/stats/shared": [
         "./libs/zzz/stats/src/sharedParams_gen.json"
       ],
