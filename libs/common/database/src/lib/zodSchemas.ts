@@ -86,6 +86,19 @@ export function zodArray<T extends z.ZodTypeAny>(
   return z.array(schema).catch(fallback)
 }
 
+/** A list without the rows that can't be read, so that the others stay. */
+export function zodReadableRows<T extends z.ZodType>(row: T) {
+  return z
+    .array(z.unknown())
+    .catch([])
+    .transform((rows) =>
+      rows.flatMap((raw): z.output<T>[] => {
+        const { success, data } = row.safeParse(raw)
+        return success ? [data] : []
+      })
+    )
+}
+
 export function zodObjectSchema<T extends z.ZodTypeAny>(schema: T) {
   return z
     .looseObject({})

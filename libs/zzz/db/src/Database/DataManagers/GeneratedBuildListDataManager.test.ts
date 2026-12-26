@@ -93,6 +93,39 @@ describe('GeneratedBuildListDataManager', () => {
     ).toEqual({ builds: [], buildDate: 12345 })
   })
 
+  it('loses only the results that it can’t read', () => {
+    const build = { value: 100, discIds: createValidDiscIds() }
+    const id = 'zzz_generatedBuildList_0'
+    database.storage.set(id, {
+      builds: [{ ...build, value: 'high' }, build, null],
+      buildDate: 12345,
+    })
+    for (let load = 0; load < 2; load++) {
+      const { generatedBuildList } = new ZzzDatabase(1, database.storage)
+      expect(generatedBuildList.get(id)?.builds).toEqual([build])
+    }
+  })
+
+  it.each([
+    ['results', {}],
+    ['a saved build', { agent: 'Anby', name: 'Mine', savedDate: 12345 }],
+  ])(
+    'leaves only the place empty whose gear ID it can’t read in %s',
+    (_name, fields) => {
+      const discIds = createValidDiscIds()
+      const id = 'zzz_generatedBuildList_0'
+      database.storage.set(id, {
+        ...fields,
+        builds: [{ value: 0, wengineId: 7, discIds: { ...discIds, 4: null } }],
+        buildDate: 12345,
+      })
+      const { generatedBuildList } = new ZzzDatabase(1, database.storage)
+      const [build] = generatedBuildList.get(id)!.builds
+      expect(build.wengineId).toBeUndefined()
+      expect(build.discIds).toEqual({ ...discIds, 4: undefined })
+    }
+  )
+
   it('should remove invalid wengineId', () => {
     const discIds = createValidDiscIds()
     const invalid = {
