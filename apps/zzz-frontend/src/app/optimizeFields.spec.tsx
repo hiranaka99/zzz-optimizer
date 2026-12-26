@@ -8,8 +8,8 @@ import {
   CalcContext,
   DebugReadContext,
   DebugReadProvider,
-  useSetDebugTarget,
   TagContext,
+  useSetDebugTarget,
 } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalsDisplay,
@@ -253,6 +253,7 @@ class SheetCalculator extends Calculator {
     return new DebugCalculator(this)
   }
 }
+const anbyTag = { src: 'Anby', dst: 'Anby' }
 const calc = new SheetCalculator(
   keys,
   compileTagMapValues(keys, [{ tag: { q: 'atk' }, value: constant(17) }])
@@ -342,7 +343,7 @@ it('evaluates conditional options only when opened and returns focus on Escape',
     const [value, setValue] = useState(0)
     return (
       <ThemeProvider theme={theme}>
-        <TagContext.Provider value={{ src: 'Anby', dst: 'Anby' }}>
+        <TagContext.Provider value={anbyTag}>
           <CalcContext.Provider value={calc}>
             <ConditionalValuesContext.Provider
               value={
@@ -488,7 +489,7 @@ it('keeps an unrelated conditional label stable and applies toggles to the right
   }
   const show = (condKey: string) => (
     <ThemeProvider theme={theme}>
-      <TagContext.Provider value={{ src: 'Anby', dst: 'Anby' }}>
+      <TagContext.Provider value={anbyTag}>
         <CalcContext.Provider value={calc}>
           <SetConditionalContext.Provider value={set}>
             <ConditionalValuesContext.Provider
