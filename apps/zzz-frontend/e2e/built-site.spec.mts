@@ -82,6 +82,46 @@ test('Selected discs are compared for each agent', async ({ site }) => {
   await site.settle()
 })
 
+test('A long list of discs scrolls without gaps', async ({ site }) => {
+  const { page } = site
+  await site.open('Discs')
+  await page.evaluate(() => {
+    const disc = localStorage.getItem('zzz_disc_0')!
+    for (let i = 100; i < 500; i++) localStorage.setItem(`zzz_disc_${i}`, disc)
+  })
+  await page.reload()
+  const cards = page.locator('[aria-setsize][aria-posinset]')
+  const total = Number(await cards.first().getAttribute('aria-setsize'))
+  expect(total).toBeGreaterThan(400)
+  const card = (position: number) =>
+    page.locator(`[aria-setsize="${total}"][aria-posinset="${position}"]`)
+
+  await page.keyboard.press('End')
+  await expect(card(total)).toBeInViewport()
+  await expect(card(1)).toHaveCount(0)
+  await page.keyboard.press('Home')
+  await expect(card(1)).toBeInViewport()
+
+  // Only the cards near the screen are on the page. Go down half a screen
+  // at a time and collect the ones in view.
+  const seen = await page.evaluate(async () => {
+    const seen = new Set<number>()
+    for (let last = -1; last !== scrollY; scrollBy(0, innerHeight / 2)) {
+      last = scrollY
+      await new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done))
+      )
+      for (const card of document.querySelectorAll('[aria-posinset]')) {
+        const { top, bottom } = card.getBoundingClientRect()
+        if (bottom > 0 && top < innerHeight)
+          seen.add(Number(card.getAttribute('aria-posinset')))
+      }
+    }
+    return seen.size
+  })
+  expect(seen).toBe(total)
+})
+
 test('The icons load and the addresses name this site', async ({ site }) => {
   const { page } = site
   await site.open('Home')

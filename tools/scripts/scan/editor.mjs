@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { basename, join, resolve } from 'node:path'
+import { basename, join } from 'node:path'
+import { chromium } from 'playwright-core'
 
-const tools = createRequire(resolve('dist/scanner-tools/package.json'))
-const { chromium } = tools('playwright-core')
 const examples = 'libs/zzz/ui/src/Disc/DiscEditor'
 export const full = join(examples, 'full-sc.png')
 export const card = join(examples, 'card-sc.png')
@@ -52,8 +50,7 @@ function installCapture() {
   }
 }
 
-// Only an explicitly paired older build can use the offline CDN fixtures.
-export async function runEditor(build, run, legacy = false) {
+export async function runEditor(build, run) {
   assert(
     build && existsSync(join(build, 'index.html')),
     'Pass a production build directory'
@@ -77,20 +74,7 @@ export async function runEditor(build, run, legacy = false) {
         const path = join(build, pathname === '/' ? 'index.html' : pathname)
         return route.fulfill(existsSync(path) ? { path } : { status: 404 })
       }
-      if (!legacy || hostname !== 'cdn.jsdelivr.net') return route.abort()
-      const name = basename(pathname)
-      const path =
-        name === 'worker.min.js'
-          ? 'node_modules/tesseract.js/dist/worker.min.js'
-          : name === 'eng.traineddata.gz'
-            ? tools.resolve(
-                '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'
-              )
-            : join('node_modules/tesseract.js-core', name)
-      return route.fulfill({
-        path,
-        headers: { 'Access-Control-Allow-Origin': '*' },
-      })
+      return route.abort()
     })
     await page.addInitScript(installCapture)
     await page.goto('https://localhost/#/discs')
@@ -107,7 +91,7 @@ export async function runEditor(build, run, legacy = false) {
     }
     const capture = async (path, tick = true) => {
       const url = `https://localhost/capture/${basename(path)}`
-      await page.route(url, (route) => route.fulfill({ path }), { times: 1 })
+      await page.route(url, (route) => route.fulfill({ path }))
       await page.evaluate((url) => {
         window.fixture = url
       }, url)

@@ -49,15 +49,14 @@ finds a set, the disc has none and the editor asks the player to choose it.
 ## Production checks
 
 Run from the repository root in PowerShell after installing the workspace
-dependencies. The optional browser tools live under the ignored `dist` directory.
+dependencies.
 The scripts use an isolated Chromium profile and intercept requests for the
 production bundle, Tesseract worker, WASM core and English data locally.
 Capture uses a canvas stream of a checked-in fixture. No desktop or user data
 is shared.
 
 ```powershell
-npm install --prefix dist/scanner-tools --no-audit --no-fund --ignore-scripts playwright-core@1.65.1
-node dist/scanner-tools/node_modules/playwright-core/cli.js install chromium
+node node_modules/playwright-core/cli.js install chromium
 $env:NODE_ENV='production'
 Push-Location apps/zzz-frontend
 node ../../node_modules/vite/bin/vite.js build --outDir ../../dist/scan-candidate
@@ -73,9 +72,8 @@ For a paired run, build the comparison revision with the same commands and a
 separate output directory. Pass the older build first and the candidate second
 to the current script, for example
 `node tools/scripts/scan/profile.mjs dist/scan-BASE dist/scan-candidate`.
-Only the baseline may use offline CDN fixtures. For a build from before #370,
-include `'@tesseract.js-data/eng@1.0.0'` in the npm install above. The paired
-check compares editor fields, warnings and crop dimensions across builds.
+The paired check compares editor fields, warnings and crop dimensions across
+builds.
 
 - `check.mjs` holds worker downloads open and verifies termination on queue
   clear, editor close and pagehide before releasing the downloads. It checks ordered
@@ -89,8 +87,8 @@ check compares editor fields, warnings and crop dimensions across builds.
   from the same origin. Both scripts reject any blob worker URL.
 - `profile.mjs` runs the editor's example full screenshot (1924 × 1081), a
   1920 × 1080 copy trimmed to exactly 16:9, the cropped card (481 × 863) and
-  the app icon as a non-disc image through upload and capture. The candidate
-  also scans 1440p, 4K, ultrawide, enlarged card and obscured header fixtures
+  the app icon as a non-disc image through upload and capture. It also
+  scans 1440p, 4K, ultrawide, enlarged card and obscured header fixtures
   derived from those same screenshots. The script
   compares fallback upload and capture for the full screenshot and transparent
   icon with `OffscreenCanvas`, `VideoFrame` and `createImageBitmap` disabled.

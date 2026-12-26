@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { card, full, invalid, runEditor } from './editor.mjs'
 
@@ -41,6 +41,7 @@ async function frame(page, name, width, height, source = full) {
     },
     { width, height, isCard: source === card, url, name }
   )
+  mkdirSync('dist/scanner-tools', { recursive: true })
   const path = `dist/scanner-tools/${name}.png`
   writeFileSync(path, Buffer.from(png, 'base64'))
   return path
@@ -170,7 +171,7 @@ async function result(image) {
   }
 }
 
-async function profile(build, legacy = false) {
+async function profile(build) {
   const outputs = {}
   const samples = []
   await runEditor(
@@ -219,21 +220,19 @@ async function profile(build, legacy = false) {
         else {
           const { crop, boxes, selected, inputs, warnings, fields } = observed
           const fallback = name === 'header-miss.png'
-          if (!legacy) {
-            assert.equal(observed.passes.length, fallback ? 2 : 1)
-            const [stats, effect] = observed.passes
-            assert.equal(stats.width, crop[0])
+          assert.equal(observed.passes.length, fallback ? 2 : 1)
+          const [stats, effect] = observed.passes
+          assert.equal(stats.width, crop[0])
+          assert.ok(
+            stats.height >= crop[1] * 0.65 && stats.height <= crop[1] * 0.7,
+            `Expected stats crop, got ${stats.height}/${crop[1]}`
+          )
+          if (fallback) {
+            assert.ok(effect.height < crop[1] * 0.2)
             assert.ok(
-              stats.height >= crop[1] * 0.65 && stats.height <= crop[1] * 0.7,
-              `Expected stats crop, got ${stats.height}/${crop[1]}`
+              boxes.some(([, y]) => y > crop[1] * 0.7),
+              'Missing Set Effect overlay'
             )
-            if (fallback) {
-              assert.ok(effect.height < crop[1] * 0.2)
-              assert.ok(
-                boxes.some(([, y]) => y > crop[1] * 0.7),
-                'Missing Set Effect overlay'
-              )
-            }
           }
           if (path === invalid) {
             assert.deepEqual(warnings, [
@@ -301,15 +300,16 @@ async function profile(build, legacy = false) {
         await cdp.send('HeapProfiler.collectGarbage')
         return { method, ...reading, peak, retained: await heap() }
       }
-      const fixtures = [card, invalid, await frame(page, '16x9', 1920, 1080)]
-      if (!legacy)
-        fixtures.push(
-          await frame(page, '1440p', 2560, 1440),
-          await frame(page, '4k', 3840, 2160),
-          await frame(page, 'ultrawide', 3440, 1440),
-          await frame(page, 'large-card', 962, 1726, card),
-          await frame(page, 'header-miss', 481, 863, card)
-        )
+      const fixtures = [
+        card,
+        invalid,
+        await frame(page, '16x9', 1920, 1080),
+        await frame(page, '1440p', 2560, 1440),
+        await frame(page, '4k', 3840, 2160),
+        await frame(page, 'ultrawide', 3440, 1440),
+        await frame(page, 'large-card', 962, 1726, card),
+        await frame(page, 'header-miss', 481, 863, card),
+      ]
       for (const path of fixtures) {
         await scan(path, 'upload')
         await scan(path, 'capture')
@@ -329,8 +329,7 @@ async function profile(build, legacy = false) {
         await scan(path, 'fallback')
         await scan(path, 'capture')
       }
-    },
-    legacy
+    }
   )
   for (const method of ['upload', 'capture']) {
     const runs = samples.filter((r) => r.method === method)
@@ -361,7 +360,7 @@ async function profile(build, legacy = false) {
 }
 
 if (process.argv[3]) {
-  const baseline = await profile(process.argv[2], true)
+  const baseline = await profile(process.argv[2])
   const candidate = await profile(process.argv[3])
   // Models and preview codecs change pixels and OCR wording. The editor's
   // interpretation must stay identical across builds.

@@ -2,7 +2,7 @@
 
 ## Generating formula metadata
 
-Run `nx run zzz-formula:gen-file` to update the per-sheet formulas, buffs and conditionals and the saved target catalog in `src/meta`. See [the generator checks](../docs/generator-benchmark.md) for output verification and timing.
+Run `nx run zzz-formula:gen-file` to update the per-sheet formulas, buffs and conditionals and the saved target catalog in `src/meta`.
 
 ## Generating template sheets
 

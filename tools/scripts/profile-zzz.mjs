@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { readdir, readFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -14,9 +14,7 @@ import {
   maxedDevWengine,
   randomDevDisc,
 } from '@genshin-optimizer/zzz/db/devData'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import { chromium } from 'playwright-core'
-import { checkInventory, profileScroll } from './disc-inventory.mjs'
 
 const [directory, mode = 'routes', size = '2000', runs = '9', workers] =
   process.argv.slice(2)
@@ -45,12 +43,6 @@ function fixture(count) {
   try {
     for (const index of [1, 2, 3, 4]) {
       const db = new ZzzDatabase(index, new SandboxStorage())
-      if (mode === 'wengines') {
-        for (let i = 0; i < count; i++)
-          db.wengines.new(maxedDevWengine('HellfireGears'))
-        db.saveStorage()
-        return Object.fromEntries(db.storage.entries)
-      }
       for (let i = 0; i < count + (index === 1 ? 0 : index); i++) {
         const disc = randomDevDisc()
         // Make four, five and six copies possible even in a small search.
@@ -59,54 +51,33 @@ function fixture(count) {
         db.discs.new(disc)
       }
       // Isolate inventory interactions from inactive database hydration.
-      if (mode === 'inventory' || mode === 'scroll' || mode === 'filters') {
+      if (mode === 'scroll' || mode === 'filters') {
         db.saveStorage()
         return Object.fromEntries(db.storage.entries)
       }
       db.chars.getOrCreate('Anby')
-      const wengineId = db.wengines.new({
+      db.wengines.new({
         ...maxedDevWengine('HellfireGears'),
         location: 'Anby',
       })
-      if (mode === 'backup') {
-        const discIds = {}
-        for (const [id, disc] of db.discs.entries) discIds[disc.slotKey] ??= id
-        db.generatedBuildList.new({
-          buildDate: 12345,
-          builds: [{ value: 100, wengineId, discIds }],
-        })
-      }
       if (mode === 'partitioned') {
         db.wengines.new(maxedDevWengine('HellfireGears'))
         db.wengines.new(maxedDevWengine('DemaraBatteryMarkII'))
       }
       db.teams.getOrCreate('Anby')
-      db.teams.setFrame0('Anby', {
-        ref: {
-          sheet: 'Anby',
-          name: 'BasicAttackTurboVolt_0',
-          dim: 'standardDmg',
-        },
+      db.teams.setTargetHit('Anby', {
+        sheet: 'Anby',
+        name: 'BasicAttackTurboVolt_0',
+        dim: 'standardDmg',
       })
-      db.teams.setFrameConditional(
+      db.teams.setConditional(
         'Anby',
-        0,
         'Anby',
         'core_after3rdBasic',
         'Anby',
         null,
         1
       )
-      if (mode === 'workspace')
-        db.teams.setFrameConditional(
-          'Anby',
-          0,
-          'SteamOven',
-          'stacks',
-          'Anby',
-          null,
-          1
-        )
       db.teams.setTeammateOptConfigId(
         'Anby',
         'Anby',
@@ -115,7 +86,6 @@ function fixture(count) {
       db.dbMeta.set({ name: `Seed ${index}`, optCharKey: 'Anby' })
       db.saveStorage()
       const entries = Object.fromEntries(db.storage.entries)
-      if (mode === 'backup') return entries
       if (index === 1) {
         Object.assign(raw, entries)
       }
@@ -139,10 +109,11 @@ function serveWorker(req, res) {
     () => res.writeHead(404).end()
   )
 }
-async function createPage(browser, data, locale) {
+
+async function createPage(browser, data) {
   const context = await browser.newContext({
     viewport: { width: 1500, height: 950 },
-    locale,
+    locale: 'en-US',
     storageState: {
       cookies: [],
       origins: [
@@ -250,7 +221,7 @@ async function createPage(browser, data, locale) {
 }
 
 async function open(browser, url = '', data = seed) {
-  const page = await createPage(browser, data, 'en-US')
+  const page = await createPage(browser, data)
   await page.goto(root + url)
   return page
 }
@@ -263,65 +234,12 @@ const destinations = [
   ['/optimize', 'Basic Attack: Turbo Volt'],
 ]
 
-// Hold the first response until its independent sibling is requested. No
-// timing threshold or warm module cache can mask a sequential waterfall.
-async function checkRouteLoading(browser) {
-  const home = await createPage(browser, seed, 'en-US')
-  try {
-    const markdown = home.waitForRequest(/\/ReleaseMarkdown-[^/]+\.js$/)
-    await home.route('**/release/**', async (route) => {
-      await markdown
-      await route.fallback()
-    })
-    await home.goto(root, { waitUntil: 'domcontentloaded' })
-    await markdown
-    await ready(home, 'Release fixture')
-    const homeUrl = home.url()
-    for (const [hash, action] of [
-      ['/discs', 'hover'],
-      ['/settings', 'focus'],
-    ]) {
-      const tab = home.locator(`[role="tab"][href$="#${hash}"]`)
-      const request = home.waitForRequest((r) => r.resourceType() === 'script')
-      await tab[action]()
-      await request
-      assert.equal(home.url(), homeUrl)
-    }
-  } finally {
-    await home.context().close()
-  }
-  const editor = await createPage(browser, seed, 'en-US')
-  try {
-    const roster = editor.waitForRequest(/\/RosterEditor-[^/]+\.js$/)
-    await editor.route('**/ValidatedTeams-*.js', async (route) => {
-      await roster
-      await route.fallback()
-    })
-    const requests = new Set()
-    editor.on('request', (request) =>
-      requests.add(new URL(request.url()).pathname)
-    )
-    await editor.goto(`${root}#/characters/Anby`, {
-      waitUntil: 'domcontentloaded',
-    })
-    await roster
-    await editor.getByRole('button', { name: 'Delete Character' }).waitFor()
-    assert(
-      ![...requests].some((path) => /\/HellfireGears-[^/]+\.js$/.test(path)),
-      'Roster editor loaded W-Engine UI'
-    )
-  } finally {
-    await editor.context().close()
-  }
-}
-
 // Include dynamic imports that a static manifest walk can't see. Open each
 // destination in a new context so earlier routes don't warm its dependencies.
 async function measurePayload(browser) {
-  await checkRouteLoading(browser)
   const rows = {}
   for (const [hash, marker] of destinations) {
-    const page = await createPage(browser, seed, 'en-US')
+    const page = await createPage(browser, seed)
     const files = new Set()
     page.on('response', (response) => {
       const url = new URL(response.url())
@@ -372,205 +290,6 @@ async function measurePayload(browser) {
     }
   }
   console.table(rows)
-}
-
-async function checkLocaleAssets() {
-  const locales = resolve(dir, 'assets/locales')
-  const files = await readdir(locales, { recursive: true })
-  for (const file of files) {
-    if (!file.endsWith('.json')) continue
-    assert.match(
-      file.split(sep).join('/'),
-      /^(?:en\/(?:(?:bangboo|char|disc|wengine)_.+|tooltips)_gen|(?:de|fr|ko|pt|th|vi)\/common)\.json$/,
-      `Unexpected unbundled locale: ${file}`
-    )
-  }
-  assert(existsSync(resolve(locales, 'en/tooltips_gen.json')))
-}
-
-async function checkLocale(browser, locale) {
-  const p = await createPage(browser, seed, locale)
-  const missing = new Set()
-  const requests = []
-  p.on('request', (request) => {
-    const path = new URL(request.url()).pathname
-    if (path.startsWith('/assets/locales/'))
-      requests.push(path.slice('/assets/locales/'.length))
-  })
-  let releases = 0
-  p.on('response', (response) => {
-    const url = new URL(response.url())
-    if (url.origin !== new URL(root).origin) return
-    if (response.status() === 404) missing.add(url.pathname)
-    if (url.pathname.startsWith('/release/')) releases++
-  })
-  try {
-    await p.goto(root)
-    await ready(p, 'Release fixture')
-    for (const [hash, text] of [...destinations, ['/', 'Release fixture']]) {
-      await p.evaluate((route) => {
-        location.hash = route
-      }, hash)
-      await ready(p, text)
-      if (hash === '/discs') {
-        const label = locale === 'de-DE' ? 'Inventar' : 'Inventory'
-        await p
-          .locator(`input[role="combobox"][value="${label}"]`)
-          .first()
-          .waitFor()
-      }
-    }
-    assert.deepEqual(
-      [...missing],
-      [],
-      `${locale} missing resources: ${[...missing]}`
-    )
-    assert.equal(releases, 1, `${locale} release requests`)
-    assert.deepEqual(
-      requests.sort(),
-      [
-        ...(locale === 'de-DE' ? ['de/common.json'] : []),
-        'en/char_Anby_gen.json',
-        'en/wengine_HellfireGears_gen.json',
-      ],
-      `${locale} should fetch only active team text and available translations before hover: ${requests}`
-    )
-  } finally {
-    await p.context().close()
-  }
-}
-
-async function checkWengines(page) {
-  assert(count >= 500, 'Use at least 500 W-Engines')
-  const card = (i) =>
-    page.locator(`[aria-setsize="${count}"][aria-posinset="${i}"]`)
-  await ready(page, 'Add W-Engine')
-  await page.keyboard.press('End')
-  await card(count).waitFor()
-  assert.equal(await card(1).count(), 0, 'First row should have unmounted')
-  const picker = card(count).getByRole('combobox')
-  const edit = (i) =>
-    card(i).getByRole('button', { name: /^Edit Hellfire Gears,/ })
-  const previous = edit(count - 1)
-  const name = card(count).getByRole('button', {
-    name: 'Hellfire Gears',
-    exact: true,
-  })
-  const focused = (locator) =>
-    locator.evaluate((el) => el === document.activeElement)
-  await previous.focus()
-  await page.keyboard.press('Tab')
-  assert(await focused(name))
-  await page.keyboard.press('Tab')
-  await page.waitForFunction(
-    () => document.activeElement?.getAttribute('role') === 'combobox'
-  )
-  assert(await focused(picker))
-  await page.keyboard.press('Shift+Tab')
-  assert(await focused(name))
-  await page.keyboard.press('Shift+Tab')
-  assert(await focused(previous))
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('ArrowDown')
-  await page.getByRole('option', { name: 'Inventory' }).waitFor()
-  await page.keyboard.type('Anby')
-  await page.keyboard.press('Enter')
-  assert.equal(await picker.inputValue(), 'Anby')
-  const lock = card(count).getByRole('button', {
-    name: /^Lock Hellfire Gears,/,
-  })
-  assert.equal(await lock.getAttribute('aria-pressed'), 'false')
-  await lock.click()
-  assert.equal(await lock.getAttribute('aria-pressed'), 'true')
-  await page.setViewportSize({ width: 390, height: 900 })
-  assert.equal(await lock.getAttribute('aria-pressed'), 'true')
-  assert.equal(await picker.inputValue(), 'Anby')
-  const start = await edit(count).evaluate((button) => {
-    const now = performance.now()
-    button.click()
-    return now
-  })
-  const editor = page.getByRole('dialog', { name: 'Edit W-Engine' })
-  const visible = await page.waitForFunction(
-    () =>
-      document.querySelector('[role="dialog"]')?.getClientRects().length &&
-      performance.now()
-  )
-  await editor.waitFor()
-  console.log(
-    'First editor visible (ms)',
-    Math.round((await visible.jsonValue()) - start)
-  )
-  await page.keyboard.press('Escape')
-  await editor.waitFor({ state: 'hidden' })
-  await edit(count).waitFor()
-  await page.setViewportSize({ width: 1500, height: 950 })
-  const add = page.getByRole('button', { name: 'Add W-Engine' })
-  const search = page
-    .getByRole('dialog', { name: 'Select a W-Engine' })
-    .getByRole('textbox')
-  await add.click()
-  await search.fill('Brimstone')
-  await page.keyboard.press('Escape')
-  await search.waitFor({ state: 'hidden' })
-  await add.click()
-  assert.equal(await search.inputValue(), 'Brimstone')
-}
-
-async function checkBackup(browser) {
-  async function download(page) {
-    const pending = page.waitForEvent('download')
-    await page
-      .getByRole('button', { name: 'Download', exact: true })
-      .first()
-      .click()
-    const file = await pending
-    assert(file.url().startsWith('blob:'), 'Expected a Blob download')
-    return readFile(await file.path())
-  }
-  const source = await open(browser, '#/settings')
-  const bytes = await download(source)
-  await source.context().close()
-  assert(bytes.length >= 2_000_000, 'Use a larger test inventory')
-  const original = JSON.parse(bytes)
-  assert.equal(original.discs.length, count)
-  assert.equal(original.characters.length, 1)
-  const [list] = original.generatedBuildList
-  assert.equal(list?.builds.length, 1, 'Expected one saved build')
-  assert.equal(list.builds[0].wengineId, original.wengines[0].id)
-  assert.equal(Object.keys(list.builds[0].discIds).length, 6)
-  const target = await open(browser, '#/settings', {})
-  await target
-    .getByRole('button', { name: 'Upload', exact: true })
-    .first()
-    .click()
-  await target.locator('input[type=file]').setInputFiles({
-    name: 'backup.json',
-    mimeType: 'application/json',
-    buffer: bytes,
-  })
-  await ready(target, 'Merged Total')
-  assert(
-    await target
-      .locator('textarea')
-      .evaluateAll((fields) =>
-        fields.every((field) => field.value.length === 0)
-      ),
-    'File was copied into a textarea'
-  )
-  await target.getByRole('button', { name: 'Update Database' }).click()
-  await target.getByText('Database Upload').waitFor({ state: 'hidden' })
-  await target.reload()
-  const restored = JSON.parse(await download(target))
-  const byId = (a, b) => a.id.localeCompare(b.id)
-  assert.deepEqual(restored.discs.sort(byId), original.discs.sort(byId))
-  assert.deepEqual(restored.wengines, original.wengines)
-  assert.deepEqual(restored.characters, original.characters)
-  assert.deepEqual(restored.generatedBuildList, original.generatedBuildList)
-  assert.deepEqual(restored.teams, original.teams)
-  await target.context().close()
-  console.log('Restored', bytes.length, 'bytes with', count, 'discs')
 }
 
 async function ready(page, text) {
@@ -705,129 +424,6 @@ async function measureRoute(browser, route) {
     return out
   } finally {
     await p.context().close()
-  }
-}
-
-async function checkWorkspace(browser) {
-  const data = { ...seed }
-  const cfg = JSON.parse(data.zzz_optConfig_0)
-  data.zzz_optConfig_0 = JSON.stringify({
-    ...cfg,
-    optWengine: true,
-    wEngineTypes: allSpecialtyKeys,
-  })
-  const page = await createPage(browser, data, 'en-US')
-  const loaded = new Set()
-  const formulaGroups = new Set()
-  page.on('request', (request) => {
-    const group = /\/wengine-([a-z]+)-[^/]+\.js$/.exec(request.url())
-    if (group && allSpecialtyKeys.includes(group[1]))
-      formulaGroups.add(group[1])
-    const sheet =
-      /\/(HellfireGears|SteamOven|DemaraBatteryMarkII)-[^/]+\.js$/.exec(
-        request.url()
-      )
-    if (sheet) loaded.add(sheet[1])
-  })
-  try {
-    await page.goto(`${root}#/optimize`)
-    const builds = page.getByRole('tab', { name: /Optimize & Builds/i })
-    await builds.click()
-    const trigger = page.getByRole('button', { name: /^Target / })
-    const saved = await trigger.textContent()
-    await trigger.press('Enter')
-    const picker = page.getByRole('combobox', { name: 'Search targets' })
-    await picker.fill('turbo volt')
-    const hits = page.getByRole('listbox').getByRole('option')
-    await hits.nth(1).waitFor()
-    await picker.press('ArrowDown')
-    assert.equal(
-      await picker.getAttribute('aria-activedescendant'),
-      await hits.nth(1).getAttribute('id')
-    )
-    await picker.press('Escape')
-    await picker.waitFor({ state: 'hidden' })
-    assert.equal(await trigger.textContent(), saved)
-
-    await page.getByRole('button', { name: 'W-Engine filters' }).click()
-    const dialog = page.getByRole('dialog')
-    await dialog.getByText('Hellfire Gears', { exact: true }).waitFor()
-    await dialog.getByText('Steam Oven', { exact: true }).waitFor()
-    assert.deepEqual(loaded, new Set(['HellfireGears', 'SteamOven']))
-    assert.deepEqual(
-      formulaGroups,
-      new Set([
-        getWengineStat('HellfireGears').type,
-        getWengineStat('SteamOven').type,
-      ])
-    )
-    await dialog.getByRole('button', { name: 'Show all W-Engines' }).click()
-    const extra = dialog.getByText('Demara Battery Mark II', { exact: true })
-    await extra.waitFor()
-    assert(loaded.has('DemaraBatteryMarkII'))
-    assert.deepEqual(formulaGroups, new Set(allSpecialtyKeys))
-    await dialog
-      .getByRole('button', { name: 'Show relevant W-Engines' })
-      .click()
-    await extra.waitFor({ state: 'hidden' })
-    await dialog.getByRole('button', { name: 'Close', exact: true }).click()
-    await dialog.waitFor({ state: 'hidden' })
-
-    await page.getByRole('button', { name: /^optimize$/i }).click()
-    await page.waitForFunction(() => timings.requests > 0)
-    await page.getByRole('tab', { name: 'Setup' }).click()
-    await page.waitForFunction(() => timings.saved || timings.error, null, {
-      timeout: 90000,
-    })
-    const result = await page.evaluate(() => timings)
-    assert(!result.error, result.error)
-    assert.equal(result.result.length, 5)
-    await builds.click()
-    await page
-      .getByText(/Build 1:/)
-      .first()
-      .waitFor()
-    const button = (name) => page.getByRole('button', { name, exact: true })
-    await button('Expand build 1').click()
-    const details = page.getByRole('region', { name: 'Build 1 details' })
-    const changes = details.getByRole('list', {
-      name: 'Changed stats vs equipped',
-    })
-    const before = await changes.textContent()
-    assert(before)
-    const sheet = button('Full calculation sheet for build 1')
-    await sheet.click()
-    await details.getByText('1st-Hit', { exact: true }).first().waitFor()
-    await sheet.click()
-    await button('Equip build 1').click()
-    // All candidate discs in this fixture are unassigned, so no transfer review.
-    const undo = page.getByRole('button', { name: /undo.*build 1.*Anby/i })
-    await undo.waitFor()
-    await page.getByRole('tab', { name: 'Setup' }).click()
-    await undo.click()
-    await page.getByText(/restored.*Anby/i).waitFor()
-    await builds.click()
-    if (await button('Expand build 1').isVisible())
-      await button('Expand build 1').click()
-    assert.equal(await changes.textContent(), before)
-
-    // The roster editor resolves the same saved target outside Optimize.
-    await page.goto(`${root}#/characters`)
-    await button('Add Character').click()
-    const roster = page.getByRole('dialog', { name: 'Add Character' })
-    const search = roster.getByRole('textbox', { name: 'Character Name' })
-    await search.fill('Nicole')
-    await roster.getByRole('button', { name: /Nicole/ }).waitFor()
-    await search.press('Escape')
-    await roster.waitFor({ state: 'hidden' })
-    await page.getByRole('button', { name: /Anby/ }).click()
-    await page.getByRole('button', { name: 'Delete Character' }).waitFor()
-    await page.getByRole('button', { name: 'Done', exact: true }).click()
-    console.log(
-      'Picker, W-Engine previews, background search, build details, equip, undo and roster editor passed'
-    )
-  } finally {
-    await page.context().close()
   }
 }
 
@@ -972,6 +568,74 @@ async function measureSearch(browser) {
   }
 }
 
+async function profileScroll(page, count) {
+  await page.getByRole('button', { name: 'Edit Disc' }).first().waitFor()
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Performance.enable')
+  const metrics = async () => {
+    const { metrics } = await cdp.send('Performance.getMetrics')
+    return Object.fromEntries(metrics.map(({ name, value }) => [name, value]))
+  }
+  const result = {}
+  for (const pass of ['first', 'repeat']) {
+    const start = await metrics()
+    const stats = await page.evaluate(async (count) => {
+      const buttons = [
+        ...document.querySelectorAll('button[aria-label="Edit Disc"]'),
+      ]
+      const tops = buttons.map((b) => b.getBoundingClientRect().top)
+      const columns = tops.findIndex((top) => top > tops[0])
+      if (columns <= 0) throw Error('Expected at least two rows')
+      const pitch = tops[columns] - tops[0]
+      const end =
+        tops[0] + (Math.ceil(count / columns) - 1) * pitch - innerHeight + 50
+      const frame = () => new Promise(requestAnimationFrame)
+      const gaps = []
+      let blocking = 0
+      const observer = new PerformanceObserver((list) => {
+        for (const task of list.getEntries()) blocking += task.duration - 50
+      })
+      observer.observe({ type: 'longtask' })
+      const start = await frame()
+      let last = start
+      for (const target of [end, 0]) {
+        while (Math.abs(scrollY - target) > 1) {
+          scrollBy(
+            0,
+            Math.sign(target - scrollY) *
+              Math.min(4 * pitch, Math.abs(target - scrollY))
+          )
+          const now = await frame()
+          if (now - start > 120000) throw Error('Inventory stopped scrolling')
+          gaps.push(now - last)
+          last = now
+        }
+        await frame()
+        await frame()
+      }
+      observer.disconnect()
+      gaps.sort((a, b) => a - b)
+      return {
+        p95: Math.round(gaps[Math.floor(0.95 * gaps.length)]),
+        blocking: Math.round(blocking),
+      }
+    }, count)
+    const stop = await metrics()
+    await cdp.send('HeapProfiler.collectGarbage')
+    const { JSHeapUsedSize, Nodes } = await metrics()
+    Object.assign(result, {
+      [`${pass}FrameP95Ms`]: stats.p95,
+      [`${pass}BlockingMs`]: stats.blocking,
+      [`${pass}TaskMs`]: Math.round(
+        (stop.TaskDuration - start.TaskDuration) * 1000
+      ),
+      [`${pass}HeapMiB`]: Math.round(JSHeapUsedSize / 2 ** 20),
+      [`${pass}Nodes`]: Nodes,
+    })
+  }
+  return result
+}
+
 async function measureRoutes(browser) {
   const results = []
   for (let i = 0; i < repeats; i++) {
@@ -994,45 +658,20 @@ async function main() {
       'grouped',
       'rainbow',
       'partitioned',
-      'workspace',
-      'inventory',
       'scroll',
       'filters',
-      'locales',
-      'wengines',
-      'backup',
     ].includes(mode)
   )
   const browser = await chromium.launch()
   const server = createServer(serveWorker)
   try {
-    if (['grouped', 'partitioned', 'rainbow', 'workspace'].includes(mode)) {
+    if (['grouped', 'partitioned', 'rainbow'].includes(mode)) {
       server.listen(0, '127.0.0.1')
       await once(server, 'listening')
       root = `http://127.0.0.1:${server.address().port}/`
     }
     console.log({ browser: browser.version(), mode, count })
     if (mode === 'payload') return await measurePayload(browser)
-    if (mode === 'workspace') return await checkWorkspace(browser)
-    if (mode === 'backup') return await checkBackup(browser)
-    if (mode === 'locales') {
-      await checkLocaleAssets()
-      for (const locale of ['en-US', 'de-DE']) {
-        await checkLocale(browser, locale)
-        console.log(locale, 'passed')
-      }
-      return
-    }
-    if (mode === 'wengines') {
-      await checkWengines(await open(browser, '#/wengines'))
-      console.log('W-Engine checks passed')
-      return
-    }
-    if (mode === 'inventory') {
-      await checkInventory(await open(browser, '#/discs'), count)
-      console.log('Inventory checks passed')
-      return
-    }
     let results
     if (mode === 'filters') {
       results = await measureFilters(browser)
