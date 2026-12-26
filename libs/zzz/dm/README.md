@@ -1,7 +1,5 @@
 # zzz-dm
 
-This library was generated with [Nx](https://nx.dev).
-
 ## Updating HakushinData
 
 The [Update HakushinData workflow](../../../.github/workflows/update-hakushin.yml)

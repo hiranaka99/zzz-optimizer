@@ -99,54 +99,9 @@ check compares editor fields, warnings and crop dimensions across builds.
   bounds. The timed fixture is the full screenshot, with two warm-ups and
   seven measured sessions per path. Each timed session scans twice before
   closing. `secondBeforeOCR` and `secondPreview` measure the repeat scan after
-  clearing the current disc. Peak memory is sampled during the first scan
-  and retained memory after closing the editor.
-
-## Local production evidence for #118
-
-Windows, AMD Ryzen 7 9800X3D, Node 26.15.0, Chromium 159.0.8154.6 and
-Tesseract.js 7.0.0. Both paired runs used `ac705c483` as the base. The first
-included the scanning changes on `051d08f22`. The repeat included final editor
-cleanup on `8194023e0`. Other jobs were running on this machine. These are local
-medians, with no CI timing thresholds.
-
-| Path    | Build            | Before OCR (ms) | OCR (ms) | Preview (ms) | Peak (MiB) | Retained (MiB) |
-| ------- | ---------------- | --------------: | -------: | -----------: | ---------: | -------------: |
-| Upload  | Base             |           263.4 |    357.9 |        644.5 |      56.54 |          35.04 |
-| Upload  | Candidate        |           207.6 |    347.5 |        588.1 |      47.02 |          34.75 |
-| Capture | Base             |           245.4 |    355.4 |        626.7 |      48.14 |          35.08 |
-| Capture | Candidate        |           211.0 |    350.9 |        587.5 |      47.76 |          34.79 |
-| Upload  | Base repeat      |           265.7 |    316.7 |        609.6 |      56.39 |          35.02 |
-| Upload  | Candidate repeat |           213.0 |    382.8 |        633.4 |      46.25 |          34.75 |
-| Capture | Base repeat      |           244.5 |    304.1 |        623.1 |      47.80 |          35.12 |
-| Capture | Candidate repeat |           217.3 |    376.2 |        635.0 |      47.89 |          34.80 |
-
-Both runs saved 53–56 ms before recognition on upload and 27–34 ms on
-capture. Upload peak fell by about 10 MiB. OCR varied enough to reverse the
-end-to-end improvement on the repeat. Recheck on an idle machine before
-drawing conclusions about total latency. Recognition rules are unchanged.
-
-A further paired run against the same base included the exact 16:9 case and
-the catalog changes on `2d1b73329`. Both full-size fixtures had identical
-pixels and overlays across upload, capture and builds. Median preview fell
-from 583.6 to 465.1 ms for uploads and 589.2 to 476.2 ms for capture.
-Retained page memory fell from about 35 to 20 MiB in that run. It includes
-other integration work, so that larger drop cannot be attributed to scanning.
-
-Timing starts at file input change or the capture tick, excluding the picker
-and five-second countdown. Before OCR includes decoding, preprocessing, worker
-startup and transfer preparation. OCR measures the recognition message round
-trip. Preview ends at image load. Median main-thread blocking above the 50 ms
-long-task threshold was zero for both paths and builds. Peak samples page
-JavaScript heap and backing storage every 20 ms via CDP. Retained uses the same
-measurement after closing and forcing GC. These exclude worker heaps, native
-image buffers and GPU memory. Small retained differences are inconclusive.
-
-Both builds produced the same Branch & Blade Song S-rank disc in slot 1,
-level 15, HP 2200, with ATK%, ATK, PEN and CRIT Rate rolls of 3, 2, 1 and 3.
-The full and card crops were 445 × 825 and 475 × 863 with 35 and 34 boxes.
-The icon gave the same missing-stat warning. Capture eliminated the intermediate
-641 × 1081 PNG. Both paths still encode the cropped color preview and the
-thresholded OCR input asynchronously. The fixtures cover one real disc and
-one failure. Live window sharing, additional game layouts and other browser
-decoders remain unmeasured.
+  clearing the current disc. Timing starts at file input change or the capture
+  tick. Before OCR includes decoding, preprocessing, worker startup and transfer
+  preparation. Peak memory samples the page's JavaScript heap and backing
+  storage during the first scan, and retained memory is measured after closing
+  the editor and forcing GC. Both leave out worker heaps, native image buffers
+  and GPU memory.

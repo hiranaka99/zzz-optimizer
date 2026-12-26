@@ -377,22 +377,7 @@ Buttons with a checkbox icon that switch a buff, filter or rule. Off is an outli
 
 ### Footer
 A thin Footer Ink band with caption text in `text-muted`. The left side holds the non-affiliation disclaimer and the right side the version link.
-
 ## Do's and Don'ts
 
-### Do:
 - **Do** build new surfaces from `ZCard` / `CardThemed` and theme palette keys (`contentNormal`, `contentDark`, `contentLight`, `info`, `success`, element keys), not raw hex in `sx`.
-- **Do** keep the shell navy and spend saturated colour on game meaning or on the single primary action of a panel.
-- **Do** use the four radii (20px pill, 12px tile, 4px inline, 50% circle) and the 8px spacing unit.
-- **Do** give a list page one `CommandBar`. Put common filters inline as filter pills or segmented toggles with tallies, the full panel in the More filters drawer, and Add as a small Cobalt button at the right end.
-- **Do** offset sticky and scrolled-to content from `--zo-header-h` and `--zo-commandbar-h` (`COMMAND_BAR_BOTTOM`), not a fixed pixel height.
-- **Do** lead card headings with an icon and bold the key number in summary lines.
-- **Do** keep button and tab labels in sentence case. The theme already turns off uppercase.
-
-### Don't:
-- **Don't** use an element, rank, Mindscape or roll colour for anything other than that game fact.
-- **Don't** add box shadows to resting cards. Use a tonal step or the 4px rim instead.
-- **Don't** stack filter cards or a full-width Add bar above an inventory. They belong in the command bar and its drawer.
-- **Don't** introduce a new navy, radius or font. The Three Slates, Four Radii and single Inter family are the whole system.
 - **Don't** add advertising, ad slots, or anything shaped like one.
-- **Don't** set long or small body text on Teal Action or Toggle Green. White on those fills is only about 3:1.

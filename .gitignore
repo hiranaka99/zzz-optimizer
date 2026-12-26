@@ -43,6 +43,9 @@ testem.log
 !.yarn/sdks
 !.yarn/versions
 
+# Copy of DESIGN.md that the Impeccable plugin writes
+/apps/zzz-frontend/.impeccable/design.json
+
 # System Files
 .DS_Store
 Thumbs.db

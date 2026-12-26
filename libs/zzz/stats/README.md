@@ -1,11 +1,5 @@
 # zzz-stats
 
-This library was generated with [Nx](https://nx.dev).
-
-## Building
-
-Run `nx build zzz-stats` to build the library.
-
 ## Checking generated data
 
 Run `nx run zzz-stats:gen-file` to refresh the stats and data indexes. See [the generator checks](../docs/generator-benchmark.md) for output verification and timing.

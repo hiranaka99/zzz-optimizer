@@ -25,7 +25,7 @@ For a more interactive and detailed view of the project, run `nx graph`.
 
 [zzz-formula](/libs/zzz/formula/) - The Zenless implementation of Pando.
 
-[zzz-stats](/libs/zzz/stats/) - Extracted Zenless numbers and values from the ~~datamine~~ Hakush.in API, using Optimizer pipeline.
+[zzz-stats](/libs/zzz/stats/) - Zenless numbers and values, generated from the [HakushinData](/libs/zzz/dm/) submodule.
 
 [zzz-zood](/libs/zzz/zood/) - Interface for the Zenless Open Object Description (ZOOD), the import format for ZZZ scanners.
 
@@ -50,7 +50,7 @@ Live Import is off by default. It works on [the development site](http://localho
 
 Only one tab can import across both sites. Close the active tab to hand over to another tab. The optimizer requests a fresh inventory on reconnect. If Fetcher reports **Out of date**, log in to the game again. Turn off Live Import to equip a planned build or use **Settings → Upload** for a JSON file.
 
-See the [multi-tab browser test](docs/live-import.md) for a repeatable local check. [Real gameplay verification](https://github.com/hiranaka99/ZZZ-Fetcher/issues/38) is still pending.
+See the [multi-tab browser test](docs/live-import.md) for a repeatable local check.
 
 ## Type checking
 

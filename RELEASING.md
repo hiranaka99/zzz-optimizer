@@ -20,8 +20,6 @@ A release is a published GitHub release on `hiranaka99/zzz-optimizer`. Publishin
 
 Write them for players. The home page of the site shows the notes of the running release.
 
-For `v1.0.0`, there is no earlier release of this fork. Describe what the fork offers compared with upstream Zenless Optimizer instead of listing commits: newer game content, Live Import with ZZZ-Fetcher, no ads, full calculation sheets. `apps/zzz-frontend/PRODUCT.md` lists the positioning.
-
 ## Build and checks
 
 CI (`.github/workflows/ci.yml`) runs lint, test, format, typecheck, gen-file and the production build on every push to `master`, and [opens the built site in a browser](apps/zzz-frontend/README.md#testing-the-built-site). Wait for it to pass on the release commit before tagging. The local production build is `nx run zzz-frontend:build:production`. There is no Docker image and no release download.

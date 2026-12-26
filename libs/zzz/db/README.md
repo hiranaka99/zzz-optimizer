@@ -31,19 +31,6 @@ Collection subscribers use `followStore` to read one final snapshot per manager 
 
 The Drive Disc storage parser compares canonical JSON tokens while applying the disc rules. Its field order must agree with `DiscDataManager.deCache` because Live Import and build equips compare stored strings before committing. Clean records retain the original string for later backups. Hydration attaches gear to each Agent before freezing the completed record.
 
-With 2,000 discs, median initial preview time fell from 262.77 ms at `bef5a5de4` to 14.66 ms with frozen records. Toggling the option fell from 229.03 ms to 15.66 ms. At 4,000 discs the medians went from 440.05 ms to 30.80 ms and from 317.94 ms to 26.79 ms respectively. These paired runs used Windows and Node 26.15.0 with other work running. Use the same fixture on both revisions for local comparisons.
-
-Paired medians in milliseconds on Windows with Node 26.15.0 and esbuild 0.28.2, comparing `2645926cd` with the indexed import.
-
-| Discs | Initial baseline | Initial indexed | Toggle baseline | Toggle indexed |
-| ----: | ---------------: | --------------: | --------------: | -------------: |
-|   500 |            52.92 |           73.08 |           50.70 |          88.50 |
-| 1,000 |           121.36 |           98.20 |          115.33 |          97.56 |
-| 2,000 |           283.71 |          258.55 |          278.63 |         223.02 |
-| 4,000 |           902.03 |          535.50 |          942.25 |         566.70 |
-
-The temporary index and input clone cost time and memory even for small files. The savings depend on how many unrelated discs the index can skip. These timings varied with other work on the machine. A second run with the indexed version first also improved both measurements at 2,000 and 4,000 discs. At 4,000, initial preview fell from 1,138.19 to 736.72 ms and refresh fell from 1,040.96 to 560.36 ms. The 500-disc result changed direction between runs.
-
 ## Database startup and first Settings visit
 
 Run the [provider benchmark](../../../apps/zzz-frontend/src/databases.bench.ts) from the repository root. Compare the fixture on each revision using the same dependencies and machine.
@@ -56,23 +43,6 @@ cd apps/zzz-frontend
 The fixture populates four databases with 2,000 development discs each (seed 42), one agent and one W-Engine. Slot 3 is active. Each run mounts a fresh provider over the saved inventories and checks all four names and counts. Timings are medians of seven runs after two warm-ups.
 
 The counts timer stops when a consumer can read the active inventory. Startup covers that same interval through the end of the synchronous mount. Settings measures the additional time to read all four summaries for the first time. The fixture uses jsdom. For route loading, rendering and browser long tasks, see [the production browser checks](../../../docs/zzz-performance.md).
-
-Back-to-back runs on Windows 11, Ryzen 7 9800X3D, Node 26.15.0 and Vitest 5.1.2 gave the following medians in milliseconds.
-
-| Measurement              | Before (`8194023e0`) | Deferred inventories |
-| ------------------------ | -------------------: | -------------------: |
-| Active counts ready      |               196.04 |                34.34 |
-| Synchronous startup      |               196.27 |                34.63 |
-| First Settings summaries |                 0.35 |                78.49 |
-
-On Windows with Node 26.15.0 and Vitest 5.1.2, the next comparison measured the same four inventories before and after storing slot summaries. Other worktrees were active, so repeat locally before drawing conclusions about the size of the gain.
-
-| Measurement (ms)         | Before (`043884558`) | Cached summaries |
-| ------------------------ | -------------------: | ---------------: |
-| Active counts ready      |                37.23 |            20.98 |
-| Synchronous startup      |                37.63 |            21.26 |
-| First Settings summaries |                67.07 |             0.02 |
-| Active backup comparison |  Included in startup |             6.37 |
 
 Settings reads the active counts directly and uses plain JSON for each inactive slot. A legacy inventory without a summary pays the validation cost once to populate the cache. The benchmark times a clean flush separately after reading the summaries, then toggles one disc lock and measures a dirty `pagehide` flush.
 

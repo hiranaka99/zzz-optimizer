@@ -117,7 +117,7 @@ What a hit deals before the damage factors below apply. It equals the stat the h
 _Avoid_: DMG Multiplier (the hit's share of its scaling stat)
 
 **Independent DMG Multiplier**:
-1 plus the Independent DMG Bonus of the Agent who deals the hit. It multiplies all their DMG once, apart from the DMG Bonus Multiplier. That is how the optimizer counts a DMG Bonus that the game calls "calculated independently", which only Sleepwalkerboo and Pom-Pom give. It isn't confirmed in game yet (#776). Without such a bonus the formula leaves it out. The name is the optimizer's own.
+1 plus the Independent DMG Bonus of the Agent who deals the hit. It multiplies all their DMG once, apart from the DMG Bonus Multiplier. That is how the optimizer counts a DMG Bonus that the game calls "calculated independently", which only Sleepwalkerboo and Pom-Pom give. Confirmed in game (#776). Without such a bonus the formula leaves it out. The name is the optimizer's own.
 
 **CRIT Multiplier**:
 How much critical hits raise the hit: 1 plus CRIT DMG on a crit, or 1 plus CRIT Rate times CRIT DMG on average.

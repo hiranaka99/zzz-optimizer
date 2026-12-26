@@ -1,19 +1,11 @@
-## Describe your changes
+## Changes
 
-<!--- Provide a general summary of your changes -->
+<!--- What changes, and why -->
 
-## Issue or discord link
+## Issue
 
-- <!--- link relevant issues to this PR, or provide a link to a discord message/thread -->
+<!--- Link the issues, such as "Closes #123" -->
 
-## Testing/validation
+## Testing
 
-<!--- Add screenshots if possible -->
-
-## Checklist before requesting a review (leave this PR as draft if any part of this list is not done.)
-
-- [ ] I have commented my code in hard-to understand areas.
-- [ ] I have made corresponding changes to README or wiki.
-- [ ] For front-end changes, I have updated the corresponding English translations.
-- [ ] I have run `yarn run mini-ci` locally to validate format and lint.
-- [ ] If I have added a new library or app, I have updated the deployment scripts to ignore changes as needed
+<!--- What you ran or tried. Add screenshots for visible changes -->

@@ -112,7 +112,7 @@ const stunnedMult = cmpGT(
  * The text of Sleepwalkerboo and Pom-Pom says that their DMG Bonus "is calculated
  * independently". The game keeps it in `Actor_BuddyDamageRatio`, which nothing
  * else in its data uses, so it adds up with neither the DMG Bonus nor the Buff
- * Bonus (`Actor_BuffDamageRatio`). Not confirmed in game yet: that it multiplies
+ * Bonus (`Actor_BuffDamageRatio`). Confirmed in game: it multiplies
  * (https://github.com/hiranaka99/zzz-optimizer/issues/776).
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Bangboo_Charley_MathSkill.json#L64
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Bangboo_Rabbit_MathSkill.json#L227
