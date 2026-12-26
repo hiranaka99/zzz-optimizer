@@ -1,5 +1,5 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { conditionalEntries, own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import { type SquadMember, squadCalculator } from './testSquad'
@@ -190,7 +190,7 @@ describe('Promeia — squad Abloom bonus from initial Anomaly Mastery', () => {
           squadCalculator([
             {
               key: 'Aria',
-              conds: { abloomContributor: Number(allStats.char[source].id) },
+              conds: { abloomContributor: Number(getCharacterMeta(source).id) },
             },
             promeia(anomMas),
           ]),
@@ -214,7 +214,7 @@ describe('Promeia — squad Abloom bonus from initial Anomaly Mastery', () => {
                 key: 'Velina',
                 conds: {
                   windAbloom: 1,
-                  windContributor: Number(allStats.char[source].id),
+                  windContributor: Number(getCharacterMeta(source).id),
                 },
               },
               { key: 'Roxy' },

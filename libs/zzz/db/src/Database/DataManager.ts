@@ -231,9 +231,10 @@ export class EquipmentDataManager<
     this.identities.set(id, token)
     return token
   }
-  override remove(id: string, notify = true) {
+  /** `keepLink` is for a piece that is stored again with the same ID. */
+  override remove(id: string, notify = true, keepLink = false) {
     if (!this.database.isCurrent()) return undefined
-    this.database.liveImport.forget(id)
+    if (!keepLink) this.database.liveImport.forget(id)
     return super.remove(id, notify)
   }
   protected override uncache(id: string) {

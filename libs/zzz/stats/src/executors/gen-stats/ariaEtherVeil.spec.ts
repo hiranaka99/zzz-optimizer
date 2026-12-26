@@ -1,5 +1,5 @@
 import { getCharactersDetailedJSONData } from '@genshin-optimizer/zzz/dm'
-import { mappedStats } from '../../index'
+import aria from '../../mappedStats/char/maps/Aria'
 import { getCharactersData } from './src/characterData'
 
 // ZZZ 3.4: char_Aria_gen.json:138 and ZenlessData e3945772,
@@ -7,7 +7,7 @@ import { getCharactersData } from './src/characterData'
 it('generates and maps Delusion Reprise squad ATK and duration in seconds', () => {
   const expected = { atk: 50, duration: 30 }
   expect(getCharactersData().Aria.etherVeil).toEqual(expected)
-  expect(mappedStats.char.Aria.etherVeil).toEqual(expected)
+  expect(aria.etherVeil).toEqual(expected)
 })
 
 it.each([

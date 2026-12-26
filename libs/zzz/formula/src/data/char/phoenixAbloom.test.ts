@@ -1,5 +1,5 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { describe, expect, it } from 'vitest'
 import { wengineTagMapNodeEntries } from '../..'
 import {
@@ -20,7 +20,7 @@ const settings = {
 type Setting = keyof typeof settings
 const allSettings = Object.keys(settings) as Setting[]
 
-const id = (key: CharacterKey) => Number(allStats.char[key].id)
+const id = (key: CharacterKey) => Number(getCharacterMeta(key).id)
 
 function phoenix(on: Setting[], mindscape = 4): SquadMember {
   return {

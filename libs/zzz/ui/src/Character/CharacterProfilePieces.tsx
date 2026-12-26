@@ -1,22 +1,8 @@
-import { ImgIcon, SqBadge } from '@genshin-optimizer/common/ui'
-import { characterPortraits } from '@genshin-optimizer/zzz/assets/characters'
-import {
-  rarityDefIcon,
-  specialtyDefIcon,
-} from '@genshin-optimizer/zzz/assets/common'
-import {
-  type CharacterKey,
-  getLevelString,
-  type MilestoneKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedCharacter } from '@genshin-optimizer/zzz/db'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
-import { Box, Chip, FormControlLabel, Typography } from '@mui/material'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { Box, FormControlLabel, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { MindscapesSwitch, ZCard } from '../Components'
 import { MindscapeTooltip } from '../GameTooltip'
-import { CharacterName } from './CharacterTrans'
 
 export function CharacterCompactMindscapeSelector({
   characterKey,
@@ -93,119 +79,5 @@ export function CharacterCompactMindscapeSelector({
         </MindscapeTooltip>
       ))}
     </Box>
-  )
-}
-
-export function CharacterCoverArea({
-  character: { level, promotion, key: characterKey },
-}: {
-  character: ICachedCharacter
-}) {
-  return (
-    <CoverArea
-      level={level}
-      promotion={promotion}
-      characterKey={characterKey}
-    />
-  )
-}
-
-function CoverArea({
-  characterKey,
-  level,
-  promotion,
-}: {
-  characterKey: CharacterKey
-  level: number
-  promotion: MilestoneKey
-}) {
-  const { rarity } = getCharacterMeta(characterKey)
-
-  return (
-    <Box sx={{ display: 'flex', position: 'relative' }}>
-      <Box sx={{ position: 'absolute', width: '100%', height: '100%' }}>
-        <Typography
-          variant="h6"
-          sx={{
-            position: 'absolute',
-            width: '100%',
-            left: '50%',
-            bottom: 0,
-            transform: 'translate(-50%, -50%)',
-            opacity: 1,
-            textAlign: 'center',
-          }}
-        >
-          {<ImgIcon size={1.5} src={rarityDefIcon(rarity)} />}
-        </Typography>
-        <Box
-          sx={{
-            position: 'absolute',
-            left: '50%',
-            bottom: '7%',
-            transform: 'translate(-50%, -50%)',
-            opacity: 0.85,
-            width: '100%',
-            display: 'flex',
-            justifyContent: 'center',
-            px: 1,
-          }}
-        >
-          <CharChip characterKey={characterKey} />
-        </Box>
-        <LevelBadge level={level} promotion={promotion} />
-      </Box>
-      <Box
-        src={characterPortraits[characterKey]}
-        alt=""
-        component="img"
-        loading="lazy"
-        decoding="async"
-        sx={{
-          width: '100%',
-          aspectRatio: '2 / 3',
-          objectFit: 'contain',
-          maxHeight: 600,
-          height: 'auto',
-        }}
-      />
-    </Box>
-  )
-}
-
-function CharChip({ characterKey }: { characterKey: CharacterKey }) {
-  const { attribute, specialty } = getCharacterMeta(characterKey)
-  return (
-    <Chip
-      color={attribute}
-      sx={{ height: 'auto' }}
-      label={
-        <Typography
-          variant="h6"
-          sx={{ display: 'flex', gap: 1, alignItems: 'center' }}
-        >
-          <ElementIcon ele={attribute} />
-          <Box sx={{ whiteSpace: 'normal', textAlign: 'center' }}>
-            <CharacterName characterKey={characterKey} />
-          </Box>
-          <ImgIcon size={1.5} src={specialtyDefIcon(specialty)} />
-        </Typography>
-      }
-    />
-  )
-}
-function LevelBadge({
-  level,
-  promotion,
-}: {
-  level: number
-  promotion: MilestoneKey
-}) {
-  return (
-    <Typography
-      sx={{ p: 1, position: 'absolute', right: 0, top: 0, opacity: 0.8 }}
-    >
-      <SqBadge>{getLevelString(level, promotion)}</SqBadge>
-    </Typography>
   )
 }

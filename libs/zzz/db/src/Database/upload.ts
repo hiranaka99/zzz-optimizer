@@ -338,6 +338,9 @@ function mergeDiscs(
     changedIds.set(original, to)
   }
 
+  // Live Import follows a linked disc by its stored ID, so that must stay.
+  const isLinked = (id: string) =>
+    discs.database.liveImport.gameId(id) !== undefined
   const importOrder = new Set<string>()
   // The ID in the file of each stored disc that is already imported.
   const fileIds = new Map<string, string>()
@@ -354,7 +357,8 @@ function mergeDiscs(
       isUpgrade
         ? result.discs.upgraded.push(disc)
         : result.discs.unchanged.push(disc)
-      if (!importId) importId = match.id // always resolve some id
+      const linked = isLinked(match.id)
+      if (!importId || linked) importId = match.id // always resolve some id
       importDisc = {
         ...disc,
         substats: mergedSubstats(disc, match),
@@ -384,9 +388,13 @@ function mergeDiscs(
       }
       importOrder.delete(match.id)
       waiting.delete(match.id)
-      discs.remove(match.id, false)
+      discs.remove(match.id, false, linked)
     }
-    if (!importId || discs.isSkipped(importId)) {
+    if (
+      !importId ||
+      discs.isSkipped(importId) ||
+      (discs.get(importId) && isLinked(importId))
+    ) {
       importId = discs.generateKey(takenIds)
       takenIds.add(importId)
     } else if (discs.get(importId)) {

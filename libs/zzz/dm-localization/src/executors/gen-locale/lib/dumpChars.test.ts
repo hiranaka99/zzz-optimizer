@@ -8,10 +8,19 @@ import {
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import { getCharactersDetailedJSONData } from '@genshin-optimizer/zzz/dm'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import type { CharacterDatum } from '@genshin-optimizer/zzz/stats/character'
+import { workspaceRoot } from '@nx/devkit'
 import { dumpChars } from './dumpChars'
 
 type Ability = { name: string; params: string[] }
+
+const shippedStats = (key: CharacterKey): CharacterDatum =>
+  JSON.parse(
+    readFileSync(
+      join(workspaceRoot, `libs/zzz/stats/Data/Characters/${key}.json`),
+      'utf8'
+    )
+  )
 
 const dir = mkdtempSync(join(tmpdir(), 'zzz-locale-'))
 beforeAll(() => dumpChars(dir))
@@ -85,7 +94,7 @@ it.each<[CharacterKey, string, string[]]>([
 })
 
 it.each(allCharacterKeys)('labels every hit of %s once', (key) => {
-  const { skillParams } = allStats.char[key]
+  const { skillParams } = shippedStats(key)
   const locale = abilities(key)
   // The three labels of Condensed Cyclone break its one row down.
   for (const [name, hits] of Object.values(skillParams).flatMap((skill) =>
@@ -97,7 +106,7 @@ it.each(allCharacterKeys)('labels every hit of %s once', (key) => {
 
 it.each(allCharacterKeys)('has a text for every skill of %s', (key) => {
   const locale = readLocale(key)
-  const missing = Object.entries(allStats.char[key].skillParams).flatMap(
+  const missing = Object.entries(shippedStats(key).skillParams).flatMap(
     ([skill, abilities]) =>
       Object.keys(abilities).filter((name) => !locale[skill][name]?.name)
   )

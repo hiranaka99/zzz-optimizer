@@ -197,11 +197,6 @@ if (process.argv.includes('--check')) {
       `${first} eagerly loads ${second}`
     )
   checkModules(
-    chunks.keys(),
-    /\/zzz\/stats\/src\/mappedStats\/(?:char\/|wengine\/|bangboo\/)?index\.ts$/,
-    'Bundled the full stat map registry'
-  )
-  checkModules(
     roster,
     /\/zzz\/svgicons\/src\/icons\/(Stats|Slots)\//,
     'Unrelated equipment icons reached Characters'
@@ -213,7 +208,7 @@ if (process.argv.includes('--check')) {
   )
   checkModules(
     savedRoster.union(pages.get('optimize')),
-    /\/zzz\/stats\/(src\/allStat_gen|Data\/Characters\/[^/]+)\.json$/,
+    /\/zzz\/stats\/Data\/Characters\/[^/]+\.json$/,
     'Full Agent combat tables reached the roster or shared Optimize code'
   )
   checkModules(
@@ -314,7 +309,7 @@ if (process.argv.includes('--check')) {
   )
   checkModules(
     home.union(pages.get('settings')).union(savedRoster),
-    /\/zzz\/stats\/src\/(allStat|wengineStat)_gen\.json/,
+    /\/zzz\/stats\/src\/wengineStat_gen\.json/,
     'Combat stats reached Home, Settings or Characters'
   )
   checkModules(
@@ -324,7 +319,7 @@ if (process.argv.includes('--check')) {
   )
   checkModules(
     pages.get('wengines'),
-    /\/zzz\/stats\/src\/(allStat_gen\.json|mappedStats\/char\/)/,
+    /\/zzz\/stats\/(Data\/Characters|src\/mappedStats\/char)\//,
     'Agent stats reached the W-Engine inventory'
   )
   checkModules(

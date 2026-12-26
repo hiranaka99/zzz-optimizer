@@ -108,7 +108,6 @@ export const allCharacterRarityKeys = ['S', 'A'] as const
 export type CharacterRarityKey = (typeof allCharacterRarityKeys)[number]
 
 export const allCoreKeys = ['A', 'B', 'C', 'D', 'E', 'F'] as const
-export type CoreKey = (typeof allCoreKeys)[number]
 
 export const allSkillKeys = [
   'basic',

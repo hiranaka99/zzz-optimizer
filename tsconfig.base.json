@@ -155,7 +155,7 @@
       ],
       "@genshin-optimizer/zzz/schema": ["./libs/zzz/schema/src/index.ts"],
       "@genshin-optimizer/zzz/solver": ["./libs/zzz/solver/src/index.ts"],
-      "@genshin-optimizer/zzz/stats": ["./libs/zzz/stats/src/index.ts"],
+      "@genshin-optimizer/zzz/stats": ["./libs/zzz/stats/src/allStats.ts"],
       "@genshin-optimizer/zzz/stats/shared": [
         "./libs/zzz/stats/src/sharedParams_gen.json"
       ],
@@ -189,7 +189,6 @@
       "@genshin-optimizer/zzz/stats/wengine/*": [
         "./libs/zzz/stats/src/mappedStats/wengine/maps/*.ts"
       ],
-      "@genshin-optimizer/zzz/svgicons": ["./libs/zzz/svgicons/src/index.ts"],
       "@genshin-optimizer/zzz/svgicons/stat": [
         "./libs/zzz/svgicons/src/components/StatIcon.tsx"
       ],
@@ -200,7 +199,6 @@
         "./libs/zzz/svgicons/src/components/ElementIcon.tsx"
       ],
       "@genshin-optimizer/zzz/theme": ["./libs/zzz/theme/src/index.ts"],
-      "@genshin-optimizer/zzz/ui": ["./libs/zzz/ui/src/index.tsx"],
       "@genshin-optimizer/zzz/ui/potential": [
         "./libs/zzz/ui/src/PotentialSelect.tsx"
       ],

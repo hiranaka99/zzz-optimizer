@@ -125,6 +125,18 @@ export const bonusStatDamageTypes: BonusStatDamageType[] = [
   'vortex',
 ] as const
 
+/** A list without the rows that can't be read, so that the others stay. */
+const readableRows = <T extends z.ZodType>(row: T) =>
+  z
+    .array(z.unknown())
+    .catch([])
+    .transform((rows) =>
+      rows.flatMap((raw): z.output<T>[] => {
+        const { success, data } = row.safeParse(raw)
+        return success ? [data] : []
+      })
+    )
+
 const enemyStatsSet = new Set(enemyStatKeys)
 const attributes = new Set(allAttributeKeys)
 const bonusStatsSet = new Set(bonusStatKeys)
@@ -155,7 +167,7 @@ const bonusStatTagSchema = z.object({
   qt: z.string(),
   attribute: z.string().optional(),
   damageType1: z.string().optional(),
-  damageType2: z.literal('aftershock').or(z.literal('abloom')).optional(),
+  damageType2: z.string().optional(),
 }) as z.ZodType<BonusStatTag>
 
 const bonusStatSchema = z.object({
@@ -183,24 +195,13 @@ const enemyStatSchema = z.object({
 
 export type TeamEnemyStat = z.infer<typeof enemyStatSchema>
 
-const formulaRefSchema = z
-  .object({
-    sheet: z.string(),
-    name: z.string(),
-    dim: z.string(),
-    damageType1: z.string().optional(),
-    damageType2: z.literal('aftershock').or(z.literal('abloom')).optional(),
-    attribute: z.string().optional(),
-  })
-  .optional()
-
 const optFrameSchema = z.object({
-  ref: formulaRefSchema,
+  ref: z.unknown().optional(),
   multiplier: z.number().positive().catch(1),
   critMode: zodEnumWithDefault(critModeKeys, 'avg'),
-  bonusStats: z.array(bonusStatSchema).catch([]),
-  conditionals: z.array(conditionalSchema).catch([]),
-  enemyStats: z.array(enemyStatSchema).catch([]),
+  bonusStats: readableRows(bonusStatSchema),
+  conditionals: readableRows(conditionalSchema),
+  enemyStats: readableRows(enemyStatSchema),
   /** The name of the target, if this is its first entry. */
   description: z.string().optional().catch(undefined),
   /**
@@ -279,11 +280,9 @@ const bangbooSchema = z.object({
    * The settings of its sheet for each Agent. Those of an Agent who left the
    * squad stay, in case they come back.
    */
-  conditionals: z
-    .array(
-      conditionalSchema.pick({ src: true, condKey: true, condValue: true })
-    )
-    .catch([]),
+  conditionals: readableRows(
+    conditionalSchema.pick({ src: true, condKey: true, condValue: true })
+  ),
 })
 
 /** The Bangboo of a squad. It belongs to the squad and not to an Agent. */
@@ -291,7 +290,7 @@ export type TeamBangboo = z.infer<typeof bangbooSchema>
 
 const teamSchema = z.object({
   teammates: z.array(z.unknown()).catch([]),
-  frames: z.array(optFrameSchema).catch([]),
+  frames: readableRows(optFrameSchema),
   enemyDef: z.number().catch(953),
   enemyStunMultiplier: z.number().catch(150),
   enemyPreset: enemyPresetSchema.optional().catch(undefined),

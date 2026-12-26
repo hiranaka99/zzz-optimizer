@@ -1,4 +1,4 @@
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { wengineTagMapNodeEntries } from '../..'
 import { conditionalEntries, enemy, own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
@@ -17,7 +17,7 @@ it('keeps M2 on Aria’s direct hits and Abloom while using the contributor’s 
         mindscape,
         conds: {
           momentOfDelusion,
-          abloomContributor: Number(allStats.char.Anby.id),
+          abloomContributor: Number(getCharacterMeta('Anby').id),
         },
         stats: [ownBuff.combat.pen_.add(0.1), ownBuff.combat.pen.add(50)],
       },
@@ -174,7 +174,7 @@ it.each([
       [
         {
           key: 'Aria',
-          conds: { abloomContributor: Number(allStats.char[key].id) },
+          conds: { abloomContributor: Number(getCharacterMeta(key).id) },
         },
         { key },
       ],
@@ -202,7 +202,7 @@ it('keeps Sear but excludes Phoenix’s personal Abloom bonuses from Perfect Pit
       {
         key: 'Aria',
         mindscape: 1,
-        conds: { abloomContributor: Number(allStats.char.Aria.id) },
+        conds: { abloomContributor: Number(getCharacterMeta('Aria').id) },
       },
       { key: 'Phoenix', mindscape, conds },
     ]).formula('Aria', 'perfectPitchAbloomDmg')
@@ -223,7 +223,7 @@ it('uses Miyabi’s Ice DMG for Frost but not her Frostfall Sickle Abloom multip
       [
         {
           key: 'Aria',
-          conds: { abloomContributor: Number(allStats.char.Miyabi.id) },
+          conds: { abloomContributor: Number(getCharacterMeta('Miyabi').id) },
         },
         {
           key: 'Miyabi',
@@ -258,7 +258,7 @@ it('retains Jane’s Strike CRIT DMG and DEF ignore for physical Perfect Pitch A
       [
         {
           key: 'Aria',
-          conds: { abloomContributor: Number(allStats.char.Billy.id) },
+          conds: { abloomContributor: Number(getCharacterMeta('Billy').id) },
         },
         { key: 'Billy' },
         { key: 'Jane', mindscape: 2, conds: { gnawed } },
@@ -278,8 +278,8 @@ it('keeps Velina’s Wind Abloom and the direct hit independent of Aria’s sele
       ],
       [conditionalEntries('anomaly', 'Velina', null)('windswept', 1)]
     )
-  const self = select(Number(allStats.char.Aria.id))
-  const wind = select(Number(allStats.char.Velina.id))
+  const self = select(Number(getCharacterMeta('Aria').id))
+  const wind = select(Number(getCharacterMeta('Velina').id))
   expect(wind.formula('Aria', 'perfectPitchAbloomDmg')).not.toBe(
     self.formula('Aria', 'perfectPitchAbloomDmg')
   )
@@ -308,7 +308,7 @@ it('uses Anby’s Shock buildup and Aria’s Mastery and hit modifiers', () => {
       [
         {
           key: 'Aria',
-          conds: { abloomContributor: Number(allStats.char.Anby.id) },
+          conds: { abloomContributor: Number(getCharacterMeta('Anby').id) },
           stats: [
             ownBuff.initial.anomMas.add(mastery),
             ownBuff.combat.defIgn_.add(0.1),
@@ -367,7 +367,7 @@ it('withholds invalid saved scores without hiding Aria’s direct hit', () => {
     ).toBeGreaterThan(0)
     const view = team.calc.withTag({ src: 'Aria', dst: 'Aria' })
     const damage = team.formula('Aria', 'perfectPitchAbloomDmg')
-    if (abloomContributor === Number(allStats.char.Promeia.id)) {
+    if (abloomContributor === Number(getCharacterMeta('Promeia').id)) {
       // Aria's Ice share is still known even when final damage is not.
       const share = view
         .listFormulas(own.listing.buffs)
@@ -381,13 +381,13 @@ it('withholds invalid saved scores without hiding Aria’s direct hit', () => {
     ).toBe(damage > 0)
     return damage
   }
-  const mate = Number(allStats.char.Promeia.id)
-  const self = Number(allStats.char.Aria.id)
+  const mate = Number(getCharacterMeta('Promeia').id)
+  const self = Number(getCharacterMeta('Aria').id)
   expect(score(mate)).toBeGreaterThan(0)
   expect(score(mate, 59)).toBe(0)
   expect(score(self, 59)).toBeGreaterThan(0)
   expect(score(0)).toBe(0)
-  expect(score(Number(allStats.char.Miyabi.id))).toBe(0)
+  expect(score(Number(getCharacterMeta('Miyabi').id))).toBe(0)
 })
 
 // 3.4 tooltips_gen.json:87–93,136–137 and char_Remielle_gen.json:266–278.
