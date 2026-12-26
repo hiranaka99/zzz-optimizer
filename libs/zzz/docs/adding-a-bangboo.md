@@ -13,5 +13,5 @@ Only add a Bangboo that raises an Agent's DMG, as its own DMG isn't calculated. 
    - Cite the game data that shows who gets the buff.
 5. **Formula meta.** Run `nx run zzz-formula:gen-file`.
 6. **UI sheet and labels.** Add `libs/zzz/formula-ui/src/bangboo/sheets/<Key>.tsx`, with a section for each skill that has a buff. A buff without a setting is a `fields` document, which the slot shows once for all the Agents it reaches. Add `bangboo_<Key>.json` with a label for each conditional to `libs/zzz/localization/assets/locales/en`. The formula panel names the source from both.
-7. **Text and icon.** Run `nx run zzz-dm-localization:gen-file`. Add `icon.png` with an `index.ts` under `libs/zzz/assets/src/gen/bangboos/<Key>/`, add it to the index there, then run `nx run zzz-assets-data:gen-file`.
+7. **Text and icon.** Run `nx run zzz-dm-localization:gen-file`. Add `icon.png` with an `index.ts` under `libs/zzz/assets/src/gen/bangboos/<Key>/`, and add it to the index there.
 8. **Test.** Add a test next to the sheet in `libs/zzz/formula/src/data/bangboo`, with values from the skill's text at its lowest and highest level, and with its squad condition met and not met.

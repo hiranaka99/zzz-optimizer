@@ -3,17 +3,74 @@ import {
   generateIndexFromObj,
   writeFileIfChanged,
 } from '@genshin-optimizer/common/pipeline'
-import { crawlObject, layeredAssignment } from '@genshin-optimizer/common/util'
-import { AssetData } from '@genshin-optimizer/zzz/assets-data'
-import { DM2D_PATH } from '@genshin-optimizer/zzz/dm'
+import {
+  crawlObject,
+  layeredAssignment,
+  objMap,
+} from '@genshin-optimizer/common/util'
+import {
+  DM2D_PATH,
+  getBangbooDetailedJSONData,
+  getCharactersDetailedJSONData,
+  getDiscsDetailedJSONData,
+  getWengineDetailedJSONData,
+} from '@genshin-optimizer/zzz/dm'
 import { workspaceRoot } from '@nx/devkit'
 import type { GenAssetsExecutorSchema } from './schema'
 
 const DEST_PROJ_PATH = `${workspaceRoot}/libs/zzz/assets/src` as const
 
+// Interknot icons whose id doesn't follow the character icon id.
+// Source: PartnerInfo.InterKnotIcon in the character data.
+const interknotOverrides: Record<string, string> = {
+  '1611': '69', // Claret
+  '1601': '1603', // Sunbringer
+}
+
+/** The game's file name for every image, by its path in `gen` */
+const imageFiles = () => ({
+  discs: objMap(getDiscsDetailedJSONData(), ({ icon }) => {
+    const strKey = icon.match(/Suit([^/]+)\.png/)?.[1]
+    if (!strKey) throw Error(`Failed to parse disc icon name: ${icon}`)
+    return {
+      circle: `Suit${strKey}.png`,
+      cd_s: `ItemSuit${strKey}_S.png`,
+      cd_a: `ItemSuit${strKey}_A.png`,
+      cd_b: `ItemSuit${strKey}_B.png`,
+    }
+  }),
+  chars: objMap(getCharactersDetailedJSONData(), ({ icon }) => {
+    const strKey = icon.match(/\d+$/)?.[0]
+    if (!strKey) throw Error(`Failed to parse character icon name: ${icon}`)
+    const interknot =
+      interknotOverrides[strKey] ??
+      (strKey.length <= 2 ? `00${strKey}` : strKey)
+    return {
+      full: `IconRole${strKey}.png`,
+      circle: `IconRoleCircle${strKey}.png`,
+      select: `IconRoleSelect${strKey}.png`,
+      interknot: `IconInterKnotRole${interknot}.png`,
+    }
+  }),
+  wengines: objMap(getWengineDetailedJSONData(), ({ icon }) => {
+    const strKey = icon.match(/([^/]+)\.png/)?.[1]
+    if (!strKey) throw Error(`Failed to parse wengine icon name: ${icon}`)
+    return {
+      icon: `${strKey}.png`,
+      big: `${strKey}Big.png`,
+    }
+  }),
+  bangboos: objMap(getBangbooDetailedJSONData(), ({ icon }) => {
+    const file = icon.match(/[^/]+\.png$/)?.[0]
+    if (!file) throw Error(`Failed to parse Bangboo icon name: ${icon}`)
+    return { icon: file }
+  }),
+})
+
 export default async function runExecutor(
   options: GenAssetsExecutorSchema
 ): Promise<{ success: boolean }> {
+  const images = imageFiles()
   function copyFile(src: string, dest: string) {
     if (!fs.existsSync(src)) {
       console.warn('Cannot find file', src)
@@ -28,7 +85,7 @@ export default async function runExecutor(
   if (options.fetchAssets === 'local' && fs.existsSync(DM2D_PATH)) {
     console.log('Copying files')
     crawlObject(
-      AssetData,
+      images,
       [],
       (s) => typeof s === 'string' || Array.isArray(s),
       (filePath: string | string[], keys) => {
@@ -56,7 +113,7 @@ export default async function runExecutor(
   // Extract just the filename for the index files
   const indexData = {}
   crawlObject(
-    AssetData,
+    images,
     [],
     (s) => typeof s === 'string' || Array.isArray(s),
     (filePath: string | string[], keys) => {

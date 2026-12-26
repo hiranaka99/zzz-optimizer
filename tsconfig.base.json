@@ -75,9 +75,6 @@
       "@genshin-optimizer/zzz/assets/wengines": [
         "./libs/zzz/assets/src/wengines.ts"
       ],
-      "@genshin-optimizer/zzz/assets-data": [
-        "./libs/zzz/assets-data/src/index.ts"
-      ],
       "@genshin-optimizer/zzz/consts": ["./libs/zzz/consts/src/index.ts"],
       "@genshin-optimizer/zzz/db": ["./libs/zzz/db/src/index.ts"],
       "@genshin-optimizer/zzz/db/outdated": [

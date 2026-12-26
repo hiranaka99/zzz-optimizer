@@ -1,4 +1,3 @@
-import type { AssetDataType } from '@genshin-optimizer/zzz/assets-data'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import phases from './common/phases'
 import wengines from './gen/wengines'
@@ -14,10 +13,7 @@ export type WenginePhaseKey =
   | 'singlePhase'
   | 'singleNonPhase'
 
-export function wengineAsset(
-  wk: WengineKey,
-  asset: keyof AssetDataType['wengines'][WengineKey]
-) {
+export function wengineAsset(wk: WengineKey, asset: 'icon' | 'big') {
   return (wengines[wk]?.[asset] ?? '') as string
 }
 

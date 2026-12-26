@@ -59,11 +59,11 @@ jobs:
         run: |
           git sparse-checkout disable
           yarn install --immutable
-          yarn nx run-many -t gen-file -p zzz-stats zzz-dm-localization zzz-assets-data zzz-formula --skip-nx-cache
+          yarn nx run-many -t gen-file -p zzz-stats zzz-dm-localization zzz-formula --skip-nx-cache
           git add -- libs/zzz/dm/HakushinData libs/zzz/dm/src/executors/gen-hakushin/hakushin.ts \
             'libs/zzz/dm/src/dm/**/*.json' libs/zzz/stats/Data 'libs/zzz/stats/src/*_gen.json' \
             'libs/zzz/dm-localization/assets/locales/en/*_gen.json' \
-            libs/zzz/assets-data/src/AssetsData_gen.json libs/zzz/formula/src/meta
+            libs/zzz/formula/src/meta
           git diff --cached --stat
       - name: Propose the update
         if: steps.check.outputs.branch

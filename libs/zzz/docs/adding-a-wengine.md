@@ -36,8 +36,7 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
 8. **Generated text and assets.**
    - Run `nx run zzz-dm-localization:gen-file`, which writes the name and phase descriptions.
    - Add `icon.png` and `big.png` under `libs/zzz/assets/src/gen/wengines/<Key>/`. `nx run zzz-assets:gen-file` copies them from a local dump in `libs/zzz/dm/assets`. Without a dump, add them by hand with an `index.ts` like the model engine's, and register the folder in `wengines/index.ts`.
-   - Run `nx run zzz-assets-data:gen-file`.
-     _Done when_ `wengineNames_gen.json` and `AssetsData_gen.json` include the key and `libs/zzz/assets/src/gen/wengines/index.ts` imports it.
+     _Done when_ `wengineNames_gen.json` includes the key and `libs/zzz/assets/src/gen/wengines/index.ts` imports it.
 
-9. **Test.** Add a case to `libs/zzz/formula/src/data/wengine/wengine.test.ts`. Equip the engine at phase 5 on the specialty's agent from `specialtyMap`. Turn each conditional on, and assert the `final` stats each buff changes, with values from the phase-5 text.
+9. **Test.** Add a case to `libs/zzz/formula/src/data/wengine/wengine.test.ts`. Read the stats with `wearing('<Key>', { gearConds: { … } })`, which equips the engine at phase 5 on an Agent of its specialty. Turn each conditional on in `gearConds`, and assert the `final` stats each buff changes, with values from the phase-5 text.
    _Done when_ `nx test zzz-formula` and `nx run zzz-formula:typecheck` pass.
