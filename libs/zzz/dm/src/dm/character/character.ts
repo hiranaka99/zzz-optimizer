@@ -124,16 +124,6 @@ type CharacterRawData = {
       >
     }
   >
-  SkillList: Record<
-    string,
-    {
-      Name: 'Special Attack: Fork Lightning'
-      Desc: '<IconMap:Icon_Special>'
-      ElementType: 203
-      HitType: 101
-      Potential: number[] // Empty indicates always available. 0 is base kit only. other numbers are enhanced kit only.
-    }
-  >
   Passive: {
     Level: Record<
       string,
@@ -202,7 +192,6 @@ export type CharacterData = {
     Partial<Record<(typeof coreStatMap)[keyof typeof coreStatMap], number>>
   >
   skills: CharacterRawData['Skill']
-  skillList: CharacterRawData['SkillList']
   cores: CharacterRawData['Passive']
   mindscapes: CharacterRawData['Talent']
   potential: CharacterRawData['PotentialDetail']
@@ -314,7 +303,6 @@ export const getCharactersDetailedJSONData = cached(
                 return desc
               }),
             })),
-            skillList: raw.SkillList,
             cores: raw.Passive,
             mindscapes: raw.Talent,
             potential: raw.PotentialDetail,

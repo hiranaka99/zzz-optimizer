@@ -99,13 +99,8 @@ export async function formatAndWriteFiles(
   }
 }
 
-export function dumpFile(filename: string, obj: unknown, print = false) {
+export function dumpFile(filename: string, obj: unknown) {
   writeFileIfChanged(filename, JSON.stringify(obj, undefined, 2))
-  if (print) console.log('Generated JSON at', filename)
-}
-export async function dumpPrettyFile(filename: string, obj: unknown) {
-  const fileStr = await formatText(filename, JSON.stringify(obj))
-  writeFileIfChanged(filename, fileStr)
 }
 
 /**

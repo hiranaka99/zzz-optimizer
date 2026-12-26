@@ -1,8 +1,4 @@
-export async function fetchJsonFromUrl(
-  url: string,
-  debug = false
-): Promise<unknown> {
-  if (debug) console.log('Fetching', url)
+export async function fetchJsonFromUrl(url: string): Promise<unknown> {
   const response = await fetch(url)
   if (!response.ok) {
     await response.body?.cancel()

@@ -47,14 +47,14 @@ for (const [name, chunk] of chunks) {
   const included = Object.keys(features).filter((key) =>
     modules.some((id) => id.includes(features[key]))
   )
-  const initial = startup.has(name)
   modulesByFile.set(name, included)
   sizes.set(name, {
     bytes: Buffer.byteLength(chunk.code),
     gzip: gzipSync(chunk.code, { level: 6 }).length,
   })
+  if (process.argv.includes('--check')) continue
   console.log(
-    initial ? 'initial' : 'deferred',
+    startup.has(name) ? 'initial' : 'deferred',
     name,
     sizes.get(name),
     included.join(', '),

@@ -5,9 +5,9 @@ import type {
   WengineRarityKey,
 } from '@genshin-optimizer/zzz/consts'
 import { cached, readHakushinJSON } from '../../util'
+import { specialtyMap } from '../character/consts'
 import {
   baseStatMap,
-  specialtyMap,
   subStatMap,
   WengineIdMap,
   wengineRarityMap,

@@ -1,7 +1,4 @@
-import type {
-  SpecialtyKey,
-  WengineRarityKey,
-} from '@genshin-optimizer/zzz/consts'
+import type { WengineRarityKey } from '@genshin-optimizer/zzz/consts'
 
 // libs\zzz\dm\src\dm\wengine\wengineIdMap.json
 export const WengineIdMap = {
@@ -111,16 +108,6 @@ export const WengineIdMap = {
   '14164': 'PlumeOfRebirth',
   '14165': 'RequiemAraneae',
   '14166': 'IridescentStarsong',
-} as const
-
-export const specialtyMap: Record<number, SpecialtyKey> = {
-  1: 'attack',
-  2: 'stun',
-  3: 'anomaly',
-  4: 'support',
-  5: 'defense',
-  6: 'rupture',
-  7: 'armorer',
 } as const
 
 export const wengineRarityMap: Record<number, WengineRarityKey> = {

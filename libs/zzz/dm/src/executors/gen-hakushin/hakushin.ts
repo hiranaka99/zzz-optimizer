@@ -4,7 +4,6 @@ import {
 } from '@genshin-optimizer/common/pipeline'
 import { objKeyValMap, objMap } from '@genshin-optimizer/common/util'
 import { HAKUSHIN_PATH } from '../../consts'
-import { DEBUG } from './debug'
 
 const URL_BASE = 'https://static.nanoka.cc/zzz/'
 const VERSION = '3.4'
@@ -82,8 +81,7 @@ async function getCategoryData(
   files: Record<string, string>
 ) {
   const indexData = (await fetchJsonFromUrl(
-    `${URL_BASE + VERSION}/${category}.json`,
-    DEBUG
+    `${URL_BASE + VERSION}/${category}.json`
   )) as Record<string, unknown>
   files[`${HAKUSHIN_PATH}/${category}.json`] = JSON.stringify(
     convertHakushinIndex(indexData)

@@ -44,7 +44,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: '.nvmrc'
-          cache: 'yarn'
+          # The repo already holds the Yarn cache.
+          package-manager-cache: false
       - name: Yarn install
         run: |
           yarn install --immutable

@@ -68,18 +68,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
-      - name: Get Cache Key
-        id: get-cache-key
-        run: |
-          echo "baseKey=$(cat .gitmodules | sha256sum | cut -d " " -f 1)" >> $GITHUB_OUTPUT
-          echo "key=$(git ls-tree -r HEAD | grep '^160000' | sha256sum | cut -d " " -f 1)" >> $GITHUB_OUTPUT
-      - uses: actions/cache/restore@v5
-        with:
-          path: .git/modules
-          key: submodule-${{ steps.get-cache-key.outputs.baseKey }}-${{ steps.get-cache-key.outputs.key }}
-          restore-keys: |
-            submodule-${{ steps.get-cache-key.outputs.baseKey }}
-      - uses: actions/checkout@v6
         with:
           submodules: true
       - uses: ./.github/actions/setup-workspace
@@ -124,18 +112,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
-      - name: Get Cache Key
-        id: get-cache-key
-        run: |
-          echo "baseKey=$(cat .gitmodules | sha256sum | cut -d " " -f 1)" >> $GITHUB_OUTPUT
-          echo "key=$(git ls-tree -r HEAD | grep '^160000' | sha256sum | cut -d " " -f 1)" >> $GITHUB_OUTPUT
-      - uses: actions/cache/restore@v5
-        with:
-          path: .git/modules
-          key: submodule-${{ steps.get-cache-key.outputs.baseKey }}-${{ steps.get-cache-key.outputs.key }}
-          restore-keys: |
-            submodule-${{ steps.get-cache-key.outputs.baseKey }}
       - uses: actions/checkout@v6
         with:
           submodules: true

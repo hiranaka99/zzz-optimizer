@@ -6,13 +6,7 @@ export const getCharactersJsonData = cached(
   () =>
     JSON.parse(readHakushinJSON('character.json')) as Record<
       string,
-      {
-        code: string // Internal code name probably
-        rank: number // => CharacterRarityKey
-        type: number // => SpecialtyKey
-        hit: number // =>AttackTypeKey
-        EN: string // Actual EN name
-      }
+      { EN: string }
     >
 )
 

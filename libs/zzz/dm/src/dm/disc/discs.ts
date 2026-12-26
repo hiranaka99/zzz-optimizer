@@ -2,22 +2,11 @@ import { nameToKey, objFilter, objMap } from '@genshin-optimizer/common/util'
 import { PROJROOT_PATH } from '../../consts'
 import { cached, readHakushinJSON } from '../../util'
 
-type discTrans = {
-  name: string
-  desc2: string
-  desc4: string
-}
 export const getDiscsJsonData = cached(
   () =>
     JSON.parse(readHakushinJSON('equipment.json')) as Record<
       string,
-      {
-        icon: string
-        EN: discTrans
-        KO: discTrans
-        CHS: discTrans
-        JA: discTrans
-      }
+      { EN: { name: string } }
     >
 )
 
