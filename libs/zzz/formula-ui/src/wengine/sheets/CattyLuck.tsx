@@ -1,5 +1,4 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as CattyLuck from '@genshin-optimizer/zzz/formula/meta/wengine/CattyLuck'
 import { fieldForBuff } from '../../char/sheetUtil'
@@ -8,13 +7,11 @@ import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'CattyLuck'
 const [chg, _ch] = trans('wengine', key)
-const icon = wengineAsset(key, 'icon')
 const cond = CattyLuck.conditionals
 const buff = CattyLuck.buffs
 
 const sheet: UISheetElement = {
   title: chg('phase'),
-  img: icon,
   documents: [
     {
       type: 'text',

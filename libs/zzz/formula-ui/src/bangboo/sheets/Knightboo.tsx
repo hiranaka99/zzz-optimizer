@@ -1,4 +1,3 @@
-import { bangbooAsset } from '@genshin-optimizer/zzz/assets/bangboos'
 import type { BangbooKey } from '@genshin-optimizer/zzz/consts'
 import * as Knightboo from '@genshin-optimizer/zzz/formula/meta/bangboo/Knightboo'
 import { fieldForBuff } from '../../char/sheetUtil'
@@ -14,7 +13,6 @@ const buff = Knightboo.buffs
 const sheet: BangbooUISheet = {
   additionalAbility: {
     title: chg('additionalAbility.name'),
-    img: bangbooAsset(key, 'icon'),
     documents: [
       {
         type: 'text',

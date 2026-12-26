@@ -5,7 +5,6 @@ import {
   type UISheetElement,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { read } from '@genshin-optimizer/pando/engine'
-import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import { defaultTeam } from '@genshin-optimizer/zzz/db'
 import { useTeam } from '@genshin-optimizer/zzz/db-ui'
@@ -26,7 +25,6 @@ import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'JoyauDore'
 const [chg, ch] = trans('wengine', key)
-const icon = wengineAsset(key, 'icon')
 const cond = JoyauDore.conditionals
 const buff = JoyauDore.buffs
 
@@ -113,7 +111,6 @@ function ContributorShares() {
 
 const sheet: UISheetElement = {
   title: chg('phase'),
-  img: icon,
   documents: [
     {
       type: 'text',

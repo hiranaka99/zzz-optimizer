@@ -1,4 +1,3 @@
-import { bangbooAsset } from '@genshin-optimizer/zzz/assets/bangboos'
 import type { BangbooKey } from '@genshin-optimizer/zzz/consts'
 import * as Snap from '@genshin-optimizer/zzz/formula/meta/bangboo/Snap'
 import { fieldForBuff } from '../../char/sheetUtil'
@@ -14,7 +13,6 @@ const buff = Snap.buffs
 const sheet: BangbooUISheet = {
   activeSkill: {
     title: chg('activeSkill.name'),
-    img: bangbooAsset(key, 'icon'),
     documents: [
       {
         type: 'text',

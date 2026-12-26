@@ -1,5 +1,4 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as BigCylinder from '@genshin-optimizer/zzz/formula/meta/wengine/BigCylinder'
 import dm from '@genshin-optimizer/zzz/stats/wengine/BigCylinder'
@@ -8,13 +7,11 @@ import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'BigCylinder'
 const [chg, ch] = trans('wengine', key)
-const icon = wengineAsset(key, 'icon')
 const buff = BigCylinder.buffs
 const formula = BigCylinder.formulas
 
 const sheet: UISheetElement = {
   title: chg('phase'),
-  img: icon,
   documents: [
     {
       type: 'text',
