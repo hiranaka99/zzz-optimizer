@@ -5,7 +5,6 @@ import {
   ConditionalValuesContext,
   SetConditionalContext,
   type SetConditionalFunc,
-  SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { Calculator as ZzzCalculator } from '@genshin-optimizer/zzz/formula'
@@ -62,19 +61,11 @@ export function VelinaSheet({
     <ThemeProvider theme={theme}>
       <CalcContext.Provider value={calc as Calculator}>
         <TagContext.Provider value={{ src: main, dst: main }}>
-          <SrcDstDisplayContext.Provider
-            value={{
-              srcDisplay: { [main]: main, Velina: 'Velina' },
-              dstDisplay: {},
-              showSrcPicker: false,
-            }}
-          >
-            <SetConditionalContext.Provider value={update ?? vi.fn()}>
-              <ConditionalValuesContext.Provider value={values}>
-                {children ?? <CharMechanicsGroupedDisplay charKey="Velina" />}
-              </ConditionalValuesContext.Provider>
-            </SetConditionalContext.Provider>
-          </SrcDstDisplayContext.Provider>
+          <SetConditionalContext.Provider value={update ?? vi.fn()}>
+            <ConditionalValuesContext.Provider value={values}>
+              {children ?? <CharMechanicsGroupedDisplay charKey="Velina" />}
+            </ConditionalValuesContext.Provider>
+          </SetConditionalContext.Provider>
         </TagContext.Provider>
       </CalcContext.Provider>
     </ThemeProvider>

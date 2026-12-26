@@ -4,7 +4,6 @@ import {
   ConditionalValuesContext,
   DocumentDisplay,
   SetConditionalContext,
-  SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
@@ -100,32 +99,28 @@ function Sheet({
     <ThemeProvider theme={theme}>
       <CalcContext.Provider value={calc as Calculator}>
         <TagContext.Provider value={{ src: key, dst: key }}>
-          <SrcDstDisplayContext.Provider
-            value={{ srcDisplay: { [key]: key }, dstDisplay: {} }}
-          >
-            <ConditionalValuesContext.Provider value={active}>
-              <SetConditionalContext.Provider
-                value={(sheet, name, src, dst, value) => {
-                  expect([sheet, src, dst]).toEqual(['anomaly', key, null])
-                  setValues({ ...values, [name]: value })
-                }}
-              >
-                <AnomalyTiming />
-                {key === 'Aria' &&
-                  charSheets.Aria!.core!.documents.map((document, i) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: The Core documents have a fixed order.
-                    <DocumentDisplay key={i} document={document} />
-                  ))}
-                <TagTitle tag={target.tag} />
-                <output>{result.val}</output>
-                {tooltip.deps.map((row, i) => (
-                  <div key={i}>
-                    {row.name} {row.formula}
-                  </div>
+          <ConditionalValuesContext.Provider value={active}>
+            <SetConditionalContext.Provider
+              value={(sheet, name, src, dst, value) => {
+                expect([sheet, src, dst]).toEqual(['anomaly', key, null])
+                setValues({ ...values, [name]: value })
+              }}
+            >
+              <AnomalyTiming />
+              {key === 'Aria' &&
+                charSheets.Aria!.core!.documents.map((document, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: The Core documents have a fixed order.
+                  <DocumentDisplay key={i} document={document} />
                 ))}
-              </SetConditionalContext.Provider>
-            </ConditionalValuesContext.Provider>
-          </SrcDstDisplayContext.Provider>
+              <TagTitle tag={target.tag} />
+              <output>{result.val}</output>
+              {tooltip.deps.map((row, i) => (
+                <div key={i}>
+                  {row.name} {row.formula}
+                </div>
+              ))}
+            </SetConditionalContext.Provider>
+          </ConditionalValuesContext.Provider>
         </TagContext.Provider>
       </CalcContext.Provider>
     </ThemeProvider>

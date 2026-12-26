@@ -4,7 +4,6 @@ import {
   ConditionalValuesContext,
   SetConditionalContext,
   type SetConditionalFunc,
-  SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
@@ -92,15 +91,11 @@ function renderSheet(mindscape: number) {
     <ThemeProvider theme={theme}>
       <CalcContext.Provider value={calc as Calculator}>
         <TagContext.Provider value={{ src: key, dst: key }}>
-          <SrcDstDisplayContext.Provider
-            value={{ srcDisplay: { Pyrois: key }, dstDisplay: {} }}
-          >
-            <ConditionalValuesContext.Provider value={active}>
-              <SetConditionalContext.Provider value={setConditional}>
-                <CharMechanicsGroupedDisplay charKey={key} />
-              </SetConditionalContext.Provider>
-            </ConditionalValuesContext.Provider>
-          </SrcDstDisplayContext.Provider>
+          <ConditionalValuesContext.Provider value={active}>
+            <SetConditionalContext.Provider value={setConditional}>
+              <CharMechanicsGroupedDisplay charKey={key} />
+            </SetConditionalContext.Provider>
+          </ConditionalValuesContext.Provider>
         </TagContext.Provider>
       </CalcContext.Provider>
     </ThemeProvider>

@@ -1,20 +1,16 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   ConditionalValuesContext,
   SetConditionalContext,
-  SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   getMainCharacterKey,
   type ICachedCharacter,
   type Team,
-  teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
 import {
   CharacterContext,
-  useStableTeamSlice,
   useTargetSetting,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
@@ -23,7 +19,6 @@ import {
   ResolvedOptTargetProvider,
   useSetConditionals,
 } from '@genshin-optimizer/zzz/formula-ui'
-import { CharacterName } from '@genshin-optimizer/zzz/ui/character'
 import { type ReactNode, useCallback, useMemo } from 'react'
 
 /**
@@ -46,19 +41,6 @@ export function SetupProvider({
 }) {
   const { key } = character
   const owner = getMainCharacterKey(team)
-  const members = useStableTeamSlice(team, teamCharacterKeys)
-  const srcDstDisplayContextValue = useMemo(() => {
-    const charDisplay = objKeyMap(members, (ck) => (
-      <CharacterName characterKey={ck} />
-    ))
-    return {
-      srcDisplay: charDisplay,
-      dstDisplay: charDisplay,
-      // ZZZ: src is TagContext / teammate card; dst picker deferred (too confusing).
-      showSrcPicker: false,
-      showDstPicker: false,
-    }
-  }, [members])
   const setConditionals = useSetConditionals(owner)
   const setConditional = useCallback<SetConditionalFunc>(
     (sheet, condKey, src, dst, condValue) =>
@@ -77,13 +59,11 @@ export function SetupProvider({
           discIds={character.equippedDiscs}
         >
           <ResolvedOptTargetProvider team={team}>
-            <SrcDstDisplayContext.Provider value={srcDstDisplayContextValue}>
-              <ConditionalValuesContext.Provider value={conditionals}>
-                <SetConditionalContext.Provider value={setConditional}>
-                  {children}
-                </SetConditionalContext.Provider>
-              </ConditionalValuesContext.Provider>
-            </SrcDstDisplayContext.Provider>
+            <ConditionalValuesContext.Provider value={conditionals}>
+              <SetConditionalContext.Provider value={setConditional}>
+                {children}
+              </SetConditionalContext.Provider>
+            </ConditionalValuesContext.Provider>
           </ResolvedOptTargetProvider>
         </CharCalcProvider>
       </TagContext.Provider>

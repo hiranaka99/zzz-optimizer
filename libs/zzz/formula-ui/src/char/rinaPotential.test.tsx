@@ -1,8 +1,5 @@
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  DocumentDisplay,
-  SrcDstDisplayContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
@@ -142,11 +139,7 @@ it('shows a teammate the ATK and DEF, but not her own PEN Ratio', () => {
     6,
     1,
     <TagContext.Provider value={{ src: key, dst: mate, preset: 'preset0' }}>
-      <SrcDstDisplayContext.Provider
-        value={{ srcDisplay: { [key]: key }, dstDisplay: {} }}
-      >
-        <TeammateCard />
-      </SrcDstDisplayContext.Provider>
+      <TeammateCard />
     </TagContext.Provider>
   )
   const rows = [...view.container.querySelectorAll('li')].map((row) =>

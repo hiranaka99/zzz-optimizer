@@ -4,7 +4,6 @@ import {
   ConditionalValuesContext,
   DocumentDisplay,
   SetConditionalContext,
-  SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { type Team, ZzzDatabase } from '@genshin-optimizer/zzz/db'
@@ -74,17 +73,13 @@ function setup(main: CharacterKey, mindscape: number) {
       >
         <CharacterContext.Provider value={character}>
           <ResolvedOptTargetProvider team={team}>
-            <SrcDstDisplayContext.Provider
-              value={{ srcDisplay: { [key]: key }, dstDisplay: {} }}
-            >
-              <SetConditionalContext.Provider value={() => {}}>
-                <ConditionalValuesContext.Provider
-                  value={team.frames[0].conditionals}
-                >
-                  {children}
-                </ConditionalValuesContext.Provider>
-              </SetConditionalContext.Provider>
-            </SrcDstDisplayContext.Provider>
+            <SetConditionalContext.Provider value={() => {}}>
+              <ConditionalValuesContext.Provider
+                value={team.frames[0].conditionals}
+              >
+                {children}
+              </ConditionalValuesContext.Provider>
+            </SetConditionalContext.Provider>
           </ResolvedOptTargetProvider>
         </CharacterContext.Provider>
       </CharCalcProvider>

@@ -5,7 +5,6 @@ import {
   ConditionalValuesContext,
   SetConditionalContext,
   type SetConditionalFunc,
-  SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   allAttributeKeys,
@@ -155,29 +154,20 @@ function renderSheet(
           team={team}
           discIds={character.equippedDiscs}
         >
-          <SrcDstDisplayContext.Provider
-            value={{
-              srcDisplay: { [agent]: agent },
-              dstDisplay: {},
-              showSrcPicker: false,
-              showDstPicker: false,
-            }}
+          <ConditionalValuesContext.Provider
+            value={team.frames[0].conditionals}
           >
-            <ConditionalValuesContext.Provider
-              value={team.frames[0].conditionals}
-            >
-              <SetConditionalContext.Provider value={setConditional}>
-                <CharMechanicsGroupedDisplay charKey={agent} />
-                {target && (
-                  <CharacterContext.Provider value={character}>
-                    <ResolvedOptTargetProvider team={team}>
-                      <EquippedTarget target={target} />
-                    </ResolvedOptTargetProvider>
-                  </CharacterContext.Provider>
-                )}
-              </SetConditionalContext.Provider>
-            </ConditionalValuesContext.Provider>
-          </SrcDstDisplayContext.Provider>
+            <SetConditionalContext.Provider value={setConditional}>
+              <CharMechanicsGroupedDisplay charKey={agent} />
+              {target && (
+                <CharacterContext.Provider value={character}>
+                  <ResolvedOptTargetProvider team={team}>
+                    <EquippedTarget target={target} />
+                  </ResolvedOptTargetProvider>
+                </CharacterContext.Provider>
+              )}
+            </SetConditionalContext.Provider>
+          </ConditionalValuesContext.Provider>
         </CharCalcProvider>
       </TagContext.Provider>
     )

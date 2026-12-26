@@ -8,7 +8,6 @@ import {
   DocumentDisplay,
   FieldsDisplay,
   SetConditionalContext,
-  SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   allBangbooKeys,
@@ -72,20 +71,11 @@ function Providers({
     <ThemeProvider theme={theme}>
       <CalcContext.Provider value={calculator}>
         <TagContext.Provider value={{ src: main, dst: main }}>
-          <SrcDstDisplayContext.Provider
-            value={{
-              srcDisplay: { [main]: main },
-              dstDisplay: {},
-              showSrcPicker: false,
-              showDstPicker: false,
-            }}
-          >
-            <SetConditionalContext.Provider value={vi.fn()}>
-              <ConditionalValuesContext.Provider value={[]}>
-                {children}
-              </ConditionalValuesContext.Provider>
-            </SetConditionalContext.Provider>
-          </SrcDstDisplayContext.Provider>
+          <SetConditionalContext.Provider value={vi.fn()}>
+            <ConditionalValuesContext.Provider value={[]}>
+              {children}
+            </ConditionalValuesContext.Provider>
+          </SetConditionalContext.Provider>
         </TagContext.Provider>
       </CalcContext.Provider>
     </ThemeProvider>

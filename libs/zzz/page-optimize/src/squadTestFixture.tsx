@@ -2,7 +2,6 @@ import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
   SetConditionalContext,
-  SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { ZzzDatabase } from '@genshin-optimizer/zzz/db'
@@ -44,9 +43,6 @@ function Squad({ main }: { main: CharacterKey }) {
   const wengine = useWengine(character.equippedWengine)
   const conditionals = useTargetSetting(main, 'conditionals')
   const set = useSetConditionals(main)
-  const members = Object.fromEntries(
-    team.teammates.map(({ characterKey }) => [characterKey, characterKey])
-  )
   return (
     <CharacterContext.Provider value={character}>
       <TagContext.Provider value={{ src: main, dst: main, preset: 'preset0' }}>
@@ -58,25 +54,16 @@ function Squad({ main }: { main: CharacterKey }) {
         >
           <ResolvedOptTargetProvider team={team}>
             <Score />
-            <SrcDstDisplayContext.Provider
-              value={{
-                srcDisplay: members,
-                dstDisplay: members,
-                showSrcPicker: false,
-                showDstPicker: false,
-              }}
-            >
-              <ConditionalValuesContext.Provider value={conditionals}>
-                <SetConditionalContext.Provider
-                  value={(sheet, condKey, src, dst, condValue) =>
-                    set([{ sheet, condKey, src, dst, condValue }])
-                  }
-                >
-                  {wengine && <WengineSheetDisplay wengine={wengine} />}
-                  <TeammatesSection />
-                </SetConditionalContext.Provider>
-              </ConditionalValuesContext.Provider>
-            </SrcDstDisplayContext.Provider>
+            <ConditionalValuesContext.Provider value={conditionals}>
+              <SetConditionalContext.Provider
+                value={(sheet, condKey, src, dst, condValue) =>
+                  set([{ sheet, condKey, src, dst, condValue }])
+                }
+              >
+                {wengine && <WengineSheetDisplay wengine={wengine} />}
+                <TeammatesSection />
+              </SetConditionalContext.Provider>
+            </ConditionalValuesContext.Provider>
           </ResolvedOptTargetProvider>
         </CharCalcProvider>
       </TagContext.Provider>

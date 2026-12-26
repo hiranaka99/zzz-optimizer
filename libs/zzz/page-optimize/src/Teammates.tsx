@@ -8,8 +8,6 @@ import {
   FieldDisplayList,
   SetConditionalContext,
   type SetConditionalFunc,
-  SrcDstDisplayContext,
-  type SrcDstDisplayContextObj,
   TagFieldDisplay,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { characterInterknot } from '@genshin-optimizer/zzz/assets/characters'
@@ -318,7 +316,6 @@ function TeammateConditionalProvider({
   // shows legacy All/main rows as checked.
   const setConditionals = useSetConditionals(mainCharacterKey)
   const parentConditionals = useContext(ConditionalValuesContext)
-  const parentSrcDstDisplay = useContext(SrcDstDisplayContext)
   const setConditional = useCallback<SetConditionalFunc>(
     (sheet, condKey, _src, _dst, condValue) => {
       const row = { sheet, condKey, src: teammateKey, dst: null, condValue }
@@ -339,22 +336,11 @@ function TeammateConditionalProvider({
       ),
     [parentConditionals, teammateKey, mainCharacterKey]
   )
-  const srcDstDisplay = useMemo(
-    () =>
-      mergeTeammateSrcDstDisplay(
-        parentSrcDstDisplay,
-        teammateKey,
-        mainCharacterKey
-      ),
-    [parentSrcDstDisplay, teammateKey, mainCharacterKey]
-  )
 
   return (
     <SetConditionalContext.Provider value={setConditional}>
       <ConditionalValuesContext.Provider value={teammateConditionals}>
-        <SrcDstDisplayContext.Provider value={srcDstDisplay}>
-          {children}
-        </SrcDstDisplayContext.Provider>
+        {children}
       </ConditionalValuesContext.Provider>
     </SetConditionalContext.Provider>
   )
@@ -464,27 +450,6 @@ function coalesceTeammateConditionals(
     }
   }
   return [...byCond.values()]
-}
-
-function mergeTeammateSrcDstDisplay(
-  parent: SrcDstDisplayContextObj,
-  teammateKey: CharacterKey,
-  mainCharacterKey: CharacterKey
-): SrcDstDisplayContextObj {
-  // Teammate card: src = this teammate, dst = main only (no All / other ally).
-  // Preserve picker flags from parent (ZZZ disables both for now).
-  return {
-    srcDisplay: {
-      [teammateKey]: <CharacterName characterKey={teammateKey} />,
-    },
-    dstDisplay: {
-      [mainCharacterKey]: parent.dstDisplay[mainCharacterKey] ?? (
-        <CharacterName characterKey={mainCharacterKey} />
-      ),
-    },
-    showSrcPicker: parent.showSrcPicker,
-    showDstPicker: parent.showDstPicker,
-  }
 }
 
 function hasAnyContent(...lists: ReadonlyArray<{ length: number }>) {

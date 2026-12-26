@@ -8,7 +8,6 @@ import {
   DocumentDisplay,
   FieldsDisplay,
   SetConditionalContext,
-  SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
@@ -590,33 +589,25 @@ function WhiteWaterBalladCard() {
   const { database } = useDatabaseContext()
   const { conditionals } = useTeam('Billy')!.frames[0]
   return (
-    <SrcDstDisplayContext.Provider
-      value={{
-        srcDisplay: { Billy: 'Billy' },
-        dstDisplay: {},
-        showSrcPicker: false,
+    <SetConditionalContext.Provider
+      value={(sheet, name, _src, _dst, value) => {
+        if (sheet === 'WhiteWaterBallad')
+          database.teams.setConditional(
+            'Billy',
+            sheet,
+            name,
+            'Billy',
+            null,
+            value
+          )
       }}
     >
-      <SetConditionalContext.Provider
-        value={(sheet, name, _src, _dst, value) => {
-          if (sheet === 'WhiteWaterBallad')
-            database.teams.setConditional(
-              'Billy',
-              sheet,
-              name,
-              'Billy',
-              null,
-              value
-            )
-        }}
-      >
-        <ConditionalValuesContext.Provider value={conditionals}>
-          <div data-testid="set">
-            <DiscSheetDisplay setKey="WhiteWaterBallad" />
-          </div>
-        </ConditionalValuesContext.Provider>
-      </SetConditionalContext.Provider>
-    </SrcDstDisplayContext.Provider>
+      <ConditionalValuesContext.Provider value={conditionals}>
+        <div data-testid="set">
+          <DiscSheetDisplay setKey="WhiteWaterBallad" />
+        </div>
+      </ConditionalValuesContext.Provider>
+    </SetConditionalContext.Provider>
   )
 }
 
@@ -1652,16 +1643,12 @@ it('keeps Mindscape labels stable through unrelated toggles and refreshes them o
   )
   const view = render(
     <ThemeProvider theme={theme}>
-      <SrcDstDisplayContext.Provider
-        value={{ srcDisplay: { Anby: 'Anby' }, dstDisplay: { Anby: 'Anby' } }}
-      >
-        <ConditionalsDisplay
-          conditional={{
-            metadata: { type: 'bool', sheet: 'Anby', name: 'test' },
-            label,
-          }}
-        />
-      </SrcDstDisplayContext.Provider>
+      <ConditionalsDisplay
+        conditional={{
+          metadata: { type: 'bool', sheet: 'Anby', name: 'test' },
+          label,
+        }}
+      />
     </ThemeProvider>,
     { wrapper }
   )
@@ -2007,7 +1994,6 @@ function openSheet(
 ) {
   const { wrapper, database } = setup(main, storage)
   const sources = [source, ...others]
-  const srcDisplay = Object.fromEntries(sources.map((key) => [key, key]))
   function Comparison() {
     const team = useTeam(main)!
     const score = useEquippedOptTargetValue()
@@ -2020,41 +2006,38 @@ function openSheet(
       <ThemeProvider theme={theme}>
         {ready && <output>{score}</output>}
         {stats}
-        <SrcDstDisplayContext.Provider
-          value={{ srcDisplay, dstDisplay: {}, showSrcPicker: false }}
+
+        <SetConditionalContext.Provider
+          value={(sheet, name, src, dst, value) => {
+            const owner = sources.find((key) => sheet === key && src === key)
+            if (owner && dst === null)
+              database.teams.setConditional(
+                main,
+                owner,
+                name,
+                owner,
+                dst,
+                value
+              )
+          }}
         >
-          <SetConditionalContext.Provider
-            value={(sheet, name, src, dst, value) => {
-              const owner = sources.find((key) => sheet === key && src === key)
-              if (owner && dst === null)
-                database.teams.setConditional(
-                  main,
-                  owner,
-                  name,
-                  owner,
-                  dst,
-                  value
-                )
-            }}
+          <ConditionalValuesContext.Provider
+            value={team.frames[0].conditionals}
           >
-            <ConditionalValuesContext.Provider
-              value={team.frames[0].conditionals}
-            >
-              {sources.map((key) =>
-                main === key ? (
-                  <CharMechanicsGroupedDisplay key={key} charKey={key} />
-                ) : (
-                  <TagContext.Provider
-                    key={key}
-                    value={{ src: key, dst: main, preset: 'preset0' }}
-                  >
-                    <TeamBuffs teammateKey={key} />
-                  </TagContext.Provider>
-                )
-              )}
-            </ConditionalValuesContext.Provider>
-          </SetConditionalContext.Provider>
-        </SrcDstDisplayContext.Provider>
+            {sources.map((key) =>
+              main === key ? (
+                <CharMechanicsGroupedDisplay key={key} charKey={key} />
+              ) : (
+                <TagContext.Provider
+                  key={key}
+                  value={{ src: key, dst: main, preset: 'preset0' }}
+                >
+                  <TeamBuffs teammateKey={key} />
+                </TagContext.Provider>
+              )
+            )}
+          </ConditionalValuesContext.Provider>
+        </SetConditionalContext.Provider>
       </ThemeProvider>
     )
   }
@@ -2331,17 +2314,13 @@ it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy 
   const { result } = renderHook(useEquippedOptTargetValue, { wrapper })
   const view = render(
     <ThemeProvider theme={theme}>
-      <SrcDstDisplayContext.Provider
-        value={{ srcDisplay: { Remielle: key }, dstDisplay: {} }}
-      >
-        <SetConditionalContext.Provider value={vi.fn()}>
-          <ConditionalValuesContext.Provider
-            value={teams.get(key)!.frames[0].conditionals}
-          >
-            <CharMechanicsGroupedDisplay charKey={key} />
-          </ConditionalValuesContext.Provider>
-        </SetConditionalContext.Provider>
-      </SrcDstDisplayContext.Provider>
+      <SetConditionalContext.Provider value={vi.fn()}>
+        <ConditionalValuesContext.Provider
+          value={teams.get(key)!.frames[0].conditionals}
+        >
+          <CharMechanicsGroupedDisplay charKey={key} />
+        </ConditionalValuesContext.Provider>
+      </SetConditionalContext.Provider>
     </ThemeProvider>,
     { wrapper }
   )

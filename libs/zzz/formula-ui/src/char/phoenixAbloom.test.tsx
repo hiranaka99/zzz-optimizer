@@ -3,7 +3,6 @@ import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
   SetConditionalContext,
-  SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
@@ -126,23 +125,19 @@ it('shows each multiplier, bonus and hit next to its setting', () => {
     <ThemeProvider theme={theme}>
       <CalcContext.Provider value={calc as Calculator}>
         <TagContext.Provider value={{ src: key, dst: key }}>
-          <SrcDstDisplayContext.Provider
-            value={{ srcDisplay: { [key]: key }, dstDisplay: {} }}
-          >
-            <SetConditionalContext.Provider value={vi.fn()}>
-              <ConditionalValuesContext.Provider
-                value={settings.map((condKey) => ({
-                  sheet: key,
-                  src: key,
-                  dst: null,
-                  condKey,
-                  condValue: 1,
-                }))}
-              >
-                <CharMechanicsGroupedDisplay charKey={key} />
-              </ConditionalValuesContext.Provider>
-            </SetConditionalContext.Provider>
-          </SrcDstDisplayContext.Provider>
+          <SetConditionalContext.Provider value={vi.fn()}>
+            <ConditionalValuesContext.Provider
+              value={settings.map((condKey) => ({
+                sheet: key,
+                src: key,
+                dst: null,
+                condKey,
+                condValue: 1,
+              }))}
+            >
+              <CharMechanicsGroupedDisplay charKey={key} />
+            </ConditionalValuesContext.Provider>
+          </SetConditionalContext.Provider>
         </TagContext.Provider>
       </CalcContext.Provider>
     </ThemeProvider>

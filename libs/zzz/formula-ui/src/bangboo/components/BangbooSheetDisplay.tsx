@@ -5,7 +5,6 @@ import {
   DocumentDisplay,
   SetConditionalContext,
   type SetConditionalFunc,
-  SrcDstDisplayContext,
   type UISheetElement,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
@@ -126,15 +125,6 @@ function MemberConditional({
     [conditional, member]
   )
   const tag = useMemo(() => agentTag(member), [member])
-  const srcDstDisplay = useMemo(
-    () => ({
-      srcDisplay: { [member]: <CharacterName characterKey={member} /> },
-      dstDisplay: {},
-      showSrcPicker: false,
-      showDstPicker: false,
-    }),
-    [member]
-  )
   const values = useMemo(
     () =>
       conditionals
@@ -146,13 +136,11 @@ function MemberConditional({
     setConditional(member, condKey, value)
   return (
     <TagContext.Provider value={tag}>
-      <SrcDstDisplayContext.Provider value={srcDstDisplay}>
-        <ConditionalValuesContext.Provider value={values}>
-          <SetConditionalContext.Provider value={set}>
-            <DocumentDisplay document={document} bgt="light" />
-          </SetConditionalContext.Provider>
-        </ConditionalValuesContext.Provider>
-      </SrcDstDisplayContext.Provider>
+      <ConditionalValuesContext.Provider value={values}>
+        <SetConditionalContext.Provider value={set}>
+          <DocumentDisplay document={document} bgt="light" />
+        </SetConditionalContext.Provider>
+      </ConditionalValuesContext.Provider>
     </TagContext.Provider>
   )
 }

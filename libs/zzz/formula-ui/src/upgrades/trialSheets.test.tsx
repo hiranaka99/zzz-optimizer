@@ -1,8 +1,5 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
-import {
-  SetConditionalContext,
-  SrcDstDisplayContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import { SetConditionalContext } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   allWengineKeys,
   type CharacterKey,
@@ -73,43 +70,33 @@ function TrialSheet({
     },
     [onChange]
   )
-  const names = { [wearer]: wearer }
   return (
     <ThemeProvider theme={theme}>
       <DatabaseContext.Provider
         value={{ database, databases: [database], setDatabase: () => {} }}
       >
         <CharacterContext.Provider value={database.chars.get(wearer)!}>
-          <SrcDstDisplayContext.Provider
-            value={{
-              srcDisplay: names,
-              dstDisplay: names,
-              showSrcPicker: false,
-              showDstPicker: false,
-            }}
+          <SetConditionalContext.Provider
+            value={(sheet, condKey, src, dst, value) =>
+              database.teams.setConditionals(wearer, [
+                {
+                  sheet,
+                  condKey,
+                  src,
+                  dst,
+                  condValue: value,
+                } as TeamConditional,
+              ])
+            }
           >
-            <SetConditionalContext.Provider
-              value={(sheet, condKey, src, dst, value) =>
-                database.teams.setConditionals(wearer, [
-                  {
-                    sheet,
-                    condKey,
-                    src,
-                    dst,
-                    condValue: value,
-                  } as TeamConditional,
-                ])
-              }
+            <TrialSheetProvider
+              setup={setup}
+              change={change}
+              onConditionals={onConditionals}
             >
-              <TrialSheetProvider
-                setup={setup}
-                change={change}
-                onConditionals={onConditionals}
-              >
-                <WengineSheetDisplay wengine={wengine} />
-              </TrialSheetProvider>
-            </SetConditionalContext.Provider>
-          </SrcDstDisplayContext.Provider>
+              <WengineSheetDisplay wengine={wengine} />
+            </TrialSheetProvider>
+          </SetConditionalContext.Provider>
         </CharacterContext.Provider>
       </DatabaseContext.Provider>
     </ThemeProvider>

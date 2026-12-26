@@ -3,7 +3,6 @@ import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
   SetConditionalContext,
-  SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
@@ -74,15 +73,11 @@ it('shows the Core Passive CRIT DMG, Daze and ATK fields', () => {
     <ThemeProvider theme={theme}>
       <CalcContext.Provider value={calc as Calculator}>
         <TagContext.Provider value={{ src: key, dst: key }}>
-          <SrcDstDisplayContext.Provider
-            value={{ srcDisplay: { [key]: key }, dstDisplay: {} }}
-          >
-            <SetConditionalContext.Provider value={vi.fn()}>
-              <ConditionalValuesContext.Provider value={[]}>
-                <CharMechanicsGroupedDisplay charKey={key} />
-              </ConditionalValuesContext.Provider>
-            </SetConditionalContext.Provider>
-          </SrcDstDisplayContext.Provider>
+          <SetConditionalContext.Provider value={vi.fn()}>
+            <ConditionalValuesContext.Provider value={[]}>
+              <CharMechanicsGroupedDisplay charKey={key} />
+            </ConditionalValuesContext.Provider>
+          </SetConditionalContext.Provider>
         </TagContext.Provider>
       </CalcContext.Provider>
     </ThemeProvider>
