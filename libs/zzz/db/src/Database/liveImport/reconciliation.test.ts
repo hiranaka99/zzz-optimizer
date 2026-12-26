@@ -977,6 +977,72 @@ it('keeps the approved slot link through manual file preview and installation wi
   expect(current.wengines.get(second.wengineId)?.level).toBe(60)
 })
 
+// The game's next full inventory, with both copies unchanged.
+const resync = { ...snapshot, seq: 2 }
+const discIdOf = (db: ZzzDatabase, list: string, build: number) =>
+  db.generatedBuildList.get(list)!.builds[build].discIds['6']
+
+it.each([
+  ['this app', (id: string) => id],
+  ['a scanner', () => undefined],
+  ['another copy of this app', () => 'zzz_disc_40'],
+])(
+  'keeps the link of a disc that a file from %s changes',
+  async (_name, fileId) => {
+    const { db, choices, first, second, list } = setup()
+    approve(db, choices)
+    const file = JSON.parse(JSON.stringify(db.exportZOOD()))
+    for (const row of file.discs)
+      if (row.id === second.discId) {
+        row.level = 3
+        row.substats.push({ key: 'crit_dmg_', upgrades: 1 })
+        row.id = fileId(row.id)
+      }
+    delete file.generatedBuildList
+    const { importedDatabase } = previewZOOD(db, file, true, false)
+    await replaceWith(db, importedDatabase)
+    const current = new ZzzDatabase(1, importedDatabase.storage)
+    expect(current.discs.get(second.discId)?.level).toBe(3)
+    expect(current.liveImport.gameId(second.discId)).toBe('disc:103')
+    expect(current.liveImport.apply(resync)).toBe('applied')
+    expect([...current.discs.keys].sort()).toEqual(
+      [first.discId, second.discId].sort()
+    )
+    expect(current.discs.get(second.discId)?.level).toBe(0)
+    expect(discIdOf(current, list, 1)).toBe(second.discId)
+  }
+)
+
+it('keeps the link of a disc whose ID another disc has in the file', () => {
+  const { db, choices, second } = setup()
+  approve(db, choices)
+  const file = JSON.parse(JSON.stringify(db.exportZOOD()))
+  file.discs = [
+    { ...file.discs[0], id: second.discId, setKey: 'WoodpeckerElectro' },
+  ]
+  const { importedDatabase, importResult } = previewZOOD(db, file, true, false)
+  const { discs, liveImport } = importedDatabase
+  expect(discs.size).toBe(3)
+  expect(discs.get(second.discId)?.setKey).toBe('SwingJazz')
+  expect(liveImport.gameId(second.discId)).toBe('disc:103')
+  const added = importResult.discIds.get(second.discId)!
+  expect(discs.get(added)?.setKey).toBe('WoodpeckerElectro')
+  expect(liveImport.gameId(added)).toBeUndefined()
+})
+
+it('forgets the link of a disc that an upload removes', () => {
+  const { db, choices, first, second } = setup()
+  approve(db, choices)
+  const file = JSON.parse(JSON.stringify(db.exportZOOD()))
+  file.discs = file.discs.filter(
+    ({ id }: { id: string }) => id === first.discId
+  )
+  const { importedDatabase } = previewZOOD(db, file, false, false)
+  expect(importedDatabase.discs.keys).toEqual([first.discId])
+  expect(importedDatabase.liveImport.gameId(second.discId)).toBeUndefined()
+  expect(importedDatabase.liveImport.gameId(first.discId)).toBe('disc:104')
+})
+
 it('exposes proposed Agent and gear changes and requires review for possible upgrades', () => {
   const { db, first } = setup()
   const review = db.liveImport.preview(next)
