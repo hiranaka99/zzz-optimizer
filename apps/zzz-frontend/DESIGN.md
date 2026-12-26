@@ -234,7 +234,7 @@ A deep ink-navy shell in three tonal steps, one cobalt for primary actions, and 
 ### Game-semantic colours
 These come from the game and mean exactly one thing each. Use them for icons, chips, text tints and small accents attached to that meaning. Never use them for chrome.
 - **Elements:** Fire (`element-fire`), Ice (`element-ice`), Electric (`element-electric`), Frost (`element-frost`), Physical (`element-physical`), Ether (`element-ether`), Wind (`element-wind`), Lumiflux (`element-lumiflux`). Several also define a hotter `light` variant in the theme for emphasis. The Optimize command bar's character button takes the agent's element colour, which is the element fact, not decoration.
-- **Ranks:** S (`rank-s`), A (`rank-a`), B (`rank-b`). Disc and W-Engine art backgrounds use rarity gradients (`.grad-S`, `.grad-A`, `.grad-B` in `apps/zzz-frontend/src/styles.scss`), which run from a muted dark corner to the rank's warm, violet or teal colour. Row cards ring their circular art in the rank colour.
+- **Ranks:** S (`rank-s`), A (`rank-a`), B (`rank-b`). Disc and W-Engine art backgrounds use rarity gradients (`.grad-S`, `.grad-A`, `.grad-B` in `apps/zzz-frontend/src/styles.css`), which run from a muted dark corner to the rank's warm, violet or teal colour. Row cards ring their circular art in the rank colour.
 - **Mindscapes:** active (`mindscape-on`) and inactive (`mindscape-off`).
 - **Substat roll quality:** `roll1` to `roll6` in the common theme, running from grey through green and teal to violet.
 

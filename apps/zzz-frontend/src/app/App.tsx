@@ -25,7 +25,7 @@ import {
 import { type ReactNode, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
-import '../styles.scss'
+import '../styles.css'
 import { CharactersRoute } from './CharactersRoute'
 import { ErrorBoundary } from './ErrorBoundary'
 import { ErrorMessage } from './ErrorMessage'

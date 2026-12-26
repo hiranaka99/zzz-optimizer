@@ -13,9 +13,6 @@
       "inputs": ["default", "^production"],
       "cache": true
     },
-    "publish": {
-      "dependsOn": ["build"]
-    },
     "typecheck": {
       "options": {
         "args": ["--incremental", "--checkers", "4"]
@@ -35,18 +32,6 @@
       "cache": true,
       "dependsOn": ["^build"],
       "inputs": ["production", "^production"]
-    },
-    "@nx/esbuild:esbuild": {
-      "cache": true,
-      "dependsOn": ["^build"],
-      "inputs": [
-        "production",
-        "^production",
-        {
-          "dependentTasksOutputFiles": "**/*",
-          "transitive": true
-        }
-      ]
     }
   },
   "namedInputs": {
@@ -60,36 +45,7 @@
       "!{projectRoot}/vitest.config.mts",
       "!{projectRoot}/src/test-setup.[jt]s"
     ],
-    "sharedGlobals": ["{workspaceRoot}/babel.config.json"]
-  },
-  "generators": {
-    "@nx/web:application": {
-      "style": "scss",
-      "linter": "biome",
-      "unitTestRunner": "vitest",
-      "e2eTestRunner": "none"
-    },
-    "@nx/web:library": {
-      "style": "scss",
-      "linter": "biome",
-      "unitTestRunner": "vitest"
-    },
-    "@nx/react": {
-      "application": {
-        "babel": true,
-        "style": "@emotion/styled",
-        "linter": "biome",
-        "bundler": "webpack"
-      },
-      "component": {
-        "style": "@emotion/styled"
-      },
-      "library": {
-        "style": "@emotion/styled",
-        "linter": "biome",
-        "unitTestRunner": "none"
-      }
-    }
+    "sharedGlobals": ["{workspaceRoot}/tsconfig.base.json"]
   },
   "affected": {
     "defaultBase": "master",
@@ -119,6 +75,5 @@
       "plugin": "@genshin-optimizer/typecheck"
     }
   ],
-  "nxCloudAccessToken_disabled": "MTMwNzFkNGItNDI5OC00MTAwLTliMzItMDYzYzhjNzRiMTVifHJlYWQtd3JpdGU=",
   "analytics": false
 }
