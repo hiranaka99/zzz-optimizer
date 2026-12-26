@@ -31,7 +31,9 @@ const sheet = registerDisc(
   ),
   registerBuff(
     'set4_atk_',
-    ownBuff.combat.atk_.add(exSpecialUltUsed.ifOn(percent(0.1))),
+    ownBuff.combat.atk_.add(
+      cmpGE(discCount, 4, exSpecialUltUsed.ifOn(percent(0.1)))
+    ),
     showCond4Set
   )
 )
