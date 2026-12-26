@@ -49,10 +49,8 @@ const m4_basic_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -146,7 +144,6 @@ const sheet = register(
     ...mindscapeGate(6, statScaledBaseDmg(own.final.sheerForce, dm.m6.dmg))
   ),
 
-  // Buffs
   registerBuff(
     'core_sheerForce',
     ownBuff.combat.sheerForce.add(

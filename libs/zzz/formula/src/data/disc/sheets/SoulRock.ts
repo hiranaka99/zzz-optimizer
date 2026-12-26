@@ -12,10 +12,8 @@ const { hitLostHp } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   registerBuff(
     'dmg_red_',
     ownBuff.combat.dmg_red_.add(cmpGE(discCount, 4, hitLostHp.ifOn(0.4))),

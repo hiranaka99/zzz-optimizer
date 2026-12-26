@@ -48,14 +48,11 @@ const m2_physical_dmg_ = ownBuff.combat.dmg_.physical.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'special',
@@ -108,7 +105,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_physical_anomBuildup_',
     ownBuff.combat.anomBuildup_.physical.add(

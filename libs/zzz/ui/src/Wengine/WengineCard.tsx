@@ -208,7 +208,6 @@ export function WengineCardObj({
                     />{' '}
                   </Box>
                 </Box>
-                {/* Main stats */}
               </CardContent>
             </CardThemed>
             <Stack spacing={1} sx={{ pt: 1 }}>

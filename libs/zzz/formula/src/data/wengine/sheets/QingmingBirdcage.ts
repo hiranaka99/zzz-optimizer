@@ -36,7 +36,6 @@ const ult_exSpecial_ether_sheer_dmg_ = cmpSpecialtyAndEquipped(
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
   registerBuff(
@@ -46,7 +45,6 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
-  // Conditional buffs
   registerBuff(
     'qingmingCompanionStacks_ether_dmg_',
     ownBuff.combat.dmg_.ether.add(

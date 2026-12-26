@@ -182,7 +182,6 @@ function Content() {
       }}
     >
       <Header anchor="back-to-top-anchor" />
-      {/* Main content */}
       <Box
         sx={{
           display: 'flex',
@@ -190,7 +189,6 @@ function Content() {
           alignItems: 'flex-start',
         }}
       >
-        {/* Content */}
         <Container maxWidth={false} sx={{ px: { xs: 0.5, sm: 1, md: 3 } }}>
           <ErrorBoundary
             resetKeys={[location, database]}

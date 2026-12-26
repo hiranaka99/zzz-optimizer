@@ -24,10 +24,8 @@ const { hpDecreased } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'ice_sheer_dmg_',
     ownBuff.combat.sheer_dmg_.ice.add(

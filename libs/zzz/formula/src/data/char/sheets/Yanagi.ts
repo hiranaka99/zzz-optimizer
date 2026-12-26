@@ -52,10 +52,8 @@ const m2_exSpecial_electric_anomBuildup_ =
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -103,7 +101,6 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'special',
@@ -116,7 +113,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'basic_electric_dmg_',
     ownBuff.combat.dmg_.electric.add(jougen.ifOn(percent(0.1)))

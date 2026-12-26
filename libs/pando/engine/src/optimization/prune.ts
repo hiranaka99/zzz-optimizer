@@ -172,7 +172,6 @@ export class State<I extends OP, ID> implements PruneResult<I, ID> {
     this.#nodes = nodes
     this.#nodeRanges = this.#monotonicities = undefined
   }
-  /** Equivalent roots keep the same read monotonicities for work splitting. */
   simplify() {
     this.#nodes = simplify(this.#nodes)
     this.#nodeRanges = undefined

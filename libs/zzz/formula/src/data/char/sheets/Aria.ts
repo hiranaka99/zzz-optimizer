@@ -42,7 +42,7 @@ const m1Ignore = cmpGE(
 )
 const buildupResIgn = ownBuff.formula.anomBuildupResIgn_.ether
 
-// 3.4 char_Aria_gen.json:138–141,238. OnHitOther has no filter, so it covers
+// 3.4 char_Aria_gen.json `mindscapes.2`. OnHitOther has no filter, so it covers
 // every direct hit she deals, including Sunna's Cat's Gaze when she triggers it.
 // OnBuffDamageHitOther requires Aria_TriggerBuffAttack, her Perfect Pitch Abloom.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Aria_Talent_02.json#L41-L97
@@ -70,10 +70,8 @@ const m6_ether_dmg_ = ownBuff.combat.dmg_.ether.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -106,7 +104,7 @@ const sheet = register(
 
   ariaAbloom,
 
-  // 3.4 char_Aria_gen.json:221–227. Aria counts once for her specialty
+  // 3.4 char_Aria_gen.json `ability`. Aria counts once for her specialty
   // and once for her faction. Any further match enables one squad extension.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_MathSkill.json#L53-L92
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L16059-L16064
@@ -128,7 +126,6 @@ const sheet = register(
     true
   ),
 
-  // Buffs
   // Listed once, with the Abloom entry below
   namedEntries('m2_defIgn_', ownBuff.combat.direct_defIgn_.add(m2Ignore)),
   registerBuff(

@@ -23,10 +23,8 @@ const { etherVeilActive } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'enerRegen',
     ownBuff.combat.enerRegen.add(
@@ -35,7 +33,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   registerBuff(
     'common_dmg_',
     teamBuff.combat.common_dmg_.addOnce(

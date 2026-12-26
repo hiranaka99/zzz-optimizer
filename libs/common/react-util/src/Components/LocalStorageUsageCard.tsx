@@ -170,7 +170,6 @@ export function LocalStorageUsageCard() {
               currentPercent -= percent
               return prog
             })}
-          {/* Text next to circle bars */}
           <Typography variant="h6">
             <Box
               component="span"
@@ -209,7 +208,6 @@ export function LocalStorageUsageCard() {
             </Box>
           </Typography>
         </Box>
-        {/* Table */}
         <Box
           sx={{
             display: 'flex',

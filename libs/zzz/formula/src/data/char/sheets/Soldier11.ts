@@ -73,10 +73,8 @@ const fireSuppressionBuffs = [core_common_dmg_, m6_fire_resIgn_]
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -127,7 +125,6 @@ const sheet = register(
       'atk',
       undefined
     ),
-    // Per-hit buffs
     ...([0, 1, 2, 3] as const).map((hit) =>
       dmgDazeAndAnomOverride(
         dm,
@@ -176,7 +173,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_common_dmg_',
     core_common_dmg_,

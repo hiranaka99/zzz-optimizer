@@ -34,11 +34,9 @@ const baseTag = getBaseTag(data_gen)
 
 /**
  * Numbers that no generated stat carries. Each one exists only in the skill
- * description text (`char_Kafka_gen.json`) or as an unparsed `{CAL:…}` string
- * in `calcedParams` of `libs/zzz/stats/Data/Characters/Kafka.json`, which no
- * sheet reads. The source strings are quoted verbatim above each entry: search
- * for them after a data bump and re-check the numbers. Every other number on
- * this sheet is read from the data map.
+ * description text (`char_Kafka_gen.json`), quoted verbatim above each entry:
+ * search for it after a data bump and re-check the numbers. Every other number
+ * on this sheet is read from the data map.
  *
  * A share of Kafka's Anomaly Proficiency that grows with a skill level is a
  * `LevelScaling` pair, read with `atSkillLevel`.
@@ -54,7 +52,6 @@ const textValues = {
   // DMG, plus additional DMG equal to
   // <ct color=#2BAD00>{CAL:110+AvatarSkillLevel(0)*10,1,2}%</ct> of Kafka's
   // Anomaly Proficiency."
-  // calcedParams.basic.BasicAttackTorture: "{CAL:110+basicLevel*10,1,2}%"
   basic_lightningSurge: {
     disorder_: 0.01,
     anomProf_: { base: 1.1, perLevel: 0.1 },
@@ -65,8 +62,6 @@ const textValues = {
   // <ct color=#FFFFFF>Disorder</ct> DMG, plus additional DMG equal to
   // <ct color=#2BAD00>{CAL:1040+AvatarSkillLevel(1)*80,1,2}%</ct> of Kafka's
   // Anomaly Proficiency."
-  // calcedParams.special.EXSpecialAttackNocturneHuntRecitative:
-  // "{CAL:1040+specialLevel*80,1,2}%"
   exSpecial_lightningSurge: {
     disorder_: 0.15,
     anomProf_: { base: 10.4, perLevel: 0.8 },
@@ -75,15 +70,11 @@ const textValues = {
   // 25% of the original <ct color=#FFFFFF>Disorder</ct> DMG, plus additional
   // DMG equal to <ct color=#2BAD00>{CAL:14.2+AvatarSkillLevel(0)*1.15,100,2}%</ct>
   // of Kafka's Anomaly Proficiency."
-  // calcedParams.basic.BasicAttackDiscordantEcho:
-  // "{CAL:14.2+basicLevel*1.15,100,2}%"
   // Ultimate: Requiem for Yesterday, the same numbers at the Chain Attack
   // level. Description text: "This deals DMG equal to 25% of the original
   // <ct color=#FFFFFF>Disorder</ct> plus an additional
   // <ct color=#2BAD00>{CAL:14.2+AvatarSkillLevel(3)*1.15,100,2}%</ct> of
   // Kafka's Anomaly Proficiency."
-  // calcedParams.chain.UltimateRequiemForYesterday:
-  // "{CAL:14.2+chainLevel*1.15,100,2}%"
   polarityDisorder: {
     disorder_: 0.25,
     anomProf_: { base: 14.2, perLevel: 1.15 },
@@ -161,19 +152,12 @@ function exSpecialHits(
  * Polarity Disorder uses the Attribute Anomaly the target has: in-game tooltip
  * 3000008, `libs/zzz/dm-localization/assets/locales/en/tooltips_gen.json`
  *
- * Her Polarity Disorders use the original Disorder of whoever built the Anomaly:
- * "The Disorder effect is calculated based on the original Anomaly"
- * (tooltips_gen.json 3000003). This is inferred from Yanagi's Polarity Disorder,
- * which followed Velina's ATK in 3.4 captures. Both of Kafka's set the same
- * attack properties as hers (`Actor_DisorderByAttackProperty`,
- * `Actor_DisorderDamageRatio`), and add the share of Kafka's own Anomaly
- * Proficiency (`property(ElementMystery_Battle)`). The builder's stored
+ * Her Polarity Disorders use the original Disorder of whoever built the Anomaly,
+ * see `fromBuilder` of `enemyDisorderDmg`. Both add the share of Kafka's own
+ * Anomaly Proficiency (`property(ElementMystery_Battle)`). The builder's stored
  * multipliers (AP, DMG Bonus, DEF, level) scale that share too, as Velina's did
  * for Yanagi's. Not confirmed on a capture of Kafka's own.
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Kafka_ExSpecial_Disorder.json#L253-L425
- * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L124-L165
- * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L392-L424
- * https://github.com/hiranaka99/zzz-optimizer/issues/276#issuecomment-7871838914
  *
  * Her Lightning Surges still use Kafka's stats, whoever built the Anomaly. Whose
  * they use in game is unverified.
@@ -220,14 +204,11 @@ function disorderHit(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Per-hit buffs
     ...exSpecialHits('EXSpecialAttackNocturneHuntAria', aria_anomBuildup_),
     ...exSpecialHits(
       'EXSpecialAttackNocturneHuntRecitative',
@@ -297,7 +278,6 @@ const sheet = register(
     }
   ),
 
-  // Core Passive
   registerBuff(
     'core_anomProf',
     ownBuff.combat.anomProf.add(subscript(char.core, dm.core.anomProf))
@@ -310,7 +290,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'ability_anomMas',
     ownBuff.combat.anomMas.add(
@@ -339,7 +318,6 @@ const sheet = register(
     false
   ),
 
-  // Mindscapes
   registerBuff(
     'm1_disorder_buff_',
     teamBuff.combat.buff_.addWithDmgType(

@@ -120,10 +120,8 @@ const boarHit = (
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -180,7 +178,6 @@ const sheet = register(
     core_atk
   ),
 
-  // Buffs
   registerBuff(
     'exSpecial_atk',
     teamBuff.combat.atk.add(

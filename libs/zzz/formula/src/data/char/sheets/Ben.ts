@@ -46,10 +46,8 @@ const m2_blockCounter_flat_dmg = ownBuff.combat.flat_dmg.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -107,7 +105,6 @@ const sheet = register(
       m2_blockCounter_flat_dmg,
       m4_dmg_
     ),
-    // Per-hit buffs
     // The Block Counter is one of the EX Special Attack's own DMG rows:
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1121.json#L714-L819
     dmgDazeAndAnomOverride(
@@ -132,7 +129,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_atk',
     ownBuff.initial.atk.add(

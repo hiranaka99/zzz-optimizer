@@ -22,10 +22,8 @@ const { exSpecialUsed } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'cond_basic_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(

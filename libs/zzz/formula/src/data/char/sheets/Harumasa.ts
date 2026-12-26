@@ -67,10 +67,8 @@ const finishingSlashBuffs = [
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -117,7 +115,6 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'dodge',
@@ -186,7 +183,6 @@ const sheet = register(
     ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
-  // Buffs
   // The base kit's Core Passive covers only Slash. The Ultimate needs
   // `Harumasa_Upgrade_01`:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/HarumasaAbility/Harumasa_UniqueSkill.json#L39-L59

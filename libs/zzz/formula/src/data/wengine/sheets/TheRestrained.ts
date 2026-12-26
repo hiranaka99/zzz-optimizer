@@ -16,10 +16,8 @@ const { dmg_daze_ } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'basic_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(

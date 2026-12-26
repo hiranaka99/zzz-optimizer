@@ -109,10 +109,8 @@ const m1_charged_dazeInc_ = [
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -166,7 +164,6 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -264,7 +261,6 @@ const sheet = register(
     ...mindscapeGate(4, prod(own.final.hp, percent(dm.m4.shield)))
   ),
 
-  // Buffs
   registerBuff(
     'core_basic_dazeInc_',
     core_basic_dazeInc_,

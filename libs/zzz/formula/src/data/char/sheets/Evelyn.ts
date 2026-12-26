@@ -30,10 +30,8 @@ const { binding_seal, enemy_bound, m4_shield_exists } = allBoolConditionals(key)
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -95,7 +93,6 @@ const sheet = register(
     ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
-  // Buffs
   registerBuff(
     'core_crit_',
     ownBuff.combat.crit_.add(
@@ -134,7 +131,7 @@ const sheet = register(
       )
     )
   ),
-  // The game ignores DEF in `OnHitOther`, which only covers direct hits (#378):
+  // Ignores DEF in `OnHitOther`, see libs/zzz/docs/res-and-def-ignore.md:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/EvelynAbility/Evelyn_Talent_01.json#L112-L142
   registerBuff(
     'm1_defIgn_',

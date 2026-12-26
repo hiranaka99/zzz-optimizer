@@ -66,10 +66,8 @@ const abloomDefIgn = {
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
 
   // The fixed part of the heal. The game also returns the HP that Ultimate:
@@ -86,7 +84,6 @@ const sheet = register(
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Pheony_AutoRebirth.json#L321-L326
   customHeal('rebirth_heal', prod(own.final.hp, percent(dm.core.hpRecovery))),
 
-  // Buffs
   abloomSource({
     name: 'basicAbloomDmg',
     owner: key,

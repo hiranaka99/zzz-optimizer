@@ -16,10 +16,8 @@ const { launchingChainOrUlt } = allNumConditionals(key, true, 0, dm.maxStacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'launchingChainOrUlt_sheerForce',
     ownBuff.combat.sheerForce.add(

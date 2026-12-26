@@ -25,10 +25,8 @@ const anomaly_disorder_buff_ = cmpGE(
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   registerBuff(
     'set4_anomProf',
     ownBuff.combat.anomProf.add(cmpGE(discCount, 4, triggersAbloom.ifOn(48))),

@@ -152,23 +152,11 @@ function tinted(
   ]
 }
 
-// SweepingCyclone_1 is one Wind tick. Sweeping Cyclone lasts 5s and ticks
-// every 0.5s: ability row 15611001 overrides the controller's 0.2s default.
-// The dump also adds a 0.55s startup to the summon's lifetime. The landed hit
-// count is unmeasured, so no full-cast estimate is derived from this.
-// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1561.json#L719-L720
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/AbilityConfigTemplateTb.json#L17484-L17487
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_WindRegion_Controller.json#L2-L7
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_WindRegion_Controller.json#L813-L820
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_WindRegion.json#L165-L173
+// SweepingCyclone_0 is one Wind tick and _1 is the Tint hit. How many ticks land
+// is unmeasured, so no full cast is estimated:
 // https://github.com/hiranaka99/zzz-optimizer/issues/281#issuecomment-7868501461
-//
-// Each tick reads Velina's live ATK, not a snapshot at creation: when her 25%
-// ATK bonus expired mid-summon, later ticks fell to 80%. A rotation spanning
-// a buff's expiry must evaluate early and late ticks separately. Only ATK loss
-// on a manual summon was measured. Windbite's summon shares its settings, so
-// it is assumed to match. Refresh timing for CRIT, Impact, Mastery, AP and
-// buffs gained after creation is unmeasured.
+// Each tick reads Velina's live ATK, not a snapshot. That was measured on a manual
+// summon. Windbite's summon shares its settings, so it is assumed to match:
 // https://github.com/hiranaka99/zzz-optimizer/issues/275#issuecomment-7890088812
 export const convertedHit = {
   special: {

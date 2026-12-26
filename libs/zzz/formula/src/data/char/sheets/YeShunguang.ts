@@ -46,10 +46,8 @@ const m6_lastHit_addlMult_ = ownBuff.combat.addlMult_.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -235,7 +233,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_veilVulnerabilityCap_',
     core_veilVulnerabilityCap_,

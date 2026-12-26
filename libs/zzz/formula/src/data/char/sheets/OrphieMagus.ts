@@ -45,10 +45,8 @@ const m4_common_dmg_ = ownBuff.combat.common_dmg_.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -85,7 +83,6 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    // SpecialAttackCorrosiveFlash is an aftershock
     dmgDazeAndAnomOverride(
       dm,
       'special',
@@ -96,7 +93,6 @@ const sheet = register(
       undefined,
       m1_fire_resIgn_
     ),
-    // EXSpecialAttackWatchYourStep is an aftershock
     dmgDazeAndAnomOverride(
       dm,
       'special',
@@ -109,7 +105,6 @@ const sheet = register(
       },
       'atk'
     ),
-    // EXSpecialAttackCrimsonVortex is an aftershock
     dmgDazeAndAnomOverride(
       dm,
       'special',
@@ -124,7 +119,6 @@ const sheet = register(
       undefined,
       m1_fire_resIgn_
     ),
-    // EXSpecialAttackHeatCharge is an aftershock
     dmgDazeAndAnomOverride(
       dm,
       'special',
@@ -140,7 +134,6 @@ const sheet = register(
       m1_fire_resIgn_,
       m4_common_dmg_
     ),
-    // EXSpecialAttackFieryEruption is an aftershock
     dmgDazeAndAnomOverride(
       dm,
       'special',
@@ -155,7 +148,6 @@ const sheet = register(
       undefined,
       m1_fire_resIgn_
     ),
-    // ChainAttackOverheatedBarrel is an aftershock
     dmgDazeAndAnomOverride(
       dm,
       'chain',
@@ -202,7 +194,6 @@ const sheet = register(
     ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
-  // Buffs
   registerBuff(
     'core_crit_',
     ownBuff.combat.crit_.add(percent(subscript(char.core, dm.core.crit_)))

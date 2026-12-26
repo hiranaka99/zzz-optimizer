@@ -16,10 +16,8 @@ const { consumed25Energy } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'common_dmg_',
     teamBuff.combat.common_dmg_.addOnce(

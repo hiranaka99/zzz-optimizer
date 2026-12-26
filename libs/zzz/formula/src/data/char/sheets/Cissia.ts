@@ -139,10 +139,8 @@ const m2_serpentsKiss_dmg_ = ownBuff.combat.common_dmg_.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -170,7 +168,6 @@ const sheet = register(
     )
   ),
 
-  // Core Passive
   // `OnHitOther` covers direct hits only, and its predicate Electric ones only.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Cissia_UniqueSkill.json#L1058-L1076
   registerBuff(
@@ -216,7 +213,6 @@ const sheet = register(
     )
   ),
 
-  // Additional Ability
   registerBuff(
     'ability_crit_dmg_',
     teamBuff.combat.crit_dmg_.add(

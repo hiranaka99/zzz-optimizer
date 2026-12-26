@@ -25,10 +25,8 @@ const set4_dmg_ = cmpGE(
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Passive + conditional
   // Listed once, and applied per damage type
   registerBuff(
     'set4_basic_dash_dmg_',

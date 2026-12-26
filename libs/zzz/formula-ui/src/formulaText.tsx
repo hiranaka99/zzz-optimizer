@@ -35,9 +35,8 @@ type Output = CalcMeta<Tag, never>
 export type DamageFormulaText = FormulaText & {
   stats: FormulaStat[]
   /**
-   * The `deps` that are named factors with a breakdown. A formula that shows
-   * this one by name, as a factor, lifts these into its own rows too, so the
-   * DMG Multiplier inside Base DMG gets its own row in the hit's tooltip.
+   * The `deps` that are named factors with a breakdown. A formula that shows this
+   * one as a factor lifts them, so they get their own rows in the hit's tooltip.
    */
   factorRows: FormulaText[]
 }
@@ -229,10 +228,8 @@ function format(
 
 /**
  * Whether `data` is a named factor of the damage formula with a breakdown (a
- * multiplier, or a hit's Base DMG), rather than a stat or constant that goes
- * into one. The rows of stats are not lifted: tracing a stat to its sources is
- * a different breakdown. Nor are those of a DMG Multiplier's Base and Growth,
- * which its own row shows.
+ * multiplier, or a hit's Base DMG). Stats aren't lifted, nor are the Base and
+ * Growth of a DMG Multiplier, which its own row shows.
  */
 function isFactorRow(data: CalcResult<number, Output>): boolean {
   if (data.meta.op === 'const' || !nameTag(data)) return false

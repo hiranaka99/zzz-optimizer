@@ -168,7 +168,6 @@ function DataCard({
   const failed = () => {
     reloadDatabases?.()
     setReset((value) => value + 1)
-    // The app already shows why an outdated tab doesn't save.
     if (!isOutdated()) alert(t('liveImport.failed'))
     return false
   }

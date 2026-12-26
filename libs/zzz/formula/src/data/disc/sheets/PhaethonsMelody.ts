@@ -20,10 +20,8 @@ const { not_char_use_ex } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   registerBuff(
     'set4_squad_anomProf',
     ownBuff.combat.anomProf.add(cmpGE(discCount, 4, squad_use_ex.ifOn(45))),

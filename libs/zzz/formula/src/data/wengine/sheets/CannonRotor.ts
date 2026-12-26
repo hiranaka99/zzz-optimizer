@@ -20,7 +20,6 @@ const { phase } = own.wengine
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
   ...customDmg(

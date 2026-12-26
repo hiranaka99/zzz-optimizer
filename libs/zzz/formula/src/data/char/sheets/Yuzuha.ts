@@ -76,10 +76,8 @@ const tanukiHelperHit = (hit: number) =>
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -138,7 +136,6 @@ const sheet = register(
     ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
-  // Buffs
   registerBuff(
     'basic_anomBuildup_',
     basic_anomBuildup_,

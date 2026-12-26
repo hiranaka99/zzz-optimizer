@@ -10,7 +10,6 @@ const cond = Corin.conditionals
 const buff = Corin.buffs
 
 const sheet = createBaseSheet(key, dm, {
-  // TODO: Add missing text for some hits
   core: [
     {
       type: 'fields',

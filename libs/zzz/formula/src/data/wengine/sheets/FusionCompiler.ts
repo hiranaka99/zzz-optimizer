@@ -16,10 +16,8 @@ const { specialUsed } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_atk_',
     ownBuff.combat.atk_.add(
@@ -28,7 +26,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   registerBuff(
     'anomProf',
     ownBuff.combat.anomProf.add(

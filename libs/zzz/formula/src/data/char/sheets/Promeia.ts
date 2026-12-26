@@ -110,10 +110,8 @@ const m6_resIgn_ = cmpGE(char.mindscape, 6, percent(dm.m6.resIgn_))
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
 
   // The Core Passive adds in-combat AP (`Actor_ElementMysteryDelta`).
@@ -169,7 +167,6 @@ const sheet = register(
     glaciatingImpalementAbloom.ifOn(glaciatingImpalementMult)
   ),
 
-  // Additional Ability
   registerBuff(
     'ability_ice_anomBuildup_',
     ownBuff.combat.anomBuildup_.ice.add(
@@ -178,7 +175,6 @@ const sheet = register(
   ),
   ...guiltDefIgn('ability_abloom_defIgn_', percent(dm.ability.abloom_defIgn_)),
 
-  // Mindscapes
   ...guiltDefIgn(
     'm1_abloom_defIgn_',
     cmpGE(char.mindscape, 1, percent(dm.m1.abloom_defIgn_))

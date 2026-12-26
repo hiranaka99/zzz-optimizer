@@ -219,7 +219,6 @@ export type TargetHit = {
   stunned?: boolean | undefined
 }
 
-/** How many hits a target can have. */
 export const maxTargetHits = 10
 
 export const maxTargetNameLength = 60
@@ -237,7 +236,6 @@ export type TargetSettings = Pick<
 const teammateDatumSchema = z.object({
   characterKey: z.enum(allCharacterKeys),
   optConfigId: z.string().optional().catch(undefined),
-  // Future: build inforamtion like buildId, buildTcId, etc.
 })
 
 export type TeammateDatum = z.infer<typeof teammateDatumSchema>

@@ -623,17 +623,13 @@ export class ZzzDatabase extends Database {
   // Storage events can arrive after a click, a socket frame or pagehide.
   private isLatestRevision = () => true
   /**
-   * Which guard a write needs:
-   * - Anything saved through a database checks its `isCurrent()`. That is false
-   *   in an outdated tab, and also in one that has yet to load what another tab
-   *   of the same version saved.
-   * - Entries read or written without a database, such as slot summaries and
-   *   accounts, check `isOutdated()`. So does reading an entry with
-   *   `DBLocalStorage.get`, which removes one that it can't parse.
+   * Check this before saving through a database. It is also false in a tab that
+   * has yet to load what another tab of the same version saved. Entries read or
+   * written without a database, such as slot summaries, check `isOutdated()`. So
+   * does `DBLocalStorage.get`, which removes an entry that it can't parse.
    *
-   * The tab that opened the active slot vouches for it through `watchBackup`.
-   * An inactive slot has no such watcher. Previews are never saved, so they
-   * always stay usable.
+   * An inactive slot has no `watchBackup` to vouch for it. Previews are never
+   * saved, so they always stay usable.
    */
   isCurrent = () =>
     this.isLatestRevision() &&

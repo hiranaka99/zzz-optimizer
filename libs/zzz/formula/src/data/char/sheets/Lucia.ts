@@ -69,10 +69,8 @@ const harmony_crit_dmg_ = ownBuff.combat.crit_dmg_.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -247,7 +245,6 @@ const sheet = register(
     prod(own.final.hp, sum(percent(0.01), prod(char.chain, percent(0.0005))))
   ),
 
-  // Buffs
   registerBuffFormula(
     'exSpecial_sheerForce',
     teamBuff.combat.sheerForce.add(

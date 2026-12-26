@@ -27,8 +27,6 @@ export function notEmpty<T>(value: T | null | undefined | ''): value is T {
 
 /**
  * Allow a "smart" toggling of elements within an array.
- * @param allKeys
- * @returns
  */
 export function handleMultiSelect<T>(allKeys: T[]) {
   return (arr: T[], v: T): T[] => {

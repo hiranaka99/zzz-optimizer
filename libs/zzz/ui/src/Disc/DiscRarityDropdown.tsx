@@ -31,7 +31,6 @@ export function DiscRarityDropdown({
           onClick={() => onRarityChange(rarity)}
         >
           {rarity}
-          {/* <StarNumDisplay stars={rarity} showNumber={showNumber} /> */}
         </MenuItem>
       ))}
     </DropdownButton>

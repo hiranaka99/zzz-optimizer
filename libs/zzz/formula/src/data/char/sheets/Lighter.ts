@@ -92,10 +92,8 @@ const m6BlazingImpactMult = hitDmgMult(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -135,7 +133,6 @@ const sheet = register(
       },
       'atk'
     ),
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -154,7 +151,6 @@ const sheet = register(
     ...mindscapeGate(6, prod(own.final.atk, m6BlazingImpactMult))
   ),
 
-  // Buffs
   registerBuff(
     'core_impact_',
     ownBuff.combat.impact_.add(

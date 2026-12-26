@@ -16,7 +16,6 @@ const { etherDmg } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
   registerBuff(
     'anomBuildup_',
@@ -26,7 +25,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   registerBuff(
     'etherDmg_anomProf',
     ownBuff.combat.anomProf.add(

@@ -16,10 +16,8 @@ const { hit_basic_dash_dodge } = allNumConditionals(key, true, 0, dm.stack)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'cond_atk_',
     ownBuff.combat.atk_.add(

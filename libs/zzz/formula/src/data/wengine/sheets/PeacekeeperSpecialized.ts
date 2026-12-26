@@ -27,10 +27,8 @@ const exSpecial_assistFollowUp_anomBuildup_ = cmpSpecialtyAndEquipped(
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   // Listed once, and applied per damage type
   registerBuff(
     'passive_exSpecial_assistFollowUp_anomBuildup_',
@@ -49,7 +47,6 @@ const sheet = registerWengine(
     )
   ),
 
-  // Conditional buffs
   registerBuff(
     'enerRegen',
     ownBuff.combat.enerRegen.add(

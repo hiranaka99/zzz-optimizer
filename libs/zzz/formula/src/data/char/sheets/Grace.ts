@@ -81,10 +81,8 @@ const m6_exSpecial_mv_mult_ = m6GrenadeMult(grenades.exSpecial)
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -188,7 +186,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   abloomSource({
     name: 'grenadeAbloomDmg',
     owner: key,

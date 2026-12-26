@@ -42,10 +42,8 @@ const highCritCritDmg = stackToken<Tag>(
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   baseCritDmg.entries,
   highCritCritDmg.entries,
   registerBuff(

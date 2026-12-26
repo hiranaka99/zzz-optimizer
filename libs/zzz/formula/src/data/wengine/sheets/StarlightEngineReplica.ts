@@ -16,10 +16,8 @@ const { hit_away } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'cond_dmg_',
     ownBuff.combat.dmg_.physical.add(

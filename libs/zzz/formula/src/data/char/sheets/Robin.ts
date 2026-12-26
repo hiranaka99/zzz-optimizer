@@ -31,11 +31,9 @@ import {
 } from '../util'
 
 /**
- * Numbers that no generated stat carries (#6). Each one exists only in the
- * skill description text (`char_Robin_gen.json`) or as an unparsed `{CAL:…}`
- * string in `calcedParams` of `libs/zzz/stats/Data/Characters/Robin.json`,
- * which no sheet reads. The source strings are quoted verbatim above each
- * entry: search for them after a data bump and re-check the numbers.
+ * Numbers that no generated stat carries. Each one exists only in the skill
+ * description text (`char_Robin_gen.json`), quoted verbatim above each entry:
+ * search for it after a data bump and re-check the numbers.
  *
  * A value that grows with the Special Attack level is a `LevelScaling` pair,
  * read with `atSkillLevel(char.special, …)`.
@@ -47,8 +45,6 @@ const textValues = {
   // of <ct color=#2BAD00>{CAL:440+AvatarSkillLevel(1)*30,1,2}</ct>." and "The
   // DEF bonus reaches its maximum when Robin's Max initial HP reaches 26,000."
   // (26,000 = 16,000 + 10 steps, so it follows from the rest.)
-  // calcedParams.special.SpecialAttackAllVoicesSingWithMe:
-  // "{CAL:44+specialLevel*3,1,3}" and "{CAL:440+specialLevel*30,1,2}"
   guardianAria: {
     hpThreshold: 16000,
     hpStep: 1000,
@@ -75,8 +71,6 @@ const textValues = {
   // DMG is additionally increased based on
   // <ct color=#2BAD00>{CAL:0.44+AvatarSkillLevel(1)*0.08,100,2}%</ct> of her
   // Max HP."
-  // calcedParams.special.EXSpecialAttackSeismicChorus:
-  // "{CAL:0.44+specialLevel*0.08,100,2}%"
   seismicChorus_hp_: { base: 0.44, perLevel: 0.08 },
 } as const
 
@@ -150,10 +144,8 @@ const harmonicShieldMax = prod(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -205,7 +197,6 @@ const sheet = register(
   ),
   ...customShield('core_maxShield', harmonicShieldMax),
 
-  // Buffs
   registerBuff('guardianAria_def', guardianAria_def),
   registerBuff(
     'core_common_dmg_',

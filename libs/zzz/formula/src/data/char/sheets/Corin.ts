@@ -115,14 +115,11 @@ const core_assistFollowUp_common_dmg_ = coreWithDetonation(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -248,7 +245,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_common_dmg_',
     core_common_dmg_,

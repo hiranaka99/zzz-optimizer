@@ -22,7 +22,6 @@ const { deathSentence } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
   registerBuff(
     'crit_dmg_',
@@ -32,9 +31,7 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
-  // The game ignores DEF in `OnHitOther`, which only covers direct hits
-  // (#378):
+  // Ignores DEF in `OnHitOther`, see libs/zzz/docs/res-and-def-ignore.md:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/WeaponAbility/Weapon_Ability_14129.json#L71-L78
   registerBuff(
     'deathSentence_defIgn_',

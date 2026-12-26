@@ -22,12 +22,9 @@ const { activatesEtherVeil } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
-  // The game ignores Physical RES in `OnHitOther`, which only covers direct hits
-  // (#378):
+  // Ignores Physical RES in `OnHitOther`, see libs/zzz/docs/res-and-def-ignore.md:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14143.json#L18-L26
   registerBuff(
     'passive_physical_resIgn_',

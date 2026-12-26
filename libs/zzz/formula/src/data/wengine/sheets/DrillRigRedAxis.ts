@@ -27,7 +27,6 @@ const electric_dmg_ = cmpSpecialtyAndEquipped(
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
   // Conditional buffs. Listed once, and applied per damage type

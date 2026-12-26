@@ -51,7 +51,7 @@ const key: CharacterKey = 'Remielle'
 
 const { char } = own
 
-// ZZZ 3.4, #172 [B], char_Remielle_gen.json at 829c5813b7b40ca4fd3cd41750aa52328a7a3c6e
+// ZZZ 3.4, char_Remielle_gen.json at 829c5813b7b40ca4fd3cd41750aa52328a7a3c6e
 // (Radiant Turn desc.3, Invitation to Bloom desc.1–2 and Mindscapes 1–2).
 // Preserve the saved toggle values: unset = expired, 1 = active.
 const { phaseFlow } = allListConditionals(key, ['active', 'radiantTurn'])
@@ -84,8 +84,7 @@ const refringeCoefficient = sum(
 /**
  * Luminize multiplier of a skill. The Core rate × her Anomaly Proficiency and
  * M4's 12% each raise the skill's multiplier by that share, so they multiply:
- * skill multiplier × (1 + Core rate × AP) × 1.12. Adding them instead misses
- * the recorded Special Voidflare hits, see `specialLuminizeDmg`.
+ * skill multiplier × (1 + Core rate × AP) × 1.12.
  * CNPRODWin3.4.0 computes it from her in-combat AP as
  * `OFDR_Origin × (1 + OFDR_Coeff × ElementMystery_Battle) × TalentBonusCoeff`:
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L417-L470
@@ -122,26 +121,12 @@ function luminizeDmg(
     triggers
   )
 }
-/*
- * CNPRODWin3.4.0: Special Voidflares use Remielle's combat ATK, AP and PEN.
- * The stored AddedDamageRatio is 0.025 × level. This supersedes the general
- * DMG% claim in the 4399 guide, including Ode's squad DMG and Radiant Turn.
+/**
+ * Special Voidflares' DMG bonus per Remielle level, 150% at Lv. 60. They use her
+ * combat ATK, AP and PEN. Captures: `libs/zzz/docs/remielle-luminize-evidence.md`.
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L201-L250
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18072-L18080
- *
- * Entry Rainbow's End matches the recorded M1, M2 and M4 hits (325,244,
- * 379,925 and 452,110). M4 includes M3's skill levels and the 12% increase.
- * https://codecc2.github.io/Remielle-Cal-DMG/
- * https://codecc2.github.io/Remielle-Cal-DMG/remielle-test-m4.png
- *
- * Luminize takes universal Anomaly bonuses (Feathered Fate, Ode's wearer
- * bonus) and Sear, excluding Assault-specific effects. See v3.4
- * char_Phoenix_gen.json (Core and Additional Ability), char_Jane_gen.json,
- * disc_FeatheredFate_gen.json and wengine_OdeOfResurrectedWings_gen.json.
- * https://www.prydwen.gg/zenless/characters/phoenix
- * https://zzz.gachabase.net/guides/1/covenant-of-dayat-remielle-dan-guide#luminize
  */
-/** Special Voidflares' DMG bonus per Remielle level, 150% at Lv. 60 */
 const specialVoidflare_dmg_per_level = 0.025
 /** Anomaly Effect Strength of one Special Voidflare */
 const specialVoidflareStrength = prod(
@@ -157,7 +142,8 @@ const specialVoidflareStrength = prod(
 // M4 refills the entire store for a subsequent cast. It never adds hits
 // to the entry cast. See https://codecc2.github.io/Remielle-Cal-DMG/
 // Radiant Turn alone also means Phase Flow has started since entry.
-// 3.4 char_Remielle_gen.json:270,285. Phase Flow clears the entry store.
+// 3.4 char_Remielle_gen.json `core` and `mindscapes.1`: Phase Flow clears the
+// entry store.
 const beforePhaseFlow = cmpEq(phaseFlow.value, 0, 1)
 const specialAvailable = cmpGE(
   char.mindscape,
@@ -187,7 +173,6 @@ const specialHits = (granted: NumNode, refilled: NumNode | number) =>
 /** A store holding only Special Voidflares */
 const specialStore = specialHits(storedSpecialVoidflares, dm.core.maxVoidflares)
 
-/** Special Voidflare hits in the full store */
 const fullStoreSpecial = specialHits(
   remielleGrantedSpecial,
   remielleSpecialRoom
@@ -199,10 +184,7 @@ const fullStoreAvailable = prod(
 )
 
 /**
- * Luminize DMG of stored Special Voidflares, from Mindscape 1
- * @param skillLevel Level of the skill that triggers it
- * @param skillMult Luminize multiplier of that skill
- * @param triggers How often the skill triggers Luminize
+ * Like `luminizeDmg`, for stored Special Voidflares, from Mindscape 1
  * @param store Special Voidflare hits, a store of Special Voidflares only by default
  */
 function specialLuminizeDmg(
@@ -242,10 +224,7 @@ function specialLuminizeDmg(
 }
 /**
  * Luminize DMG of the whole store, ordinary and Special Voidflares together,
- * withheld unless every kind it holds can be calculated
- * @param skillLevel Level of the skill that triggers it
- * @param skillMult Luminize multiplier of that skill
- * @param triggers How often the skill triggers Luminize
+ * withheld unless every kind it holds can be calculated. See `luminizeDmg`.
  */
 function fullStoreLuminizeDmg(
   skillLevel: NumNode,
@@ -303,11 +282,9 @@ const byAnomalyAgents = (tiers: readonly number[]) =>
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
   ...ordinaryInputs,
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
   ...customDerivedDmg(
     'assist_luminize_dmg',
@@ -374,7 +351,6 @@ const sheet = register(
     fullStoreLuminizeArg
   ),
 
-  // Buffs
   // Shown on her sheet only: Remielle has no Attribute Anomaly of her own
   registerBuff(
     'core_refringeCoefficient',

@@ -18,10 +18,8 @@ const { chain_or_ult } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   registerBuff(
     'set4_cond_chain_or_ult',
     teamBuff.combat.common_dmg_.addOnce(

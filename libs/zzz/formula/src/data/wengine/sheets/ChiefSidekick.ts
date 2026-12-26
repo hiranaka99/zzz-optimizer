@@ -25,10 +25,8 @@ const { fireExSpecialUsed } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_impact',
     ownBuff.combat.impact.add(
@@ -36,8 +34,7 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
-  // The game ignores Fire RES in `OnHitOther`, which only covers direct hits
-  // (#378):
+  // Ignores Fire RES in `OnHitOther`, see libs/zzz/docs/res-and-def-ignore.md:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14157.json#L44-L51
   registerBuff(
     'passive_fire_resIgn_',
@@ -46,7 +43,6 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
-  // Conditional buffs
   registerBuff(
     'cond_energyRegen',
     ownBuff.combat.enerRegen.add(

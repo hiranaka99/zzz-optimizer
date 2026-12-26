@@ -109,8 +109,8 @@ function DiscSwapModalBody({
       .map((disc) => disc.id)
     if (discId && database.discs.get(discId)) {
       // always show discId first if it exists
-      discsIds = discsIds.filter((id) => id !== discId) // remove
-      discsIds.unshift(discId) // add to beginnig
+      discsIds = discsIds.filter((id) => id !== discId)
+      discsIds.unshift(discId)
     }
     return discsIds
   }, [filterOption, allDiscs, compareDiscs, discId, database.discs])

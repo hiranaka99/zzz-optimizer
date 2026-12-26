@@ -34,10 +34,8 @@ const anomaly_disorder_dmg_ = cmpSpecialtyAndEquipped(
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_anomProf',
     ownBuff.combat.anomProf.add(
@@ -45,7 +43,6 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
-  // Conditional buffs
   registerBuff(
     'cond_common_dmg_',
     ownBuff.combat.common_dmg_.add(

@@ -16,10 +16,8 @@ const { enemyHpGE50, enemyHpGE75 } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'daze_',
     ownBuff.combat.dazeInc_.add(

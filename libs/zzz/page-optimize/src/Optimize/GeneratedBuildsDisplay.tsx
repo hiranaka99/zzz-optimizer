@@ -48,9 +48,6 @@ import { SaveBuild } from './SaveBuild'
 import { SecondStatValue, secondStatText } from './SecondStat'
 import { savedTime, targetBuildName } from './savedBuildName'
 
-/**
- * A UI component that renders a list of generated builds
- */
 const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   current,
   generatedBuildList,

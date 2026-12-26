@@ -83,14 +83,11 @@ function m4QuickAssistBuff(
 
 const sheet = register(
   key,
-  // Handles base stats, StatBoosts and Eidolon 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Per-hit buffs
     // M6 4th hit bonus
     dmgDazeAndAnomOverride(
       dm,
@@ -178,7 +175,6 @@ const sheet = register(
 
   customHeal('ultimate_heal', sum(-50, prod(char.chain, 250))),
 
-  // Buffs
   registerBuff(
     'common_dmg_',
     teamBuff.combat.common_dmg_.add(

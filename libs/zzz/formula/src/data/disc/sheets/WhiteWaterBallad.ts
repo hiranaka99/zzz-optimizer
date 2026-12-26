@@ -38,10 +38,8 @@ const activateExtendVeilBonus = cmpGE(
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   registerBuff(
     'set4_inEtherVeil_crit_',
     ownBuff.combat.crit_.add(

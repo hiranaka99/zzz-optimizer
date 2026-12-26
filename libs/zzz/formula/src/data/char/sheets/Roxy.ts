@@ -77,10 +77,8 @@ const m6_special_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -125,7 +123,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_atk',
     ownBuff.combat.atk.add(
@@ -258,8 +255,7 @@ const sheet = register(
       cmpGE(char.mindscape, 4, percent(dm.m4.dazeInc_))
     )
   ),
-  // The game ignores Wind RES in `OnHitOther`, which only covers direct hits
-  // (#378):
+  // Ignores Wind RES in `OnHitOther`, see libs/zzz/docs/res-and-def-ignore.md:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Pryce_Talent_04.json#L43-L49
   registerBuff(
     'm6_wind_resIgn_',

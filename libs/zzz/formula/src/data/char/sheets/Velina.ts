@@ -29,16 +29,9 @@ import { teaPartyAnomalyBonus, windsweptBuffs } from '../velinaTeaParty'
 
 const key: CharacterKey = 'Velina'
 
-// Below two Windbite, a Vortex grants 1 point and summons Condensed Cyclone.
-// That pair can trigger once every 3s at every Core level, ignoring time
-// scale. Vortex itself has no cooldown. At two points the next Vortex spends
-// both and summons Sweeping Cyclone without the gain. M2's Windswept gain has
-// its own 5s timer. No rotation estimate uses these timings yet.
-// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1561.json#L1683-L1684
-// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1561.json#L1708-L1710
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/AbilityConfigTemplateTb.json#L17597-L17728
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_UniqueSkill.json#L507-L520
+// At two Windbite, the next Vortex spends both and summons Sweeping Cyclone.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_UniqueSkill.json#L763-L861
+// Cooldowns and timers, which nothing here uses yet:
 // https://github.com/hiranaka99/zzz-optimizer/issues/281#issuecomment-7868501461
 const { spendWindbite } = allBoolConditionals(key)
 
@@ -51,10 +44,8 @@ const steps = prod(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(key, dm, convertedHit),
   condensedHits,
   velinaAbloom,
@@ -62,7 +53,6 @@ const sheet = register(
   velinaM4,
   velinaM6,
 
-  // Buffs
   // Only the two-Windbite branch modifies this Vortex's DMG Multiplier.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_UniqueSkill.json#L763-L840
   // 3.4: Velina need not land the trigger. With her off field, Miyabi's Frost

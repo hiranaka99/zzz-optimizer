@@ -21,10 +21,8 @@ const { basicSpecialAftershockHit } = allNumConditionals(
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(
@@ -33,7 +31,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   registerBuff(
     'crit_dmg_',
     ownBuff.combat.crit_dmg_.add(

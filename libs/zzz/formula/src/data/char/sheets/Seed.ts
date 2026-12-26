@@ -96,10 +96,8 @@ const m2_slaughter_dmg_ = ownBuff.combat.common_dmg_.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -129,7 +127,6 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -184,7 +181,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_atk',
     ownBuff.combat.atk.add(

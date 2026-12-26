@@ -46,10 +46,8 @@ const { enemy_suffering_anomaly, passion, assault_or_disorder_triggered } =
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -92,7 +90,6 @@ const sheet = register(
     ...mindscapeGate(6, statScaledBaseDmg(own.final.anomProf, dm.m6.dmg))
   ),
 
-  // Buffs
   registerBuff(
     'passion_physical_anomBuildup_',
     ownBuff.combat.anomBuildup_.physical.add(passion.ifOn(percent(0.25))) // No data in dm

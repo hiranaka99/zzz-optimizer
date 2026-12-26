@@ -16,10 +16,8 @@ const { chainOrUltUsed } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'common_dmg_',
     ownBuff.combat.common_dmg_.add(

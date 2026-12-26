@@ -18,10 +18,8 @@ const { exSpecial_assist } = allNumConditionals(key, true, 0, 3)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   registerBuff(
     'set4_dmg_',
     teamBuff.combat.common_dmg_.addOnce(

@@ -393,7 +393,6 @@ function OptimizeWrapper({
                 discsBySlot={discsBySlot}
               />
             )}
-            {/* The app already shows why an outdated tab doesn't save. */}
             {failure && !(outdated && failure === 'searchSaveFailed') && (
               <Alert
                 severity="error"

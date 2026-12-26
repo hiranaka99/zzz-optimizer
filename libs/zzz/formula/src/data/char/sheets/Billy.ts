@@ -38,13 +38,10 @@ const { m6_stacks } = allNumConditionals(key, true, 0, dm.m6.stacks)
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
 
-  // Buffs
   // A plain DMG Bonus on Billy, from entering Crouching Shot (`Start`) and from
   // each Rolling Shot (`Start_02_*`). Walking, running, standing by, being hit,
   // switching out and dying remove it. No attack does, so it also covers attacks

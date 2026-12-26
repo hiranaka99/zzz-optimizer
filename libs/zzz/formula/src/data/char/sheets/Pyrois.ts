@@ -73,10 +73,8 @@ const core_totalize_addlMult_ = ownBuff.combat.addlMult_.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -120,7 +118,6 @@ const sheet = register(
     ...mindscapeGate(4, prod(own.final.hp, percent(dm.m4.shield_)))
   ),
 
-  // Core Passive
   registerBuff(
     'core_mirage_ult_crit_dmg_',
     ownBuff.combat.crit_dmg_.addWithDmgType(

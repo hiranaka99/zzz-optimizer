@@ -318,7 +318,6 @@ function MobileHeader({
           slotProps={{
             paper: {
               sx: (theme) => ({
-                // backgroundColor: 'neutral700.main',
                 backgroundImage: `linear-gradient(to right, ${theme.palette.neutral700.main}, ${theme.palette.neutral700.main})`,
               }),
             },

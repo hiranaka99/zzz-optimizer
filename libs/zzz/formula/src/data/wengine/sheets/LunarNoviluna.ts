@@ -4,9 +4,5 @@ import { entriesForWengine, registerWengine } from '../util'
 
 const key: WengineKey = 'LunarNoviluna'
 
-const sheet = registerWengine(
-  key,
-  // Handles base stats and passive buffs
-  entriesForWengine(key)
-)
+const sheet = registerWengine(key, entriesForWengine(key))
 export default sheet

@@ -22,10 +22,8 @@ const { assistFollowUp } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'cond_dazeInc_',
     ownBuff.combat.dazeInc_.add(

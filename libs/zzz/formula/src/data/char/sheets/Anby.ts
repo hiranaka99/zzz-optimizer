@@ -49,10 +49,8 @@ const m2_unstunned_ex_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -91,7 +89,6 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -126,7 +123,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_after3rdBasic_dazeInc_',
     core_after3rdBasic_dazeInc_,

@@ -16,10 +16,8 @@ const { equipperHit } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_hp_',
     ownBuff.combat.hp_.add(
@@ -28,7 +26,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   registerBuff(
     'impact_',
     ownBuff.combat.impact_.add(

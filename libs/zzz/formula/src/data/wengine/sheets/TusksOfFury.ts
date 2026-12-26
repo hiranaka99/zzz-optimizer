@@ -22,10 +22,8 @@ const { interrupt_perfdodge } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_shield_',
     ownBuff.combat.shield_.add(
@@ -34,7 +32,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   registerBuff(
     'cond_dmg_',
     teamBuff.combat.common_dmg_.addOnce(

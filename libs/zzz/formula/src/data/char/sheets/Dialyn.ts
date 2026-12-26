@@ -81,10 +81,8 @@ const ability_prevMember_dmg = ownBuff.combat.flat_dmg.addWithDmgType(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -126,7 +124,6 @@ const sheet = register(
     ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
-  // Buffs
   // Reads initial CRIT Rate (`property(Crit)`, not `Crit_Battle`), unrounded:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Azural_UniqueSkill.json#L247
   registerBuff(

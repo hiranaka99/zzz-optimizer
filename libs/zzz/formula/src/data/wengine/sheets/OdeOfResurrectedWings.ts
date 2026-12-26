@@ -21,7 +21,7 @@ const key: WengineKey = 'OdeOfResurrectedWings'
 const { phase } = own.wengine
 
 const { refringeTriggered } = allBoolConditionals(key)
-// 3.4 wengine_OdeOfResurrectedWings_gen.json:6–10. Both effects last
+// 3.4 wengine_OdeOfResurrectedWings_gen.json. Both effects last
 // 30s. The stored squad bonus can predate the current Refringe window.
 // CNPRODWin3.4.0 runtime rows 81415801–81415805 match the phase values:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L45337-L45431
@@ -37,10 +37,8 @@ const buildupBonus = cmpEq(
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_anomProf',
     ownBuff.combat.anomProf.add(
@@ -49,7 +47,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   // Needs an `AbnormalDamage` hit, so it covers Attribute Anomaly but not
   // Disorder, which the game lists separately and gives its own hit kind,
   // `DisorderDamage`:
@@ -60,7 +57,7 @@ const sheet = registerWengine(
   // `libs/zzz/docs/abnormal-damage.md`.
   // Not fully settled: the filter's group list does name Disorder. This has no
   // effect today, because only Remielle can trigger Refringe (3.4
-  // char_Remielle_gen.json:225) and Remielle deals no Disorder DMG.
+  // char_Remielle_gen.json `core`) and Remielle deals no Disorder DMG.
   registerBuff(
     'cond_anomaly_buff_',
     ownBuff.combat.buff_.addWithDmgType(

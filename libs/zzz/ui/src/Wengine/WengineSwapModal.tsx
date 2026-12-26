@@ -143,8 +143,8 @@ function WengineSwapModalBody({
       .map((wengine) => wengine.id)
     if (wengineId && database.wengines.get(wengineId)) {
       // always show wengineIds first if it exists
-      wengineIds = wengineIds.filter((id) => id !== wengineId) // remove
-      wengineIds.unshift(wengineId) // add to beginnig
+      wengineIds = wengineIds.filter((id) => id !== wengineId)
+      wengineIds.unshift(wengineId)
     }
     return wengineIds
   }, [

@@ -84,10 +84,8 @@ const ability_dmg_ = ability_check(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -116,7 +114,6 @@ const sheet = register(
     ...enhancedAttackGate()
   ),
 
-  // Buffs
   registerBuff(
     'core_common_dmg_',
     ownBuff.combat.common_dmg_.add(

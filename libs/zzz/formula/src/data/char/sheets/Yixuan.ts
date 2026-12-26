@@ -53,14 +53,11 @@ const m4_dmg_ = ownBuff.combat.common_dmg_.add(
 
 const sheet = register(
   key,
-  // Handles base stats, StatBoosts and Eidolon 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -124,7 +121,6 @@ const sheet = register(
     ...mindscapeGate(2, statScaledBaseDmg(own.final.sheerForce, dm.m2.dmg))
   ),
 
-  // Buffs
   registerBuff(
     'core_exSpecial_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(

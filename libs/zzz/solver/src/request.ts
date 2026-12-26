@@ -144,7 +144,6 @@ function discCandidate(
   return { id: disc.id, ...discStats(disc, reads) } as Candidate<string>
 }
 
-/** What a disc adds to each of the `reads`. */
 export function discStats(
   { mainStatKey, level, rarity, setKey, substats }: DiscStats,
   reads: Set<string>

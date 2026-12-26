@@ -61,10 +61,8 @@ const m6_crit_dmg_ = ownBuff.combat.crit_dmg_.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -102,7 +100,6 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -186,7 +183,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_anomProf',
     teamBuff.combat.anomProf.add(

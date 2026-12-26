@@ -45,10 +45,8 @@ const m6_special_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -75,7 +73,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_dazeInc_',
     ownBuff.combat.dazeInc_.add(

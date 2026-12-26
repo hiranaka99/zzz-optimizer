@@ -103,10 +103,8 @@ const m4_basic_crit_dmg_ = ownBuff.combat.crit_dmg_.addWithDmgType(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -177,7 +175,6 @@ const sheet = register(
     { team: true }
   ),
 
-  // Buffs
   registerBuff('basic_flat_dmg', basic_flat_dmg, undefined, undefined, false),
   registerBuff('chain_flat_dmg', chain_flat_dmg, undefined, undefined, false),
   registerBuff(

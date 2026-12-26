@@ -22,10 +22,8 @@ const { ether_hit } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'cond_dmg_',
     teamBuff.combat.common_dmg_.addOnce(

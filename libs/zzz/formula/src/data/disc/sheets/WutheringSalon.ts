@@ -19,10 +19,8 @@ const { exSpecialUsed } = allNumConditionals(key, true, 0, 2)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   registerBuff(
     'set4_anomProf',
     ownBuff.combat.anomProf.add(cmpGE(discCount, 4, prod(exSpecialUsed, 25))),

@@ -43,7 +43,6 @@ export function hitPartIndex(row: string, name: string): number | undefined {
  * unverified.
  * @param buffed Index in `row.parts` of the part that `extra` covers
  * @param extra Buffs that should only apply to that part
- * @returns Keyed object for use in registerAllDmgDazeAndAnom
  */
 export function partBuffsOverride<
   Stats extends Record<SkillKey, Record<string, SkillParam[]>>,

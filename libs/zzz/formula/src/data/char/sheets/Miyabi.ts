@@ -74,10 +74,8 @@ const m6_dmg_ = ownBuff.combat.common_dmg_.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -141,7 +139,6 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -195,7 +192,6 @@ const sheet = register(
     m4_frostburnBreak_dmg_
   ),
 
-  // Buffs
   registerBuff(
     'ult_ice_dmg_',
     ownBuff.combat.dmg_.ice.add(

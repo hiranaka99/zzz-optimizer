@@ -54,8 +54,7 @@ const { defCurve, values, enemies } = table as EnemyTable
 
 /**
  * The enemy's Stun DMG Multiplier in percent, from the ratio in the data.
- * The rule is inferred: the most common ratio, 5,000, gives the 150% that the
- * app always used. If #738 finds another one in game, change only this.
+ * Confirmed in game for a ratio of 10,000, which gives 200% (#738).
  */
 function stunMultiplier(stunDamageTakenRatio: number) {
   return 100 + stunDamageTakenRatio / 100

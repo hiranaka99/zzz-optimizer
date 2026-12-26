@@ -69,10 +69,8 @@ const special_aftershock = {
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -125,7 +123,6 @@ const sheet = register(
     )
   ),
 
-  // TODO: Technically causes wrong order in the meta file, probably won't matter?
   ...dmgDazeAndAnom(
     dm.chain.ChainAttackLeapingThunderstrike[0],
     'ChainAttackLeapingThunderstrike_aftershock0',
@@ -159,7 +156,6 @@ const sheet = register(
     ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
-  // Buffs
   registerBuff(
     'core_common_dmg_',
     ownBuff.combat.common_dmg_.add(

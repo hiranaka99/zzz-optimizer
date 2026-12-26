@@ -44,10 +44,8 @@ const depletedQi = (dmg_: number) =>
 
 const sheet = register(
   key,
-  // Handles base stats, StatBoosts and Eidolon 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
 
   customHeal(
@@ -81,7 +79,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_sheerForce',
     // From initial ATK. HakushinData c89ce79, character/1421.json:1532,1582, and:

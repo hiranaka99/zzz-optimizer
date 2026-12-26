@@ -327,16 +327,12 @@ export function dmgDazeAndAnom(
 }
 
 /**
- * Pass in result to registerAllDmgDazeAndAnom 3rd param to override the default dmg daze and anom calculations.
+ * Overrides the default damage, daze and anomaly buildup of a hit: pass the result to `registerAllDmgDazeAndAnom`.
+ * `dmgTag`, `stat`, `arg` and `extra` are those of `dmgDazeAndAnom`.
  * @param mappedStats Characters entire mappedStats object
  * @param skillType Which skill to override. Also determines the level read.
  * @param name Which ability from the skill to override
  * @param hitNumber Which hit from the ability to override
- * @param dmgTag Tag object containing damageType1, damageType2 and attribute. If not specified, attribute will be physical.
- * @param stat Final stat that the damage scales on, or a specific read such as `own.initial.atk`
- * @param arg `{ team: true }` to use `teamBuff` instead of `ownBuff`. `{ cond: <node> }` to hide these instances behind a conditional check.
- * @param extra Buffs that should only apply to this damage instance
- * @returns Keyed object for use in registerAllDmgDazeAndAnom
  */
 export function dmgDazeAndAnomOverride<
   Stats extends MappedStats,
@@ -447,7 +443,6 @@ function fixedTagsOverride<
  * @param gainedType The type gained, e.g. `{ damageType2: 'dash' }`
  * @param gained 1 while the hit has `gainedType`, else 0
  * @param extra Buffs that should only apply to this damage instance
- * @returns Keyed object for use in registerAllDmgDazeAndAnom
  */
 export function gainedTypeOverride<
   Stats extends MappedStats,
@@ -479,7 +474,6 @@ export function gainedTypeOverride<
  * attribute depends on the squad or a setting. It is listed without one.
  * @param attribute The attribute of the hit's DMG, Daze and Anomaly Buildup
  * @param extra Buffs that should only apply to this damage instance
- * @returns Keyed object for use in registerAllDmgDazeAndAnom
  */
 export function dynamicAttributeOverride<
   Stats extends MappedStats,
@@ -509,7 +503,6 @@ export function dynamicAttributeOverride<
  * Overrides the DMG of a hit that scales with ATK, and registers its Daze and
  * Anomaly Buildup as usual
  * @param dmgEntries Registers the DMG, from the hit's name, tags and bases
- * @returns Keyed object for use in registerAllDmgDazeAndAnom
  */
 function standardDmgOverride<
   Stats extends MappedStats,
@@ -559,7 +552,6 @@ function standardDmgOverride<
  * attribute's hit instead is unverified.
  * @param dmgTag The hit's tags, with the attribute that deals the rest
  * @param secondary The other attribute and its share of the hit's DMG, 0 to 1
- * @returns Keyed object for use in registerAllDmgDazeAndAnom
  */
 export function splitAttributeOverride<
   Stats extends MappedStats,
@@ -629,7 +621,6 @@ export function customSummonDmg(
  * Like `dmgDazeAndAnomOverride`, for a summon's hit that scales with ATK, see
  * `customSummonDmg`. Only its DMG is the summon's own: its Daze and Anomaly
  * Buildup still take the Agent's bonuses.
- * @returns Keyed object for use in registerAllDmgDazeAndAnom
  */
 export function summonHitOverride<
   Stats extends MappedStats,
@@ -664,10 +655,11 @@ export function summonHitOverride<
 
 /**
  * Registers all damage, daze and anomaly buildup instances for a character.
- * If you need to override the element, damage type, add some extra buffs, etc., pass in dmgDazeAndAnomOverride to 3rd+ param.
+ * To change the attribute, damage type or stat of a hit, or to add buffs to it, pass the hit overrides of this file,
+ * `partDmg.ts` or the sheet.
  * @param key Character key
  * @param mappedStats Characters entire mappedStats object
- * @param overrides dmgDazeAndAnomOverride(s)
+ * @param overrides Keyed objects that replace the default hits
  * @returns Array of TagMapNodeEntries representing all of the damage instance, daze and anomaly buildup
  */
 export function registerAllDmgDazeAndAnom(
@@ -901,11 +893,11 @@ function genericDamage({ specialty, attribute }: CharacterDatum) {
 }
 
 /**
- * Creates, registers, and returns TagMapNodeEntries for a character's:
- * - Base stats
- * - Core skill stat boosts
- * @param data_gen Character's entire `data` object from zzz-stats:allStats
- * @returns TagMapNodeEntries representing character stats/buffs
+ * The entries that every character has:
+ * - Base stats, core skill stat boosts and the skill levels of Mindscapes 3 and 5
+ * - Attribute, specialty and faction, and their counts in the squad
+ * - Generic, Anomaly, Disorder and Vortex hits, and the listed stats
+ * @param data_gen The character's `data_gen` from its mapped stats
  */
 export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
   const { char } = own

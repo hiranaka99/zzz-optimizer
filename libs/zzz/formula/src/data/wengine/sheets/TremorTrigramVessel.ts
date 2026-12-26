@@ -19,7 +19,6 @@ const exSpecial_ult_dmg_ = cmpSpecialtyAndEquipped(
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
   // Listed once, and applied per damage type

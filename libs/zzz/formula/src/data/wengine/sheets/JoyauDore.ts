@@ -59,10 +59,8 @@ const damageBonus = cmpSpecialtyAndEquipped(
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_anomProf',
     ownBuff.combat.anomProf.add(
@@ -70,7 +68,6 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
-  // Conditional buffs
   // Listed once, and applied to Vortex and to the Wind Attribute Anomaly
   registerBuff(
     'cond_vortex_windswept_buff_',

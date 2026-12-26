@@ -115,7 +115,7 @@ function createSkillsSheets(
   return objKeyMap(
     allSkillKeys,
     (skill): UISheetElement => ({
-      title: skill, // TODO: Translate. Though this doesn't seem to be shown anywhere
+      title: skill,
       documents: Object.keys(dm[skill]).flatMap((ability): Document[] => [
         skillAbilityTextDocument({
           abilityKey: ability,

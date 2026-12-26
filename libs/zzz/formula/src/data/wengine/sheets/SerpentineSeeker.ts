@@ -22,10 +22,8 @@ const { energyConsumed } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'passive_crit_',
     ownBuff.combat.crit_.add(
@@ -33,8 +31,7 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
-  // The game ignores DEF on Electric hits in `OnHitOther`, which only covers direct hits
-  // (#378):
+  // Ignores DEF on Electric hits in `OnHitOther`, see libs/zzz/docs/res-and-def-ignore.md:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14152.json#L226-L240
   registerBuff(
     'cond_electric_defIgn_',

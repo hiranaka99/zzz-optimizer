@@ -30,10 +30,8 @@ const { spiritLock } = allNumConditionals(key, true, 0, dm.max_stack)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'cond_defRed_',
     enemyDebuff.common.defRed_.addOnce(

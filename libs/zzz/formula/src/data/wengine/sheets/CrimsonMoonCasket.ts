@@ -56,10 +56,8 @@ const targetIsFirstWearer = cmpNE(firstWearer.out.with('et', 'target'), 0, 1)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_crit_',
     ownBuff.combat.crit_.add(
@@ -79,7 +77,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   registerBuff(
     'cond_dazeInc_',
     ownBuff.combat.dazeInc_.add(

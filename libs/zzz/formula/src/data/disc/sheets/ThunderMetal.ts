@@ -18,10 +18,8 @@ const { enemy_shocked } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   registerBuff(
     'set4_cond_enemy_shocked_atk_',
     ownBuff.combat.atk_.add(

@@ -16,10 +16,8 @@ const { anomaly_counter } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   // "All units' CRIT Rate against the struck enemy increases". The game puts it on
   // the enemy, which is the same as a squad buff against one enemy. ZZZ 3.4:
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/14002.json#L98

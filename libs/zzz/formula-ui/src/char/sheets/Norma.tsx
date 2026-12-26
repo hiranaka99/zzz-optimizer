@@ -13,7 +13,7 @@ const formula = Norma.formulas
 
 const buffField = buffFieldFor(key, buff)
 
-// --- Additional Ability (and M2) ---
+// Additional Ability and M2
 const techDivide: Document = {
   type: 'conditional',
   conditional: {
@@ -36,7 +36,6 @@ const ability: Document[] = [
 ]
 
 const sheet = createBaseSheet(key, dm, {
-  // Core Passive
   core: [
     {
       type: 'fields',
@@ -47,10 +46,8 @@ const sheet = createBaseSheet(key, dm, {
       ],
     },
   ],
-  // Additional Ability
   ability,
   m2: [techDivide],
-  // Mindscapes 1 and 6
   m1: [
     {
       type: 'conditional',

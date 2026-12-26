@@ -29,11 +29,9 @@ const { numConditional } = allNumConditionals(key, true, 0, 2)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
   // TODO: Add formulas/buffs
-  // Conditional buffs
   registerBuff(
     'cond_dmg_',
     ownBuff.combat.common_dmg_.add(

@@ -22,10 +22,8 @@ const { physical_exSpecial_ult, aftershock } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'physical_exSpecial_ult_anomMas',
     ownBuff.combat.anomMas.add(

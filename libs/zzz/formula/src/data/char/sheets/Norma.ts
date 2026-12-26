@@ -74,9 +74,7 @@ const core_dazeInc_ = fromInitialCrit(
 // Attack DMG. The generator's types are kept wherever this matters.
 // https://github.com/hiranaka99/zzz-optimizer/issues/254
 
-// --- Additional Ability: Advantage in Numbers (and M2) ---
-
-// 3.4 char_Norma_gen.json:245: "When another character in your squad is an
+// 3.4 char_Norma_gen.json `ability.desc`: "When another character in your squad is an
 // Attack or Rupture character, or shares the same Faction". Norma counts
 // once for her Faction, so the check passes at 2 (Aria counts the same way).
 // Every effect is gated by ByMathSkillSuccess in the game data.
@@ -180,10 +178,8 @@ function warheadHits(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -206,7 +202,6 @@ const sheet = register(
     )
   ),
 
-  // Core Passive
   registerBuff('core_crit_dmg_', ownBuff.combat.crit_dmg_.add(core_crit_dmg_)),
   // Only the EX Special Attack, Special Attack and Ultimate anim tags get the
   // Daze bonus; Chain Attacks do not.
@@ -265,7 +260,6 @@ const sheet = register(
     ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
-  // Additional Ability
   ...ability
 )
 export default sheet

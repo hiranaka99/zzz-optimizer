@@ -16,10 +16,8 @@ const { equipperAttacked } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'def_',
     ownBuff.combat.def_.add(

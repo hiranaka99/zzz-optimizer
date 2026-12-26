@@ -51,10 +51,8 @@ const m4_basic_dash_ether_res_ign_ = ownBuff.combat.resIgn_.ether.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -137,7 +135,6 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -207,7 +204,6 @@ const sheet = register(
     ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
-  // Buffs
   registerBuff('core_dmg_', core_dmg_, undefined, undefined, false),
   registerBuff(
     'ability_crit_',

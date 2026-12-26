@@ -18,9 +18,7 @@ const { apply_or_trigger } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
-  //passive
   registerBuff(
     'set4_passive',
     ownBuff.combat.crit_dmg_.add(
@@ -28,7 +26,6 @@ const sheet = registerDisc(
     ),
     showCond4Set
   ),
-  // Conditional buffs
   registerBuff(
     'set4_cond',
     ownBuff.combat.crit_.add(

@@ -12,7 +12,7 @@ const cond = NangongYu.conditionals
 const formula = NangongYu.formulas
 const buffField = buffFieldFor(key, NangongYu.buffs)
 
-// --- Core Passive (and M2) ---
+// Core Passive and M2
 const vibrato: Document = {
   type: 'conditional',
   conditional: {
@@ -43,7 +43,7 @@ const core: Document[] = [
   abloomDmgDocument(key, formula.vibratoAbloomDmg),
 ]
 
-// --- Additional Ability (and M2) ---
+// Additional Ability and M2
 const misstep: Document = {
   type: 'conditional',
   conditional: {
@@ -69,7 +69,6 @@ const ability: Document[] = [
   ...polarityDisorder,
 ]
 
-// --- Ultimate ---
 const ultimate: Document[] = [
   {
     type: 'conditional',
@@ -81,7 +80,7 @@ const ultimate: Document[] = [
   },
 ]
 
-// --- Basic Attack: Adorable Explosive Impact ---
+// Basic Attack: Adorable Explosive Impact
 const preciseCharging: Document[] = [
   {
     type: 'conditional',
@@ -93,7 +92,6 @@ const preciseCharging: Document[] = [
   },
 ]
 
-// --- Mindscapes ---
 const m1: Document[] = [
   {
     type: 'conditional',

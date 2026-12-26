@@ -16,10 +16,8 @@ const { exSpecialOrAnomaly } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(
@@ -28,7 +26,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   registerBuff(
     'ice_dmg_',
     ownBuff.combat.dmg_.ice.add(

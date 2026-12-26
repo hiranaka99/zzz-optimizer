@@ -18,10 +18,8 @@ const { hitting_burning_enemy } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   registerBuff(
     'set4_cond_hitting_burning_enemy',
     ownBuff.combat.crit_.add(

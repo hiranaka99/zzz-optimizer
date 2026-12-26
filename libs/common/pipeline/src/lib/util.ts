@@ -107,7 +107,6 @@ export function dumpFile(filename: string, obj: unknown) {
  * Generate index file(index.ts) using a object as the directory structure, starting from a path.
  * @param obj That defines the structure, with leaves being strings for filenames.
  * @param path The starting path
- * @returns
  */
 export async function generateIndexFromObj(obj: object, path: string) {
   const files: Record<string, string> = {}

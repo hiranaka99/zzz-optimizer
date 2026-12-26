@@ -87,10 +87,8 @@ const m6_explosion_addlMult_ = ownBuff.combat.addlMult_.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -136,7 +134,6 @@ const sheet = register(
       { damageType1: 'dash', skillType1: 'dodgeSkill' },
       'atk'
     ),
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -247,7 +244,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   listHitBonus('m6_explosion_addlMult_', m6_explosion_addlMult_, 6),
   registerBuff('basic_dmg_', basic_dmg_, undefined, undefined, false),
   registerBuff('basic_dazeInc_', basic_dazeInc_, undefined, undefined, false),

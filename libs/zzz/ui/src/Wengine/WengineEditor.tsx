@@ -206,7 +206,6 @@ function WengineEditorBody({
         <CardContent sx={onSave ? { overflowY: 'auto' } : undefined}>
           {wengineStat && (
             <Grid container spacing={1.5}>
-              {/* Left column */}
               <Grid
                 size={{
                   xs: 12,
@@ -269,7 +268,6 @@ function WengineEditorBody({
                   </Grid>
                 </Grid>
               </Grid>
-              {/* right column */}
               <Grid
                 sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
                 size={{
@@ -368,7 +366,6 @@ function WengineEditorBody({
                     />
                     <Divider />
                     <FieldDisplayList sx={{ padding: '8px' }}>
-                      {/* Might Need to replace this with NodeFieldDisplay from GO */}
                       <Box
                         sx={{
                           display: 'flex',

@@ -22,10 +22,8 @@ const { specialUsed } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'cond_ice_dmg_',
     ownBuff.combat.common_dmg_.ice.add(

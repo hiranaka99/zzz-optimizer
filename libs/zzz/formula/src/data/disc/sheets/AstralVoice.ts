@@ -17,7 +17,6 @@ const showCond4Set = cmpGE(discCount, 4, 'infer', '')
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
   registerBuff(
     'set4_team_dmg_',

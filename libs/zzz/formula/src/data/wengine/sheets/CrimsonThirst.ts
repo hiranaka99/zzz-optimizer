@@ -22,10 +22,8 @@ const { exSpecialMaim } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_crit_',
     ownBuff.combat.crit_.add(
@@ -41,7 +39,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   registerBuff(
     'cond_electric_sharp_dmg_',
     ownBuff.combat.sharp_dmg_.electric.add(

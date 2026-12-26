@@ -22,7 +22,6 @@ const { stacks } = allNumConditionals(key, true, 0, dm.maxStacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
   registerBuff(
     'anomMas',
@@ -32,7 +31,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   registerBuff(
     'stacks_phys_dmg_',
     ownBuff.combat.dmg_.physical.add(

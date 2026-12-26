@@ -18,10 +18,8 @@ const { launching_ult } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Passive
   registerBuff(
     'set4_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(
@@ -30,7 +28,6 @@ const sheet = registerDisc(
     ),
     showCond4Set
   ),
-  // Conditional buffs
   registerBuff(
     'set4_cond_launching_ult_atk_',
     ownBuff.combat.atk_.add(

@@ -101,7 +101,6 @@ export type UploadedGear<Gear> = {
   hasLock: boolean
   /** Without a trash value in the file, `gear` is not marked as trash. */
   hasTrash: boolean
-  /** Its ID in the file. */
   fileId: string
   /** The same ID, if it can match or become a stored one. */
   id: string | undefined

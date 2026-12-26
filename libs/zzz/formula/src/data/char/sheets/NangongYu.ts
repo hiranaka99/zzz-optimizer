@@ -36,9 +36,7 @@ import {
 const key: CharacterKey = 'NangongYu'
 const { char } = own
 
-// --- Core Passive: Prodigious Idol ---
-
-/** Adorable Explosive Impact or the EX Special Attack hit an enemy */
+/** Prodigious Idol: Adorable Explosive Impact or the EX Special Attack hit an enemy */
 const { coreBuff } = allBoolConditionals(key)
 
 // Reads out-of-combat Anomaly Mastery (`property(ElementAbnormalPower)`, not
@@ -76,8 +74,6 @@ const core: TagMapNodeEntries[] = [
     )
   ),
 ]
-
-// --- Core Passive (and M2): Vibrato Abloom ---
 
 /** Vibrato stacks on the enemy when the Abloom triggers */
 const { vibratoStacks } = allNumConditionals(
@@ -118,8 +114,6 @@ const vibrato: TagMapNodeEntries[] = [
     cmpGE(vibratoStacks, 1, vibratoMult)
   ),
 ]
-
-// --- Additional Ability: Angel Captain ---
 
 // "When another character in your squad is an Anomaly character or shares the
 // same Faction". Nangong Yu's own Faction counts once, so the check passes at 2.
@@ -179,8 +173,6 @@ const ability: TagMapNodeEntries[] = [
   ),
 ]
 
-// --- Polarity Disorder ---
-
 /**
  * 1 while something can trigger Polarity Disorder: Dance Prowess from the
  * Additional Ability, or a squad Chain Attack at Mindscape 2, which doesn't
@@ -194,17 +186,10 @@ const polarityDisorder_available = cmpGE(char.mindscape, 2, 1, ability_check(1))
  * Perfect Pitch, which consumes Nangong Yu's Dance Prowess.
  * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1511.json#L1483
  *
- * The original Disorder uses the stats of whoever built the Anomaly: "The
- * Disorder effect is calculated based on the original Anomaly"
- * (tooltips_gen.json 3000003). This is inferred from Yanagi's Polarity Disorder,
- * which followed Velina's ATK in 3.4 captures. Both triggers here set the same
- * attack properties as hers (`Actor_DisorderByAttackProperty`,
- * `Actor_DisorderDamageRatio`).
+ * The original Disorder uses the stats of whoever built the Anomaly, see
+ * `fromBuilder` of `enemyDisorderDmg`.
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/NangongYu_MathSkill.json#L466-L586
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/NangongYu_Talent_02.json#L290-L373
- * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L124-L165
- * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L392-L424
- * https://github.com/hiranaka99/zzz-optimizer/issues/276#issuecomment-7871838914
  *
  * Not confirmed in game (#466):
  * 1. The builder's stats, on a capture of Nangong Yu's own Polarity Disorder.
@@ -233,8 +218,6 @@ const polarityDisorder = enemyDisorderDmg(
   }
 )
 
-// --- Ultimate: Meteor Shower ---
-
 /** The Ultimate activated Ether Veil: Delusion Reprise */
 const { etherVeil } = allBoolConditionals(key)
 
@@ -247,8 +230,7 @@ const ultimate: TagMapNodeEntries[] = [
   ),
 ]
 
-// --- Basic Attack: Adorable Explosive Impact ---
-
+/** Of Basic Attack: Adorable Explosive Impact */
 const { preciseCharging } = allBoolConditionals(key)
 
 // Only in the skill text, so not in the generated data. ZZZ 3.4, HakushinData
@@ -262,8 +244,6 @@ const preciseCharging_dazeInc = 0.2
 const preciseCharging_dazeInc_ = ownBuff.combat.dazeInc_.add(
   preciseCharging.ifOn(percent(preciseCharging_dazeInc))
 )
-
-// --- Mindscapes ---
 
 /** Adorable Explosive Impact or the EX Special Attack hit in the last 40s */
 const { m1Debuff } = allBoolConditionals(key)
@@ -346,14 +326,11 @@ const mindscapes: TagMapNodeEntries[] = [
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(key, dm, ...impactHits),
   ...polarityDisorder,
 
-  // Buffs
   ...core,
   ...vibrato,
   ...ability,

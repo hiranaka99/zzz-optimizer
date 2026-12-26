@@ -20,7 +20,6 @@ const off_field_dmg_ = cmpGE(discCount, 4, while_off_field.ifOn(percent(0.2)))
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
   registerBuff(
     'set4_passive_fire_dmg_',
@@ -32,7 +31,6 @@ const sheet = registerDisc(
     own.combat.dmg_.electric.add(cmpGE(discCount, 4, percent(0.15))),
     showCond4Set
   ),
-  // Conditional buffs
   // The off-field bonus applies to EX Special Attacks, not regular ones
   // (HakushinData equipment/31800.json `Desc4`)
   // Listed once, and applied to each kind of hit

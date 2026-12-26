@@ -29,7 +29,7 @@ import { anomalyMultipliers } from './util'
 
 const { core, m1 } = dm
 export const ariaAbloomHit = 'perfectPitchAbloomDmg'
-// 3.4 char_Aria_gen.json:232. Only Aria_TriggerBuffAttack receives
+// 3.4 char_Aria_gen.json `mindscapes.1`. Only Aria_TriggerBuffAttack receives
 // these stats. The normal Anomaly CRIT multiplier handles the selected mode.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_Talent_01.json#L24-L63
 const m1Rate = cmpGE(
@@ -68,7 +68,7 @@ export function ariaAbloomTeamData(
     // OverrideAttackerBySelf does not establish which level supplies
     // either level factor. Both agree for same-level squad members.
     const supported = cmpEq(own.char.lvl, own.char.lvl.withTag({ src }), 1)
-    // 3.4 char_Aria_gen.json:192–217. The runtime ratios are per Mastery
+    // 3.4 char_Aria_gen.json `core`. The runtime ratios are per Mastery
     // point. Frost and Freeze both use Ice, including Miyabi's Frost.
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L73-L147
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L300-L369
@@ -83,7 +83,7 @@ export function ariaAbloomTeamData(
         isStunned.ifOn(subscript(own.char.core, core.stunnedAbloomBonus))
       )
     )
-    // 3.4 tooltips_gen.json:87–93,136–137,385–389. Store ATK, AP, DMG
+    // 3.4 tooltips_gen.json 1000023, 1000031 and 3000002. Store ATK, AP, DMG
     // bonuses, PEN and Refringe once. OverrideAttackerBySelf makes Aria
     // the attacker for CRIT, DEF ignore and other hit-time modifiers.
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L155-L588

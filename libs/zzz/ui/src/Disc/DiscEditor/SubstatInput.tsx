@@ -26,7 +26,6 @@ import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatDisplay } from '../../Character'
 
-// TODO: validation, roll validation across the disc, display text, icons, ...
 export default function SubstatInput({
   rarity,
   index,

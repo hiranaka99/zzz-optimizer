@@ -28,10 +28,8 @@ const { fieldHitsEnemy } = allNumConditionals(key, true, 0, dm.m6.stacks)
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -62,7 +60,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_defRed_',
     enemyDebuff.common.defRed_.add(

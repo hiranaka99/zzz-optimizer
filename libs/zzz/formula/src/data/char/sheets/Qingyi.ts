@@ -63,10 +63,8 @@ const m6_crit_dmg_ = ownBuff.combat.crit_dmg_.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -104,7 +102,6 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -146,7 +143,6 @@ const sheet = register(
     ...mindscapeGate(4, prod(own.final.hp, percent(dm.m4.shield)))
   ),
 
-  // Buffs
   registerBuff(
     'flash_connect_dmg_',
     flash_connect_dmg_,
@@ -167,7 +163,7 @@ const sheet = register(
     enemyDebuff.common.stun_.add(
       prod(
         subjugation,
-        // For some reason dm did not convert this to percent
+        // `dm.core.stun_` is in percent points
         prod(percent(subscript(char.core, dm.core.stun_)), percent(0.01)),
         cmpGE(char.mindscape, 2, percent(dm.m2.stun_mult_), percent(1))
       )

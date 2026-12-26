@@ -22,10 +22,8 @@ const { hpDecreased } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'fire_dmg_',
     ownBuff.combat.dmg_.fire.add(
@@ -34,7 +32,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   registerBuff(
     'crit_',
     ownBuff.combat.crit_.add(

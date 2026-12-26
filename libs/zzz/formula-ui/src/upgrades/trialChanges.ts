@@ -17,7 +17,6 @@ export type TrialChange = {
   conditionals?: SquadSettings['settings']['conditionals']
 }
 
-/** The same setup with a change made */
 export function setupAfterChange(
   setup: AgentSetup,
   { member: key, build, conditionals }: TrialChange

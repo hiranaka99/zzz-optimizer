@@ -345,7 +345,7 @@ export function CharCalcMockCountProvider({
           ...wengineKeys.map((key) => own.common.count.sheet(key).add(1))
         ),
         ...teammates.flatMap(memberEntries),
-        // TODO: Get enemy values from db
+        // Previews use fixed enemy values, not those of a squad.
         ownBuff.common.critMode.add('avg'),
         enemy.common.def.add(900),
         enemy.common.stun_.add(1.5),

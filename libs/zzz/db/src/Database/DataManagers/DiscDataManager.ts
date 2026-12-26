@@ -260,8 +260,8 @@ export class DiscDataManager extends EquipmentDataManager<
       this.merging = false
     }
   }
-  // Match the order of the old replacement path, including when a scanner
-  // consumes duplicate copies in reverse order. Only rebuild a reordered map.
+  // Moves the discs of the file to the end, in the order of the file. Only
+  // rebuilds a map that is in another order.
   restoreImportOrder(order: Set<string>) {
     let index = this.size - order.size
     for (const id of order) {

@@ -133,7 +133,6 @@ export function wengineStatsOnly(key: WengineKey): TagMapNodeEntries {
   ]
 }
 
-/** Every damage target `member` lists */
 function damageTargets(calc: Calculator, member: CharacterKey) {
   return calc
     .withTag({ src: member, dst: member })

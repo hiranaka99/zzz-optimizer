@@ -174,7 +174,6 @@ export function UndoEquip() {
           agent: t(`charNames_gen:${last.change.agent}`),
         })}
       </Button>
-      {/* The app already shows why an outdated tab doesn't save. */}
       {error && !outdated && (
         <Typography role="alert" variant="body2">
           {t(error === 'failed' ? 'undoFailed' : 'undoConflict')}

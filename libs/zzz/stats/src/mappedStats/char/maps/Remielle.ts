@@ -117,8 +117,7 @@ const dm = {
    * The table rows match by field name, not column: the column keys are
    * obfuscated and change between builds. After a data bump, re-check the
    * numbers against those rows and against the skill text quoted above each
-   * entry (`char_Remielle_gen.json`, and `calcedParams` of
-   * `libs/zzz/stats/Data/Characters/Remielle.json`).
+   * entry (`char_Remielle_gen.json`).
    *
    * Each is `base + perLevel × skill level` (a `LevelScaling`, read with
    * `atSkillLevel`), as a fraction: 1 is 100%. They sit in their own groups,
@@ -129,7 +128,6 @@ const dm = {
     // hit, the <tooltip …>Luminize</tooltip> effect can be triggered after the
     // skill ends with a multiplier of
     // <ct color=#2BAD00>{CAL:200+AvatarSkillLevel(6)*10,1,2}%</ct>."
-    // calcedParams.assist.AssistFlowerFeatherDance: "{CAL:200+assistLevel*10,1,2}%"
     // Runtime: AS_FinishEx_OFDR_Base 2.0, _PerLevel 0.10, avatarskilllevel(6)
     /** By Assist level */
     flowerFeatherDance: { base: 2, perLevel: 0.1 },
@@ -137,7 +135,6 @@ const dm = {
     // the <tooltip …>Luminize</tooltip> effect can be triggered after the skill
     // ends with a multiplier of
     // <ct color=#2BAD00>{CAL:210+AvatarSkillLevel(3)*10.5,1,2}%</ct>."
-    // calcedParams.chain.UltimateDazzlingCurtainCall: "{CAL:210+chainLevel*10.5,1,2}%"
     // Runtime: AS_SwitchInEx_OFDR_Base 2.10, _PerLevel 0.105, avatarskilllevel(3)
     /** By Chain Attack level */
     dazzlingCurtainCall: { base: 2.1, perLevel: 0.105 },
@@ -145,13 +142,11 @@ const dm = {
     // target, triggers the <tooltip …>Luminize</tooltip> effect after the skill
     // ends with a <ct color=#2BAD00>{CAL:100+AvatarSkillLevel(0)*5,1,2}%</ct>
     // multiplier."
-    // calcedParams.basic.BasicAttackRainbowsEnd: "{CAL:100+basicLevel*5,1,2}%"
     // Runtime: AS_Ex01_OFDR_Base 1.0, _PerLevel 0.05, avatarskilllevel(0)
     /** By Basic Attack level */
     rainbowsEnd: { base: 1, perLevel: 0.05 },
     // Basic Attack: Fleeting Grace. Description text: "… with a
     // <ct color=#2BAD00>{CAL:200+AvatarSkillLevel(0)*10,1,2}%</ct> multiplier."
-    // calcedParams.basic.BasicAttackFleetingGrace: "{CAL:200+basicLevel*10,1,2}%"
     // Runtime: AS_ExMax_OFDR_Base 2.0, _PerLevel 0.10, avatarskilllevel(0)
     /** By Basic Attack level */
     fleetingGrace: { base: 2, perLevel: 0.1 },
@@ -161,8 +156,6 @@ const dm = {
     // entering the <ct color=#FFFFFF>Phase Flow</ct> state, Remielle increases
     // all squad members's DMG by
     // <ct color=#2BAD00>{CAL:0+AvatarSkillLevel(1)*1.5,1,2}%</ct> for 60s."
-    // calcedParams.special.SpecialAttackOdeToDawnRadiantTurn:
-    // "{CAL:0+specialLevel*1.5,1,2}%"
     // Runtime: AS_BackStageDamageBuffRatio_Base 0.00, _PerLevel 0.015,
     // avatarskilllevel(1), AS_BackStageDamageBuffDuration 60
     /** Squad DMG for 60s from the latest Phase Flow entry, by Special Attack level */

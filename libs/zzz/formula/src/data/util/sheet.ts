@@ -316,19 +316,15 @@ export function hitDmg(
 
 /**
  * Creates TagMapNodeEntries representing a damage instance that is derived from the final damage of other hits, and registers the formula.
- * Unlike the other damage formulas, `base` is used as is: no DMG%, CRIT, DEF, RES, etc. multipliers are applied to it.
+ * Unlike the other damage formulas, no DMG%, CRIT, DEF, RES, etc. multipliers are applied to `base`, so there is no
+ * `extra` buffs parameter: buff the hits that `base` is built from instead.
  * @param name Base name to be used as the key
  * @param base Node representing the damage value, built from other hits' damage with `hitDmg`
  * @param arg `{ team: true }` to use `teamBuff` instead of `ownBuff`, and also show the formula in teammates' listing.
  *
  * `{ cond: <node> }` to hide these instances behind a conditional check.
  *
- * `{ dmgTag: <tag> }` to tag the instance with an attribute and damage types. Reads inside `base`
- * (e.g. `own.dmg.buff_mult_`) then pick up the buffs for that tag. Still no multiplier is applied by itself.
- *
- * There is no `extra` buffs parameter: no multiplier is applied, so a buff could not affect this instance.
- * Buff the hits that `base` is built from instead.
- * @returns TagMapNodeEntries representing the derived damage instance
+ * `{ dmgTag: <tag> }` to tag the instance with an attribute and damage types, whose buffs reads inside `base` then pick up.
  */
 export function customDerivedDmg(
   name: string,

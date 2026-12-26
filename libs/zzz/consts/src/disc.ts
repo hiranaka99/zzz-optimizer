@@ -163,9 +163,6 @@ const mainData = {
   impact_: { B: 0.06, A: 0.12, S: 0.18 },
 } as const
 
-/**
- * WARN: this only works for fully leveled discs
- */
 export function getDiscMainStatVal(
   rarity: DiscRarityKey,
   mainStatKey: DiscMainStatKey,

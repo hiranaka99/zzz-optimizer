@@ -22,10 +22,8 @@ const { basicHits } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_crit_',
     ownBuff.combat.crit_.add(
@@ -33,7 +31,6 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
-  // Conditional buffs
   registerBuff(
     'cond_atk_',
     ownBuff.combat.atk_.add(
@@ -44,8 +41,7 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
-  // The game ignores Wind RES in `OnHitOther`, which only covers direct hits
-  // (#378):
+  // Ignores Wind RES in `OnHitOther`, see libs/zzz/docs/res-and-def-ignore.md:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14163.json#L57-L64
   registerBuff(
     'cond_wind_resIgn_',

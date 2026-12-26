@@ -18,10 +18,8 @@ const { stacks } = allNumConditionals(key, true, 0, 3)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   registerBuff(
     'set4_stack_atk_',
     ownBuff.combat.atk_.add(cmpGE(discCount, 4, prod(stacks, percent(0.04)))),

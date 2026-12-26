@@ -718,7 +718,6 @@ function ZOUploadAction({
   useEffect(() => {
     if (status !== 'refused') return
     setStatus('idle')
-    // The app already shows why an outdated tab doesn't save.
     if (isOutdated()) return
     // The save can notice Live Import before this page hears of it.
     if (locked || (accountId && active.liveImportEnabled())) {

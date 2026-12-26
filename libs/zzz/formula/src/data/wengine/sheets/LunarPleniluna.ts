@@ -19,7 +19,6 @@ const dmg_ = cmpSpecialtyAndEquipped(
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
   // Passive buffs. Listed once, and applied per damage type

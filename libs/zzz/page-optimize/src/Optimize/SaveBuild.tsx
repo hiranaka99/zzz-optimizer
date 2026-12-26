@@ -74,7 +74,6 @@ export function BuildNameDialog({
               htmlInput: { maxLength: maxBuildNameLength, autoComplete: 'off' },
             }}
           />
-          {/* The app already shows why an outdated tab doesn't save. */}
           {failed && !outdated && (
             <Alert severity="error">{t('saveBuild.failed')}</Alert>
           )}

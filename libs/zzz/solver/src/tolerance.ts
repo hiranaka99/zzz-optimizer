@@ -8,12 +8,8 @@ export const LIMIT_TOLERANCE = 1e-7
  * How much less than `score` still counts as the same score.
  *
  * The worker, its compiled loops and the calculator add up the same formula in
- * another order, and so do two builds that have the same stats from other discs.
- * Each of a few hundred operations can round off about 1e-16 of a number of any
- * size, so the tolerance is a part of the score. In tests they differ by less
- * than 1e-15, a thousandth of this. A real difference is far larger: one substat
- * roll that counts changes a hit by around 1e-3 of it. So a build that really
- * deals less, even by little, never counts as equal.
+ * another order. In tests that changes a score by less than 1e-15 of it, while one
+ * substat roll that counts changes it by around 1e-3.
  */
 export const scoreTolerance = (score: number) =>
   // Around zero, terms that cancel out leave an error that isn't relative.

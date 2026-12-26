@@ -23,10 +23,8 @@ const { launch_ex_attack } = allNumConditionals(key, true, 0, 4)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // passive buffs
   registerBuff(
     'passive_ice_dmg_',
     ownBuff.combat.dmg_.ice.add(
@@ -35,7 +33,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   registerBuff(
     'team_atk_',
     teamBuff.combat.atk_.addOnce(

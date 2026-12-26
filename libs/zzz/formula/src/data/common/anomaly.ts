@@ -157,10 +157,10 @@ export function registerWindsweptBoostedBuff(
   )
 }
 
-// 3.4 tooltips_gen.json:87–93,136–137,385–399. Refringe stays with the
+// 3.4 tooltips_gen.json 1000023, 1000031 and 3000002 to 3000004. Refringe stays with the
 // original Anomaly for Disorder, the active one for Abloom and the non-Wind
 // one settled by Vortex. Read it on the contributor before adding flat DMG
-// (e.g. Yanagi's separate AP term, char_Yanagi_gen.json:95,124).
+// (e.g. Yanagi's separate AP term, char_Yanagi_gen.json).
 // https://zzz.gachabase.net/guides/1/covenant-of-dayat-remielle-dan-guide (Refringe)
 const effectMult = (ofBuilder: OfBuilder) =>
   sum(percent(1), ofBuilder(own.final.anomEffect_))
@@ -328,14 +328,12 @@ function byEnemyAnomaly<T>(value: (anomaly: ConsumedAnomaly) => T) {
   )
 }
 
-/** The attribute of the DMG that the Anomaly on the enemy deals */
 export const enemyAnomalyDmgAttribute: StrNode = lookup(
   squadEnemyAnomaly,
   byEnemyAnomaly(anomalyDmgAttribute),
   ''
 )
 
-/** `disorderBase` of the Anomaly on the enemy */
 export function enemyDisorderBase(ofBuilder?: OfBuilder): NumNode {
   return lookup(
     squadEnemyAnomaly,

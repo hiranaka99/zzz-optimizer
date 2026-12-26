@@ -10,10 +10,8 @@ const showCond4Set = cmpGE(discCount, 4, 'infer', '')
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Passive buffs
   registerBuff(
     'set4_crit_',
     ownBuff.combat.crit_.add(cmpGE(discCount, 4, percent(0.12))),

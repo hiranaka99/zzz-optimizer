@@ -174,7 +174,6 @@ export function EquipBuild({
           {t(action)}
         </Button>
       )}
-      {/* The app already shows why an outdated tab doesn't save. */}
       {!preview &&
         ((!plan && !saved) || (typeof result === 'string' && !outdated)) && (
           <Typography role="alert" sx={{ flexBasis: '100%' }}>

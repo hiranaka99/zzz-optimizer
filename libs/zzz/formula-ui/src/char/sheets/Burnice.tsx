@@ -80,7 +80,6 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        // Not sure about this one
         {
           title: ch('m1_afterburn_mv_mult'),
           fieldValue: dm.m1.afterburn_dmg * 100,

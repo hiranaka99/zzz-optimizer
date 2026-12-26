@@ -65,7 +65,6 @@ export function useSlotChanges(edits: RefObject<PendingEdits>) {
   useEffect(() => {
     if (state?.status !== 'refused') return
     setState(undefined)
-    // The app already shows why an outdated tab doesn't save.
     if (isOutdated()) return
     if (state.change === 'delete') {
       alert(t('DatabaseCard.deleteChanged'))

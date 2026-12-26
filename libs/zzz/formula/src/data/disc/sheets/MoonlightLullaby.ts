@@ -18,10 +18,8 @@ const { exSpecial_ult_used } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   registerBuff(
     'set4_common_dmg_',
     teamBuff.combat.common_dmg_.addOnce(

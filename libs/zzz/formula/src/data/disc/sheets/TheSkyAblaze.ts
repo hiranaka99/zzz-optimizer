@@ -18,10 +18,8 @@ const { exSpecialUltUsed } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   registerBuff(
     'set4_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(

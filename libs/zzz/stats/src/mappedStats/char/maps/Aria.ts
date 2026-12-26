@@ -10,11 +10,11 @@ const dm = {
     anomProf: data_gen.coreParams[0],
     ...team.core,
   },
-  // 3.4 char_Aria_gen.json:265 and ZenlessData e394577
+  // 3.4 char_Aria_gen.json `mindscapes.6` and ZenlessData e394577
   // FileCfg/AbilityConfigTemplateTb.json:16154–16161, AS_AddedDamageRatio_Ether.
   m6: { ether_dmg_: data_gen.mindscapeParams[5][2] },
   etherVeil: data_gen.etherVeil,
-  // 3.4 char_Aria_gen.json:232–240 and ZenlessData e394577
+  // 3.4 char_Aria_gen.json `mindscapes` 1 and 2, and ZenlessData e394577
   // FileCfg/AbilityConfigTemplateTb.json overrides 15011401 and 15011402.
   m1: {
     ether_anomBuildupResIgn_: data_gen.mindscapeParams[0][0],

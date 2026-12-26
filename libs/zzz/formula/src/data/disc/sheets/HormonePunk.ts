@@ -18,10 +18,8 @@ const { entering_combat } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Conditional buffs
   registerBuff(
     'set4_cond_entering_combat',
     ownBuff.combat.atk_.add(

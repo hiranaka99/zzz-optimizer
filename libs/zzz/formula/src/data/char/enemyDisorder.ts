@@ -32,6 +32,15 @@ import {
  * Agent's flat DMG, bonuses to Disorder and `extra` still apply, see
  * `anomalyDamage`. Without it, the hit uses the stats of the Agent dealing it
  * even if a teammate built the Anomaly, as Kafka's Lightning Surges do.
+ *
+ * Polarity Disorders set it: "The Disorder effect is calculated based on the
+ * original Anomaly" (tooltips_gen.json 3000003). This is inferred from Yanagi's,
+ * which followed Velina's ATK in 3.4 captures. Those of Kafka and Nangong Yu set
+ * the same attack properties (`Actor_DisorderByAttackProperty`,
+ * `Actor_DisorderDamageRatio`).
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L124-L165
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L392-L424
+ * https://github.com/hiranaka99/zzz-optimizer/issues/276#issuecomment-7871838914
  * @param extra Buffs of the Agent dealing the hit that only apply to this hit
  */
 export function enemyDisorderDmg(

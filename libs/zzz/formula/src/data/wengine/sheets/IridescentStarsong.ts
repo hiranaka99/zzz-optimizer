@@ -24,10 +24,8 @@ const { aftershock } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_shield_',
     ownBuff.combat.shield_.add(
@@ -36,7 +34,6 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
 
-  // Conditional buffs
   registerBuff(
     'cond_laceration_dmg_',
     // Only one instance of each squad buff can exist in the same squad

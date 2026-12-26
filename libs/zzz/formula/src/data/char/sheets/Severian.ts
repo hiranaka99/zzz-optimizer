@@ -38,10 +38,8 @@ const m6_basic_addlMult_ = ownBuff.combat.addlMult_.addWithDmgType(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -61,7 +59,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(
@@ -99,8 +96,7 @@ const sheet = register(
       )
     )
   ),
-  // The game ignores Wind RES in `OnHitOther`, which only covers direct hits
-  // (#378):
+  // Ignores Wind RES in `OnHitOther`, see libs/zzz/docs/res-and-def-ignore.md:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Severian_Talent_01.json#L118-L128
   registerBuff(
     'm1_wind_resIgn_',

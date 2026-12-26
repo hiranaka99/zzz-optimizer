@@ -10,7 +10,6 @@ const [, ch] = trans('char', key)
 const cond = StarlightBilly.conditionals
 const buffField = buffFieldFor(key, StarlightBilly.buffs)
 
-// --- Core Passive ---
 const core: Document[] = [
   {
     type: 'conditional',
@@ -22,7 +21,6 @@ const core: Document[] = [
   },
 ]
 
-// --- Additional Ability ---
 const ability: Document[] = [
   {
     type: 'conditional',
@@ -39,7 +37,6 @@ const ability: Document[] = [
   },
 ]
 
-// --- Mindscapes ---
 const m1: Document[] = [
   {
     type: 'conditional',

@@ -197,7 +197,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
       })}
     >
       <Grid container spacing={1}>
-        {/* left */}
         <Grid
           size={groupSize}
           sx={{
@@ -205,11 +204,9 @@ export const DiscFilterControls = memo(function DiscFilterControls({
             flexDirection: 'column',
           }}
         >
-          {/* General */}
           <Trans t={t} i18nKey="subheadings.general" />
           <Stack spacing={1}>
             <Divider sx={{ bgcolor: 'contentNormal.light' }} />
-            {/* Disc level filter */}
             <Typography variant="body2" color="textSecondary">
               {t('inventory.level')}
             </Typography>
@@ -224,7 +221,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
                 }
               />
             </Card>
-            {/* Disc rarity filter */}
             <SolidToggleButtonGroup fullWidth value={rarity} size="small">
               {allDiscRarityKeys.map((rarityKey) => (
                 <ToggleButton
@@ -242,7 +238,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
                 </ToggleButton>
               ))}
             </SolidToggleButtonGroup>
-            {/* Number of Sub stats filter */}
             <SolidToggleButtonGroup fullWidth value={lines} size="small">
               {[1, 2, 3, 4].map((line) => (
                 <ToggleButton
@@ -270,7 +265,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
                 </ToggleButton>
               ))}
             </SolidToggleButtonGroup>
-            {/* Disc Slot */}
             <Typography variant="body2" color="textSecondary">
               {t('slot')}
             </Typography>
@@ -290,7 +284,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
               pt: 1.5,
             }}
           >
-            {/* Disc set dropdown */}
             <DiscSetMultiAutocomplete
               totals={setTotal}
               discSetKeys={discSetKeys}
@@ -298,7 +291,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
                 filterOptionDispatch({ discSetKeys })
               }
             />
-            {/* Main stat dropdown */}
             <DiscMainStatMultiAutocomplete
               totals={mainStatTotal}
               mainStatKeys={mainStatKeys}
@@ -306,7 +298,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
                 filterOptionDispatch({ mainStatKeys })
               }
             />
-            {/* Sub stat dropdown */}
             <SubstatMultiAutocomplete
               fullWidth
               totals={subStatTotal}
@@ -316,7 +307,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
             />
           </Stack>
         </Grid>
-        {/* right */}
         <Grid
           size={groupSize}
           sx={{
@@ -325,12 +315,10 @@ export const DiscFilterControls = memo(function DiscFilterControls({
             gap: 1,
           }}
         >
-          {/* Inventory */}
           <Box>
             <Trans t={t} i18nKey="subheadings.inventory" />
             <Stack spacing={1}>
               <Divider sx={{ bgcolor: 'contentNormal.light' }} />
-              {/* Locked */}
               <SolidToggleButtonGroup fullWidth value={locked} size="small">
                 {lockedValues.map((v, i) => (
                   <ToggleButton
@@ -352,7 +340,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
                   </ToggleButton>
                 ))}
               </SolidToggleButtonGroup>
-              {/* All inventory toggle */}
               <Button
                 startIcon={<BusinessCenterIcon />}
                 aria-pressed={showInventory}
@@ -368,7 +355,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
                   size="small"
                 />
               </Button>
-              {/* All equipped toggle */}
               <Button
                 startIcon={<PersonSearchIcon />}
                 aria-pressed={showEquipped}
@@ -394,7 +380,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
                 pt: 1.5,
               }}
             >
-              {/* Filter characters */}
               <Suspense fallback={null}>
                 <LocationFilterMultiAutocomplete
                   totals={locationTotal}

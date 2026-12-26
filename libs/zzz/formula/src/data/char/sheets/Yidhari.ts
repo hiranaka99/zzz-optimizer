@@ -70,10 +70,8 @@ const exSpecial_heal = prod(missingHpAmount, percent(0.33))
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -112,7 +110,6 @@ const sheet = register(
     ...mindscapeGate(6, prod(own.final.hp, percent(dm.m6.healing)))
   ),
 
-  // Buffs
   registerBuff(
     'etherVeil_hp_',
     teamBuff.combat.hp_.add(wellspringHp_(key, etherVeil, 0.05))

@@ -19,10 +19,8 @@ const { launchExSpecialOrChain } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Passive buffs
   registerBuff(
     'set4_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(cmpGE(discCount, 4, percent(0.3))),
@@ -34,7 +32,6 @@ const sheet = registerDisc(
     showCond4Set
   ),
 
-  // Conditional buffs
   registerBuff(
     'set4_team_launchExSpecialOrChain_sharp_dmg_',
     // Only one instance of this effect can exist in the same squad

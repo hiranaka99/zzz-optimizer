@@ -103,10 +103,8 @@ const enhancedKit = cmpGE(char.potential, 1, 1)
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -120,7 +118,6 @@ const sheet = register(
       'atk'
     ),
     // Dodge Fluttering Steps is partially physical
-    // Per-hit buffs
     // Also counts as Assist Attack DMG from Potential Lv. 1 (HakushinData
     // c89ce79, character/1171.json:265-272)
     gainedTypeOverride(
@@ -266,7 +263,6 @@ const sheet = register(
     ownBuff.formula.anomalyDmg.add(cmpGE(char.mindscape, 6, 1))
   ),
 
-  // Buffs
   abloomSource({
     name: 'exSpecialAbloomDmg',
     owner: key,

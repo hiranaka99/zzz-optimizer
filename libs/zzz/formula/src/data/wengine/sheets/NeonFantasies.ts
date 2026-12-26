@@ -23,10 +23,8 @@ const { ether_exSpecial_basic } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'passive_anomProf',
     ownBuff.combat.anomProf.add(

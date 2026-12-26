@@ -29,10 +29,8 @@ const exSpecial_chain_ult_dazeInc_ = cmpSpecialtyAndEquipped(
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   // Listed once, and applied per damage type
   registerBuff(
     'exSpecial_chain_ult_dazeInc_',
@@ -48,7 +46,6 @@ const sheet = registerWengine(
     )
   ),
 
-  // Conditional buffs
   // Fire DMG triggers it, and it raises the DMG of every Attribute:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Weapon_Ability_14139_1.json#L42-L77
   registerBuff(

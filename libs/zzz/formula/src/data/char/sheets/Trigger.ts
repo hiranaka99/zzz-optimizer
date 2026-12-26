@@ -54,10 +54,8 @@ const m6_armor_break_rounds_dmg_ = ownBuff.combat.common_dmg_.add(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -143,7 +141,6 @@ const sheet = register(
     m6_armor_break_rounds_dmg_
   ),
 
-  // Buffs
   registerBuff('core_stun_', enemyDebuff.common.stun_.add(core_stun_mult_)),
   registerBuff('core_unstun_', enemyDebuff.common.unstun_.add(core_stun_mult_)),
   registerBuff(

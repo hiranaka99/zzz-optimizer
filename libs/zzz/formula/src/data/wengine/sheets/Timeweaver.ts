@@ -16,10 +16,8 @@ const { hit_anomaly } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
   registerBuff(
     'passive_electric_anomBuildup_',
     ownBuff.combat.anomBuildup_.electric.add(
@@ -27,7 +25,6 @@ const sheet = registerWengine(
     )
   ),
 
-  // Conditional buffs
   registerBuff(
     'cond_anomProf',
     ownBuff.combat.anomProf.add(

@@ -9,8 +9,6 @@ const key: CharacterKey = 'Cissia'
 const [, ch] = trans('char', key)
 const cond = Cissia.conditionals
 const buffField = buffFieldFor(key, Cissia.buffs)
-
-// --- Corrode Bone ---
 const corrodeBone: Document[] = [
   {
     type: 'conditional',
@@ -27,8 +25,6 @@ const extraCorrodeBoneNote: Document = {
   type: 'text',
   text: ch('extraCorrodeBoneNote'),
 }
-
-// --- Venom ---
 /** The one Venom setting, repeated in each section it turns buffs on in */
 const venom = (...buffs: Parameters<typeof buffField>[0][]): Document[] => [
   {
@@ -40,8 +36,6 @@ const venom = (...buffs: Parameters<typeof buffField>[0][]): Document[] => [
     },
   },
 ]
-
-// --- Ultimate ---
 const ultimate: Document[] = [
   {
     type: 'conditional',
@@ -54,7 +48,6 @@ const ultimate: Document[] = [
 ]
 
 const sheet = createBaseSheet(key, dm, {
-  // Core Passive
   core: [
     ...venom('core_electric_defIgn_'),
     {
@@ -70,7 +63,6 @@ const sheet = createBaseSheet(key, dm, {
     basic: { CorrodeBone: corrodeBone },
     chain: { UltimateOphidiophobia: ultimate },
   },
-  // Mindscapes
   m1: [
     ...venom('m1_electric_resIgn_'),
     {

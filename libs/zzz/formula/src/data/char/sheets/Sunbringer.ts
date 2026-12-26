@@ -234,14 +234,11 @@ const emberburst = sum(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...hits,
   ...customDerivedDmg('core_emberburst', emberburst),
 
-  // Buffs
   registerBuff(
     'core_initial_crit_',
     ownBuff.initial.crit_.add(

@@ -114,10 +114,8 @@ const m6AbloomShares = objMap(abloomShares, (share) =>
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -155,7 +153,6 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -229,7 +226,6 @@ const sheet = register(
     statScaledBaseDmg(own.final.atk, dm.core.dmg)
   ),
 
-  // Buffs
   abloomSource({
     name: 'coreAbloomDmg',
     owner: key,

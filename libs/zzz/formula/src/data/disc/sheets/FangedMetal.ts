@@ -18,9 +18,7 @@ const { inflict_assault } = allBoolConditionals(key)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
-  // Conditional buffs
   registerBuff(
     'set4_cond_inflict_assault',
     ownBuff.combat.common_dmg_.add(

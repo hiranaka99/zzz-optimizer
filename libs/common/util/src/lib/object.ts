@@ -52,9 +52,6 @@ export function layeredAssignment<T, Obj>(
 /**
  * Filter the object to only have key:value for a correspoding array of keys
  * Assumes that `keys` is a superset of Object.keys(obj)
- * @param obj
- * @param keys
- * @returns
  */
 export function objFilterKeys<K extends string, K2 extends string, V>(
   obj: Record<K, V>,
@@ -107,9 +104,6 @@ export function objMap<K extends string | number, V, V2>(
 
 /**
  * Generate an object from an array of keys, and a function that maps the key to a value
- * @param keys
- * @param map
- * @returns
  */
 export function objKeyMap<K extends string | number, V>(
   keys: readonly K[],

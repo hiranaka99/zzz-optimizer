@@ -227,10 +227,6 @@ export class DataManagerBase<
    *   data[oldKey] doesnt exist
    *   data[newKey] exists
    *   setting data[newKey] fails.
-   * @param oldKey
-   * @param newKey
-   * @param notify
-   * @returns
    */
   changeId(oldKey: CacheKey, newKey: CacheKey, notify = false): boolean {
     if (oldKey === newKey) return false

@@ -12,10 +12,8 @@ const set4_daze_ = cmpGE(discCount, 4, 0.2)
 
 const sheet = registerDisc(
   key,
-  // Handle 2-set effects
   entriesForDisc(key),
 
-  // Passives
   // Listed once, and applied per damage type
   registerBuff(
     'set4_basic_dash_dodgeCounter_daze_',

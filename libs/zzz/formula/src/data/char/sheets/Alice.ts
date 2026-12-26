@@ -56,14 +56,11 @@ const m6_crit_ = ownBuff.combat.crit_.add(cmpGE(char.mindscape, 6, percent(1)))
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -93,7 +90,6 @@ const sheet = register(
     m6_crit_
   ),
 
-  // Buffs
   // 18% for each second left on the Physical Anomaly, up to 180%. The game
   // reads the time left on the Anomaly itself, so extensions count too:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_Strike_Monster.json#L213-L259

@@ -16,10 +16,8 @@ const { exSpecialUsed } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'impact_',
     teamBuff.combat.impact_.addOnce(

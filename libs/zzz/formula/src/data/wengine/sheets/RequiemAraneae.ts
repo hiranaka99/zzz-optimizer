@@ -22,10 +22,8 @@ const { electricExSpecialUsed } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'cond_anomProf',
     ownBuff.combat.anomProf.add(

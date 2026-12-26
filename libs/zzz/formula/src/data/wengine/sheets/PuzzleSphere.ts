@@ -22,10 +22,8 @@ const { launchingExSpecial, targetHpBelow50 } = allBoolConditionals(key)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'launchingExSpecial_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(

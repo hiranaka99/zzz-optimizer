@@ -156,7 +156,6 @@ export function buildDetachedSolverBase(
     ...statFilters.map(({ tag, isMax }) =>
       isMax ? prod(-1, stat(tag)) : stat(tag)
     ),
-    // other calcs (graph, etc) *go in* `nodes.push` below
   ]
 
   // converts game-specific calc into a more general representation usable by solver.
@@ -213,7 +212,6 @@ export function buildDetachedSolverBase(
       setFilter4.length
         ? max(...setFilter4.map((q) => read({ q }, 'sum')))
         : constant(Number.POSITIVE_INFINITY)
-      // other calcs (graph, etc)
     )
 
   const count = nodes.length

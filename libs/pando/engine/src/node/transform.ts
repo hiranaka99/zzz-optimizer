@@ -231,14 +231,7 @@ function dedupMapArray<I, O>(x: I[], map: (_: I) => O): O[] {
 }
 
 /**
- * Generates a custom function, "cuz speed".
- *
- * @param n
- * @param dynTagCat
- * @param slotCount
- * @param initial
- * @param header
- * @returns a custom function that accepts an array `_` of data.
+ * Generates a custom function that accepts an array `_` of data, for speed.
  *
  * NOTE: `slotCount` === `_.length` for optimization reasons.
  */

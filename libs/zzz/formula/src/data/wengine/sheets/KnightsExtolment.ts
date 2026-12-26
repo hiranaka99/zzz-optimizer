@@ -22,10 +22,8 @@ const { battleEdge } = allNumConditionals(key, true, 0, dm.maxStacks)
 
 const sheet = registerWengine(
   key,
-  // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Conditional buffs
   registerBuff(
     'cond_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(
@@ -36,8 +34,7 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
-  // The game ignores Ice RES in `OnHitOther`, which only covers direct hits
-  // (#378):
+  // Ignores Ice RES in `OnHitOther`, see libs/zzz/docs/res-and-def-ignore.md:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14159.json#L215-L222
   registerBuff(
     'cond_ice_resIgn_',

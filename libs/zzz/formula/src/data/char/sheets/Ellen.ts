@@ -78,10 +78,8 @@ const m6_dash_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
-  // Formulas
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
@@ -119,7 +117,6 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
       'dodge',
@@ -195,7 +192,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'core_basic_crit_dmg_',
     core_basic_crit_dmg_,
@@ -235,8 +231,7 @@ const sheet = register(
       )
     )
   ),
-  // The game ignores Ice RES in `OnHitOther`, which only covers direct hits
-  // (#378):
+  // Ignores Ice RES in `OnHitOther`, see libs/zzz/docs/res-and-def-ignore.md:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Ellen_MathSkill_Upgrade_01.json#L16-L50
   registerBuff(
     'ability_ice_resIgn_',
