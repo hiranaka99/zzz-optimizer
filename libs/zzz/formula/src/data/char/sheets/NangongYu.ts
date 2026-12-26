@@ -287,7 +287,6 @@ const vibratoModifiedMult = prod(
 )
 
 const mindscapes: TagMapNodeEntries[] = [
-  // The hit overrides apply this bonus and `m4_anomBuildup_`. Only list them here.
   listHitBonus('preciseCharging_dazeInc_', preciseCharging_dazeInc_),
   // Triggered by the same hits as the Core Passive buff, but a separate
   // modifier with a longer duration.

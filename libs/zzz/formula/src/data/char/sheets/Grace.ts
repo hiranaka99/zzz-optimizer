@@ -88,37 +88,15 @@ const sheet = register(
     dm,
     // Basic hits 1, 2 and 4 are physical, and so is Moving Shot (1181015):
     // 3.4 char_Grace_gen.json, BasicAttackHighPressureSpike, and logs in #481
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackHighPressureSpike',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackHighPressureSpike',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackHighPressureSpike',
-      3,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackHighPressureSpike',
-      4,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 3, 4].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackHighPressureSpike',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash attack is physical
     dmgDazeAndAnomOverride(

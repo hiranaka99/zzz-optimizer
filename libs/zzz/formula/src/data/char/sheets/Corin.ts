@@ -120,25 +120,17 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackWipeout',
-      2,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      core_common_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackWipeout',
-      4,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      core_common_dmg_
+    ...[2, 4].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackWipeout',
+        hit,
+        { damageType1: 'basic' },
+        'atk',
+        undefined,
+        core_common_dmg_
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -245,13 +237,7 @@ const sheet = register(
     )
   ),
 
-  registerBuff(
-    'core_common_dmg_',
-    core_common_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('core_common_dmg_', core_common_dmg_),
   listHitBonus('core_dodgeCounter_common_dmg_', core_dodgeCounter_common_dmg_),
   listHitBonus('core_quickAssist_common_dmg_', core_quickAssist_common_dmg_),
   // Below Mindscape 6 this equals `core_common_dmg_`

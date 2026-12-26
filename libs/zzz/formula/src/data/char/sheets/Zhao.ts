@@ -27,6 +27,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 import { wellspringHp_ } from '../wellspring'
@@ -175,15 +176,9 @@ const sheet = register(
     { team: true }
   ),
 
-  registerBuff('basic_flat_dmg', basic_flat_dmg, undefined, undefined, false),
-  registerBuff('chain_flat_dmg', chain_flat_dmg, undefined, undefined, false),
-  registerBuff(
-    'assistFollowUp_flat_dmg',
-    assistFollowUp_flat_dmg,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('basic_flat_dmg', basic_flat_dmg),
+  listHitBonus('chain_flat_dmg', chain_flat_dmg),
+  listHitBonus('assistFollowUp_flat_dmg', assistFollowUp_flat_dmg),
   registerBuff(
     'core_crit_',
     ownBuff.combat.crit_.add(
@@ -265,26 +260,8 @@ const sheet = register(
     undefined,
     true
   ),
-  registerBuff(
-    'm4_ult_crit_dmg_',
-    m4_ult_crit_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'm4_chain_crit_dmg_',
-    m4_chain_crit_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'm4_basic_crit_dmg_',
-    m4_basic_crit_dmg_,
-    undefined,
-    undefined,
-    false
-  )
+  listHitBonus('m4_ult_crit_dmg_', m4_ult_crit_dmg_),
+  listHitBonus('m4_chain_crit_dmg_', m4_chain_crit_dmg_),
+  listHitBonus('m4_basic_crit_dmg_', m4_basic_crit_dmg_)
 )
 export default sheet

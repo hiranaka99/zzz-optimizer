@@ -29,6 +29,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -248,14 +249,8 @@ const sheet = register(
     'stun',
     percent(dm.m4.stun)
   ),
-  registerBuff('m6_crit_', m6_crit_, undefined, undefined, false),
-  registerBuff('m6_mv_mult_', m6_mv_mult, undefined, undefined, false),
-  registerBuff(
-    'm6_capriccio_crit_',
-    m6_capriccio_crit_,
-    undefined,
-    undefined,
-    false
-  )
+  listHitBonus('m6_crit_', m6_crit_),
+  listHitBonus('m6_mv_mult_', m6_mv_mult),
+  listHitBonus('m6_capriccio_crit_', m6_capriccio_crit_)
 )
 export default sheet

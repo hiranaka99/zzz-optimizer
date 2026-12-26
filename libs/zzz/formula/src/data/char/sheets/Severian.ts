@@ -21,6 +21,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -116,12 +117,6 @@ const sheet = register(
       cmpGE(char.mindscape, 4, inCombat.ifOn(percent(dm.m4.atk_)))
     )
   ),
-  registerBuff(
-    'm6_basic_addlMult_',
-    m6_basic_addlMult_,
-    undefined,
-    undefined,
-    false
-  )
+  listHitBonus('m6_basic_addlMult_', m6_basic_addlMult_)
 )
 export default sheet

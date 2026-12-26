@@ -25,6 +25,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -80,55 +81,29 @@ const sheet = register(
     key,
     dm,
     // Basic Kazahana hits 1-2 are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackKazahana',
-      0,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      m2_dmg_
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackKazahana',
+        hit,
+        { damageType1: 'basic' },
+        'atk',
+        undefined,
+        m2_dmg_
+      )
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackKazahana',
-      1,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      m2_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackKazahana',
-      2,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      m2_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackKazahana',
-      3,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      m2_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackKazahana',
-      4,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      m2_dmg_
+    ...[2, 3, 4].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackKazahana',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        undefined,
+        m2_dmg_
+      )
     ),
     // Dash Attack is physical
     dmgDazeAndAnomOverride(
@@ -139,44 +114,20 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackShimotsuki',
-      0,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ability_dmg_,
-      ability_ice_resIgn_,
-      m1_defIgn_,
-      m6_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackShimotsuki',
-      1,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ability_dmg_,
-      ability_ice_resIgn_,
-      m1_defIgn_,
-      m6_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackShimotsuki',
-      2,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ability_dmg_,
-      ability_ice_resIgn_,
-      m1_defIgn_,
-      m6_dmg_
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackShimotsuki',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        undefined,
+        ability_dmg_,
+        ability_ice_resIgn_,
+        m1_defIgn_,
+        m6_dmg_
+      )
     )
   ),
 
@@ -215,22 +166,16 @@ const sheet = register(
       frostburn.ifOn(percent(subscript(char.core, dm.core.anomBuildup_)))
     )
   ),
-  registerBuff('ability_dmg_', ability_dmg_, undefined, undefined, false),
-  registerBuff(
-    'ability_ice_resIgn_',
-    ability_ice_resIgn_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff('m1_defIgn_', m1_defIgn_, undefined, undefined, false),
+  listHitBonus('ability_dmg_', ability_dmg_),
+  listHitBonus('ability_ice_resIgn_', ability_ice_resIgn_),
+  listHitBonus('m1_defIgn_', m1_defIgn_),
   registerBuff(
     'm1_anomBuildup_',
     teamBuff.combat.anomBuildup_.add(
       cmpGE(char.mindscape, 1, level_3_charge_hit.ifOn(dm.m1.anomBuildup_))
     )
   ),
-  registerBuff('m2_dmg_', m2_dmg_, undefined, undefined, false),
+  listHitBonus('m2_dmg_', m2_dmg_),
   registerBuff(
     'm2_dodgeCounter_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(
@@ -242,13 +187,7 @@ const sheet = register(
     'm2_crit_',
     ownBuff.combat.crit_.add(cmpGE(char.mindscape, 2, dm.m2.crit_))
   ),
-  registerBuff(
-    'm4_frostburnBreak_dmg_',
-    m4_frostburnBreak_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff('m6_dmg_', m6_dmg_, undefined, undefined, false)
+  listHitBonus('m4_frostburnBreak_dmg_', m4_frostburnBreak_dmg_),
+  listHitBonus('m6_dmg_', m6_dmg_)
 )
 export default sheet

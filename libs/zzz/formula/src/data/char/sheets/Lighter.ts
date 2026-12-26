@@ -28,6 +28,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -98,29 +99,15 @@ const sheet = register(
     key,
     dm,
     // Basic 1-3 hits are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackLFormThunderingFist',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackLFormThunderingFist',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackLFormThunderingFist',
-      2,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackLFormThunderingFist',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash Attack Charging Slam is physical
     dmgDazeAndAnomOverride(
@@ -198,13 +185,7 @@ const sheet = register(
       cmpGE(char.mindscape, 1, morale_burst_hit.ifOn(dm.m1.ice_fire_resRed_))
     )
   ),
-  registerBuff(
-    'm1_finishing_move_dmg_',
-    m1_finishing_move_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('m1_finishing_move_dmg_', m1_finishing_move_dmg_),
   registerBuff(
     'm2_stun_',
     enemyDebuff.common.stun_.add(

@@ -19,6 +19,7 @@ import {
   enhancedAttackGate,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -73,29 +74,15 @@ const sheet = register(
     key,
     dm,
     // Basic attack cloud piercer hits 1-3 are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackCloudPiercer',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackCloudPiercer',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackCloudPiercer',
-      2,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackCloudPiercer',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Basic attack cloud piercer drift is physical
     dmgDazeAndAnomOverride(
@@ -115,35 +102,17 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'dodge',
-      'DashAttackHitenNoTsuruSlash',
-      0,
-      { ...baseTag, damageType1: 'dash' },
-      'atk',
-      undefined,
-      ...finishingSlashBuffs
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'dodge',
-      'DashAttackHitenNoTsuruSlash',
-      1,
-      { ...baseTag, damageType1: 'dash' },
-      'atk',
-      undefined,
-      ...finishingSlashBuffs
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'dodge',
-      'DashAttackHitenNoTsuruSlash',
-      2,
-      { ...baseTag, damageType1: 'dash' },
-      'atk',
-      undefined,
-      ...finishingSlashBuffs
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'dodge',
+        'DashAttackHitenNoTsuruSlash',
+        hit,
+        { ...baseTag, damageType1: 'dash' },
+        'atk',
+        undefined,
+        ...finishingSlashBuffs
+      )
     ),
     // Enhanced-only hits (HakushinData c89ce79, character/1201.json:1071, 1284
     // and 1317)
@@ -186,7 +155,7 @@ const sheet = register(
   // The base kit's Core Passive covers only Slash. The Ultimate needs
   // `Harumasa_Upgrade_01`:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/HarumasaAbility/Harumasa_UniqueSkill.json#L39-L59
-  registerBuff('core_dash_crit_', core_dash_crit_, undefined, undefined, false),
+  listHitBonus('core_dash_crit_', core_dash_crit_),
   registerBuff(
     'core_ult_crit_',
     ownBuff.combat.crit_.addWithDmgType(
@@ -194,13 +163,7 @@ const sheet = register(
       cmpGE(char.potential, 1, percent(subscript(char.core, dm.core.crit_)))
     )
   ),
-  registerBuff(
-    'core_dash_crit_dmg_',
-    core_dash_crit_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('core_dash_crit_dmg_', core_dash_crit_dmg_),
   registerBuff(
     'core_ult_crit_dmg_',
     ownBuff.combat.crit_dmg_.addWithDmgType(
@@ -239,14 +202,11 @@ const sheet = register(
       focus.ifOn(percent(subscript(char.potential, dm.potential.atk_)))
     )
   ),
-  registerBuff(
+  listHitBonus(
     'potential_dash_electric_resIgn_',
-    potential_dash_electric_resIgn_,
-    undefined,
-    undefined,
-    false
+    potential_dash_electric_resIgn_
   ),
-  registerBuff('m2_dash_dmg_', m2_dash_dmg_, undefined, undefined, false),
+  listHitBonus('m2_dash_dmg_', m2_dash_dmg_),
   // The debuff ignores Electric RES in `OnBeingHit`, which only covers direct
   // hits, and only for Harumasa (#378):
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/HarumasaAbility/Harumasa_Talent_04.json#L192-L210

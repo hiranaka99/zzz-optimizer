@@ -28,6 +28,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
   squadAnomalyShareDmg,
@@ -68,29 +69,15 @@ const sheet = register(
     key,
     dm,
     // Basic Attack Ehusiastic Drills is physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackEnthusiasticDrills',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackEnthusiasticDrills',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackEnthusiasticDrills',
-      2,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackEnthusiasticDrills',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -272,20 +259,14 @@ const sheet = register(
     ...mindscapeGate(2, prod(own.final.hp, percent(dm.m2.shield)))
   ),
 
-  registerBuff(
-    'core_piledriver_dmg_',
-    core_piledriver_dmg_,
-    undefined,
-    false,
-    false
-  ),
-  registerBuff('core_drill_dmg_', core_drill_dmg_, undefined, false, false),
+  listHitBonus('core_piledriver_dmg_', core_piledriver_dmg_),
+  listHitBonus('core_drill_dmg_', core_drill_dmg_),
   registerBuff(
     'm4_crit_',
     teamBuff.combat.crit_.add(
       cmpGE(char.mindscape, 4, chain_ult_used.ifOn(percent(dm.m4.crit_)))
     )
   ),
-  registerBuff('m6_dmg_', m6_dmg_, undefined, false, false)
+  listHitBonus('m6_dmg_', m6_dmg_)
 )
 export default sheet

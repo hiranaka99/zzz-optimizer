@@ -27,6 +27,7 @@ import {
   dmgDazeAndAnomOverride,
   dynamicAttributeOverride,
   entriesForChar,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -136,13 +137,7 @@ const sheet = register(
     ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
-  registerBuff(
-    'basic_anomBuildup_',
-    basic_anomBuildup_,
-    undefined,
-    false,
-    false
-  ),
+  listHitBonus('basic_anomBuildup_', basic_anomBuildup_),
   registerBuff(
     'core_atk',
     teamBuff.combat.atk.add(

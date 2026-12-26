@@ -42,7 +42,6 @@ const { char } = own
 // converts it continuously, with no rounding to whole percents:
 // `min(cap, max(0, Crit − 0.5) × ratio)`.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_UniqueSkill.json#L73-L81
-/** min(cap, steps of initial CRIT Rate over the threshold × per-step value), by Core level */
 const fromInitialCrit = (
   threshold: number,
   step: number,
@@ -213,13 +212,7 @@ const sheet = register(
       ownBuff.combat.dazeInc_.addWithDmgType(type, core_dazeInc_)
     )
   ),
-  registerBuff(
-    'core_dazeInc_',
-    ownBuff.combat.dazeInc_.add(core_dazeInc_),
-    'infer',
-    false,
-    false // Listed here and applied only by the per-type entries above.
-  ),
+  listHitBonus('core_dazeInc_', ownBuff.combat.dazeInc_.add(core_dazeInc_)),
   // In-combat Sheer Force (`property(SkipDefAttack_Battle)`) to flat ATK.
   // As a Stun Agent she gains Sheer Force only from squad buffs, so this does
   // not feed back into itself.
@@ -245,7 +238,6 @@ const sheet = register(
       cmpGE(char.mindscape, 1, warheadHit.ifOn(percent(dm.m1.resRed_)))
     )
   ),
-  // The warhead hit overrides apply these bonuses. Only list them here.
   listHitBonus('m6_ap_dazeInc_', m6_ap_dazeInc_, 6),
   listHitBonus('m6_he_dmg_', m6_he_dmg_, 6),
   // ZenlessData e3945772, Norma_Talent_04.json: missile DMG is a multiple of

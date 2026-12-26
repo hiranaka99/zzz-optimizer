@@ -27,6 +27,7 @@ import {
   enemyStunned,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -75,14 +76,7 @@ function huWeiHit<Skill extends 'basic' | 'dodge'>(
       undefined,
       daze
     ),
-    // Only the hit applies Daze. Listing it must not grant a global bonus.
-    display: registerBuff(
-      `potential_${bonus}`,
-      daze,
-      undefined,
-      undefined,
-      false
-    ),
+    display: listHitBonus(`potential_${bonus}`, daze),
   }
 }
 
@@ -100,21 +94,15 @@ const sheet = register(
     key,
     dm,
     // Basic Attack 1-2 hits are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackTigerSevenFormsFlamingClaw',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackTigerSevenFormsFlamingClaw',
-      1,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackTigerSevenFormsFlamingClaw',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     basicHuWei.override,
     // Dash attack Tiger Seven Forms Tiger Charge is physical

@@ -20,6 +20,7 @@ import {
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -53,35 +54,17 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'SpecialAttackOneTrillionTons',
-      0,
-      { damageType1: 'special' },
-      'atk',
-      undefined,
-      m2_physical_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'SpecialAttackOneTrillionTons',
-      1,
-      { damageType1: 'special' },
-      'atk',
-      undefined,
-      m2_physical_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'SpecialAttackOneTrillionTons',
-      2,
-      { damageType1: 'special' },
-      'atk',
-      undefined,
-      m2_physical_dmg_
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'special',
+        'SpecialAttackOneTrillionTons',
+        hit,
+        { damageType1: 'special' },
+        'atk',
+        undefined,
+        m2_physical_dmg_
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -138,12 +121,6 @@ const sheet = register(
       )
     )
   ),
-  registerBuff(
-    'm2_physical_dmg_',
-    m2_physical_dmg_,
-    undefined,
-    undefined,
-    false
-  )
+  listHitBonus('m2_physical_dmg_', m2_physical_dmg_)
 )
 export default sheet

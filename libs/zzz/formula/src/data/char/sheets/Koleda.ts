@@ -93,37 +93,15 @@ const sheet = register(
     key,
     dm,
     // Basic Attack 1-4 hits are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackSmashNBash',
-      0,
-      { damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackSmashNBash',
-      1,
-      { damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackSmashNBash',
-      2,
-      { damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackSmashNBash',
-      3,
-      { damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk'
+    ...[0, 1, 2, 3].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackSmashNBash',
+        hit,
+        { damageType1: 'basic', skillType1: 'basicSkill' },
+        'atk'
+      )
     ),
     // Dash Attack is physical
     dmgDazeAndAnomOverride(
@@ -144,29 +122,19 @@ const sheet = register(
       undefined,
       core_dazeInc_
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackSmashNBash',
-      5,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk',
-      undefined,
-      core_dazeInc_,
-      ...basic_dmg_,
-      ...basic_dazeInc_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackSmashNBash',
-      6,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk',
-      undefined,
-      core_dazeInc_,
-      ...basic_dmg_,
-      ...basic_dazeInc_
+    ...[5, 6].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackSmashNBash',
+        hit,
+        { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
+        'atk',
+        undefined,
+        core_dazeInc_,
+        ...basic_dmg_,
+        ...basic_dazeInc_
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -222,31 +190,23 @@ const sheet = register(
       undefined,
       m6_explosion_addlMult_
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'chain',
-      'UltimateHammerquake',
-      0,
-      { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
-      'atk',
-      undefined,
-      m6_explosion_addlMult_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'chain',
-      'UltimateHammerquake',
-      1,
-      { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
-      'atk',
-      undefined,
-      m6_explosion_addlMult_
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'chain',
+        'UltimateHammerquake',
+        hit,
+        { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
+        'atk',
+        undefined,
+        m6_explosion_addlMult_
+      )
     )
   ),
 
   listHitBonus('m6_explosion_addlMult_', m6_explosion_addlMult_, 6),
-  registerBuff('basic_dmg_', basic_dmg_, undefined, undefined, false),
-  registerBuff('basic_dazeInc_', basic_dazeInc_, undefined, undefined, false),
+  listHitBonus('basic_dmg_', basic_dmg_),
+  listHitBonus('basic_dazeInc_', basic_dazeInc_),
   registerBuff(
     'basic_common_dmg_',
     teamBuff.combat.common_dmg_.add(
@@ -255,20 +215,8 @@ const sheet = register(
     undefined,
     true
   ),
-  registerBuff(
-    'exSpecial_dazeInc_',
-    exSpecial_dazeInc_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'exSpecial_teamwork_dazeInc_',
-    exSpecial_teamwork_dazeInc_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('exSpecial_dazeInc_', exSpecial_dazeInc_),
+  listHitBonus('exSpecial_teamwork_dazeInc_', exSpecial_teamwork_dazeInc_),
   registerBuff(
     'core_exSpecial_dazeInc_',
     ownBuff.combat.dazeInc_.addWithDmgType(
@@ -276,7 +224,7 @@ const sheet = register(
       percent(subscript(char.core, dm.core.dazeInc_))
     )
   ),
-  registerBuff('core_dazeInc_', core_dazeInc_, undefined, undefined, false),
+  listHitBonus('core_dazeInc_', core_dazeInc_),
   registerBuff(
     'ability_chain_dmg_',
     teamBuff.combat.dmg_.addWithDmgType(

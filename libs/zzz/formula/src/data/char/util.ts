@@ -99,7 +99,7 @@ export function anomalyCritBuff(
   value: NumNode
 ): TagMapNodeEntries {
   return [
-    ...registerBuff(name, stat.add(value), undefined, undefined, false),
+    ...listHitBonus(name, stat.add(value)),
     ...namedEntries(
       name,
       ...(['anomaly', 'vortex'] as const).map((type) =>
@@ -110,19 +110,19 @@ export function anomalyCritBuff(
 }
 
 /**
- * Lists a bonus that hit overrides already apply, so the sheet shows it
- * without applying it a second time.
+ * Lists a bonus that already applies some other way, usually through hit
+ * overrides, so the sheet shows it without applying it a second time.
  * @param unlock Mindscape that shows the bonus, if any
  */
 export function listHitBonus(
   name: string,
-  bonus: TagMapNodeEntry,
+  bonus: TagMapNodeEntry | TagMapNodeEntries,
   unlock?: number
 ) {
   const visible = unlock
     ? cmpGE(own.char.mindscape, unlock, 'infer', '')
     : 'infer'
-  return registerBuff(name, bonus, visible, false, false)
+  return registerBuff(name, bonus, visible, undefined, false)
 }
 
 // The optimizer stores Stun on the agent being optimized, which may be

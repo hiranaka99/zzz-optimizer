@@ -25,6 +25,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 import { wellspringHp_, wellspringOn } from '../wellspring'
@@ -263,13 +264,7 @@ const sheet = register(
       )
     )
   ),
-  registerBuff(
-    'exSpecial_harmony_dmg_',
-    exSpecial_harmony_dmg_,
-    undefined,
-    false,
-    false
-  ),
+  listHitBonus('exSpecial_harmony_dmg_', exSpecial_harmony_dmg_),
   registerBuff(
     'core_hp_',
     teamBuff.combat.hp_.add(wellspringHp_(key, etherVeil, dm.core.hp_))
@@ -308,7 +303,7 @@ const sheet = register(
       )
     )
   ),
-  registerBuff('m2_harmony_dmg_', m2_harmony_dmg_, undefined, false, false),
+  listHitBonus('m2_harmony_dmg_', m2_harmony_dmg_),
   registerBuff(
     'm2_sheer_dmg_',
     teamBuff.combat.sheer_dmg_.add(
@@ -329,13 +324,7 @@ const sheet = register(
       )
     )
   ),
-  registerBuff('m6_harmony_crit_', harmony_crit_, undefined, false, false),
-  registerBuff(
-    'm6_harmony_crit_dmg_',
-    harmony_crit_dmg_,
-    undefined,
-    false,
-    false
-  )
+  listHitBonus('m6_harmony_crit_', harmony_crit_),
+  listHitBonus('m6_harmony_crit_dmg_', harmony_crit_dmg_)
 )
 export default sheet

@@ -23,6 +23,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -58,27 +59,18 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackBloodbloomOathStarforging',
-      2,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-      'def',
-      undefined,
-      ...core_basic_dmg_,
-      ...m4_basic_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackBloodbloomOathStarforging',
-      3,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-      'def',
-      undefined,
-      ...core_basic_dmg_,
-      ...m4_basic_dmg_
+    ...[2, 3].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackBloodbloomOathStarforging',
+        hit,
+        { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
+        'def',
+        undefined,
+        ...core_basic_dmg_,
+        ...m4_basic_dmg_
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -144,7 +136,7 @@ const sheet = register(
       )
     )
   ),
-  registerBuff('core_basic_dmg_', core_basic_dmg_, undefined, false, false),
+  listHitBonus('core_basic_dmg_', core_basic_dmg_),
   // "all Armorer Agents in the squad enter Remnant Edge". The game checks the
   // specialty of each squad member, not only of Claret:
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1611.json#L2103
@@ -200,8 +192,8 @@ const sheet = register(
       )
     )
   ),
-  registerBuff('m4_basic_dmg_', m4_basic_dmg_, undefined, false, false),
-  registerBuff('m4_chain_dmg_', m4_chain_dmg_, undefined, false, false),
-  registerBuff('m4_ult_dmg_', m4_ult_dmg_, undefined, false, false)
+  listHitBonus('m4_basic_dmg_', m4_basic_dmg_),
+  listHitBonus('m4_chain_dmg_', m4_chain_dmg_),
+  listHitBonus('m4_ult_dmg_', m4_ult_dmg_)
 )
 export default sheet

@@ -13,6 +13,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -55,29 +56,15 @@ const sheet = register(
     key,
     dm,
     // Basic 1-3 is physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackTurboVolt',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackTurboVolt',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackTurboVolt',
-      2,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackTurboVolt',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash attack is physical:
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1011.json#L565
@@ -123,13 +110,7 @@ const sheet = register(
     )
   ),
 
-  registerBuff(
-    'core_after3rdBasic_dazeInc_',
-    core_after3rdBasic_dazeInc_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('core_after3rdBasic_dazeInc_', core_after3rdBasic_dazeInc_),
   // Energy Generation Rate, not Energy Regen. ZZZ 3.4:
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1011.json#L1445
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/AnbiAbility/Anbi_Talent_01.json#L40
@@ -139,20 +120,8 @@ const sheet = register(
       cmpGE(char.mindscape, 1, m1After4thBasicHit.ifOn(dm.m1.enerGenRate_))
     )
   ),
-  registerBuff(
-    'm2_stunned_basic_dmg_',
-    m2_stunned_basic_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'm2_unstunned_ex_dazeInc_',
-    m2_unstunned_ex_dazeInc_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('m2_stunned_basic_dmg_', m2_stunned_basic_dmg_),
+  listHitBonus('m2_unstunned_ex_dazeInc_', m2_unstunned_ex_dazeInc_),
   // Basic Attacks and the Dash Attack (`Normal` and `Rush`) consume Charge. The
   // EX Special Attack only grants it:
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1011.json#L1475

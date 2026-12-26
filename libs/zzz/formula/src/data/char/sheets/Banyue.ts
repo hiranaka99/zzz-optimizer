@@ -18,6 +18,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -192,20 +193,8 @@ const sheet = register(
       cmpGE(char.mindscape, 1, tremor.ifOn(percent(dm.m1.fire_resRed_)))
     )
   ),
-  registerBuff(
-    'm1_basic_sheer_dmg_',
-    m1_basic_sheer_dmg_,
-    undefined,
-    false,
-    false
-  ),
-  registerBuff(
-    'm1_exSpecial_sheer_dmg_',
-    m1_exSpecial_sheer_dmg_,
-    undefined,
-    false,
-    false
-  ),
+  listHitBonus('m1_basic_sheer_dmg_', m1_basic_sheer_dmg_),
+  listHitBonus('m1_exSpecial_sheer_dmg_', m1_exSpecial_sheer_dmg_),
   registerBuff(
     'm2_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(
@@ -226,7 +215,7 @@ const sheet = register(
       )
     )
   ),
-  registerBuff('m4_exSpecial_dmg_', m4_exSpecial_dmg_, undefined, false, false),
-  registerBuff('m4_basic_dmg_', m4_basic_dmg_, undefined, false, false)
+  listHitBonus('m4_exSpecial_dmg_', m4_exSpecial_dmg_),
+  listHitBonus('m4_basic_dmg_', m4_basic_dmg_)
 )
 export default sheet

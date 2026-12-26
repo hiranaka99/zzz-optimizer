@@ -17,6 +17,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -84,29 +85,15 @@ const sheet = register(
     key,
     dm,
     // Basic attack saw teeth trimming is physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackSawTeethTrimming',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackSawTeethTrimming',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackSawTeethTrimming',
-      2,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackSawTeethTrimming',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash attack monstrous wave is physical
     dmgDazeAndAnomOverride(
@@ -128,55 +115,29 @@ const sheet = register(
       ...core_dash_crit_dmg_,
       ...m6_dash_dmg_
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFlashFreezeTrimming',
-      0,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...core_basic_crit_dmg_
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackFlashFreezeTrimming',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        undefined,
+        ...core_basic_crit_dmg_
+      )
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFlashFreezeTrimming',
-      1,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...core_basic_crit_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFlashFreezeTrimming',
-      2,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...core_basic_crit_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackGlacialBladeWave',
-      0,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...core_enhancedBasic_crit_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackGlacialBladeWave',
-      1,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...core_enhancedBasic_crit_dmg_
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackGlacialBladeWave',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        undefined,
+        ...core_enhancedBasic_crit_dmg_
+      )
     ),
     ...[0, 1, 2].map((hit) =>
       dmgDazeAndAnomOverride(
@@ -192,20 +153,8 @@ const sheet = register(
     )
   ),
 
-  registerBuff(
-    'core_basic_crit_dmg_',
-    core_basic_crit_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'core_dash_crit_dmg_',
-    core_dash_crit_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('core_basic_crit_dmg_', core_basic_crit_dmg_),
+  listHitBonus('core_dash_crit_dmg_', core_dash_crit_dmg_),
   registerBuff(
     'core_chain_crit_dmg_',
     ownBuff.combat.crit_dmg_.addWithDmgType('chain', core_enhanced_crit_dmg_)
@@ -272,6 +221,6 @@ const sheet = register(
       )
     )
   ),
-  registerBuff('m6_dash_dmg_', m6_dash_dmg_, undefined, undefined, false)
+  listHitBonus('m6_dash_dmg_', m6_dash_dmg_)
 )
 export default sheet

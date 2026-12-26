@@ -40,6 +40,7 @@ import {
   entriesForChar,
   gainedTypeOverride,
   getBaseTag,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -140,47 +141,30 @@ const sheet = register(
       enhancedKit,
       ability_fire_anomBuildup_
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'EXSpecialAttackIntenseHeatStirringMethod',
-      0,
-      { ...baseTag, damageType1: 'exSpecial' },
-      'atk',
-      undefined,
-      ability_fire_anomBuildup_
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'special',
+        'EXSpecialAttackIntenseHeatStirringMethod',
+        hit,
+        { ...baseTag, damageType1: 'exSpecial' },
+        'atk',
+        undefined,
+        ability_fire_anomBuildup_
+      )
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'EXSpecialAttackIntenseHeatStirringMethod',
-      1,
-      { ...baseTag, damageType1: 'exSpecial' },
-      'atk',
-      undefined,
-      ability_fire_anomBuildup_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'EXSpecialAttackIntenseHeatStirringMethodDoubleShot',
-      0,
-      { ...baseTag, damageType1: 'exSpecial' },
-      'atk',
-      undefined,
-      ability_fire_anomBuildup_,
-      m6_fire_resIgn_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'EXSpecialAttackIntenseHeatStirringMethodDoubleShot',
-      1,
-      { ...baseTag, damageType1: 'exSpecial' },
-      'atk',
-      undefined,
-      ability_fire_anomBuildup_,
-      m6_fire_resIgn_
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'special',
+        'EXSpecialAttackIntenseHeatStirringMethodDoubleShot',
+        hit,
+        { ...baseTag, damageType1: 'exSpecial' },
+        'atk',
+        undefined,
+        ability_fire_anomBuildup_,
+        m6_fire_resIgn_
+      )
     ),
     // Enhanced-only hit (HakushinData c89ce79, character/1171.json:842-845 and
     // 1192-1247). Fire Kindling lists all four of its attack properties:
@@ -275,20 +259,8 @@ const sheet = register(
     (share) => abloom.ifOn(share),
     cmpGE(enhancedKit, 1, 'infer', '')
   ),
-  registerBuff(
-    'core_afterburn_dmg_',
-    core_afterburn_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'ability_fire_anomBuildup_',
-    ability_fire_anomBuildup_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('core_afterburn_dmg_', core_afterburn_dmg_),
+  listHitBonus('ability_fire_anomBuildup_', ability_fire_anomBuildup_),
   registerBuff(
     'potential_anomMas',
     ownBuff.combat.anomMas.add(
@@ -315,12 +287,9 @@ const sheet = register(
       )
     )
   ),
-  registerBuff(
+  listHitBonus(
     'm1_afterburn_fire_anomBuildup_',
-    m1_afterburn_fire_anomBuildup_,
-    undefined,
-    undefined,
-    false
+    m1_afterburn_fire_anomBuildup_
   ),
   registerBuff(
     'm2_pen_',
@@ -349,12 +318,9 @@ const sheet = register(
   // settled Abloom for `AbnormalDamage` filters only, and this one names Burn.
   // Burnice's own Abloom keeps the ignore, and teammates get it on Burn alone,
   // which only Fire Agents deal.
-  registerBuff(
+  listHitBonus(
     'm6_burn_fire_resIgn_',
-    teamBuff.combat.resIgn_.fire.addWithDmgType('anomaly', m6_resIgn),
-    undefined,
-    undefined,
-    false
+    teamBuff.combat.resIgn_.fire.addWithDmgType('anomaly', m6_resIgn)
   ),
   namedEntries(
     'm6_burn_fire_resIgn_',
@@ -368,6 +334,6 @@ const sheet = register(
       )
     )
   ),
-  registerBuff('m6_fire_resIgn_', m6_fire_resIgn_, undefined, undefined, false)
+  listHitBonus('m6_fire_resIgn_', m6_fire_resIgn_)
 )
 export default sheet

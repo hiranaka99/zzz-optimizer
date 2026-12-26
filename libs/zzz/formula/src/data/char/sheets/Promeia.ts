@@ -21,7 +21,11 @@ import {
   teamBuff,
 } from '../../util'
 import { abloomSource, listAbloom } from '../abloomSource'
-import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import {
+  entriesForChar,
+  listHitBonus,
+  registerAllDmgDazeAndAnom,
+} from '../util'
 
 const key: CharacterKey = 'Promeia'
 
@@ -209,13 +213,7 @@ const sheet = register(
   // - A teammate triggers it from Promeia's Anomaly: the ignore applies, as all
   //   of Promeia's bonuses do on that hit, so that Abloom may be too high.
   // List the buff once with no damage type, so the sheet shows its value.
-  registerBuff(
-    'm6_resIgn_',
-    ownBuff.combat.resIgn_.add(m6_resIgn_),
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('m6_resIgn_', ownBuff.combat.resIgn_.add(m6_resIgn_)),
   namedEntries(
     'm6_resIgn_',
     ...(['anomaly', 'disorder'] as const).map((type) =>

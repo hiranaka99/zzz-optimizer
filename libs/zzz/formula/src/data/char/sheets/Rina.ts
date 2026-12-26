@@ -46,21 +46,15 @@ const sheet = register(
     key,
     dm,
     // Basic whack the dimwit hits 1-2 are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackWhackTheDimwit',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackWhackTheDimwit',
-      1,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackWhackTheDimwit',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Spotless cycles one stage per trigger (ZenlessData e3945772,
     // Rina_Upgrade_01.json:834–961). At six Fright stacks Midnight replaces

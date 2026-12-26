@@ -44,6 +44,7 @@ import {
   atSkillLevel,
   entriesForChar,
   type LevelScaling,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -352,12 +353,9 @@ const sheet = register(
   ),
 
   // Shown on her sheet only: Remielle has no Attribute Anomaly of her own
-  registerBuff(
+  listHitBonus(
     'core_refringeCoefficient',
-    ownBuff.combat.anomEffect_.add(refringeCoefficient),
-    undefined,
-    false,
-    false
+    ownBuff.combat.anomEffect_.add(refringeCoefficient)
   ),
   // The enhancement belongs to the Anomaly, including reactions that use it.
   registerBuff(

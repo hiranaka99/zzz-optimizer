@@ -22,6 +22,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -45,29 +46,15 @@ const sheet = register(
     key,
     dm,
     // Basic attack making rice cakes is physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMakingRiceCakes',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMakingRiceCakes',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMakingRiceCakes',
-      2,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackMakingRiceCakes',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash attack is physical
     dmgDazeAndAnomOverride(
@@ -78,35 +65,17 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMakingRiceCakesFrostedBanner',
-      0,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      m6_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMakingRiceCakesFrostedBanner',
-      1,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      m6_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMakingRiceCakesFrostedBanner',
-      2,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      m6_dmg_
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackMakingRiceCakesFrostedBanner',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        undefined,
+        m6_dmg_
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -158,6 +127,6 @@ const sheet = register(
       cmpGE(char.mindscape, 4, flyTheFlagHit.ifOn(percent(dm.m4.ice_resRed_)))
     )
   ),
-  registerBuff('m6_common_dmg_', m6_dmg_, undefined, undefined, false)
+  listHitBonus('m6_common_dmg_', m6_dmg_)
 )
 export default sheet

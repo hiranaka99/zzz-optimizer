@@ -67,29 +67,15 @@ const sheet = register(
     key,
     dm,
     // Basic attack lightning strike hits 1-3 are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackLightningStrike',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackLightningStrike',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackLightningStrike',
-      2,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackLightningStrike',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash attack is electric
     dmgDazeAndAnomOverride(
@@ -123,35 +109,17 @@ const sheet = register(
       m6_crit_,
       m6_crit_dmg_
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'assist',
-      'DefensiveAssistThundershield',
-      0,
-      { ...baseTag, damageType1: 'defensiveAssist' },
-      'atk',
-      undefined,
-      ...m4_defensiveAssist_dazeInc_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'assist',
-      'DefensiveAssistThundershield',
-      1,
-      { ...baseTag, damageType1: 'defensiveAssist' },
-      'atk',
-      undefined,
-      ...m4_defensiveAssist_dazeInc_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'assist',
-      'DefensiveAssistThundershield',
-      2,
-      { ...baseTag, damageType1: 'defensiveAssist' },
-      'atk',
-      undefined,
-      ...m4_defensiveAssist_dazeInc_
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'assist',
+        'DefensiveAssistThundershield',
+        hit,
+        { ...baseTag, damageType1: 'defensiveAssist' },
+        'atk',
+        undefined,
+        ...m4_defensiveAssist_dazeInc_
+      )
     )
   ),
 
@@ -204,20 +172,11 @@ const sheet = register(
       )
     )
   ),
-  registerBuff(
+  listHitBonus(
     'm2_basic_electric_anomBuildup_',
-    m2_basic_electric_anomBuildup_,
-    undefined,
-    undefined,
-    false
+    m2_basic_electric_anomBuildup_
   ),
-  registerBuff(
-    'm4_defensiveAssist_dazeInc_',
-    m4_defensiveAssist_dazeInc_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('m4_defensiveAssist_dazeInc_', m4_defensiveAssist_dazeInc_),
   listHitBonus('m6_finishingMove_addlMult_', m6_finishingMove_addlMult_, 6),
   listHitBonus('m6_crit_', m6_crit_, 6),
   listHitBonus('m6_crit_dmg_', m6_crit_dmg_, 6)

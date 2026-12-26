@@ -102,21 +102,15 @@ const sheet = register(
     key,
     dm,
     // Basic Attack Chrysanthemum 1-2 hits are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackChrysanthemumWheelDance',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackChrysanthemumWheelDance',
-      1,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackChrysanthemumWheelDance',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash Attack is physical
     dmgDazeAndAnomOverride(
@@ -212,19 +206,10 @@ const sheet = register(
     'core_vanguard_dmg_',
     notOwnBuff.combat.common_dmg_.add(forVanguard(besiege_dmg_))
   ),
-  registerBuff(
-    'ability_basic_dmg_',
-    ability_basic_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
+  listHitBonus('ability_basic_dmg_', ability_basic_dmg_),
+  listHitBonus(
     'ability_basic_electric_resIgn_',
-    ability_basic_electric_resIgn_,
-    undefined,
-    undefined,
-    false
+    ability_basic_electric_resIgn_
   ),
   registerBuff(
     'ability_ult_dmg_',
@@ -240,13 +225,7 @@ const sheet = register(
       abilityCheck(percent(dm.ability.electric_resIgn_))
     )
   ),
-  registerBuff(
-    'm1_basic_crit_dmg_',
-    m1_basic_crit_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('m1_basic_crit_dmg_', m1_basic_crit_dmg_),
   // `TeamModifier` ignores DEF in `OnHitOther`, which only covers direct hits
   // (#378), for Seed and the Vanguard alike:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Seed_Talent_02.json#L194-L213

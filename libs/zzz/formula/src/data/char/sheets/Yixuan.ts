@@ -19,6 +19,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -149,8 +150,8 @@ const sheet = register(
       subscript(char.core, dm.core.dmg_)
     )
   ),
-  registerBuff('core_dmg_', core_dmg_, undefined, undefined, false),
-  registerBuff('ability_dmg_', ability_dmg_, undefined, undefined, false),
+  listHitBonus('core_dmg_', core_dmg_),
+  listHitBonus('ability_dmg_', ability_dmg_),
   registerBuff(
     'ability_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(
@@ -175,7 +176,7 @@ const sheet = register(
       cmpGE(char.mindscape, 2, dm.m2.ether_resIgn_)
     )
   ),
-  registerBuff('m4_dmg_', m4_dmg_, undefined, undefined, false),
+  listHitBonus('m4_dmg_', m4_dmg_),
   // Meditation comes from the Additional Ability, so this needs it active too.
   // HakushinData c89ce79, character/1371.json:1997 and :2049
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/YiXuan_Talent_04.json#L79-L104

@@ -31,6 +31,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -270,20 +271,11 @@ const sheet = register(
       percent(dm.core.defensiveAssist_dazeInc_)
     )
   ),
-  registerBuff(
+  listHitBonus(
     'core_assistFollowUp_gashBuildup_',
-    core_assistFollowUp_gashBuildup_,
-    undefined,
-    false,
-    false
+    core_assistFollowUp_gashBuildup_
   ),
-  registerBuff(
-    'core_assistFollowUp_dmg_',
-    core_assistFollowUp_dmg_,
-    undefined,
-    false,
-    false
-  ),
+  listHitBonus('core_assistFollowUp_dmg_', core_assistFollowUp_dmg_),
   // "all Armorer Agents in the squad enter the All Wishes United state". The game
   // checks the specialty of each squad member, not only of Sunbringer:
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1601.json#L2722

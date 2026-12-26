@@ -27,6 +27,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -225,13 +226,7 @@ const sheet = register(
       )
     )
   ),
-  registerBuff(
-    'exSpecial_flat_dmg',
-    exSpecial_flat_dmg,
-    undefined,
-    false,
-    false
-  ),
+  listHitBonus('exSpecial_flat_dmg', exSpecial_flat_dmg),
   // `Robin_T1_IgnoreDefBuff` ignores DEF in `OnHitOther`, which only covers
   // direct hits (#378):
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Robin_Talent_01.json#L292-L302
@@ -261,12 +256,6 @@ const sheet = register(
       cmpGE(char.mindscape, 6, guardianAria.ifOn(percent(dm.m6.sharp_dmg_)))
     )
   ),
-  registerBuff(
-    'm6_exSpecial_crit_',
-    m6_exSpecial_crit_,
-    undefined,
-    false,
-    false
-  )
+  listHitBonus('m6_exSpecial_crit_', m6_exSpecial_crit_)
 )
 export default sheet

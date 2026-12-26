@@ -25,6 +25,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -120,29 +121,15 @@ const sheet = register(
     dm,
     // Basic hits 1-3 are physical: the game groups them under the same element as
     // the Dash Attack (HakushinData c89ce79, character/1291.json:1694-1700)
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackDarkAbyssQuartet',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackDarkAbyssQuartet',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackDarkAbyssQuartet',
-      2,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackDarkAbyssQuartet',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash Attack is physical
     dmgDazeAndAnomOverride(
@@ -241,13 +228,7 @@ const sheet = register(
       )
     )
   ),
-  registerBuff(
-    'ability_exSpecial_dmg_',
-    ability_exSpecial_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('ability_exSpecial_dmg_', ability_exSpecial_dmg_),
   registerBuff(
     'ability_ult_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(
@@ -255,20 +236,8 @@ const sheet = register(
       ability_check(isStunned.ifOn(dm.ability.totalize_dmg_))
     )
   ),
-  registerBuff(
-    'm1_exSpecial_crit_',
-    m1_exSpecial_crit_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'm1_exSpecial_crit_dmg_',
-    m1_exSpecial_crit_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('m1_exSpecial_crit_', m1_exSpecial_crit_),
+  listHitBonus('m1_exSpecial_crit_dmg_', m1_exSpecial_crit_dmg_),
   registerBuff(
     'm1_ult_crit_',
     ownBuff.combat.crit_.addWithDmgType(
@@ -291,13 +260,7 @@ const sheet = register(
       )
     )
   ),
-  registerBuff(
-    'm2_exSpecial_defIgn_',
-    m2_exSpecial_defIgn_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('m2_exSpecial_defIgn_', m2_exSpecial_defIgn_),
   registerBuff(
     'm2_ult_defIgn_',
     ownBuff.combat.defIgn_.addWithDmgType(
@@ -314,13 +277,7 @@ const sheet = register(
       cmpGE(char.mindscape, 4, charged_shot_hit.ifOn(dm.m4.ice_resIgn_))
     )
   ),
-  registerBuff(
-    'm6_exSpecial_dmg_',
-    m6_exSpecial_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('m6_exSpecial_dmg_', m6_exSpecial_dmg_),
   registerBuff(
     'm6_ult_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(

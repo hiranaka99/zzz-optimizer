@@ -52,29 +52,15 @@ const sheet = register(
     key,
     dm,
     // Basic attack is physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackDebtReconciliation',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackDebtReconciliation',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackDebtReconciliation',
-      2,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackDebtReconciliation',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash attack is physical
     dmgDazeAndAnomOverride(
@@ -155,26 +141,14 @@ const sheet = register(
     )
   ),
   listHitBonus('m2_blockCounter_flat_dmg', m2_blockCounter_flat_dmg, 2),
-  registerBuff('m4_dmg_', m4_dmg_, undefined, undefined, false),
-  registerBuff(
-    'm6_basic_dazeInc_',
-    ownBuff.combat.dazeInc_.addWithDmgType(
-      'basic',
-      cmpGE(char.mindscape, 6, attackLaunched.ifOn(percent(dm.m6.dazeInc_)))
-    )
-  ),
-  registerBuff(
-    'm6_dash_dazeInc_',
-    ownBuff.combat.dazeInc_.addWithDmgType(
-      'dash',
-      cmpGE(char.mindscape, 6, attackLaunched.ifOn(percent(dm.m6.dazeInc_)))
-    )
-  ),
-  registerBuff(
-    'm6_dodgeCounter_dazeInc_',
-    ownBuff.combat.dazeInc_.addWithDmgType(
-      'dodgeCounter',
-      cmpGE(char.mindscape, 6, attackLaunched.ifOn(percent(dm.m6.dazeInc_)))
+  listHitBonus('m4_dmg_', m4_dmg_),
+  ...(['basic', 'dash', 'dodgeCounter'] as const).flatMap((type) =>
+    registerBuff(
+      `m6_${type}_dazeInc_`,
+      ownBuff.combat.dazeInc_.addWithDmgType(
+        type,
+        cmpGE(char.mindscape, 6, attackLaunched.ifOn(percent(dm.m6.dazeInc_)))
+      )
     )
   )
 )

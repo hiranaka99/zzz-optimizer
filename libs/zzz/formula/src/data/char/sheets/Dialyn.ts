@@ -29,6 +29,7 @@ import {
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -163,13 +164,7 @@ const sheet = register(
       )
     )
   ),
-  registerBuff(
-    'ability_prevMember_dmg',
-    ability_prevMember_dmg,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('ability_prevMember_dmg', ability_prevMember_dmg),
   // `BuffModifier_Azural_UniqueSkill` ignores All-Attribute RES in `OnHitOther`,
   // which only covers direct hits (#378):
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Azural_UniqueSkill.json#L735-L755

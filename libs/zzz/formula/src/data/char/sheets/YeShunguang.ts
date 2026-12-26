@@ -51,35 +51,17 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackEnlightenedMindSplittingCurrents',
-      0,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackEnlightenedMindSplittingCurrents',
-      1,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackEnlightenedMindSplittingCurrents',
-      2,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackEnlightenedMindSplittingCurrents',
+        hit,
+        { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
+        'atk',
+        undefined,
+        core_veilVulnerabilityCap_
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -101,45 +83,29 @@ const sheet = register(
       undefined,
       core_veilVulnerabilityCap_
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackEnlightenedMindSunderlight',
-      0,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackEnlightenedMindSunderlight',
+        hit,
+        { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
+        'atk',
+        undefined,
+        core_veilVulnerabilityCap_
+      )
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackEnlightenedMindSunderlight',
-      1,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackEnlightenedMindSunderlightAnnihilation',
-      0,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackEnlightenedMindSunderlightAnnihilation',
-      1,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackEnlightenedMindSunderlightAnnihilation',
+        hit,
+        { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
+        'atk',
+        undefined,
+        core_veilVulnerabilityCap_
+      )
     ),
 
     dmgDazeAndAnomOverride(
@@ -233,13 +199,7 @@ const sheet = register(
     )
   ),
 
-  registerBuff(
-    'core_veilVulnerabilityCap_',
-    core_veilVulnerabilityCap_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('core_veilVulnerabilityCap_', core_veilVulnerabilityCap_),
   registerBuff(
     'core_crit_',
     ownBuff.combat.crit_.add(percent(subscript(char.core, dm.core.crit_)))
@@ -265,14 +225,8 @@ const sheet = register(
       cmpGE(char.mindscape, 1, percent(dm.m1.defIgn_))
     )
   ),
-  registerBuff(
-    'm2_exSpecial_defIgn_',
-    m2_exSpecial_defIgn_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff('m2_ult_defIgn_', m2_ult_defIgn_, undefined, undefined, false),
+  listHitBonus('m2_exSpecial_defIgn_', m2_exSpecial_defIgn_),
+  listHitBonus('m2_ult_defIgn_', m2_ult_defIgn_),
   listHitBonus('m6_lastHit_addlMult_', m6_lastHit_addlMult_, 6)
 )
 export default sheet

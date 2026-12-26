@@ -28,6 +28,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   mindscapeGate,
   partShare,
   registerAllDmgDazeAndAnom,
@@ -115,45 +116,15 @@ const sheet = register(
     key,
     dm,
     // Every other basic attack is physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMoonHunter',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMoonHunter',
-      2,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMoonHunter',
-      4,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMoonHunter',
-      6,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMoonHunter',
-      8,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 2, 4, 6, 8].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackMoonHunter',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash attack is physical
     dmgDazeAndAnomOverride(
@@ -164,65 +135,17 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMoonHunter',
-      1,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...core_basic_dazeInc_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMoonHunter',
-      3,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...core_basic_dazeInc_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMoonHunter',
-      5,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...core_basic_dazeInc_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMoonHunter',
-      7,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...core_basic_dazeInc_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMoonHunter',
-      9,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...core_basic_dazeInc_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackMoonHunter',
-      10,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...core_basic_dazeInc_
+    ...[1, 3, 5, 7, 9, 10].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackMoonHunter',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        undefined,
+        ...core_basic_dazeInc_
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -261,13 +184,7 @@ const sheet = register(
     ...mindscapeGate(4, prod(own.final.hp, percent(dm.m4.shield)))
   ),
 
-  registerBuff(
-    'core_basic_dazeInc_',
-    core_basic_dazeInc_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('core_basic_dazeInc_', core_basic_dazeInc_),
   ...(['dodgeCounter', 'dash'] as const).flatMap((type) =>
     registerBuff(
       `core_${type}_dazeInc_`,
@@ -277,13 +194,7 @@ const sheet = register(
       )
     )
   ),
-  registerBuff(
-    'core_assistFollowUp_dazeInc_',
-    core_assistFollowUp_dazeInc_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('core_assistFollowUp_dazeInc_', core_assistFollowUp_dazeInc_),
   registerBuff(
     'core_ice_resRed_',
     enemyDebuff.common.resRed_.ice.add(
@@ -341,14 +252,8 @@ const sheet = register(
       )
     )
   ),
-  registerBuff('m1_dazeInc_', m1_dazeInc_, undefined, undefined, false),
-  registerBuff(
-    'm1_fullCharge_dazeInc_',
-    m1_fullCharge_dazeInc_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('m1_dazeInc_', m1_dazeInc_),
+  listHitBonus('m1_fullCharge_dazeInc_', m1_fullCharge_dazeInc_),
   registerBuff(
     'm6_common_dmg_',
     ownBuff.combat.common_dmg_.add(

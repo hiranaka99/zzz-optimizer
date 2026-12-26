@@ -24,6 +24,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -174,34 +175,9 @@ const sheet = register(
     )
   ),
 
-  // The overrides apply the buffs to their hits. Only list them here.
-  registerBuff(
-    'core_contamination_addlMult_',
-    core_contamination_addlMult_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'core_totalize_addlMult_',
-    core_totalize_addlMult_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'm6_radiantEdge_addlMult_',
-    m6_radiantEdge_addlMult_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'm6_contamination_addlMult_',
-    m6_contamination_addlMult_,
-    undefined,
-    undefined,
-    false
-  )
+  listHitBonus('core_contamination_addlMult_', core_contamination_addlMult_),
+  listHitBonus('core_totalize_addlMult_', core_totalize_addlMult_),
+  listHitBonus('m6_radiantEdge_addlMult_', m6_radiantEdge_addlMult_),
+  listHitBonus('m6_contamination_addlMult_', m6_contamination_addlMult_)
 )
 export default sheet

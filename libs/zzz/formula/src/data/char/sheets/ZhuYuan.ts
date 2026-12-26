@@ -18,6 +18,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -61,70 +62,26 @@ const sheet = register(
     // combat logs in #519). Whether they are all Ether or mixed is unverified (#466).
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1241.json#L261
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1241.json#L299-L397
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackDontMove',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackDontMove',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackDontMove',
-      2,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackDontMove',
-      3,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackDontMove',
-      4,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2, 3, 4].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackDontMove',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Basic Please Do Not Resist 1-3 is physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackPleaseDoNotResist',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackPleaseDoNotResist',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackPleaseDoNotResist',
-      2,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackPleaseDoNotResist',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash Attack Overwhelming Firepower 1 is physical
     dmgDazeAndAnomOverride(
@@ -135,41 +92,19 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackPleaseDoNotResist',
-      3,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      core_dmg_,
-      m2_basic_dash_ether_dmg_,
-      m4_basic_dash_ether_res_ign_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackPleaseDoNotResist',
-      4,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      core_dmg_,
-      m2_basic_dash_ether_dmg_,
-      m4_basic_dash_ether_res_ign_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackPleaseDoNotResist',
-      5,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      core_dmg_,
-      m2_basic_dash_ether_dmg_,
-      m4_basic_dash_ether_res_ign_
+    ...[3, 4, 5].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackPleaseDoNotResist',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        undefined,
+        core_dmg_,
+        m2_basic_dash_ether_dmg_,
+        m4_basic_dash_ether_res_ign_
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -204,7 +139,7 @@ const sheet = register(
     ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
-  registerBuff('core_dmg_', core_dmg_, undefined, undefined, false),
+  listHitBonus('core_dmg_', core_dmg_),
   registerBuff(
     'ability_crit_',
     ownBuff.combat.crit_.add(
@@ -226,19 +161,7 @@ const sheet = register(
       cmpGE(char.mindscape, 2, suppresive_mode.ifOn(dm.m2.dmg_red_))
     )
   ),
-  registerBuff(
-    'm2_basic_dash_ether_dmg_',
-    m2_basic_dash_ether_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'm4_basic_dash_ether_res_ign_',
-    m4_basic_dash_ether_res_ign_,
-    undefined,
-    undefined,
-    false
-  )
+  listHitBonus('m2_basic_dash_ether_dmg_', m2_basic_dash_ether_dmg_),
+  listHitBonus('m4_basic_dash_ether_res_ign_', m4_basic_dash_ether_res_ign_)
 )
 export default sheet

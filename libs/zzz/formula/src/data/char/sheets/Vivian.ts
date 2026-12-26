@@ -22,6 +22,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
   splitAttributeOverride,
 } from '../util'
@@ -120,29 +121,15 @@ const sheet = register(
     key,
     dm,
     // Basic hits 1-3 are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFeatheredStrike',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFeatheredStrike',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFeatheredStrike',
-      2,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackFeatheredStrike',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash attack is physical
     dmgDazeAndAnomOverride(
@@ -289,19 +276,16 @@ const sheet = register(
     )
   ),
   listAbloom('m2_resIgn_', 'resIgn_', m2AbloomResIgn),
-  registerBuff('m4_crit_', m4_crit_, undefined, undefined, false),
+  listHitBonus('m4_crit_', m4_crit_),
   registerBuff(
     'm4_atk_',
     ownBuff.combat.atk_.add(
       cmpGE(char.mindscape, 4, fluttering_featherbloom_used.ifOn(dm.m4.atk_))
     )
   ),
-  registerBuff(
+  listHitBonus(
     'potential_featherbloom_anomBuildup_',
-    potential_featherbloom_anomBuildup_,
-    undefined,
-    undefined,
-    false
+    potential_featherbloom_anomBuildup_
   ),
   registerBuff(
     'potential_disorder_dmg_',

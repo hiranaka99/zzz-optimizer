@@ -26,6 +26,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
   summonHitOverride,
 } from '../util'
@@ -131,29 +132,15 @@ const sheet = register(
     boarHit('GuardBoarsToArms', 2),
     boarHit('GuardBoarsSpinningSwing', 0),
     // Basic attack 1-2 and 4 hits are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackLadysBat',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackLadysBat',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackLadysBat',
-      3,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 3].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackLadysBat',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash attacks is physical
     dmgDazeAndAnomOverride(
@@ -196,21 +183,15 @@ const sheet = register(
       )
     )
   ),
-  registerBuff('core_atk', core_atk, undefined, undefined, false),
+  listHitBonus('core_atk', core_atk),
   // What the guard boars have, for show. `boarCritMult` applies it to their hits
-  registerBuff(
+  listHitBonus(
     'ability_crit_',
-    ownBuff.final.crit_.add(abilityCheck(boar_crit_)),
-    undefined,
-    undefined,
-    false
+    ownBuff.final.crit_.add(abilityCheck(boar_crit_))
   ),
-  registerBuff(
+  listHitBonus(
     'ability_crit_dmg_',
-    ownBuff.final.crit_dmg_.add(abilityCheck(boar_crit_dmg_)),
-    undefined,
-    undefined,
-    false
+    ownBuff.final.crit_dmg_.add(abilityCheck(boar_crit_dmg_))
   ),
   registerBuff('m4_crit_dmg_', teamBuff.combat.crit_dmg_.add(m4_crit_dmg_))
 )

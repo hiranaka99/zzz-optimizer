@@ -24,6 +24,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -58,38 +59,26 @@ const sheet = register(
     key,
     dm,
     // Basic Jougen 1-2 hits are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'StanceJougen',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'StanceJougen',
-      1,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'StanceJougen',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Basic Kagen 1-2 hits are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'StanceKagen',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'StanceKagen',
-      1,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'StanceKagen',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash attack is physical, and no text on her page counts it as a Basic Attack:
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1221.json#L821-L822
@@ -221,13 +210,7 @@ const sheet = register(
       cmpGE(char.mindscape, 1, clarity.ifOn(percent(dm.m1.anomProf)))
     )
   ),
-  registerBuff(
-    'm2_electric_anomBuildup_',
-    m2_exSpecial_electric_anomBuildup_,
-    undefined,
-    false,
-    false
-  ),
+  listHitBonus('m2_electric_anomBuildup_', m2_exSpecial_electric_anomBuildup_),
   registerBuff(
     'm4_pen_',
     teamBuff.combat.pen_.add(

@@ -19,6 +19,7 @@ import {
   enhancedAttackGate,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -79,41 +80,16 @@ const sheet = register(
     key,
     dm,
     // Basic Attack Warmup Sparks is physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackWarmupSparks',
-      0,
-      { damageType1: 'basic' },
-      'atk',
-      undefined
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackWarmupSparks',
-      1,
-      { damageType1: 'basic' },
-      'atk',
-      undefined
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackWarmupSparks',
-      2,
-      { damageType1: 'basic' },
-      'atk',
-      undefined
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackWarmupSparks',
-      3,
-      { damageType1: 'basic' },
-      'atk',
-      undefined
+    ...[0, 1, 2, 3].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackWarmupSparks',
+        hit,
+        { damageType1: 'basic' },
+        'atk',
+        undefined
+      )
     ),
     // Dash Attack Blazing Fire is physical
     dmgDazeAndAnomOverride(
@@ -173,13 +149,7 @@ const sheet = register(
     )
   ),
 
-  registerBuff(
-    'core_common_dmg_',
-    core_common_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('core_common_dmg_', core_common_dmg_),
   registerBuff(
     'ability_fire_dmg_',
     ownBuff.combat.dmg_.fire.add(
@@ -198,13 +168,7 @@ const sheet = register(
     )
   ),
   // Listed once, and applied per damage type
-  registerBuff(
-    'm2_common_dmg_',
-    ownBuff.combat.common_dmg_.add(m2_dmg_),
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('m2_common_dmg_', ownBuff.combat.common_dmg_.add(m2_dmg_)),
   ...namedEntries(
     'm2_common_dmg_',
     ...(['basic', 'dash', 'dodgeCounter'] as const).map((type) =>
@@ -223,6 +187,6 @@ const sheet = register(
       )
     )
   ),
-  registerBuff('m6_fire_resIgn_', m6_fire_resIgn_, undefined, undefined, false)
+  listHitBonus('m6_fire_resIgn_', m6_fire_resIgn_)
 )
 export default sheet

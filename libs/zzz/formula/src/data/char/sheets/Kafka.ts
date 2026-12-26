@@ -26,6 +26,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -310,13 +311,7 @@ const sheet = register(
       )
     )
   ),
-  registerBuff(
-    'aria_anomBuildup_',
-    aria_anomBuildup_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('aria_anomBuildup_', aria_anomBuildup_),
 
   registerBuff(
     'm1_disorder_buff_',
@@ -325,13 +320,7 @@ const sheet = register(
       cmpGE(char.mindscape, 1, percent(dm.m1.disorder_dmg_))
     )
   ),
-  registerBuff(
-    'm1_lightningSurge_resIgn_',
-    m1_lightningSurge_resIgn_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('m1_lightningSurge_resIgn_', m1_lightningSurge_resIgn_),
   registerBuff(
     'm2_anomProf',
     ownBuff.combat.anomProf.add(
@@ -348,19 +337,7 @@ const sheet = register(
       )
     )
   ),
-  registerBuff(
-    'm6_recitative_defIgn_',
-    m6_recitative_defIgn_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'm6_recitative_anomBuildup_',
-    m6_recitative_anomBuildup_,
-    undefined,
-    undefined,
-    false
-  )
+  listHitBonus('m6_recitative_defIgn_', m6_recitative_defIgn_),
+  listHitBonus('m6_recitative_anomBuildup_', m6_recitative_anomBuildup_)
 )
 export default sheet

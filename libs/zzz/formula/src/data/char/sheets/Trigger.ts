@@ -27,6 +27,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -60,29 +61,15 @@ const sheet = register(
     key,
     dm,
     // Basic 1-3 is physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackColdBoreShot',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackColdBoreShot',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackColdBoreShot',
-      2,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackColdBoreShot',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Basic Harmonizing Shot is aftershock
     dmgDazeAndAnomOverride(
@@ -94,21 +81,15 @@ const sheet = register(
       'atk'
     ),
     // Basic Harmonizing Shot Tartarus is aftershock
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackHarmonizingShotTartarus',
-      0,
-      { ...baseTag, damageType1: 'basic', damageType2: 'aftershock' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackHarmonizingShotTartarus',
-      1,
-      { ...baseTag, damageType1: 'basic', damageType2: 'aftershock' },
-      'atk'
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackHarmonizingShotTartarus',
+        hit,
+        { ...baseTag, damageType1: 'basic', damageType2: 'aftershock' },
+        'atk'
+      )
     ),
     // Dash Vengeful Specter is physical
     dmgDazeAndAnomOverride(
@@ -175,12 +156,6 @@ const sheet = register(
       cmpGE(char.mindscape, 2, prod(hunters_gaze, percent(dm.m2.crit_dmg_)))
     )
   ),
-  registerBuff(
-    'm6_armor_break_rounds_dmg_',
-    m6_armor_break_rounds_dmg_,
-    undefined,
-    undefined,
-    false
-  )
+  listHitBonus('m6_armor_break_rounds_dmg_', m6_armor_break_rounds_dmg_)
 )
 export default sheet

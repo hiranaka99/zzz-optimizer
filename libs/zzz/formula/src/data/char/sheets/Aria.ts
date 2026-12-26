@@ -18,6 +18,7 @@ import { ariaAbloom, ariaAbloomHit } from '../ariaAbloom'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -136,35 +137,24 @@ const sheet = register(
   ...(['basic', 'special', 'exSpecial'] as const).flatMap((type) =>
     buildupResIgn.addWithDmgType(type, m1Ignore)
   ),
-  registerBuff(
-    'm1_ether_anomBuildupResIgn_',
-    buildupResIgn.add(m1Ignore),
-    cmpGE(char.mindscape, 1, 'infer', ''),
-    false,
-    false
-  ),
+  listHitBonus('m1_ether_anomBuildupResIgn_', buildupResIgn.add(m1Ignore), 1),
   ...dm.basic.BasicAttackPerfectPitch.map((_, index) =>
     ownBuff.combat.anomBuildup_.ether
       .name(`BasicAttackPerfectPitch_${index}`)
       .add(pitchBonus)
   ),
-  registerBuff(
+  listHitBonus(
     'fandomPower_anomBuildup_',
-    ownBuff.combat.anomBuildup_.ether.add(pitchBonus),
-    'infer',
-    false,
-    false
+    ownBuff.combat.anomBuildup_.ether.add(pitchBonus)
   ),
   registerBuff(
     'core_anomProf',
     ownBuff.combat.anomProf.add(subscript(own.char.core, dm.core.anomProf))
   ),
-  registerBuff(
+  listHitBonus(
     'm6_ether_dmg_',
     m6_ether_dmg_,
-    cmpGE(char.mindscape, 6, 'infer', ''),
-    false,
-    false // Listed here and applied only by the hit overrides.
+    6 // Listed here and applied only by the hit overrides.
   ),
   // Delusion Reprise replaces itself and can outlast Moment of Delusion.
   registerBuff(

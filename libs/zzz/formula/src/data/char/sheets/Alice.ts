@@ -30,6 +30,7 @@ import {
   anomalyShareDmg,
   dmgDazeAndAnomOverride,
   entriesForChar,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -162,13 +163,7 @@ const sheet = register(
       cmpGE(char.mindscape, 4, percent(dm.m4.physical_resIgn_))
     )
   ),
-  registerBuff(
-    'm4_basic_anomBuildup_',
-    m4_basic_anomBuildup_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff('m6_crit_', m6_crit_, undefined, undefined, false)
+  listHitBonus('m4_basic_anomBuildup_', m4_basic_anomBuildup_),
+  listHitBonus('m6_crit_', m6_crit_)
 )
 export default sheet

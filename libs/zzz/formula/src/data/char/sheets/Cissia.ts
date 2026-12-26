@@ -174,7 +174,6 @@ const sheet = register(
     'core_electric_defIgn_',
     teamBuff.combat.direct_defIgn_.electric.add(venom.ifOn(core_defIgn_))
   ),
-  // The hit overrides above apply these bonuses. Only list them here.
   listHitBonus('core_corrodeBone_addlMult_', core_corrodeBone_addlMult_),
   listHitBonus('core_corrodeBone_dazeInc_', core_corrodeBone_dazeInc_),
 

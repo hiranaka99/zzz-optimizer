@@ -36,35 +36,17 @@ const sheet = register(
     key,
     dm,
     // Basic Attack Razor Wire hits 1-3 are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackRazorWire',
-      0,
-      {
-        damageType1: 'basic',
-      },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackRazorWire',
-      1,
-      {
-        damageType1: 'basic',
-      },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackRazorWire',
-      2,
-      {
-        damageType1: 'basic',
-      },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackRazorWire',
+        hit,
+        {
+          damageType1: 'basic',
+        },
+        'atk'
+      )
     ),
     // Dash Attack Piercing Ambush is physical
     dmgDazeAndAnomOverride(

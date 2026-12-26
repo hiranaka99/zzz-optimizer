@@ -32,6 +32,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -82,33 +83,21 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'EXSpecialAttackDontCatchAChill',
-      0,
-      {
-        ...baseTag,
-        damageType1: 'exSpecial',
-        skillType1: 'specialSkill',
-      },
-      'atk',
-      undefined,
-      ...m2_exSpecial_dazeInc_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'EXSpecialAttackDontCatchAChill',
-      1,
-      {
-        ...baseTag,
-        damageType1: 'exSpecial',
-        skillType1: 'specialSkill',
-      },
-      'atk',
-      undefined,
-      ...m2_exSpecial_dazeInc_
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'special',
+        'EXSpecialAttackDontCatchAChill',
+        hit,
+        {
+          ...baseTag,
+          damageType1: 'exSpecial',
+          skillType1: 'specialSkill',
+        },
+        'atk',
+        undefined,
+        ...m2_exSpecial_dazeInc_
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -228,13 +217,7 @@ const sheet = register(
       cmpGE(char.mindscape, 1, percent(dm.m1.crit_dmg_))
     )
   ),
-  registerBuff(
-    'm2_exSpecial_dazeInc_',
-    m2_exSpecial_dazeInc_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('m2_exSpecial_dazeInc_', m2_exSpecial_dazeInc_),
   registerBuff(
     'm2_stun_',
     enemyDebuff.common.stun_.add(
@@ -263,19 +246,7 @@ const sheet = register(
       cmpGE(char.mindscape, 6, percent(dm.m6.windResIgn_))
     )
   ),
-  registerBuff(
-    'm6_special_mv_mult_',
-    m6_special_mv_mult_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'm6_special_dazeInc_',
-    m6_special_dazeInc_,
-    undefined,
-    undefined,
-    false
-  )
+  listHitBonus('m6_special_mv_mult_', m6_special_mv_mult_),
+  listHitBonus('m6_special_dazeInc_', m6_special_dazeInc_)
 )
 export default sheet

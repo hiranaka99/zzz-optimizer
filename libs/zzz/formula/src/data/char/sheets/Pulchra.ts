@@ -14,6 +14,7 @@ import {
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -51,25 +52,17 @@ const sheet = register(
     key,
     dm,
     // Special Rending Claw - Nightmare Shadow is aftershock
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'SpecialAttackRendingClawNightmareShadow',
-      0,
-      { damageType1: 'special', damageType2: 'aftershock' },
-      'atk',
-      undefined,
-      ...m6_special_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'SpecialAttackRendingClawNightmareShadow',
-      1,
-      { damageType1: 'special', damageType2: 'aftershock' },
-      'atk',
-      undefined,
-      ...m6_special_dmg_
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'special',
+        'SpecialAttackRendingClawNightmareShadow',
+        hit,
+        { damageType1: 'special', damageType2: 'aftershock' },
+        'atk',
+        undefined,
+        ...m6_special_dmg_
+      )
     )
   ),
 
@@ -98,7 +91,7 @@ const sheet = register(
       cmpGE(char.mindscape, 2, hunters_gait.ifOn(percent(dm.m2.atk_)))
     )
   ),
-  registerBuff('m6_special_dmg_', m6_special_dmg_, undefined, undefined, false),
+  listHitBonus('m6_special_dmg_', m6_special_dmg_),
   registerBuff(
     'm6_common_dmg_',
     // Part of the Binding Trap debuff, which "now also applies to all damage

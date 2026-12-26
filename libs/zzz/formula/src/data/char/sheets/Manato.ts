@@ -17,6 +17,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   partShare,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -88,45 +89,17 @@ const sheet = register(
         'atk'
       )
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackBlazingWindMistySlash',
-      0,
-      { ...baseTag, damageType1: 'basic' },
-      'sheerForce',
-      undefined,
-      ...core_basic_crit_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackBlazingWindMistySlash',
-      1,
-      { ...baseTag, damageType1: 'basic' },
-      'sheerForce',
-      undefined,
-      ...core_basic_crit_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackBlazingWindMistySlash',
-      2,
-      { ...baseTag, damageType1: 'basic' },
-      'sheerForce',
-      undefined,
-      ...core_basic_crit_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackBlazingWindMistySlash',
-      3,
-      { ...baseTag, damageType1: 'basic' },
-      'sheerForce',
-      undefined,
-      ...core_basic_crit_dmg_
+    ...[0, 1, 2, 3].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackBlazingWindMistySlash',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'sheerForce',
+        undefined,
+        ...core_basic_crit_dmg_
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -171,20 +144,8 @@ const sheet = register(
     )
   ),
 
-  registerBuff(
-    'core_basic_crit_dmg_',
-    core_basic_crit_dmg_,
-    undefined,
-    false,
-    false
-  ),
-  registerBuff(
-    'core_assistFollowUp_crit_dmg_',
-    core_assistFollowUp_crit_dmg_,
-    undefined,
-    false,
-    false
-  ),
+  listHitBonus('core_basic_crit_dmg_', core_basic_crit_dmg_),
+  listHitBonus('core_assistFollowUp_crit_dmg_', core_assistFollowUp_crit_dmg_),
   registerBuff(
     'core_crit_',
     ownBuff.combat.crit_.add(moltenEdge.ifOn(percent(dm.core.crit_)))

@@ -155,7 +155,6 @@ const sheet = register(
     'ability_exSpecial_dmg_',
     ownBuff.combat.dmg_.addWithDmgType('exSpecial', starlight_dmg_)
   ),
-  // The hit overrides apply this bonus and M2's. Only list them here.
   listHitBonus('ability_fullThrottle_dmg_', ability_fullThrottle_dmg_),
   // Any EX Special Attack hit starts it. The game then ignores Physical RES in
   // `OnHitOther`, with no filter on the hit: all of his direct hits, and no

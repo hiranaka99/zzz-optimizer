@@ -16,6 +16,7 @@ import {
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -141,14 +142,11 @@ const sheet = register(
       cmpGE(char.mindscape, 2, radiant_aegis.ifOn(dm.m2.enerGenRate_))
     )
   ),
-  registerBuff(
+  listHitBonus(
     'm6_exSpecial_assistFollowup_crit_',
-    m6_exSpecial_assistFollowup_crit_,
-    undefined,
-    undefined,
-    false
+    m6_exSpecial_assistFollowup_crit_
   ),
-  registerBuff('m6_dmg_', m6_dmg_, undefined, undefined, false),
+  listHitBonus('m6_dmg_', m6_dmg_),
   registerBuff(
     'm6_crit_',
     ownBuff.combat.crit_.add(

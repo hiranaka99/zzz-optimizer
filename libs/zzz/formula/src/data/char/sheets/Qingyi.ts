@@ -26,6 +26,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -69,29 +70,15 @@ const sheet = register(
     key,
     dm,
     // Basic hits 1-3 are physical
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackPenultimate',
-      0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackPenultimate',
-      1,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackPenultimate',
-      2,
-      { damageType1: 'basic' },
-      'atk'
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackPenultimate',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     // Dash Breach is physical
     dmgDazeAndAnomOverride(
@@ -102,29 +89,19 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackEnchantedMoonlitBlossoms',
-      0,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      flash_connect_dmg_,
-      flash_connect_dazeInc_,
-      m6_crit_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackEnchantedMoonlitBlossoms',
-      1,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      flash_connect_dmg_,
-      flash_connect_dazeInc_,
-      m6_crit_dmg_
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackEnchantedMoonlitBlossoms',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        undefined,
+        flash_connect_dmg_,
+        flash_connect_dazeInc_,
+        m6_crit_dmg_
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -143,21 +120,9 @@ const sheet = register(
     ...mindscapeGate(4, prod(own.final.hp, percent(dm.m4.shield)))
   ),
 
-  registerBuff(
-    'flash_connect_dmg_',
-    flash_connect_dmg_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'flash_connect_dazeInc_',
-    flash_connect_dazeInc_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff('chain_dmg_', chain_dmg_, undefined, undefined, false),
+  listHitBonus('flash_connect_dmg_', flash_connect_dmg_),
+  listHitBonus('flash_connect_dazeInc_', flash_connect_dazeInc_),
+  listHitBonus('chain_dmg_', chain_dmg_),
   registerBuff(
     'core_stun_',
     enemyDebuff.common.stun_.add(
@@ -221,6 +186,6 @@ const sheet = register(
       cmpGE(char.mindscape, 6, moonlit_blossoms_hit.ifOn(dm.m6.resRed_))
     )
   ),
-  registerBuff('m6_crit_dmg_', m6_crit_dmg_, undefined, undefined, false)
+  listHitBonus('m6_crit_dmg_', m6_crit_dmg_)
 )
 export default sheet

@@ -25,6 +25,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -237,7 +238,7 @@ const sheet = register(
       )
     )
   ),
-  registerBuff('m1_fire_resIgn_', m1_fire_resIgn_, undefined, undefined, false),
+  listHitBonus('m1_fire_resIgn_', m1_fire_resIgn_),
   registerBuff(
     'm1_common_dmg_',
     teamBuff.combat.common_dmg_.add(
@@ -250,6 +251,6 @@ const sheet = register(
       cmpGE(char.mindscape, 2, ultUsed.ifOn(percent(dm.m2.atk_)))
     )
   ),
-  registerBuff('m4_common_dmg_', m4_common_dmg_, undefined, undefined, false)
+  listHitBonus('m4_common_dmg_', m4_common_dmg_)
 )
 export default sheet
