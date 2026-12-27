@@ -1,4 +1,5 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { ZzzDatabase } from './Database'
 // Every ability hit listed before the rows followed the in-game skill screen
@@ -7,6 +8,18 @@ import savedHits from './savedHitsV5.test.json'
 
 // These two break a row's DMG down and have no Daze or Anomaly Buildup.
 const dmgOnly = ['CondensedCyclone_1', 'CondensedCyclone_2']
+
+function loadV5(sheet: CharacterKey, refs: { name: string; dim: string }[]) {
+  const storage = createTestSandboxStorage()
+  storage.setDBVersion(5)
+  storage.set(`zzz_team_${sheet}`, {
+    teammates: [{ characterKey: sheet }],
+    frames: refs.map(({ name, dim }) => ({ ref: { sheet, name, dim } })),
+  })
+  const database = new ZzzDatabase(1, storage)
+  database.enableFormulaValidation(validation)
+  return database.teams.get(sheet)!.frames.map(({ ref }) => ref)
+}
 
 it.each(Object.entries(savedHits))(
   'still resolves every hit of %s saved in DB version 5',
@@ -17,25 +30,17 @@ it.each(Object.entries(savedHits))(
         const dims = dmgOnly.includes(name)
           ? [dmg]
           : [dmg, 'dazeBuildup', 'anomBuildup']
-        return dims.map((dim) => ({ sheet, name, dim }))
+        return dims.map((dim) => ({ name, dim }))
       })
     )
-    const storage = createTestSandboxStorage()
-    storage.setDBVersion(5)
-    storage.set(`zzz_team_${sheet}`, {
-      teammates: [{ characterKey: sheet }],
-      frames: refs.map((ref) => ({ ref })),
-    })
-    const database = new ZzzDatabase(1, storage)
-    database.enableFormulaValidation(validation)
-    const frames = database.teams.get(sheet as 'Anby')!.frames
+    const loaded = loadV5(sheet, refs)
     expect(refs.length).toBeGreaterThan(0)
-    expect(refs.filter((_, i) => !frames[i].ref)).toEqual([])
+    expect(refs.filter((_, i) => !loaded[i])).toEqual([])
   }
 )
 
 // Targets whose raw skill is on another row in version 6, with the new row
-it.each([
+it.each<[CharacterKey, string, string]>([
   ['Billy', 'BasicAttackFullFirepower_4', 'BasicAttackFullFirepower_5'], // Finishing Shot
   ['Cissia', 'EXSpecialAttackVenomousBite_1', 'EXSpecialAttackVenomousBite_0'],
   ['Corin', 'DodgeCounterNope_1', 'DodgeCounterNope_0'],
@@ -50,15 +55,8 @@ it.each([
     'EXSpecialAttackNocturneHuntRecitative_1',
   ],
 ])('loads the %s target %s of DB version 5 as %s', (sheet, from, to) => {
-  const storage = createTestSandboxStorage()
-  storage.setDBVersion(5)
-  storage.set(`zzz_team_${sheet}`, {
-    teammates: [{ characterKey: sheet }],
-    frames: [{ ref: { sheet, name: from, dim: 'dazeBuildup' } }],
-  })
-  const database = new ZzzDatabase(1, storage)
-  database.enableFormulaValidation(validation)
-  expect(database.teams.get(sheet as 'Anby')!.frames[0].ref).toEqual({
+  const [loaded] = loadV5(sheet, [{ name: from, dim: 'dazeBuildup' }])
+  expect(loaded).toEqual({
     sheet,
     name: to,
     dim: 'dazeBuildup',
@@ -67,7 +65,7 @@ it.each([
 
 // Old hits as their raw skills, and the first in-game row with that skill, from
 // 3.4 HakushinData c89ce79, character/<id>.json.
-it.each<[string, string, number[]]>([
+it.each<[CharacterKey, string, number[]]>([
   // 1141012, 1141013, 1141014 -> 1141012 + 1141013, 1141012 + 1141014
   ['Lycaon', 'SpecialAttackTimeToHunt', [0, 0, 1]],
   // 1141015, 1141016, 1141017 -> 1141015 + 1141016, 1141015 + 1141017
@@ -97,17 +95,11 @@ it.each<[string, string, number[]]>([
     name: `${ability}_${index}`,
     dim: 'dazeBuildup',
   })
-  const storage = createTestSandboxStorage()
-  storage.setDBVersion(5)
-  storage.set(`zzz_team_${sheet}`, {
-    teammates: [{ characterKey: sheet }],
-    frames: rows.map((_, index) => ({ ref: ref(index) })),
-  })
-  const database = new ZzzDatabase(1, storage)
-  database.enableFormulaValidation(validation)
-  expect(
-    database.teams.get(sheet as 'Lycaon')!.frames.map((frame) => frame.ref)
-  ).toEqual(rows.map(ref))
+  const loaded = loadV5(
+    sheet,
+    rows.map((_, index) => ref(index))
+  )
+  expect(loaded).toEqual(rows.map(ref))
 })
 
 describe('the hits that search results and saved builds are for', () => {

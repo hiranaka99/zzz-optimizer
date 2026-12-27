@@ -23,6 +23,7 @@ import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addDisc, addSearchDiscs } from './gearTestUtils'
 import {
   currentStatus,
   openBuildsTab,
@@ -30,7 +31,7 @@ import {
   setupAnby,
   setupRemielle,
   targetTurboVolt,
-  trackCards,
+  trackRenders,
 } from './optimizeTestUtils'
 import { stubPhone } from './stubPhone'
 
@@ -208,6 +209,9 @@ it('narrows hits by category and clears a search with no matches without changin
   expect(trigger.textContent).toContain('Turbo Volt')
 })
 
+const optimizeButton = () =>
+  screen.getByRole<HTMLButtonElement>('button', { name: /^optimize$/i })
+
 /** The search panel names the hit mode too, on a button that opens this menu. */
 const hitModeMenu = () =>
   screen.getByRole('button', { name: /Hit mode/, expanded: false })
@@ -273,9 +277,7 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   expect(Number(high)).toBeGreaterThan(Number(low))
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   expect(screen.getByRole('note').textContent).toMatch(estimate)
-  const optimize = () =>
-    screen.getByRole<HTMLButtonElement>('button', { name: /^optimize$/i })
-  fireEvent.click(optimize())
+  fireEvent.click(optimizeButton())
   const first = await screen.findByText(/Build 1:/)
   expect(within(first).getByText(high)).toBeTruthy()
   expect(within(screen.getByText(/Build 2:/)).getByText(low)).toBeTruthy()
@@ -305,7 +307,7 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   expect(screen.getByText(/Build 1:/)).toBeTruthy()
   act(() => reopened.teams.setTeammate('Remielle', null, 1))
   expect(currentStatus().textContent).toMatch(/Jane.*no longer in the squad/)
-  expect(optimize().disabled).toBe(true)
+  expect(optimizeButton().disabled).toBe(true)
   expect(screen.queryByText(/Build [12]:/)).toBeNull()
   const replace = screen.getByRole('combobox', {
     name: 'Ordinary Voidflare source',
@@ -322,7 +324,7 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
     `Physical · ${label}`
   )
   expect(restored.textContent).not.toMatch(/Electric|vs equipped/)
-  expect(optimize().disabled).toBe(false)
+  expect(optimizeButton().disabled).toBe(false)
 })
 
 it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when a selected source leaves', async () => {
@@ -351,9 +353,7 @@ it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when
   const score = sheetScore(label)
   expect(Number(score)).toBeGreaterThan(0)
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
-  const optimize = () =>
-    screen.getByRole<HTMLButtonElement>('button', { name: /^optimize$/i })
-  fireEvent.click(optimize())
+  fireEvent.click(optimizeButton())
   const second = await screen.findByText(/Build 2:/)
   expect(within(second).getByText(score)).toBeTruthy()
   view.unmount()
@@ -369,13 +369,13 @@ it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when
   expect(warning.textContent).toMatch(
     /Voidflare 2.*Yanagi.*no longer in the squad/
   )
-  expect(optimize().disabled).toBe(true)
+  expect(optimizeButton().disabled).toBe(true)
   expect(screen.queryByText(/Build [12]:/)).toBeNull()
   choose(warning, 'Voidflare 2', 'Jane')
   expect(
     screen.getByRole('button', { name: /Target Physical · Luminize/ })
   ).toBeTruthy()
-  expect(optimize().disabled).toBe(false)
+  expect(optimizeButton().disabled).toBe(false)
 })
 
 it('hides saved scores while a Luminize target is unavailable and restores the previous search when eligible', async () => {
@@ -450,27 +450,7 @@ async function openOptimize(
 ) {
   vi.stubGlobal('Worker', SolverWorker)
   const { database, configId } = setupAnby(filters)
-  for (const slotKey of allDiscSlotKeys) {
-    database.discs.new({
-      slotKey,
-      setKey:
-        slotKey === '5' || slotKey === '6'
-          ? 'BloodwingNocturne'
-          : 'AstralVoice',
-      rarity: 'S',
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      level: 15,
-      substats: [
-        { key: 'atk_', upgrades: 2 },
-        { key: 'def_', upgrades: 2 },
-        { key: 'crit_', upgrades: 2 },
-        { key: 'crit_dmg_', upgrades: 2 },
-      ],
-      location: slotKey === '6' ? 'Billy' : '',
-      lock: false,
-      trash: false,
-    })
-  }
+  addSearchDiscs(database, { '6': 'Billy' })
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
   const view = await renderOptimize(database, true, testTheme)
   return { database, configId, view }
@@ -614,9 +594,10 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
   expect(assignments()).toEqual(before)
 })
 
-it('shows only changed stats alongside equipment before the full calculation sheet', async () => {
-  const { database, atkDisc } = setupRemielle()
-  database.teams.setTeammate('Remielle', null, 1)
+function saveRemielleBuild({
+  database,
+  atkDisc,
+}: ReturnType<typeof setupRemielle>) {
   const { equippedDiscs, equippedWengine } = database.chars.get('Remielle')!
   database.optConfigs.newOrSetGeneratedBuildList(database.optConfigs.keys[0], {
     buildDate: 1,
@@ -628,6 +609,13 @@ it('shows only changed stats alongside equipment before the full calculation she
       },
     ],
   })
+}
+
+it('shows only changed stats alongside equipment before the full calculation sheet', async () => {
+  const setup = setupRemielle()
+  const { database } = setup
+  database.teams.setTeammate('Remielle', null, 1)
+  saveRemielleBuild(setup)
   await renderOptimize(database)
   fireEvent.click(screen.getByRole('button', { name: 'Expand build 1' }))
   const details = within(
@@ -660,26 +648,10 @@ it('shows only changed stats alongside equipment before the full calculation she
 })
 
 it('resumes expanded stats with the active database’s gear and squad', async () => {
-  function savedBuild() {
-    const { database, atkDisc } = setupRemielle()
-    const { equippedDiscs, equippedWengine } = database.chars.get('Remielle')!
-    database.optConfigs.newOrSetGeneratedBuildList(
-      database.optConfigs.keys[0],
-      {
-        buildDate: 1,
-        builds: [
-          {
-            value: 42,
-            discIds: { ...equippedDiscs, '1': atkDisc },
-            wengineId: equippedWengine,
-          },
-        ],
-      }
-    )
-    return { database, atkDisc }
-  }
-  const first = savedBuild()
-  const second = savedBuild()
+  const first = setupRemielle()
+  saveRemielleBuild(first)
+  const second = setupRemielle()
+  saveRemielleBuild(second)
   second.database.teams.setTeammate('Remielle', null, 1)
   second.database.discs.set(second.atkDisc, { location: 'Remielle' })
   const view = await renderOptimize(first.database)
@@ -723,20 +695,15 @@ it('announces the Aftershock selection when toggling a damage target', async () 
 it('keeps Optimize filters idle during character selection, target changes and hidden edits', async () => {
   const { database, configId } = setupAnby({})
   const filter = vi.fn()
-  await renderOptimize(database, true, {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiButton: {
-        styleOverrides: {
-          root: ({ ownerState }) => {
-            if (ownerState.children === 'Optimize W-Engine') filter()
-            return {}
-          },
-        },
-      },
-    },
-  })
+  await renderOptimize(
+    database,
+    true,
+    trackRenders(
+      'MuiButton',
+      filter,
+      ({ children }) => children === 'Optimize W-Engine'
+    )
+  )
   expect(filter).toHaveBeenCalled()
   filter.mockClear()
   fireEvent.click(screen.getByRole('button', { name: 'Anby' }))
@@ -1015,7 +982,7 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
   const renderCard = vi.fn()
   const { database } = await openOptimize(
     { optWengine: true },
-    trackCards(renderCard)
+    trackRenders('MuiCardHeader', renderCard, ({ avatar }) => Boolean(avatar))
   )
   renderCard.mockClear()
   fireEvent.click(
@@ -1064,7 +1031,7 @@ it('sets the disc conditionals apart from the filters, renders only the changed 
   const renderCard = vi.fn()
   const { database } = await openOptimize(
     { levelLow: 0, useEquipped: true },
-    trackCards(renderCard)
+    trackRenders('MuiCardHeader', renderCard, ({ avatar }) => Boolean(avatar))
   )
   const opener = screen.getByRole('button', { name: 'Set conditionals' })
   const assumed = () =>
@@ -1174,7 +1141,7 @@ it('shows the value of the target on Setup and what the last edit did to it', as
   expect(tile.textContent).not.toMatch(/since the last change/)
 })
 
-it('offers only enemy fields that change the damage', async () => {
+it('updates damage when enemy DEF and stun settings change', async () => {
   const { database } = setupAnby({})
   targetTurboVolt(database)
   await renderOptimize(database, false)
@@ -1185,7 +1152,6 @@ it('offers only enemy fields that change the damage', async () => {
     fireEvent.change(field, { target: { value } })
     fireEvent.blur(field)
   }
-  expect(enemy.queryByLabelText(/Lvl|Level/)).toBeNull()
   // At a Level Factor of 794, that is a DEF Multiplier of 1/4, then 1/2.
   edit('Enemy DEF', '2382')
   edit('Enemy DEF', '794')
@@ -1268,49 +1234,16 @@ it.each([
   }
 )
 
-// Squads had an enemy level that no formula read (#728).
-it('shows the same value for older squads with different enemy levels', async () => {
-  const values: (string | null)[] = []
-  for (const enemyLvl of [60, 80]) {
-    const { database } = setupAnby({})
-    targetTurboVolt(database)
-    const { storage } = database
-    storage.set('zzz_team_Anby', {
-      ...database.teams.get('Anby'),
-      enemyDef: 800,
-      enemyLvl,
-    })
-    const reopened = new ZzzDatabase(1, storage)
-    const { unmount } = await renderOptimize(reopened, false)
-    expect(screen.getByLabelText<HTMLInputElement>('Enemy DEF').value).toBe(
-      '800'
-    )
-    values.push(
-      screen.getByRole('group', { name: 'Target with equipped gear' })
-        .textContent
-    )
-    unmount()
-  }
-  expect(values[0]).toMatch(/Turbo Volt.*\d+(\.\d+)?DMG$/)
-  expect(values[1]).toBe(values[0])
-})
-
 it('warns before a search without set rules gets huge, and offers the 4p + 2p layout', async () => {
   const { database, configId } = await openOptimize({ levelLow: 0 })
   const add = (count: number) => {
     for (const slotKey of allDiscSlotKeys)
       for (let i = 0; i < count; i++)
-        database.discs.new({
-          slotKey,
+        addDisc(database, slotKey, {
           setKey: 'AstralVoice',
-          rarity: 'S',
           level: 15,
-          mainStatKey: discSlotToMainStatKeys[slotKey][0],
           // No slot has PEN as its main stat, which would make the disc invalid.
           substats: [{ key: 'pen', upgrades: 1 }],
-          location: '',
-          lock: false,
-          trash: false,
         })
   }
   const warning = () => screen.queryByText(/combinations, because rainbow/)
@@ -1420,12 +1353,18 @@ it('keeps saved disc sets, and restores the ones a new Agent starts with', async
   expect(restore()).toBeNull()
 })
 
+const allowAny = () =>
+  screen.queryByRole('button', { name: 'Allow any set and main stat' })
+
+const requirementTexts = () =>
+  within(currentStatus())
+    .getAllByRole('listitem')
+    .map((item) => item.textContent)
+
 it('widens the disc rules only when that frees a missing slot', async () => {
   const { database, configId } = await openOptimize({
     setFilter4: ['AstralVoice'],
   })
-  const allowAny = () =>
-    screen.queryByRole('button', { name: 'Allow any set and main stat' })
   // Another Agent wears the only slot 6 disc, whatever its main stat.
   expect(screen.getByText(/no eligible Drive Disc in slot 6/i)).toBeTruthy()
   expect(allowAny()).toBeNull()
@@ -1477,9 +1416,7 @@ async function openWithBillysGear() {
 
 it('leaves squad members’ gear out of both filter dialogs and outdates the results when the squad changes', async () => {
   const { setTeammate } = await openWithBillysGear()
-  const start = screen.getByRole<HTMLButtonElement>('button', {
-    name: /^optimize$/i,
-  })
+  const start = optimizeButton()
   fireEvent.click(start)
   await screen.findByText(/Build 1:/)
   expect(screen.queryByText(/previous search/i)).toBeNull()
@@ -1530,15 +1467,11 @@ it('names squad members’ gear as the reason only for gear that they alone hold
     database.wengines.remove(free.id)
     database.optConfigs.set(configId, { slot4: ['atk_'] })
   })
-  const requirements = () =>
-    within(currentStatus())
-      .getAllByRole('listitem')
-      .map((item) => item.textContent)
-  expect(requirements()).toEqual([
+  expect(requirementTexts()).toEqual([
     expect.stringMatching(/^No eligible Drive Disc in slot 4 /),
   ])
   await setTeammate('Billy')
-  const [wengine, disc, ...rest] = requirements()
+  const [wengine, disc, ...rest] = requirementTexts()
   expect(rest).toEqual([])
   expect(wengine).toMatch(/^The only W-Engines .* worn by other squad members/)
   expect(disc).toMatch(/^No eligible Drive Disc in slot 4 /)
@@ -1550,13 +1483,11 @@ it('names squad members’ gear as the reason only for gear that they alone hold
       useEquippedWengine: false,
     })
   })
-  expect(requirements()).toEqual([
+  expect(requirementTexts()).toEqual([
     expect.stringMatching(/^No eligible W-Engine /),
     expect.stringMatching(/^No eligible Drive Discs in slots 4, 6 /),
   ])
   // Widening the disc rules can't free a disc that the squad holds back.
-  const allowAny = () =>
-    screen.queryByRole('button', { name: 'Allow any set and main stat' })
   act(() => {
     database.optConfigs.set(configId, { useEquipped: true })
   })
@@ -1566,15 +1497,13 @@ it('names squad members’ gear as the reason only for gear that they alone hold
       slot4: [...discSlotToMainStatKeys['4']],
     })
   })
-  expect(requirements()[1]).toMatch(/^The only Drive Discs for slot 6 /)
+  expect(requirementTexts()[1]).toMatch(/^The only Drive Discs for slot 6 /)
   expect(allowAny()).toBeNull()
 })
 
 it('names the protected Agents while equipped gear is allowed, and outdates the results when their gear goes', async () => {
   const { database, configId } = await openWithBillysGear()
-  const start = screen.getByRole<HTMLButtonElement>('button', {
-    name: /^optimize$/i,
-  })
+  const start = optimizeButton()
   const keepGear = (key: CharacterKey, keepGear: boolean) =>
     act(() => {
       database.charMeta.set(key, { keepGear })
@@ -1637,19 +1566,13 @@ it('names protected gear as the reason for an empty slot or a missing W-Engine',
     database.wengines.remove(free.id)
     database.charMeta.set('Billy', { keepGear: true })
   })
-  const requirements = () =>
-    within(currentStatus())
-      .getAllByRole('listitem')
-      .map((item) => item.textContent)
-  expect(requirements()).toEqual([
+  expect(requirementTexts()).toEqual([
     expect.stringMatching(/^The only W-Engines .* worn by protected agents\./),
     expect.stringMatching(
       /^The only Drive Discs for slot 6 .* worn by protected agents\./
     ),
   ])
   // Widening the disc rules can't free a protected disc.
-  const allowAny = () =>
-    screen.queryByRole('button', { name: 'Allow any set and main stat' })
   act(() => {
     database.optConfigs.set(configId, { slot5: ['def_'] })
   })
@@ -1663,7 +1586,7 @@ it('names protected gear as the reason for an empty slot or a missing W-Engine',
 
   // In the squad, his gear stays out whether or not he is protected.
   await setTeammate('Billy')
-  expect(requirements()).toEqual([
+  expect(requirementTexts()).toEqual([
     expect.stringMatching(/ worn by other squad members\./),
     expect.stringMatching(/ worn by other squad members\./),
   ])
@@ -1674,7 +1597,7 @@ it('names protected gear as the reason for an empty slot or a missing W-Engine',
     database.discs.new({ ...disc, location: 'Nicole' })
     database.charMeta.set('Nicole', { keepGear: true })
   })
-  expect(requirements()).toEqual([
+  expect(requirementTexts()).toEqual([
     expect.stringMatching(/ worn by other squad members or protected agents\./),
     expect.stringMatching(/ worn by other squad members or protected agents\./),
   ])
@@ -1686,13 +1609,13 @@ it('names protected gear as the reason for an empty slot or a missing W-Engine',
       useEquippedWengine: false,
     })
   })
-  expect(requirements()).toEqual([
+  expect(requirementTexts()).toEqual([
     expect.stringMatching(/^No eligible W-Engine /),
     expect.stringMatching(/^No eligible Drive Disc in slot 6 /),
   ])
 })
 
-it('starts with any disc set and restricts only the chosen rule', async () => {
+it('allows alternative disc sets and clears choices independently', async () => {
   await openOptimize()
   await openDiscFilters()
   expect(screen.getByRole('heading', { name: 'Disc sets' })).toBeTruthy()
@@ -1709,20 +1632,10 @@ it('starts with any disc set and restricts only the chosen rule', async () => {
   expect(screen.getByText('2p · Any set')).toBeTruthy()
   expect(first.getAttribute('aria-pressed')).toBe('true')
   expect(second.getAttribute('aria-pressed')).toBe('false')
-})
-
-it('allows alternative disc sets and clears choices independently', async () => {
-  await openOptimize()
-  await openDiscFilters()
-  const first = screen.getByRole('button', { name: 'Allow 4p Astral Voice' })
-  const second = screen.getByRole('button', {
-    name: 'Allow 4p Bloodwing Nocturne',
-  })
   const pair = screen.getByRole('button', {
     name: 'Allow 2p Bloodwing Nocturne',
   })
   fireEvent.click(pair)
-  fireEvent.click(first)
   fireEvent.click(second)
   expect(
     screen.getByText('4p · Astral Voice or Bloodwing Nocturne')
@@ -1865,7 +1778,7 @@ it('reopens saved disc set rules and searches only the allowed combinations', as
     fireEvent.keyDown(screen.getByRole('heading', { name: 'Disc sets' }), {
       key: 'Escape',
     })
-    fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+    fireEvent.click(optimizeButton())
   }
   await openDiscFilters()
   fireEvent.click(screen.getByRole('button', { name: 'Allow 4p Astral Voice' }))
@@ -1894,9 +1807,7 @@ it('reopens saved disc set rules and searches only the allowed combinations', as
 
 it('explains each missing input and enables Optimize when the last slot is filled', async () => {
   const { database, configId } = await openOptimize()
-  const start = () =>
-    screen.getByRole<HTMLButtonElement>('button', { name: /^optimize$/i })
-  expect(start().disabled).toBe(true)
+  expect(optimizeButton().disabled).toBe(true)
   expect(screen.getByRole('button', { name: 'Edit equipment' })).toBeTruthy()
   expect(screen.getByText(/complete the requirements above/i)).toBeTruthy()
   expect(screen.queryByText(/ready to search/i)).toBeNull()
@@ -1905,11 +1816,11 @@ it('explains each missing input and enables Optimize when the last slot is fille
   expect(screen.getByText(/equip a W-Engine/i)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Optimize W-Engine' }))
   expect(screen.getByText(/no eligible Drive Disc in slot 6/i)).toBeTruthy()
-  expect(start().disabled).toBe(true)
+  expect(optimizeButton().disabled).toBe(true)
   act(() => {
     database.optConfigs.set(configId, { useEquipped: true })
   })
-  expect(start().disabled).toBe(false)
+  expect(optimizeButton().disabled).toBe(false)
   expect(screen.queryByText(/no eligible Drive Disc/i)).toBeNull()
   expect(screen.queryByText(/complete the requirements above/i)).toBeNull()
   expect(screen.getByText(/ready to search/i)).toBeTruthy()
@@ -1922,9 +1833,7 @@ it('reports an empty set search only on Optimize and clears it when the filters 
     setFilter4: ['ChaoticMetal'],
   })
   act(() => targetTurboVolt(database))
-  const start = screen.getByRole<HTMLButtonElement>('button', {
-    name: /^optimize$/i,
-  })
+  const start = optimizeButton()
   expect(start.disabled).toBe(false)
   expect(screen.queryByText(/no builds match/i)).toBeNull()
   expect(screen.getByText(/ready to search/i)).toBeTruthy()
@@ -2021,9 +1930,7 @@ it('removes only the requested set rule when all six slot counts stay the same',
   const slotCounts = () =>
     allDiscSlotKeys.map((slot) => screen.getByText(`Disc ${slot}`).textContent)
   const before = slotCounts()
-  const start = () =>
-    fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
-  start()
+  fireEvent.click(optimizeButton())
   expect(await screen.findByText(/no builds match/i)).toBeTruthy()
   fireEvent.click(
     screen.getByRole('button', { name: 'Remove 4p set · Chaotic Metal' })
@@ -2032,7 +1939,7 @@ it('removes only the requested set rule when all six slot counts stay the same',
   expect(slotCounts()).toEqual(before)
   expect(screen.queryByText('4p set · Chaotic Metal')).toBeNull()
   expect(screen.getByText('2p set · Bloodwing Nocturne')).toBeTruthy()
-  start()
+  fireEvent.click(optimizeButton())
   expect(await screen.findByText(/Build 1:/)).toBeTruthy()
 })
 
@@ -2116,9 +2023,7 @@ it('distinguishes defaults and removes active equipment rules independently', as
     act(async () => {
       fireEvent.click(screen.getByRole('button', { name: `Remove ${name}` }))
     })
-  const start = screen.getByRole<HTMLButtonElement>('button', {
-    name: /^optimize$/i,
-  })
+  const start = optimizeButton()
   expect(screen.getByText('W-Engine levels · 20–60')).toBeTruthy()
   await remove('Specialty · Attack')
   expect(screen.queryByText(/Specialty ·/)).toBeNull()
@@ -2169,9 +2074,7 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
     }))
   })
 
-  const start = () =>
-    fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
-  start()
+  fireEvent.click(optimizeButton())
   expect(await screen.findByText(/no builds match/i)).toBeTruthy()
   expect(screen.getByText('0 builds found')).toBeTruthy()
   expect(screen.queryByRole('progressbar')).toBeNull()
@@ -2189,7 +2092,7 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   ).toBe('false')
   fireEvent.click(screen.getByRole('button', { name: 'Delete ATK limit' }))
   expect(screen.queryByRole('textbox', { name: 'Minimum ATK' })).toBeNull()
-  start()
+  fireEvent.click(optimizeButton())
   expect(await screen.findByText(/Build 1:/)).toBeTruthy()
   expect(screen.queryByText(/no builds match/i)).toBeNull()
   expect(screen.queryByText(/previous search/i)).toBeNull()

@@ -10,6 +10,8 @@ import {
   constant,
 } from '@genshin-optimizer/pando/engine'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { createInstance } from 'i18next'
+import { I18nextProvider } from 'react-i18next'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
 
@@ -94,6 +96,12 @@ it('opens the formula in a dialog, closes it by keyboard and returns focus', asy
   act(() => help.blur())
   act(() => help.focus())
   expect(await tooltipText()).toBe(tooltip)
+  act(() => help.blur())
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  fireEvent.mouseEnter(help)
+  expect(await tooltipText()).toBe(tooltip)
+  fireEvent.mouseLeave(help)
+  expect(screen.queryByRole('tooltip')).toBeNull()
 })
 
 it('shows the enemy’s DEF and the Agent’s Level Factor', async () => {
@@ -165,7 +173,12 @@ const calc = new Calculator(
   compileTagMapValues(keys, [{ tag: { q: 'atk' }, value: constant(17) }])
 )
 
-it('builds the formula only when opened, and has no debug button without a debug view', () => {
+it('builds the formula only when opened, and has no debug button without a debug view', async () => {
+  const i18n = createInstance()
+  await i18n.init({
+    lng: 'de',
+    resources: { de: { ui: { formula: 'Formel' } } },
+  })
   dev.tools = true
   const formula = vi.fn(() => ({
     name: 'Attack',
@@ -177,12 +190,16 @@ it('builds the formula only when opened, and has no debug button without a debug
   render(
     <CalcContext.Provider value={calc}>
       <FormulaTextContext.Provider value={formula}>
-        <TagFieldDisplay field={{ title: 'Attack', fieldRef: { q: 'atk' } }} />
+        <I18nextProvider i18n={i18n}>
+          <TagFieldDisplay
+            field={{ title: 'Attack', fieldRef: { q: 'atk' } }}
+          />
+        </I18nextProvider>
       </FormulaTextContext.Provider>
     </CalcContext.Provider>
   )
   expect(formula).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button'))
+  fireEvent.click(screen.getByLabelText('Formel'))
   const dialog = within(screen.getByRole('dialog'))
   expect(dialog.getByText('Base attack = 17')).toBeTruthy()
   expect(dialog.getAllByRole('button')).toHaveLength(1)

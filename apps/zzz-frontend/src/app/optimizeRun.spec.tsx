@@ -1,19 +1,19 @@
-import {
-  allDiscSlotKeys,
-  discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import { initialWengine } from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
+import { defaultWorkerCount } from '@genshin-optimizer/zzz/ui/components'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { stubReload } from '../../../../tools/testing/stubReload'
+import { addDisc } from './gearTestUtils'
 import {
   openBuildsTab,
   renderOptimize,
   setupAnby,
   switchAgent,
   targetTurboVolt,
+  trackRenders,
 } from './optimizeTestUtils'
 
 afterEach(() => {
@@ -23,32 +23,26 @@ afterEach(() => {
   sessionStorage.clear()
 })
 
-async function openSearch(
-  cores: number | undefined,
-  openBuilds = true,
-  testTheme = theme
-) {
+function setCores(cores: number | undefined) {
   vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(cores!)
+}
+
+async function openSearch(cores: number, openBuilds = true, testTheme = theme) {
+  setCores(cores)
   const { database, configId } = setupAnby({ optWengine: true })
   targetTurboVolt(database)
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
   for (const slotKey of allDiscSlotKeys) {
     for (const setKey of ['AstralVoice', 'BloodwingNocturne'] as const) {
-      database.discs.new({
-        slotKey,
+      addDisc(database, slotKey, {
         setKey,
-        rarity: 'S',
         level: 15,
-        mainStatKey: discSlotToMainStatKeys[slotKey][0],
         substats: [
           { key: 'atk_', upgrades: 2 },
           { key: 'def_', upgrades: 2 },
           { key: 'crit_', upgrades: 2 },
           { key: 'crit_dmg_', upgrades: 2 },
         ],
-        location: '',
-        lock: false,
-        trash: false,
       })
     }
   }
@@ -73,22 +67,10 @@ it.each([
   [4, 3],
   [64, 8],
   [undefined, 2],
-])(
-  'chooses a default worker limit for %s logical cores',
-  async (cores, expected) => {
-    await openSearch(cores)
-    expect(screen.queryByRole('combobox', { name: 'Workers' })).toBeNull()
-    const advanced = screen.getByRole('button', {
-      name: 'Advanced settings',
-      expanded: false,
-    })
-    fireEvent.click(advanced)
-    expect(advanced.getAttribute('aria-expanded')).toBe('true')
-    expect(
-      screen.getByRole('combobox', { name: 'Workers' }).textContent
-    ).toMatch(new RegExp(`^${expected} workers?$`))
-  }
-)
+])('chooses a default worker limit for %s logical cores', (cores, expected) => {
+  setCores(cores)
+  expect(defaultWorkerCount()).toBe(expected)
+})
 
 class BrowserWorker {
   terminate = vi.fn()
@@ -158,6 +140,12 @@ class BrowserWorker {
   }
 }
 
+function stubWorker() {
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  return Worker
+}
+
 function click(name: RegExp) {
   fireEvent.click(screen.getByRole('button', { name }))
 }
@@ -174,6 +162,14 @@ async function afterPaint() {
   })
 }
 
+async function startSearch() {
+  const Worker = stubWorker()
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  await afterPaint()
+  return Worker
+}
+
 it('distinguishes equipment in collapsed builds tied at displayed precision', async () => {
   const { database, configId, discIds } = await openSearch(1)
   const engine = database.wengines.values[0].id
@@ -186,11 +182,7 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
   })
   await act(() => vi.dynamicImportSettled())
   const otherEngine = database.wengines.values[1].id
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-  click(/^optimize$/i)
-  await afterPaint()
+  const Worker = await startSearch()
   await act(async () => {
     const worker = Worker.mock.instances[0]
     worker.report(60)
@@ -255,7 +247,7 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
 })
 
 it('keeps the collapsed build score without a percentage when equipped PEN is zero', async () => {
-  const { database, discIds } = await openSearch(1)
+  const { database, buildIds: ids } = await openSearch(1)
   act(() => {
     database.teams.setTargetHit('Anby', {
       sheet: 'stat',
@@ -263,16 +255,7 @@ it('keeps the collapsed build score without a percentage when equipped PEN is ze
       dim: 'final',
     })
   })
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-  click(/^optimize$/i)
-  await afterPaint()
-  const ids = [
-    database.wengines.values[0].id,
-    ...discIds('AstralVoice').slice(0, 4),
-    ...discIds('BloodwingNocturne').slice(4),
-  ]
+  const Worker = await startSearch()
   await act(async () => {
     const worker = Worker.mock.instances[0]
     worker.report(30)
@@ -293,8 +276,7 @@ it('defers search controls until first visit and keeps a running search across S
   expect(screen.queryByText('Optimize W-Engine')).toBeNull()
   const builds = screen.getByRole('tab', { name: 'Optimize & Builds' })
   await openBuildsTab(builds)
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
+  const Worker = stubWorker()
   vi.useFakeTimers()
   click(/^optimize$/i)
   expect(
@@ -337,8 +319,7 @@ it('ends a running search but keeps the open tab when the player switches Agents
   const { database } = await openSearch(1)
   database.chars.getOrCreate('Nicole')
   database.teams.getOrCreate('Nicole')
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
+  const Worker = stubWorker()
   click(/^optimize$/i)
   await vi.waitFor(() => expect(Worker).toHaveBeenCalled(), 10000)
   const [worker] = Worker.mock.instances
@@ -354,8 +335,7 @@ it('ends a running search but keeps the open tab when the player switches Agents
 
 it('starts from Setup with the keyboard, keeps focus and says why an edit stopped the search', async () => {
   const { database, configId, unmount } = await openSearch(1, false)
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
+  const Worker = stubWorker()
   const start = screen.getByRole('button', { name: 'Optimize' })
   act(() => start.focus())
   fireEvent.keyDown(start, { key: 'Enter', ctrlKey: true })
@@ -390,8 +370,7 @@ it('keeps searching while newly equipped gear loads its sheet, and says that a n
   act(() => {
     engine = database.wengines.new(initialWengine('SteamOven'))
   })
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
+  const Worker = stubWorker()
   vi.useFakeTimers()
   click(/^optimize$/i)
   // The solver loads the sheet of this W-Engine too.
@@ -432,8 +411,7 @@ it('starts from a number field with the value that is on screen', async () => {
       ],
     })
   })
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
+  const Worker = stubWorker()
   vi.useFakeTimers()
   const field = screen.getByRole<HTMLInputElement>('textbox', {
     name: 'Minimum ATK',
@@ -467,11 +445,7 @@ it('stops a search early with its best builds and says that better ones may exis
       },
     ])
   })
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-  click(/^optimize$/i)
-  await afterPaint()
+  const Worker = await startSearch()
   const [worker] = Worker.mock.instances
   act(() => worker.report(4e12))
   expect(screen.queryByRole('button', { name: /^stop/i })).toBeNull()
@@ -514,11 +488,7 @@ it('stops a search early with its best builds and says that better ones may exis
 
 it('marks results as from a previous search once the enemy’s DEF changes', async () => {
   const { buildIds } = await openSearch(1)
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-  click(/^optimize$/i)
-  await afterPaint()
+  const Worker = await startSearch()
   await act(async () =>
     Worker.mock.instances[0].report(60, [{ ids: buildIds, value: 2000 }])
   )
@@ -535,11 +505,7 @@ it('marks results as from a previous search once the enemy’s DEF changes', asy
 it('keeps results current after equipping one, and compares builds with a pinned one', async () => {
   const { database, discIds, buildIds } = await openSearch(1)
   const [engine] = buildIds
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-  click(/^optimize$/i)
-  await afterPaint()
+  const Worker = await startSearch()
   await act(async () =>
     Worker.mock.instances[0].report(60, [
       { ids: buildIds, value: 2000 },
@@ -571,27 +537,17 @@ it('keeps results current after equipping one, and compares builds with a pinned
 })
 
 it('updates progress without rendering the W-Engine filter again', async () => {
-  // Use the theme's render callback to observe the real filter control.
   const renderFilter = vi.fn()
-  await openSearch(1, true, {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiButton: {
-        styleOverrides: {
-          root: ({ ownerState }) => {
-            if (ownerState.children === 'Optimize W-Engine') renderFilter()
-            return {}
-          },
-        },
-      },
-    },
-  })
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-  click(/^optimize$/i)
-  await afterPaint()
+  await openSearch(
+    1,
+    true,
+    trackRenders(
+      'MuiButton',
+      renderFilter,
+      ({ children }) => children === 'Optimize W-Engine'
+    )
+  )
+  const Worker = await startSearch()
   expect(renderFilter).toHaveBeenCalled()
   renderFilter.mockClear()
   act(() => Worker.mock.instances[0].report(30))
@@ -601,10 +557,17 @@ it('updates progress without rendering the W-Engine filter again', async () => {
 
 it('keeps previous builds and search settings after an execution failure until Retry succeeds', async () => {
   const { database, configId, buildIds: ids } = await openSearch(4)
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  click(/^Advanced settings$/)
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Workers' }))
+  const Worker = stubWorker()
+  expect(screen.queryByRole('combobox', { name: 'Workers' })).toBeNull()
+  const advanced = screen.getByRole('button', {
+    name: 'Advanced settings',
+    expanded: false,
+  })
+  fireEvent.click(advanced)
+  expect(advanced.getAttribute('aria-expanded')).toBe('true')
+  const workers = screen.getByRole('combobox', { name: 'Workers' })
+  expect(workers.textContent).toBe('3 workers')
+  fireEvent.mouseDown(workers)
   fireEvent.click(screen.getByRole('option', { name: '1 worker' }))
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Build limit' }))
   fireEvent.click(screen.getByRole('option', { name: 'Up to 3 builds' }))
@@ -698,13 +661,8 @@ it('shows the details of a search that ruled out every build', async () => {
 it('reloads once when the search worker cannot load, then shows a reload message if it still fails', async () => {
   const { buildIds: ids } = await openSearch(1)
   const reload = stubReload()
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-
   // First failure after a release reloads once without flashing an error.
-  click(/^optimize$/i)
-  await afterPaint()
+  const Worker = await startSearch()
   expect(Worker).toHaveBeenCalledOnce()
   await act(async () => Worker.mock.instances[0].failLoad())
   expect(reload).toHaveBeenCalledOnce()
@@ -745,12 +703,7 @@ it('shows the load error without reloading when offline', async () => {
   await openSearch(1)
   const reload = stubReload()
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-
-  click(/^optimize$/i)
-  await afterPaint()
+  const Worker = await startSearch()
   expect(Worker).toHaveBeenCalledOnce()
   await act(async () => Worker.mock.instances[0].failLoad())
   expect(reload).not.toHaveBeenCalled()

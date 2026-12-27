@@ -2,13 +2,7 @@ import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { fireEvent, screen } from '@testing-library/react'
-import {
-  preloadOptimize,
-  renderOptimize,
-  renderRoster,
-} from './characterTestUtils'
-
-preloadOptimize()
+import { renderPage } from './characterTestUtils'
 
 const total = allCharacterKeys.length
 
@@ -16,7 +10,7 @@ function openPicker(
   database = new ZzzDatabase(1, createTestSandboxStorage()),
   width = 1440
 ) {
-  renderRoster(database, { width })
+  renderPage(database, { width })
   fireEvent.click(screen.getByRole('button', { name: 'Add Character' }))
   return screen.getByRole<HTMLInputElement>('textbox', {
     name: 'Character Name',
@@ -128,48 +122,4 @@ it('distinguishes new and owned agents at 320px and opens the existing record', 
   const reloaded = new ZzzDatabase(1, storage)
   expect(reloaded.chars.keys).toEqual(['Soldier0Anby'])
   expect(reloaded.chars.get('Soldier0Anby')).toEqual(saved)
-})
-
-it('asks which agent to optimize without adding a catalog entry to an imported roster', async () => {
-  const storage = createTestSandboxStorage()
-  const database = new ZzzDatabase(1, storage)
-  const owned = allCharacterKeys[1]
-  database.chars.getOrCreate(owned)
-  await renderOptimize(database)
-  await screen.findByRole(
-    'dialog',
-    { name: 'Select Character' },
-    { timeout: 60000 }
-  )
-  expect(database.chars.keys).toEqual([owned])
-  expect(new ZzzDatabase(1, storage).chars.keys).toEqual([owned])
-})
-
-it('excludes the main agent and None from teammate results and tallies even after reset', async () => {
-  const database = new ZzzDatabase(1, createTestSandboxStorage())
-  database.chars.getOrCreate('Anby')
-  database.dbMeta.set({ optCharKey: 'Anby' })
-  await renderOptimize(database)
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Add First Teammate' })
-  )
-  const status = screen.getByRole('status')
-  expect(status.textContent).toBe(`${total - 1} catalog agents`)
-  const search = screen.getByRole('textbox', { name: 'Character Name' })
-  fireEvent.change(search, { target: { value: 'Anby' } })
-  expect(status.textContent).toBe(`1 of ${total - 1} catalog agents`)
-  expect(screen.getByRole('heading', { name: 'Soldier 0 - Anby' })).toBeTruthy()
-  expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
-  expect(screen.getByRole('button', { name: 'Stun, 0' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Electric, 1' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Stun, 0' }))
-  expect(status.textContent).toBe(`0 of ${total - 1} catalog agents`)
-  expect(screen.getByRole('button', { name: 'None' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
-  expect(status.textContent).toBe(`${total - 1} catalog agents`)
-  expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'None' }))
-  expect(
-    screen.getByRole('button', { name: 'Add First Teammate' })
-  ).toBeTruthy()
 })

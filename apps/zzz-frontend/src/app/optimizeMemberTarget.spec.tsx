@@ -1,6 +1,7 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { objKeyMap, valueString } from '@genshin-optimizer/common/util'
 import {
+  allCharacterKeys,
   allDiscSlotKeys,
   type CharacterKey,
   type DiscSetKey,
@@ -10,18 +11,18 @@ import {
 import {
   type FormulaRef,
   getTeamTarget,
-  importZOOD,
   initialWengine,
   type TargetHit,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { calculateAgent } from '@genshin-optimizer/zzz/formula-ui'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addDisc } from './gearTestUtils'
 import {
-  addDisc,
   changeRow,
   clickWhatWouldHelp,
   linkGame,
@@ -166,6 +167,62 @@ async function search(count: RegExp = /builds? found/) {
   click('Optimize')
   await screen.findByText(count)
 }
+
+it('excludes the main agent and None from teammate results and tallies even after reset', async () => {
+  const database = new ZzzDatabase(1, createTestSandboxStorage())
+  database.chars.getOrCreate('Anby')
+  database.dbMeta.set({ optCharKey: 'Anby' })
+  await renderOptimize(database, false)
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Add First Teammate' })
+  )
+  const total = allCharacterKeys.length
+  const status = screen.getByRole('status')
+  expect(status.textContent).toBe(`${total - 1} catalog agents`)
+  const search = screen.getByRole('textbox', { name: 'Character Name' })
+  fireEvent.change(search, { target: { value: 'Anby' } })
+  expect(status.textContent).toBe(`1 of ${total - 1} catalog agents`)
+  expect(screen.getByRole('heading', { name: 'Soldier 0 - Anby' })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Stun, 0' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Electric, 1' })).toBeTruthy()
+  click('Stun, 0')
+  expect(status.textContent).toBe(`0 of ${total - 1} catalog agents`)
+  expect(screen.getByRole('button', { name: 'None' })).toBeTruthy()
+  click('Clear all')
+  expect(status.textContent).toBe(`${total - 1} catalog agents`)
+  expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
+  click('None')
+  expect(
+    screen.getByRole('button', { name: 'Add First Teammate' })
+  ).toBeTruthy()
+})
+
+it('allows changing the Optimize agent and choosing or clearing a teammate other than the main agent', async () => {
+  const database = new ZzzDatabase(1, createTestSandboxStorage())
+  database.chars.getOrCreate('Anby')
+  database.dbMeta.set({ optCharKey: 'Anby' })
+  database.displayCharacter.set({
+    specialtyType: [getCharacterMeta('Anby').specialty],
+  })
+  await renderOptimize(database, false)
+  fireEvent.click(await screen.findByRole('button', { name: 'Anby' }))
+  expect(screen.queryByRole('button', { name: 'None' })).toBeNull()
+  click(/Nicole/)
+  await act(() => vi.dynamicImportSettled())
+  await waitFor(() => expect(database.dbMeta.get().optCharKey).toBe('Nicole'))
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Add First Teammate' })
+  )
+  expect(screen.queryByRole('button', { name: /Nicole/ })).toBeNull()
+  fireEvent.click(screen.getByRole('heading', { name: 'Anby' }))
+  expect(database.teams.get('Nicole')?.teammates[1].characterKey).toBe('Anby')
+  click('Anby')
+  click('None')
+  expect(
+    screen.getByRole('button', { name: 'Add First Teammate' })
+  ).toBeTruthy()
+})
 
 it('lists the targets of the squad and uses the one that the player chooses', async () => {
   const { database } = setup()
@@ -541,42 +598,33 @@ it('starts no search while Ellen’s target is unavailable', async () => {
   expect(button('Optimize').disabled).toBe(true)
 })
 
-it('keeps the choice, results and the own target through a reload and a backup', async () => {
+it('keeps the choice, results and the own target through a reload', async () => {
   vi.stubGlobal('Worker', SolverWorker)
   const { database } = setup({ chosen: true })
   const first = await renderOptimize(database)
   await search()
   first.unmount()
-  const restored = new ZzzDatabase(1, createTestSandboxStorage(), validation)
-  importZOOD(
-    restored,
-    JSON.parse(JSON.stringify(database.exportZOOD())),
-    false,
-    false
-  )
-  for (const next of [reload(database), restored]) {
-    const { unmount } = await renderOptimize(next)
-    expect(targetButton().textContent).toMatch(/^Ellen’s target/)
-    expect(screen.getByText(/^From a previous search: Ellen · /)).toBeTruthy()
-    expect(screen.getByText(/^Build 1: Ellen’s DMG/)).toBeTruthy()
+  const next = reload(database)
+  await renderOptimize(next)
+  expect(targetButton().textContent).toMatch(/^Ellen’s target/)
+  expect(screen.getByText(/^From a previous search: Ellen · /)).toBeTruthy()
+  expect(screen.getByText(/^Build 1: Ellen’s DMG/)).toBeTruthy()
 
-    // Back to the own target, which is as it was.
-    fireEvent.click(targetButton())
-    const picker = within(
-      await screen.findByRole('dialog', { name: 'Whose target to use' })
-    )
-    fireEvent.click(
-      picker.getByRole('button', { name: 'Use Soukaku’s own target' })
-    )
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(targetButton().textContent).toContain('HP')
-    expect(button('Add hits')).toBeTruthy()
-    expect(next.teams.get(geared)).toEqual(setup().database.teams.get(geared))
-    // The results still say whose hit they were for.
-    expect(screen.getByText(/^From a previous search: Ellen · /)).toBeTruthy()
-    expect(screen.getByText(/^Build 1: Ellen’s DMG/)).toBeTruthy()
-    unmount()
-  }
+  // Back to the own target, which is as it was.
+  fireEvent.click(targetButton())
+  const picker = within(
+    await screen.findByRole('dialog', { name: 'Whose target to use' })
+  )
+  fireEvent.click(
+    picker.getByRole('button', { name: 'Use Soukaku’s own target' })
+  )
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(targetButton().textContent).toContain('HP')
+  expect(button('Add hits')).toBeTruthy()
+  expect(next.teams.get(geared)).toEqual(setup().database.teams.get(geared))
+  // The results still say whose hit they were for.
+  expect(screen.getByText(/^From a previous search: Ellen · /)).toBeTruthy()
+  expect(screen.getByText(/^Build 1: Ellen’s DMG/)).toBeTruthy()
 })
 
 it('shows the own setup on the Setup tab, and says that the search doesn’t use it', async () => {

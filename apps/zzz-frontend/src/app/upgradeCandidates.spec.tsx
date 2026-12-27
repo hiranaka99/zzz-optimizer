@@ -13,9 +13,9 @@ import { enemyAttributes, getEnemy } from '@genshin-optimizer/zzz/stats/enemies'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { enemyRow, heavyStriker } from './enemyPickerTestUtils'
+import { addDisc } from './gearTestUtils'
+import { linkEmptyInventory } from './liveImportTestUtils'
 import {
-  addDisc,
-  linkEmptyInventory,
   renderOptimize,
   setupAnby,
   targetNow,

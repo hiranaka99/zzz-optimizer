@@ -2,13 +2,10 @@ import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import {
   allDiscSlotKeys,
   type DiscSlotKey,
-  discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import {
-  type ICachedDisc,
   initialWengine,
   type LiveSnapshot,
-  loadLiveImport,
   type OptConfig,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
@@ -23,6 +20,7 @@ import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
+import type { ComponentsPropsList } from '@mui/material/styles'
 import {
   act,
   fireEvent,
@@ -65,6 +63,7 @@ import wengine_CannonRotor from '../../../../libs/zzz/localization/assets/locale
 import wengine_JoyauDore from '../../../../libs/zzz/localization/assets/locales/en/wengine_JoyauDore.json'
 import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
 import whatWouldHelp from '../../../../libs/zzz/localization/assets/locales/en/whatWouldHelp.json'
+import { addDisc } from './gearTestUtils'
 
 // Same squad and slot 1 comparison as the ordinary Luminize solver regression.
 export function setupRemielle() {
@@ -83,25 +82,19 @@ export function setupRemielle() {
     ...initialWengine('OdeOfResurrectedWings'),
     location: key,
   })
-  const addDisc = (slotKey: DiscSlotKey, stat: 'atk' | 'def' | 'pen') =>
-    database.discs.new({
-      slotKey,
+  const addRemielleDisc = (slotKey: DiscSlotKey, stat: 'atk' | 'def' | 'pen') =>
+    addDisc(database, slotKey, {
       setKey: slotKey === '5' || slotKey === '6' ? 'SwingJazz' : 'AstralVoice',
-      rarity: 'S',
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      level: 0,
       substats: [
         { key: stat, upgrades: 1 },
         { key: 'crit_', upgrades: 1 },
         { key: 'crit_dmg_', upgrades: 1 },
       ],
       location: stat === 'atk' ? '' : key,
-      lock: false,
-      trash: false,
     })
   for (const slot of allDiscSlotKeys)
-    addDisc(slot, slot === '1' ? 'def' : 'pen')
-  return { database, storage, atkDisc: addDisc('1', 'atk') }
+    addRemielleDisc(slot, slot === '1' ? 'def' : 'pen')
+  return { database, storage, atkDisc: addRemielleDisc('1', 'atk') }
 }
 
 export function setupAnby(filters: Partial<OptConfig>) {
@@ -123,53 +116,6 @@ export function targetTurboVolt(database: ZzzDatabase) {
     name: 'BasicAttackTurboVolt_0',
     dim: 'standardDmg',
   })
-}
-
-/** Adds an S-Rank disc that nobody wears, by default at Lv. 0 with four substats. */
-export const addDisc = (
-  database: ZzzDatabase,
-  slotKey: DiscSlotKey,
-  change: Partial<ICachedDisc> = {}
-) =>
-  database.discs.new({
-    slotKey,
-    setKey: 'SwingJazz',
-    rarity: 'S',
-    mainStatKey: discSlotToMainStatKeys[slotKey][0],
-    level: 0,
-    substats: [
-      { key: 'crit_', upgrades: 1 },
-      { key: 'crit_dmg_', upgrades: 1 },
-      { key: 'pen', upgrades: 1 },
-      { key: 'anomProf', upgrades: 1 },
-    ],
-    location: '',
-    lock: false,
-    trash: false,
-    ...change,
-  })
-
-/** Links the inventory to a game without any gear, until the test ends. */
-export async function linkEmptyInventory(database: ZzzDatabase) {
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal(
-    'WebSocket',
-    class {
-      close() {}
-    }
-  )
-  localStorage.setItem('zzzLiveImportEnabled', 'true')
-  onTestFinished(() => localStorage.removeItem('zzzLiveImportEnabled'))
-  await loadLiveImport()
-  const empty = {
-    ...initial.steps.at(-1)!.message,
-    agents: [],
-    discs: [],
-    wengines: [],
-  }
-  const review = database.liveImport.preview(empty)
-  if (typeof review === 'string') throw Error(review)
-  expect(database.liveImport.apply(empty, review)).toBe('applied')
 }
 
 /**
@@ -308,16 +254,20 @@ export const changeRows = (group: string) =>
 export const changeRow = (group: string, label: string) =>
   changeRows(group).find((row) => row.startsWith(label))!
 
-/** A theme that calls `renderCard` whenever the header of a gear card renders */
-export function trackCards(renderCard: () => void): typeof theme {
+/** Observe matching component renders through MUI's root style callback. */
+export function trackRenders<K extends keyof ComponentsPropsList>(
+  component: K,
+  onRender: () => void,
+  matches: (state: ComponentsPropsList[K]) => boolean = () => true
+): typeof theme {
   return {
     ...theme,
     components: {
       ...theme.components,
-      MuiCardHeader: {
+      [component]: {
         styleOverrides: {
-          root: ({ ownerState }) => {
-            if (ownerState.avatar) renderCard()
+          root: ({ ownerState }: { ownerState: ComponentsPropsList[K] }) => {
+            if (matches(ownerState)) onRender()
             return {}
           },
         },

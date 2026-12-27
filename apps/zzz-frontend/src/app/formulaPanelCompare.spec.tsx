@@ -1,13 +1,11 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import {
-  allDiscSlotKeys,
-  discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { addDisc } from './gearTestUtils'
 import { renderOptimize } from './optimizeTestUtils'
 
 /** Billy with an equipped Steam Oven, and a generated build with other gear. */
@@ -26,16 +24,10 @@ function setupComparison() {
     location: typeof key | ''
   ) =>
     objKeyMap(allDiscSlotKeys, (slotKey) =>
-      database.discs.new({
-        slotKey,
+      addDisc(database, slotKey, {
         setKey,
-        rarity: 'S',
-        mainStatKey: discSlotToMainStatKeys[slotKey][0],
-        level: 0,
         substats: [],
         location,
-        lock: false,
-        trash: false,
       })
     )
   wengine('SteamOven', key)

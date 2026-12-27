@@ -1,32 +1,10 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageDiscs from '@genshin-optimizer/zzz/page-discs'
 import type { IDisc } from '@genshin-optimizer/zzz/schema'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { createInstance } from 'i18next'
-import { I18nextProvider } from 'react-i18next'
-import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
-import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
-
-const i18n = createInstance()
-beforeAll(async () => {
-  await i18n.init({
-    lng: 'en',
-    resources: {
-      en: {
-        disc,
-        discNames_gen,
-        ui,
-        common: { inventory: 'Inventory' },
-        charNames_gen: { Nicole: 'Nicole' },
-      },
-    },
-  })
-})
+import { renderPage } from './characterTestUtils'
 
 // Same fixture as the inventory tests, including its equipped copy.
 const base: IDisc = {
@@ -46,17 +24,7 @@ const base: IDisc = {
 }
 
 async function openDuplicates(database: ZzzDatabase) {
-  render(
-    <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider
-          value={{ database, databases: [database], setDatabase: () => {} }}
-        >
-          <PageDiscs />
-        </DatabaseContext.Provider>
-      </ThemeProvider>
-    </I18nextProvider>
-  )
+  renderPage(database, { route: '/discs', element: <PageDiscs /> })
   fireEvent.click(screen.getByRole('button', { name: 'Duplicates' }))
   // The first click imports the dialog. Settling that inside act also skips
   // React's 300 ms delay before it replaces a Suspense fallback.

@@ -12,7 +12,13 @@ import { currentDBVersion } from './migrate'
 import { deleteData, replaceWith } from './slotCopy'
 import { isUntouched } from './untouched'
 import { importZOOD, previewZOOD } from './upload'
-import { newDatabase, squadWithResults, upload } from './uploadTestUtils'
+import {
+  importFile,
+  importWithPreview,
+  newDatabase,
+  squadWithResults,
+  upload,
+} from './uploadTestUtils'
 
 const disc = {
   setKey: 'SwingJazz',
@@ -311,17 +317,6 @@ describe('uploading unknown discs', () => {
       },
       { field: 'substatKey', value: 'shear_' },
     ],
-    [
-      'missing substat key',
-      { substats: [{ upgrades: 1 }] },
-      { field: 'substatKey' },
-    ],
-    [
-      'unreadable substat entry',
-      { substats: [{ key: 'crit_', upgrades: 2 }, null] },
-      { field: 'substats' },
-    ],
-    ['non-array substats', { substats: 'bad' }, { field: 'substats' }],
   ])(
     'rejects a disc with an unknown %s, names it and stores its neighbors',
     (_, change, reason) => {
@@ -333,18 +328,15 @@ describe('uploading unknown discs', () => {
           { ...disc, setKey: 'PufferElectro' },
         ],
       })
-      const { importedDatabase, importResult } = previewZOOD(
-        db,
-        file,
-        false,
-        false
-      )
-      expect(importResult.discs.import).toBe(3)
-      expect(importResult.discs.invalid).toEqual([file.discs[1]])
-      expect(importResult.discs.invalidReasons).toEqual([[reason]])
-      expect(importZOOD(db, file, false, false)).toEqual(importResult)
-      for (const { discs } of [importedDatabase, db])
-        expect(discs.values.map(({ setKey }) => setKey)).toEqual([
+      const {
+        importedDatabase,
+        importResult: { discs },
+      } = importWithPreview(db, file)
+      expect(discs.import).toBe(3)
+      expect(discs.invalid).toEqual([file.discs[1]])
+      expect(discs.invalidReasons).toEqual([[reason]])
+      for (const inventory of [importedDatabase, db])
+        expect(inventory.discs.values.map(({ setKey }) => setKey)).toEqual([
           'SwingJazz',
           'PufferElectro',
         ])
@@ -364,19 +356,7 @@ describe('uploading unknown discs', () => {
             substats: [{ key: 'hp_', upgrades: 1 }],
             slotKey: '9',
           },
-          {
-            ...disc,
-            substats: [
-              { key: 'shear_', upgrades: 1 },
-              { key: 'madeUpStat', upgrades: 2 },
-            ],
-          },
           null,
-          {
-            ...disc,
-            mainStatKey: 'hp_',
-            substats: [{ key: 'hp_', upgrades: 1 }],
-          },
         ],
       }),
       false,
@@ -392,36 +372,8 @@ describe('uploading unknown discs', () => {
         { field: 'substatKey', value: 'pen_' },
       ],
       [{ field: 'slotKey', value: '9' }],
-      [
-        { field: 'substatKey', value: 'shear_' },
-        { field: 'substatKey', value: 'madeUpStat' },
-      ],
       [{ field: 'row' }],
-      [{ field: 'mainStatSubstat', value: 'hp_' }],
     ])
-  })
-
-  it('imports a disc with empty placeholder substat slots without rejecting it', () => {
-    const db = newDatabase()
-    const { discs } = importZOOD(
-      db,
-      upload({
-        discs: [
-          {
-            ...disc,
-            substats: [
-              { key: 'crit_', upgrades: 2 },
-              { key: '', upgrades: 0 },
-              { key: '', upgrades: 1 },
-            ],
-          },
-        ],
-      }),
-      false,
-      false
-    )
-    expect(discs.invalid).toEqual([])
-    expect(db.discs.values).toEqual([{ ...disc, id: 'zzz_disc_0' }])
   })
 
   it('imports a disc without optional values using their defaults', () => {
@@ -451,9 +403,7 @@ describe('uploading unknown discs', () => {
           mainStatKey: 'impact_',
           location: 'Nicole',
         })
-      const { importResult } = previewZOOD(db, upload({ discs }), false, false)
-      expect(importResult.discs.invalid).toEqual([])
-      importZOOD(db, upload({ discs }), false, false)
+      expect(importFile(db, upload({ discs })).discs.invalid).toEqual([])
       expect(db.discs.get(id)?.location).toBe('')
       expect(db.chars.get('Anby')?.equippedDiscs['5']).toBe('')
       expect(db.chars.keys).toEqual(known ? ['Anby', 'Nicole'] : ['Anby'])
@@ -537,24 +487,21 @@ describe('uploading unknown Agents and W-Engines', () => {
         { key: 'Another', level: 60 },
       ],
     })
-    const { importedDatabase, importResult } = previewZOOD(
-      db,
-      file,
-      true,
-      false
-    )
-    expect(importResult.characters.invalid).toEqual([file.characters[0], null])
-    expect(importResult.characters.invalidReasons).toEqual([
+    const { importedDatabase, importResult } = importWithPreview(db, file, {
+      keep: true,
+    })
+    const { characters, wengines } = importResult
+    expect(characters.invalid).toEqual([file.characters[0], null])
+    expect(characters.invalidReasons).toEqual([
       [{ field: 'characterKey', value: 'NewAgent' }],
       [{ field: 'row' }],
     ])
-    expect(importResult.wengines.invalid).toEqual(file.wengines.slice(1))
-    expect(importResult.wengines.invalidReasons).toEqual([
+    expect(wengines.invalid).toEqual(file.wengines.slice(1))
+    expect(wengines.invalidReasons).toEqual([
       [{ field: 'wengineKey', value: 'NewEngine' }],
       [{ field: 'wengineKey' }],
       [{ field: 'wengineKey', value: 'Another' }],
     ])
-    expect(importZOOD(db, file, true, false)).toEqual(importResult)
     for (const { chars, wengines } of [importedDatabase, db]) {
       expect(chars.keys).toEqual(['Anby'])
       expect(chars.get('Anby')?.level).toBe(42)

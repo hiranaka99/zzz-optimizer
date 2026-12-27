@@ -1,17 +1,12 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import {
-  initialWengine,
-  loadLiveImport,
-  ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
+import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { LiveImportProvider } from '@genshin-optimizer/zzz/db-ui'
 import PageCharacter from '@genshin-optimizer/zzz/page-characters'
 import { act, fireEvent, screen, within } from '@testing-library/react'
-import { onTestFinished, vi } from 'vitest'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
-import { renderRoster } from './characterTestUtils'
+import { renderPage } from './characterTestUtils'
+import { linkEmptyInventory } from './liveImportTestUtils'
 
 async function openEditor() {
   fireEvent.click(
@@ -28,46 +23,41 @@ it('saves skill changes locally before Done and retains them on reopening', asyn
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)
   database.chars.getOrCreate('Soldier0Anby')
-  const view = renderRoster(database)
+  const view = renderPage(database)
   await openEditor()
+  const skills = within(screen.getByRole('group', { name: 'Skills' }))
+  for (const name of [
+    'Basic Lv. 1',
+    'Dodge Lv. 1',
+    'Assist Lv. 1',
+    'Special Lv. 1',
+    'Chain Lv. 1',
+    'Core Lv. 6',
+  ]) {
+    expect(skills.getByRole('button', { name })).toBeTruthy()
+  }
   expect(
     screen.getByText('Changes save automatically to this local database.')
   ).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Basic Lv. 1' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Basic Lv. 2' }))
+  const next = await screen.findByRole('menuitem', { name: 'Basic Lv. 2' })
+  expect(document.activeElement).toBe(next)
+  fireEvent.click(next)
   expect(new ZzzDatabase(1, storage).chars.get('Soldier0Anby')?.basic).toBe(2)
   fireEvent.click(screen.getByRole('button', { name: 'Done' }))
   expect(screen.queryByRole('button', { name: 'Delete Character' })).toBeNull()
   view.unmount()
-  renderRoster(new ZzzDatabase(1, storage))
+  renderPage(new ZzzDatabase(1, storage))
   await openEditor()
   expect(screen.getByRole('button', { name: 'Basic Lv. 2' })).toBeTruthy()
 })
 
 it('protects an Agent’s gear while Live Import locks the inventory', async () => {
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal(
-    'WebSocket',
-    class {
-      close() {}
-    }
-  )
-  localStorage.setItem('zzzLiveImportEnabled', 'true')
-  onTestFinished(() => localStorage.removeItem('zzzLiveImportEnabled'))
-  await loadLiveImport()
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)
   database.chars.getOrCreate('Soldier0Anby')
-  const empty = {
-    ...initial.steps.at(-1)!.message,
-    agents: [],
-    discs: [],
-    wengines: [],
-  }
-  const review = database.liveImport.preview(empty)
-  if (typeof review === 'string') throw Error(review)
-  expect(database.liveImport.apply(empty, review)).toBe('applied')
-  const view = renderRoster(database, {
+  await linkEmptyInventory(database)
+  const view = renderPage(database, {
     element: (
       <LiveImportProvider>
         <PageCharacter />
@@ -101,7 +91,7 @@ it('keeps Escape inside a skill menu with only the current level', async () => {
   database.chars.getOrCreate('Soldier0Anby')
   // Only skill level 1 is available here (libs/zzz/consts/src/common.ts).
   database.chars.set('Soldier0Anby', { level: 1, promotion: 0 })
-  renderRoster(database)
+  renderPage(database)
   await openEditor()
   const skill = screen.getByRole('button', { name: 'Basic Lv. 1' })
   await act(async () => skill.focus())
@@ -115,30 +105,11 @@ it('keeps Escape inside a skill menu with only the current level', async () => {
   expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
 })
 
-it('lets the keyboard enter a skill menu and dismiss just that menu', async () => {
-  const database = new ZzzDatabase(1, createTestSandboxStorage())
-  database.chars.getOrCreate('Soldier0Anby')
-  renderRoster(database)
-  await openEditor()
-  const skill = screen.getByRole('button', { name: 'Basic Lv. 1' })
-  fireEvent.click(skill)
-  const menu = await screen.findByRole('menu')
-  const options = within(menu).getAllByRole('menuitem')
-  expect(document.activeElement).toBe(options[1])
-  fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
-  expect(document.activeElement).toBe(options[2])
-  await act(async () => {
-    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
-  })
-  expect(document.activeElement).toBe(skill)
-  expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
-})
-
 it('opens W-Engine selection from the labeled empty slot and equips the chosen item', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.chars.getOrCreate('Soldier0Anby')
   const id = database.wengines.new(initialWengine('LunarPleniluna'))
-  renderRoster(database)
+  renderPage(database)
   await openEditor()
   const choose = screen.getByRole('button', { name: 'Choose a W-Engine' })
   expect(choose.textContent).toContain('Choose a W-Engine')
@@ -168,7 +139,7 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
       trash: false,
     })
   }
-  renderRoster(database)
+  renderPage(database)
   await openEditor()
   for (const slot of allDiscSlotKeys) {
     const name = `Choose a Drive Disc for slot ${slot}`
@@ -205,22 +176,4 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
   expect(
     screen.getByRole('button', { name: 'Choose a Drive Disc for slot 4' })
   ).toBeTruthy()
-})
-
-it('groups all skill controls with their current levels for a long agent name', async () => {
-  const database = new ZzzDatabase(1, createTestSandboxStorage())
-  database.chars.getOrCreate('Soldier0Anby')
-  renderRoster(database)
-  await openEditor()
-  const skills = within(screen.getByRole('group', { name: 'Skills' }))
-  for (const name of [
-    'Basic Lv. 1',
-    'Dodge Lv. 1',
-    'Assist Lv. 1',
-    'Special Lv. 1',
-    'Chain Lv. 1',
-    'Core Lv. 6',
-  ]) {
-    expect(skills.getByRole('button', { name })).toBeTruthy()
-  }
 })

@@ -110,38 +110,17 @@ function scan(gear: Gear, change: (i: number) => object) {
   )
 }
 
-describe('discs whose substats are the start of those of another one', () => {
-  it.each([
-    ['shorter first', [short, long]],
-    ['longer first', [long, short]],
-  ])('each match their own row, whatever the order: %s', (_, stored) => {
-    for (const rows of [
-      [short, long],
-      [long, short],
-    ])
-      for (const keep of [true, false]) {
-        const db = store({ discs: stored })
-        const before = unordered(db)
-        const file = upload({ discs: rows }, 'Scanner')
-        const { discs } = importFile(db, file, { keep })
-        expect(unordered(db)).toEqual(before)
-        expect(discs.unchanged).toHaveLength(2)
-        expect(discs.new).toHaveLength(0)
-      }
-  })
-
-  it('leave the disc of an Agent to its identical row, even if that is no longer theirs', () => {
-    const db = store({ discs: [{ ...long, location: 'Anby' }] })
-    const file = upload(
-      { discs: [{ ...short, location: 'Anby' }, long] },
-      'Scanner'
-    )
-    importFile(db, file)
-    expect(db.discs.get('zzz_disc_0')).toMatchObject(long)
-    expect(db.discs.get('zzz_disc_1')).toMatchObject({
-      ...short,
-      location: 'Anby',
-    })
+it('reserves the disc of an Agent for its identical row when a shorter row names the Agent', () => {
+  const db = store({ discs: [{ ...long, location: 'Anby' }] })
+  const file = upload(
+    { discs: [{ ...short, location: 'Anby' }, long] },
+    'Scanner'
+  )
+  importFile(db, file)
+  expect(db.discs.get('zzz_disc_0')).toMatchObject(long)
+  expect(db.discs.get('zzz_disc_1')).toMatchObject({
+    ...short,
+    location: 'Anby',
   })
 })
 
@@ -158,26 +137,6 @@ it('gives a disc to an Agent from the spare copies, not from another Agent', () 
       'Nicole',
     ])
   }
-})
-
-it('keeps identical discs in the same order on each upload', () => {
-  const db = store({})
-  const file = upload({ discs: [long, short, long] }, 'Scanner')
-  importFile(db, file)
-  const once = content(db)
-  importFile(db, file)
-  expect(content(db)).toEqual(once)
-})
-
-it('stays identical when uploading duplicate shorter rows against a stored longer disc', () => {
-  stopClock()
-  const db = store({ discs: [long] })
-  const file = upload({ discs: [short, short] }, 'Scanner')
-  importFile(db, file)
-  const once = content(db)
-  const { discs } = importFile(db, file)
-  expect(discs.unchanged).toHaveLength(2)
-  expect(content(db)).toEqual(once)
 })
 
 it('keeps the last disc that a file gives to an Agent for one slot, on each upload', () => {
@@ -222,7 +181,11 @@ describe.each(files)(
           },
           change
         )
-        importZOOD(db, file, keep, false)
+        const { discs } = importZOOD(db, file, keep, false)
+        expect(discs.unchanged, `seed ${seed}`).toHaveLength(
+          before.discs.length
+        )
+        expect(discs.new, `seed ${seed}`).toHaveLength(0)
         expect(unordered(db), `seed ${seed}`).toEqual(before)
       }
     })

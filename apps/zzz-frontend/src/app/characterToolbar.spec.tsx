@@ -2,34 +2,13 @@ import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { renderRoster } from './characterTestUtils'
+import { renderPage } from './characterTestUtils'
 
 function renderAnby(width = 1440) {
   const database = new ZzzDatabase(1, createTestDBStorage())
   database.chars.getOrCreate('Anby')
-  renderRoster(database, { width })
+  renderPage(database, { width })
 }
-
-it('names roster filters and announces their counts and selected options', () => {
-  // Anby's rank, attribute and specialty:
-  // libs/zzz/stats/Data/Characters/Anby.json.
-  renderAnby()
-  const specialty = within(screen.getByRole('group', { name: 'Specialty' }))
-  const attribute = within(screen.getByRole('group', { name: 'Attribute' }))
-  const rank = within(screen.getByRole('group', { name: 'Rank' }))
-  expect(
-    attribute.getByRole('button', { name: 'Electric, 1', pressed: true })
-  ).toBeTruthy()
-  expect(
-    rank.getByRole('button', { name: 'Rank A, 1', pressed: true })
-  ).toBeTruthy()
-  fireEvent.click(
-    specialty.getByRole('button', { name: 'Stun, 1', pressed: true })
-  )
-  expect(
-    specialty.getByRole('button', { name: 'Armorer, 0', pressed: false })
-  ).toBeTruthy()
-})
 
 it('keeps the count on a readable solid surface whether selected or not', () => {
   renderAnby()

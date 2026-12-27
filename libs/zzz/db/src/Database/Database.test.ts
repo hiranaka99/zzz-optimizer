@@ -21,7 +21,7 @@ import { initialWengine } from './DataManagers/WengineDataManager'
 import { currentDBVersion } from './migrate'
 import { deleteData, replaceWith } from './slotCopy'
 import { importZOOD, prepareZOODPreview, previewZOOD } from './upload'
-import { stopClock } from './uploadTestUtils'
+import { content, stopClock } from './uploadTestUtils'
 
 const testDatabaseJson = {
   format: 'ZOD',
@@ -52,21 +52,6 @@ const testDatabaseJson = {
       enemyStunMultiplier: 150,
     },
   ],
-}
-
-function normalizeForComparison(data: Record<string, unknown>) {
-  const clone = structuredClone(data)
-  if (clone.dbMeta && typeof clone.dbMeta === 'object') {
-    delete (clone.dbMeta as Record<string, unknown>).lastEdit
-  }
-  if (Array.isArray(clone.generatedBuildList)) {
-    for (const build of clone.generatedBuildList) {
-      if (build && typeof build === 'object') {
-        delete (build as Record<string, unknown>).buildDate
-      }
-    }
-  }
-  return clone
 }
 
 const disc: IDisc = {
@@ -876,9 +861,7 @@ describe('Drive Disc import previews', () => {
       expect(importResult.discs.notInImport).toBe(ignore ? 2 : keep ? 1 : 0)
       expect(importResult.discs.remove).toHaveLength(keep || ignore ? 0 : 1)
       expect(importedDatabase.dbIndex).toBe(2)
-      expect(normalizeForComparison(importedDatabase.exportZOOD())).toEqual(
-        normalizeForComparison(fresh.exportZOOD())
-      )
+      expect(content(importedDatabase)).toEqual(content(fresh))
       expect(importedDatabase.chars.get('AstraYao')?.equippedDiscs['4']).toBe(
         ignore ? 'zzz_disc_2' : equipped
       )
@@ -937,23 +920,20 @@ describe('Drive Disc import previews', () => {
       expect(db.chars.get('Nicole')?.equippedDiscs['4']).toBe(anby)
       expect(db.teams.get('Anby')?.teammates[0].optConfigId).toBe(optConfigId)
       expect(db.optConfigs.get(optConfigId)?.generatedBuildListId).toBe(listId)
-      expect(db.generatedBuildList.get(listId)?.builds).toEqual([
-        savedBuild(moved),
-        savedBuild(anby),
-      ])
+      const list = db.generatedBuildList.get(listId)
+      expect(list?.buildDate).toBe(1)
+      expect(list?.builds).toEqual([savedBuild(moved), savedBuild(anby)])
     }
     checkCopies(importedDatabase)
-    const expected = normalizeForComparison(importedDatabase.exportZOOD())
+    const expected = content(importedDatabase)
     await replaceWith(active, importedDatabase)
     const reloaded = new ZzzDatabase(1, storage)
     checkCopies(reloaded)
-    expect(normalizeForComparison(reloaded.exportZOOD())).toEqual(expected)
+    expect(content(reloaded)).toEqual(expected)
     const repeated = previewZOOD(reloaded, incoming, false, false)
     expect(repeated.importResult.discs.unchanged).toHaveLength(2)
     checkCopies(repeated.importedDatabase)
-    expect(
-      normalizeForComparison(repeated.importedDatabase.exportZOOD())
-    ).toEqual(expected)
+    expect(content(repeated.importedDatabase)).toEqual(expected)
   })
 
   it('matches identical discs before shorter scanner prefixes, under every option', () => {
@@ -1213,6 +1193,13 @@ describe('Database import/export round trip', () => {
     const astral = { ...member, sheet: 'AstralVoice', condKey: 'astral' }
     const stunned = { ...member, sheet: 'enemy', condKey: 'isStunned' }
     const hit = { sheet: 'Anby', name: 'BasicAttackTurboVolt_0' }
+    const generic = {
+      sheet: 'Anby',
+      name: 'standardDmgInst',
+      damageType1: 'basic',
+    }
+    const genericRef = { ...generic, dim: 'standardDmg' }
+    const statRef = { sheet: 'stat', name: 'atk', dim: 'final' }
     importZOOD(
       database,
       {
@@ -1236,6 +1223,7 @@ describe('Database import/export round trip', () => {
               },
               { tag: { ...hit, q: 'sheerDmg' } },
               { tag: { q: 'atk', qt: 'final' } },
+              { tag: { ...generic, q: 'standardDmg' } },
             ],
           },
         ],
@@ -1244,147 +1232,27 @@ describe('Database import/export round trip', () => {
       false
     )
 
+    const migrated = database.teams.get('Anby')!.frames
+    expect(migrated[2].ref).toEqual(statRef)
+    expect(migrated[3].ref).toEqual(genericRef)
+    expect(migrated[3]).not.toHaveProperty('tag')
+
     const storage = createTestSandboxStorage()
+    const before = JSON.stringify(content(database))
     importZOOD(new ZzzDatabase(1, storage), database.exportZOOD(), false, false)
     const reloaded = new ZzzDatabase(1, storage)
+    expect(JSON.stringify(content(reloaded))).toBe(before)
     reloaded.enableFormulaValidation(validation)
     const frames = reloaded.teams.get('Anby')?.frames
     expect(frames?.map(({ ref }) => ref)).toEqual([
       { ...hit, dim: 'standardDmg' },
       undefined,
-      { sheet: 'stat', name: 'atk', dim: 'final' },
+      statRef,
+      genericRef,
     ])
     expect(frames?.[0].conditionals).toEqual([
       { ...astral, condValue: 3 },
       { ...stunned, condValue: 1 },
     ])
-  })
-
-  it('should produce identical JSON across import/export cycles', () => {
-    const dbStorage1 = createTestDBStorage('zzz')
-    const database1 = new ZzzDatabase(1, dbStorage1)
-
-    const input = structuredClone(testDatabaseJson)
-    importZOOD(database1, input, false, false)
-    const firstExport = database1.exportZOOD()
-
-    const dbStorage2 = createTestDBStorage('zzz')
-    const database2 = new ZzzDatabase(1, dbStorage2)
-
-    importZOOD(database2, firstExport, false, false)
-    const secondExport = database2.exportZOOD()
-
-    const firstJson = JSON.stringify(normalizeForComparison(firstExport))
-    const secondJson = JSON.stringify(normalizeForComparison(secondExport))
-
-    expect(secondJson).toBe(firstJson)
-  })
-})
-
-describe('Database migrate v4 FormulaRef', () => {
-  it('converts v3 frames[].tag bags to frames[].ref', () => {
-    const dbStorage = createTestDBStorage('zzz')
-    const database = new ZzzDatabase(1, dbStorage)
-    importZOOD(
-      database,
-      {
-        format: 'ZOD',
-        dbVersion: 3,
-        source: zzzSource,
-        version: 1,
-        characters: [
-          { key: 'Anby', level: 1, ascension: 0, core: 0, skill: {} },
-        ],
-        discs: [],
-        wengines: [],
-        charMetas: [],
-        generatedBuildList: [],
-        optConfigs: [],
-        teams: [
-          {
-            id: 'Anby',
-            teammates: [{ characterKey: 'Anby' }],
-            frames: [
-              {
-                tag: {
-                  sheet: 'Anby',
-                  name: 'standardDmgInst',
-                  q: 'standardDmg',
-                  damageType1: 'basic',
-                },
-                multiplier: 1,
-                critMode: 'avg',
-                bonusStats: [],
-                conditionals: [],
-                enemyStats: [],
-              },
-            ],
-            enemyLvl: 80,
-            enemyDef: 953,
-            enemyStunMultiplier: 150,
-          },
-        ],
-      } as never,
-      false,
-      false
-    )
-    expect(database.teams.get('Anby')?.frames[0]?.ref).toEqual({
-      sheet: 'Anby',
-      name: 'standardDmgInst',
-      dim: 'standardDmg',
-      damageType1: 'basic',
-    })
-    expect(
-      (database.teams.get('Anby')?.frames[0] as { tag?: unknown } | undefined)
-        ?.tag
-    ).toBeUndefined()
-  })
-
-  it('converts v3 stat bags to sheet:stat refs', () => {
-    const dbStorage = createTestDBStorage('zzz')
-    const database = new ZzzDatabase(1, dbStorage)
-    importZOOD(
-      database,
-      {
-        format: 'ZOD',
-        dbVersion: 3,
-        source: zzzSource,
-        version: 1,
-        characters: [
-          { key: 'Anby', level: 1, ascension: 0, core: 0, skill: {} },
-        ],
-        discs: [],
-        wengines: [],
-        charMetas: [],
-        generatedBuildList: [],
-        optConfigs: [],
-        teams: [
-          {
-            id: 'Anby',
-            teammates: [{ characterKey: 'Anby' }],
-            frames: [
-              {
-                tag: { q: 'atk', qt: 'final' },
-                multiplier: 1,
-                critMode: 'avg',
-                bonusStats: [],
-                conditionals: [],
-                enemyStats: [],
-              },
-            ],
-            enemyLvl: 80,
-            enemyDef: 953,
-            enemyStunMultiplier: 150,
-          },
-        ],
-      } as never,
-      false,
-      false
-    )
-    expect(database.teams.get('Anby')?.frames[0]?.ref).toEqual({
-      sheet: 'stat',
-      name: 'atk',
-      dim: 'final',
-    })
   })
 })

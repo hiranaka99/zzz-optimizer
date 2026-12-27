@@ -10,7 +10,8 @@ import {
   sum,
   sumfrac,
 } from '@genshin-optimizer/pando/engine'
-import { Solver } from './index.js'
+import { onTestFinished } from 'vitest'
+import { Solver, type SolverConfig } from './index.js'
 import { Worker as SolverWorker } from './worker.js'
 import type { Command } from './workerHandle.js'
 
@@ -30,6 +31,19 @@ function captureWorkerMessages() {
   return messages
 }
 
+function start(
+  config: Omit<SolverConfig<number>, 'numWorkers' | 'setProgress'>
+) {
+  const messages = captureWorkerMessages()
+  const solver = new Solver({ ...config, numWorkers: 1, setProgress: vi.fn() })
+  onTestFinished(async () => {
+    solver.terminate('cancel')
+    await expect(solver.results).rejects.toBe('cancel')
+  })
+  const [browser] = solver.info.keys()
+  return { solver, messages, idle: () => solver.idle(browser) }
+}
+
 function computeBatch(messages: Command[]) {
   const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
   const batch = messages.find((m) => m.ty === 'add')!
@@ -38,11 +52,10 @@ function computeBatch(messages: Command[]) {
   return worker
 }
 
-test('shared buckets shrink before dispatch, without losing a weaker choice required by another group', async () => {
-  const messages = captureWorkerMessages()
+test('shared buckets shrink before dispatch, without losing a weaker choice required by another group', () => {
   const slot = Array.from({ length: 500 }, (_, id) => ({ id, score: id }))
   const shared = slot.map((c) => c.id).reverse()
-  const solver = new Solver({
+  const { solver, messages, idle } = start({
     nodes: [read({ q: 'score' })],
     minimum: [0],
     candidates: [slot, [{ id: 1 }, { id: 2 }, { id: 3, score: 1000 }]],
@@ -52,16 +65,13 @@ test('shared buckets shrink before dispatch, without losing a weaker choice requ
       [[0], [3]],
     ],
     topN: 2,
-    numWorkers: 1,
-    setProgress: vi.fn(),
   })
   expect(solver.progress).toMatchObject({
     remaining: 5,
     total: 1001,
     skipped: 996,
   })
-  const [browser] = solver.info.keys()
-  solver.idle(browser)
+  idle()
   const init = messages.find((m) => m.ty === 'init')!
   const worker = computeBatch(messages)
   expect(init.candidates[0].map((c) => c['score'])).toEqual([0, 498, 499])
@@ -69,14 +79,11 @@ test('shared buckets shrink before dispatch, without losing a weaker choice requ
     { ids: [0, 2], value: 1000 },
     { ids: [2, 0], value: 499 },
   ])
-  solver.terminate('cancel')
-  await expect(solver.results).rejects.toBe('cancel')
 })
 
-test('set-specific DEF and Anomaly Mastery bonuses only constrain replacements in their own groups', async () => {
-  const messages = captureWorkerMessages()
+test('set-specific DEF and Anomaly Mastery bonuses only constrain replacements in their own groups', () => {
   const shared = [1, 2, 3]
-  const solver = new Solver({
+  const { solver, messages, idle } = start({
     nodes: [
       sum(
         read({ q: 'score' }),
@@ -100,21 +107,15 @@ test('set-specific DEF and Anomaly Mastery bonuses only constrain replacements i
     ],
     groupReadKeys: ['a', 'b'],
     topN: 1,
-    numWorkers: 1,
-    setProgress: vi.fn(),
   })
   expect(solver.progress).toMatchObject({ total: 9, remaining: 5, skipped: 4 })
-  const [browser] = solver.info.keys()
-  solver.idle(browser)
+  idle()
   const worker = computeBatch(messages)
   expect(worker.builds).toEqual([{ ids: [1, 1], value: 6 }])
-  solver.terminate('cancel')
-  await expect(solver.results).rejects.toBe('cancel')
 })
 
-test('a stat filter removes infeasible discs before dispatch and preserves the original total', async () => {
-  const messages = captureWorkerMessages()
-  const solver = new Solver({
+test('a stat filter removes infeasible discs before dispatch and preserves the original total', () => {
+  const { solver, messages } = start({
     nodes: [read({ q: 'score' }), read({ q: 'stat' })],
     minimum: [0, 5],
     candidates: [
@@ -134,20 +135,15 @@ test('a stat filter removes infeasible discs before dispatch and preserves the o
       ],
     ],
     topN: 4,
-    numWorkers: 1,
-    setProgress: vi.fn(),
   })
   expect(solver.progress).toMatchObject({ total: 4, remaining: 2, skipped: 2 })
   expect(messages.find((m) => m.ty === 'init')!.candidates[0]).toEqual([
     { id: 0, stat: 4, score: 3 },
   ])
-  solver.terminate('cancel')
-  await expect(solver.results).rejects.toBe('cancel')
 })
 
-test('equivalent deferred configurations reuse the dispatched graph', async () => {
-  const messages = captureWorkerMessages()
-  const solver = new Solver({
+test('equivalent deferred configurations reuse the dispatched graph', () => {
+  const { messages, idle } = start({
     nodes: [cmpGE(read({ q: 'flag' }), 1, read({ q: 'score' }), 0)],
     minimum: [0],
     candidates: [
@@ -159,22 +155,16 @@ test('equivalent deferred configurations reuse the dispatched graph', async () =
     ],
     firstSlotGroups: [[1], [2], [3]],
     topN: 2,
-    numWorkers: 1,
-    setProgress: vi.fn(),
   })
-  const [browser] = solver.info.keys()
-  solver.idle(browser)
-  solver.idle(browser)
+  idle()
+  idle()
   const batches = messages.filter((m) => m.ty === 'add')
   expect(batches[1].works[0].graphId).toBe(batches[0].works[0].graphId)
   expect(batches[1].graphs).toBeUndefined()
-  solver.terminate('cancel')
-  await expect(solver.results).rejects.toBe('cancel')
 })
 
-test('a deferred configuration can dispatch a newly pruned disc list after worker startup', async () => {
-  const messages = captureWorkerMessages()
-  const solver = new Solver({
+test('a deferred configuration can dispatch a newly pruned disc list after worker startup', () => {
+  const { solver, messages, idle } = start({
     nodes: [read({ q: 'score' }), read({ q: 'stat' })],
     minimum: [0, 1],
     candidates: [
@@ -186,16 +176,11 @@ test('a deferred configuration can dispatch a newly pruned disc list after worke
     ],
     firstSlotGroups: [[1, 2]],
     topN: 1,
-    numWorkers: 1,
-    setProgress: vi.fn(),
   })
-  const [browser] = solver.info.keys()
-  solver.idle(browser)
+  idle()
   expect(solver.progress).toMatchObject({ total: 4, remaining: 1, skipped: 3 })
   const worker = computeBatch(messages)
   expect(worker.builds).toEqual([{ ids: [0, 1], value: 9 }])
-  solver.terminate('cancel')
-  await expect(solver.results).rejects.toBe('cancel')
 })
 
 test('only the strongest first-slot configuration is dispatched before its cutoff rules out the rest', async () => {
@@ -283,9 +268,8 @@ test('rejects overlapping first-slot groups before dispatch can duplicate builds
 
 test.each([1, 6])(
   'fixed set bonuses keep the original per-slot rounding of grouped scores for top %i',
-  async (topN) => {
-    const messages = captureWorkerMessages()
-    const solver = new Solver({
+  (topN) => {
+    const { messages, idle } = start({
       nodes: [
         prod(
           cmpGE(read({ q: 'set' }, 'sum'), 1, 0.1, 0),
@@ -309,22 +293,16 @@ test.each([1, 6])(
       ],
       groupReadKeys: ['set'],
       topN,
-      numWorkers: 1,
-      setProgress: vi.fn(),
     })
-    const [browser] = solver.info.keys()
-    solver.idle(browser)
+    idle()
     const worker = computeBatch(messages)
     // Applying the multiplier after adding the two slots rounds one ULP higher.
     expect(worker.builds[0].value).toBe(1 * 0.1 + 5 * 0.1)
-    solver.terminate('cancel')
-    await expect(solver.results).rejects.toBe('cancel')
   }
 )
 
-test('a worker evaluates the best bound first even within a batch', async () => {
-  const messages = captureWorkerMessages()
-  const solver = new Solver({
+test('a worker evaluates the best bound first even within a batch', () => {
+  const { messages, idle } = start({
     nodes: [read({ q: 'score' }, 'sum')],
     minimum: [Number.NEGATIVE_INFINITY],
     candidates: [
@@ -341,11 +319,8 @@ test('a worker evaluates the best bound first even within a batch', async () => 
       [[3], [4]],
     ],
     topN: 1,
-    numWorkers: 1,
-    setProgress: vi.fn(),
   })
-  const [browser] = solver.info.keys()
-  solver.idle(browser)
+  idle()
   const init = messages.find((m) => m.ty === 'init')!
   const batch = messages.find((m) => m.ty === 'add')!
   expect(init.slotLists?.[1]).toEqual([[0]])
@@ -354,13 +329,11 @@ test('a worker evaluates the best bound first even within a batch', async () => 
   worker.add(batch.works)
   worker.compute()
   expect(worker.resetProgress().builds).toEqual([{ ids: [2, 0], value: 10 }])
-  solver.idle(browser)
+  idle()
   expect(messages.at(-1)).toMatchObject({
     ty: 'add',
     works: [{ ids: [2, 0] }],
   })
-  solver.terminate('cancel')
-  await expect(solver.results).rejects.toBe('cancel')
 })
 
 test('a raised cutoff rejects lower groups on arrival and preserves ties', () => {
@@ -423,10 +396,9 @@ test('a recipient can reject a donated partition using the original group bound'
   })
 })
 
-test('partitions with the same bonus share a graph without freezing their individual stats', async () => {
-  const messages = captureWorkerMessages()
+test('partitions with the same bonus share a graph without freezing their individual stats', () => {
   const score = read({ q: 'score' }, 'sum')
-  const solver = new Solver({
+  const { solver, messages, idle } = start({
     nodes: [
       prod(
         cmpGE(read({ q: 'set' }, 'sum'), 1, sum(score), 0),
@@ -453,12 +425,9 @@ test('partitions with the same bonus share a graph without freezing their indivi
     ],
     groupReadKeys: ['set'],
     topN: 3,
-    numWorkers: 1,
-    setProgress: vi.fn(),
   })
   expect(solver.progress).toMatchObject({ total: 4, skipped: 1 })
-  const [browser] = solver.info.keys()
-  solver.idle(browser)
+  idle()
   const batch = messages.find((m) => m.ty === 'add')!
   const [first, second] = batch.works
   expect(Number.isInteger(first.graphId)).toBe(true)
@@ -470,14 +439,11 @@ test('partitions with the same bonus share a graph without freezing their indivi
     { ids: [0, 1], value: 11 },
     { ids: [0, 0], value: 3 },
   ])
-  solver.terminate('cancel')
-  await expect(solver.results).rejects.toBe('cancel')
 })
 
-test('workers receive only eligible choices and branches, including weaker choices required by a group', async () => {
-  const messages = captureWorkerMessages()
+test('workers receive only eligible choices and branches, including weaker choices required by a group', () => {
   const score = read({ q: 'score' }, 'sum')
-  const solver = new Solver({
+  const { messages } = start({
     nodes: [cmpGE(read({ q: 'bonus' }, 'sum'), 1, 100, score)],
     minimum: [Number.NEGATIVE_INFINITY],
     candidates: [
@@ -496,8 +462,6 @@ test('workers receive only eligible choices and branches, including weaker choic
       [[2], [5]],
     ],
     topN: 1,
-    numWorkers: 1,
-    setProgress: vi.fn(),
   })
   expect(messages[0]).toMatchObject({
     ty: 'init',
@@ -507,8 +471,6 @@ test('workers receive only eligible choices and branches, including weaker choic
       [{ id: 0 }, { id: 1 }],
     ],
   })
-  solver.terminate('cancel')
-  await expect(solver.results).rejects.toBe('cancel')
 })
 
 test('impossible groups finish before worker startup, even when the union meets the limit', async () => {
@@ -620,9 +582,8 @@ test('worker bounds skip prefixes needing multiple four-piece bonuses and keep c
   }
 })
 
-test('competing stats in one bucket cannot both supply their maximum to a product', async () => {
-  const messages = captureWorkerMessages()
-  const solver = new Solver({
+test('competing stats in one bucket cannot both supply their maximum to a product', () => {
+  const { solver, messages, idle } = start({
     nodes: [prod(sum(1, read({ q: 'x' })), sum(1, read({ q: 'y' })))],
     candidates: [
       [
@@ -637,18 +598,13 @@ test('competing stats in one bucket cannot both supply their maximum to a produc
     ],
     topN: 2,
     minimum: [5],
-    numWorkers: 1,
-    setProgress: vi.fn(),
   })
   // The arithmetic mean in the first group is always 2, versus the
   // impossible box corner 3 * 3. Both real winners in the second score 8.
   expect(solver.progress).toMatchObject({ total: 4, skipped: 2, remaining: 2 })
-  const [browser] = solver.info.keys()
-  solver.idle(browser)
+  idle()
   const worker = computeBatch(messages)
   expect(worker.builds.map((b) => b.value)).toEqual([8, 8])
-  solver.terminate('cancel')
-  await expect(solver.results).rejects.toBe('cancel')
 })
 test('a capped bilinear factor and a positive fraction share a bucket budget', async () => {
   captureWorkerMessages()
@@ -679,15 +635,14 @@ test('a capped bilinear factor and a positive fraction share a bucket budget', a
   expect(await solver.results).toEqual([])
 })
 
-test('a deferred product cannot spend the same slots on high stats and incompatible set bonuses', async () => {
-  const messages = captureWorkerMessages()
+test('a deferred product cannot spend the same slots on high stats and incompatible set bonuses', () => {
   const keys = ['a', 'b', 'c']
   const slots = Array.from({ length: 6 }, (): Candidate[] => [
     { id: 0, a: 1 },
     { id: 1, b: 1 },
     { id: 2, c: 1, power: 1 },
   ])
-  const solver = new Solver({
+  const { messages, idle } = start({
     nodes: [
       prod(
         sum(1, read({ q: 'base' }), read({ q: 'power' })),
@@ -699,24 +654,18 @@ test('a deferred product cannot spend the same slots on high stats and incompati
     setBudget: { keys },
     topN: 1,
     minimum: [0],
-    numWorkers: 1,
-    setProgress: vi.fn(),
   })
-  const [browser] = solver.info.keys()
-  solver.idle(browser)
+  idle()
   // 4 matching and two offsets yield (1+20+2)*2. The other configuration
   // is below that cutoff even though the naive box gives 7*3.
   const batch = messages.find((m) => m.ty === 'add')!
   expect(batch.works[0].upperBound).toBeGreaterThanOrEqual(46)
   expect(batch.works[0].upperBound).toBeLessThan(51)
-  solver.terminate('cancel')
-  await expect(solver.results).rejects.toBe('cancel')
 })
 
-test('a product cutoff includes the last bit from per-slot affine rounding', async () => {
-  const messages = captureWorkerMessages()
+test('a product cutoff includes the last bit from per-slot affine rounding', () => {
   const cutoff = 0.1 * 2 + 0.1 * 7
-  const solver = new Solver({
+  const { solver, messages, idle } = start({
     nodes: [prod(prod(0.1, read({ q: 'x' })), read({ q: 'y' }))],
     candidates: [
       [
@@ -736,21 +685,15 @@ test('a product cutoff includes the last bit from per-slot affine rounding', asy
     ],
     topN: 1,
     minimum: [cutoff],
-    numWorkers: 1,
-    setProgress: vi.fn(),
   })
   expect(solver.progress.remaining).toBeGreaterThan(0)
-  const [browser] = solver.info.keys()
-  solver.idle(browser)
+  idle()
   const worker = computeBatch(messages)
   expect(worker.builds[0].value).toBe(cutoff)
-  solver.terminate('cancel')
-  await expect(solver.results).rejects.toBe('cancel')
 })
-test('a set budget is ignored for columns that can coexist on one candidate', async () => {
+test('a set budget is ignored for columns that can coexist on one candidate', () => {
   const keys = ['a', 'b']
-  const messages = captureWorkerMessages()
-  const solver = new Solver({
+  const { solver, messages } = start({
     nodes: [sum(...keys.map((q) => cmpGE(read({ q }), 4, 1, 0)))],
     candidates: Array.from({ length: 4 }, (): Candidate[] => [
       { id: 1, a: 1, b: 1 },
@@ -760,11 +703,7 @@ test('a set budget is ignored for columns that can coexist on one candidate', as
     setBudget: { keys },
     topN: 1,
     minimum: [2],
-    numWorkers: 1,
-    setProgress: vi.fn(),
   })
   expect(solver.progress.remaining).toBeGreaterThan(0)
   expect(messages.some((m) => m.ty === 'init')).toBe(true)
-  solver.terminate('cancel')
-  await expect(solver.results).rejects.toBe('cancel')
 })

@@ -1,13 +1,13 @@
 import { initialWengine, type ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { addDisc } from './gearTestUtils'
+import { linkEmptyInventory } from './liveImportTestUtils'
 import {
-  addDisc,
   changeRow,
   changeRows,
   changesTried,
   clickWhatWouldHelp,
-  linkEmptyInventory,
   renderOptimize,
   setupAnby,
 } from './optimizeTestUtils'

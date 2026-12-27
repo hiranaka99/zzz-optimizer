@@ -1,7 +1,7 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, within } from '@testing-library/react'
-import { openPicker, renderRoster } from './characterTestUtils'
+import { openPicker, renderPage } from './characterTestUtils'
 
 function selectAgent(name: string) {
   fireEvent.change(openPicker(), { target: { value: name } })
@@ -13,7 +13,7 @@ it('announces an addition hidden by search and keeps the saved agent when the no
   const storage = createTestSandboxStorage()
   const db = new ZzzDatabase(1, storage)
   db.chars.getOrCreate('Anby')
-  const page = renderRoster(db)
+  const page = renderPage(db)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Anb' } })
   // Shipped display name in dm-localization/assets/locales/en/charNames_gen.json.
   const editor = selectAgent('Orphie & Magus')
@@ -29,7 +29,7 @@ it('announces an addition hidden by search and keeps the saved agent when the no
     screen.queryByRole('button', { name: 'Edit Orphie & Magus' })
   ).toBeNull()
   page.unmount()
-  renderRoster(new ZzzDatabase(1, storage))
+  renderPage(new ZzzDatabase(1, storage))
   expect(
     screen.getByRole('button', { name: 'Edit Orphie & Magus' })
   ).toBeTruthy()
@@ -47,7 +47,7 @@ it('offers one Clear all for a hidden addition, revealing the saved agent in the
     sortType: 'name',
     ascending: true,
   })
-  renderRoster(db)
+  renderPage(db)
   const editor = selectAgent('Nicole')
   const done = await within(editor).findByRole(
     'button',
@@ -81,7 +81,7 @@ it('offers one Clear all for a hidden addition, revealing the saved agent in the
 it('does not repeat a previous addition after canceling Add or opening the now owned agent', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.chars.getOrCreate('Anby')
-  renderRoster(db)
+  renderPage(db)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Anb' } })
   async function closeEditor() {
     const editor = selectAgent('Nicole')
@@ -104,7 +104,7 @@ it('does not repeat a previous addition after canceling Add or opening the now o
 it('never announces an already visible addition when the player later changes the search', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.chars.getOrCreate('Anby')
-  renderRoster(db)
+  renderPage(db)
   const search = screen.getByRole('textbox')
   fireEvent.change(search, { target: { value: 'Nic' } })
   const editor = selectAgent('Nicole')
@@ -120,7 +120,7 @@ it('never announces an already visible addition when the player later changes th
 it('dismisses the notice without clearing a no-match query or removing its recovery action', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.chars.getOrCreate('Anby')
-  renderRoster(db)
+  renderPage(db)
   const search = screen.getByRole('textbox')
   fireEvent.change(search, { target: { value: 'no matches' } })
   const editor = selectAgent('Nicole')
@@ -141,7 +141,7 @@ it('clears the notice when a filter changes even if search still hides the agent
   db.chars.getOrCreate('Anby')
   // Shipped specialty in libs/zzz/stats/Data/Characters/Anby.json.
   db.displayCharacter.set({ specialtyType: ['stun'] })
-  renderRoster(db)
+  renderPage(db)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Anb' } })
   const editor = selectAgent('Nicole')
   await act(async () => {
@@ -162,7 +162,7 @@ it('does not announce an addition deleted before leaving the editor', async () =
   const storage = createTestSandboxStorage()
   const db = new ZzzDatabase(1, storage)
   db.chars.getOrCreate('Anby')
-  renderRoster(db)
+  renderPage(db)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Anb' } })
   const editor = selectAgent('Nicole')
   const remove = await within(editor).findByRole(

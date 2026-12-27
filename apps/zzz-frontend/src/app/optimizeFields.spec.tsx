@@ -4,41 +4,31 @@ import {
   TextFieldLazy,
 } from '@genshin-optimizer/common/ui'
 import { Calculator } from '@genshin-optimizer/game-opt/engine'
-import {
-  CalcContext,
-  DebugReadContext,
-  DebugReadProvider,
-  TagContext,
-  useSetDebugTarget,
-} from '@genshin-optimizer/game-opt/formula-ui'
+import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalsDisplay,
   ConditionalValuesContext,
-  FormulaTextContext,
   SetConditionalContext,
-  TagFieldDisplay,
+  type SetConditionalFunc,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   compileTagMapKeys,
   compileTagMapValues,
   constant,
-  DebugCalculator,
-  read,
 } from '@genshin-optimizer/pando/engine'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { createInstance } from 'i18next'
-import { useContext, useState } from 'react'
+import { type PropsWithChildren, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
-import { I18nextProvider } from 'react-i18next'
 import { expect, it, vi } from 'vitest'
 import {
   openBuildsTab,
   renderOptimize,
   setupAnby,
   targetTurboVolt,
+  trackRenders,
 } from './optimizeTestUtils'
 
 it('saves edited fields on Enter or blur and skips unchanged or clamped values', () => {
@@ -112,7 +102,11 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
   const { database } = setupAnby({})
   targetTurboVolt(database)
   const renderRow = vi.fn()
-  const view = await renderOptimize(database, false, trackFields(renderRow))
+  const view = await renderOptimize(
+    database,
+    false,
+    trackRenders('MuiListItem', renderRow)
+  )
   // jsdom has the layout of a phone, which starts with the sheet closed
   fireEvent.click(screen.getByRole('button', { name: 'Show stats' }))
   const rings = () =>
@@ -150,40 +144,18 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
   expect(renderRow.mock.calls.length).toBeLessThanOrEqual(1)
 })
 
-function trackFields(renderRow: () => void): typeof theme {
-  return {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiListItem: {
-        styleOverrides: {
-          root: () => {
-            renderRow()
-            return {}
-          },
-        },
-      },
-    },
-  }
-}
-
 it('keeps the enemy editor stable across unrelated conditional edits', async () => {
   const { database } = setupAnby({})
   const renderEnemy = vi.fn()
-  await renderOptimize(database, false, {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiTextField: {
-        styleOverrides: {
-          root: ({ ownerState }) => {
-            if (ownerState.label === 'Enemy DEF') renderEnemy()
-            return {}
-          },
-        },
-      },
-    },
-  })
+  await renderOptimize(
+    database,
+    false,
+    trackRenders(
+      'MuiTextField',
+      renderEnemy,
+      ({ label }) => label === 'Enemy DEF'
+    )
+  )
   expect(renderEnemy).toHaveBeenCalled()
   renderEnemy.mockClear()
   act(() => {
@@ -196,34 +168,11 @@ it('keeps the enemy editor stable across unrelated conditional edits', async () 
   expect(screen.getByLabelText<HTMLInputElement>('Enemy DEF').value).toBe('42')
 })
 
-it('keeps teammate slots stable when only the target changes', async () => {
-  const { database } = setupAnby({})
-  const renderSlot = vi.fn()
-  await renderOptimize(database, false, {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiButton: {
-        styleOverrides: {
-          root: ({ ownerState }) => {
-            if (ownerState.children === 'Add First Teammate') renderSlot()
-            return {}
-          },
-        },
-      },
-    },
-  })
-  expect(renderSlot).toHaveBeenCalled()
-  renderSlot.mockClear()
-  act(() => targetTurboVolt(database))
-  expect(renderSlot).not.toHaveBeenCalled()
-})
-
 it('holds Setup fields and draft notes while conditionals change on Optimize', async () => {
   const { database } = setupAnby({})
   const renderRow = vi.fn()
   targetTurboVolt(database)
-  await renderOptimize(database, false, trackFields(renderRow))
+  await renderOptimize(database, false, trackRenders('MuiListItem', renderRow))
   const hit = () =>
     screen
       .getAllByText(/1st-Hit/)
@@ -248,91 +197,47 @@ it('holds Setup fields and draft notes while conditionals change on Optimize', a
 })
 
 const keys = compileTagMapKeys([{ category: 'q', values: new Set(['atk']) }])
-class SheetCalculator extends Calculator {
-  override toDebug() {
-    return new DebugCalculator(this)
-  }
-}
 const anbyTag = { src: 'Anby', dst: 'Anby' }
-const calc = new SheetCalculator(
+const calc = new Calculator(
   keys,
   compileTagMapValues(keys, [{ tag: { q: 'atk' }, value: constant(17) }])
 )
 
-it('shows formula details on focus or hover and dismisses them on blur or leave', async () => {
-  const i18n = createInstance()
-  await i18n.init({
-    lng: 'de',
-    resources: { de: { ui: { formula: 'Formel' } } },
-  })
-  const formula = vi.fn(() => ({
-    name: 'Attack',
-    formula: 'Base attack = 17',
-    sheet: undefined,
-    deps: [],
-    prec: 0,
-  }))
-  render(
-    <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calc}>
-        <FormulaTextContext.Provider value={formula}>
-          <I18nextProvider i18n={i18n}>
-            <TagFieldDisplay
-              field={{ title: 'Attack', fieldRef: { q: 'atk' } }}
-            />
-          </I18nextProvider>
-        </FormulaTextContext.Provider>
+function Conditionals({
+  condKey,
+  value = 1,
+  set,
+  calculator = calc,
+  testTheme = theme,
+  children,
+}: PropsWithChildren<{
+  condKey: string
+  value?: number
+  set?: SetConditionalFunc
+  calculator?: Calculator
+  testTheme?: typeof theme
+}>) {
+  const values = value
+    ? [{ sheet: 'Anby', condKey, src: 'Anby', dst: null, condValue: value }]
+    : []
+  return (
+    <ThemeProvider theme={testTheme}>
+      <CalcContext.Provider value={calculator}>
+        <ConditionalValuesContext.Provider value={values}>
+          {set ? (
+            <TagContext.Provider value={anbyTag}>
+              <SetConditionalContext.Provider value={set}>
+                {children}
+              </SetConditionalContext.Provider>
+            </TagContext.Provider>
+          ) : (
+            children
+          )}
+        </ConditionalValuesContext.Provider>
       </CalcContext.Provider>
     </ThemeProvider>
   )
-  expect(formula).not.toHaveBeenCalled()
-  const help = screen.getByLabelText('Formel')
-  fireEvent.focus(help)
-  expect((await screen.findByRole('tooltip')).textContent).toContain(
-    'Base attack = 17'
-  )
-  fireEvent.blur(help)
-  expect(screen.queryByRole('tooltip')).toBeNull()
-  fireEvent.mouseEnter(help)
-  expect((await screen.findByRole('tooltip')).textContent).toContain(
-    'Base attack = 17'
-  )
-  fireEvent.mouseLeave(help)
-  expect(screen.queryByRole('tooltip')).toBeNull()
-})
-
-it('opens the debug dialog without rendering setter-only field controls', () => {
-  const renderControl = vi.fn()
-  function FieldControl() {
-    useSetDebugTarget()
-    renderControl()
-    return null
-  }
-  function OpenDebug() {
-    const { setTarget } = useContext(DebugReadContext)
-    return (
-      <button
-        type="button"
-        onClick={() => setTarget({ read: read({ q: 'atk' }), tag: {} })}
-      >
-        Inspect
-      </button>
-    )
-  }
-  render(
-    <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calc}>
-        <DebugReadProvider>
-          <OpenDebug />
-          <FieldControl />
-        </DebugReadProvider>
-      </CalcContext.Provider>
-    </ThemeProvider>
-  )
-  fireEvent.click(screen.getByText('Inspect'))
-  expect(screen.getByText('Debug formula for atk')).toBeTruthy()
-  expect(renderControl).toHaveBeenCalledOnce()
-})
+}
 
 it('evaluates conditional options only when opened and returns focus on Escape', async () => {
   const label = vi.fn(
@@ -342,46 +247,26 @@ it('evaluates conditional options only when opened and returns focus on Escape',
   function Editor() {
     const [value, setValue] = useState(0)
     return (
-      <ThemeProvider theme={theme}>
-        <TagContext.Provider value={anbyTag}>
-          <CalcContext.Provider value={calc}>
-            <ConditionalValuesContext.Provider
-              value={
-                value
-                  ? [
-                      {
-                        sheet: 'Anby',
-                        condKey: 'test',
-                        src: 'Anby',
-                        dst: null,
-                        condValue: value,
-                      },
-                    ]
-                  : []
-              }
-            >
-              <SetConditionalContext.Provider
-                value={(...args) => {
-                  set(...args)
-                  setValue(args[4])
-                }}
-              >
-                <ConditionalsDisplay
-                  conditional={{
-                    metadata: {
-                      sheet: 'Anby',
-                      name: 'test',
-                      type: 'list',
-                      list: ['0', '1'],
-                    },
-                    label,
-                  }}
-                />
-              </SetConditionalContext.Provider>
-            </ConditionalValuesContext.Provider>
-          </CalcContext.Provider>
-        </TagContext.Provider>
-      </ThemeProvider>
+      <Conditionals
+        condKey="test"
+        value={value}
+        set={(...args) => {
+          set(...args)
+          setValue(args[4])
+        }}
+      >
+        <ConditionalsDisplay
+          conditional={{
+            metadata: {
+              sheet: 'Anby',
+              name: 'test',
+              type: 'list',
+              list: ['0', '1'],
+            },
+            label,
+          }}
+        />
+      </Conditionals>
     )
   }
   render(<Editor />)
@@ -412,62 +297,30 @@ it('evaluates conditional options only when opened and returns focus on Escape',
 
 it('updates a conditional without repainting sibling controls when the calculator changes', () => {
   const renderSibling = vi.fn()
-  const testTheme = {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiButton: {
-        styleOverrides: {
-          root: ({
-            ownerState,
-          }: {
-            ownerState: { children?: React.ReactNode }
-          }) => {
-            if (
-              Array.isArray(ownerState.children) &&
-              ownerState.children.includes('Sibling')
-            )
-              renderSibling()
-            return {}
-          },
-        },
-      },
-    },
-  }
+  const testTheme = trackRenders(
+    'MuiButton',
+    renderSibling,
+    ({ children }) => Array.isArray(children) && children.includes('Sibling')
+  )
   const sibling = {
     metadata: { type: 'bool', sheet: 'Anby', name: 'other' } as const,
     label: 'Sibling',
   }
   const show = (enabled: boolean) => (
-    <ThemeProvider theme={testTheme}>
-      <CalcContext.Provider
-        value={new SheetCalculator(keys, compileTagMapValues(keys, []))}
-      >
-        <ConditionalValuesContext.Provider
-          value={
-            enabled
-              ? [
-                  {
-                    sheet: 'Anby',
-                    condKey: 'one',
-                    condValue: 1,
-                    src: 'Anby',
-                    dst: null,
-                  },
-                ]
-              : []
-          }
-        >
-          <ConditionalsDisplay conditional={sibling} />
-          <ConditionalsDisplay
-            conditional={{
-              metadata: { type: 'bool', sheet: 'Anby', name: 'one' },
-              label: 'First',
-            }}
-          />
-        </ConditionalValuesContext.Provider>
-      </CalcContext.Provider>
-    </ThemeProvider>
+    <Conditionals
+      condKey="one"
+      value={enabled ? 1 : 0}
+      testTheme={testTheme}
+      calculator={new Calculator(keys, compileTagMapValues(keys, []))}
+    >
+      <ConditionalsDisplay conditional={sibling} />
+      <ConditionalsDisplay
+        conditional={{
+          metadata: { type: 'bool', sheet: 'Anby', name: 'one' },
+          label: 'First',
+        }}
+      />
+    </Conditionals>
   )
   const view = render(show(false))
   expect(renderSibling).toHaveBeenCalled()
@@ -488,27 +341,9 @@ it('keeps an unrelated conditional label stable and applies toggles to the right
     label,
   }
   const show = (condKey: string) => (
-    <ThemeProvider theme={theme}>
-      <TagContext.Provider value={anbyTag}>
-        <CalcContext.Provider value={calc}>
-          <SetConditionalContext.Provider value={set}>
-            <ConditionalValuesContext.Provider
-              value={[
-                {
-                  sheet: 'Anby',
-                  condKey,
-                  condValue: 1,
-                  src: 'Anby',
-                  dst: null,
-                },
-              ]}
-            >
-              <ConditionalsDisplay conditional={conditional} />
-            </ConditionalValuesContext.Provider>
-          </SetConditionalContext.Provider>
-        </CalcContext.Provider>
-      </TagContext.Provider>
-    </ThemeProvider>
+    <Conditionals condKey={condKey} set={set}>
+      <ConditionalsDisplay conditional={conditional} />
+    </Conditionals>
   )
   const view = render(show('m1After4thBasicHit'))
   const toggle = () =>

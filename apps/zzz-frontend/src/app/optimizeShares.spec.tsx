@@ -1,12 +1,8 @@
 import { objKeyMap } from '@genshin-optimizer/common/util'
-import {
-  allDiscSlotKeys,
-  discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import {
   type BuildGear,
   getTeamTarget,
-  importZOOD,
   initialWengine,
   type TargetHit,
   ZzzDatabase,
@@ -15,6 +11,7 @@ import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addDisc } from './gearTestUtils'
 import { renderOptimize, setupAnby } from './optimizeTestUtils'
 
 afterEach(() => {
@@ -49,12 +46,9 @@ function setup(...hits: TargetHit[]) {
   const gear = (level: number, anomaly = false): BuildGear => ({
     wengineId,
     discIds: objKeyMap(allDiscSlotKeys, (slotKey) =>
-      database.discs.new({
-        slotKey,
+      addDisc(database, slotKey, {
         setKey: Number(slotKey) <= 4 ? 'AstralVoice' : 'BloodwingNocturne',
-        rarity: 'S',
         level,
-        mainStatKey: discSlotToMainStatKeys[slotKey][0],
         substats: [
           { key: 'pen', upgrades: 1 },
           { key: 'def_', upgrades: 1 },
@@ -64,8 +58,6 @@ function setup(...hits: TargetHit[]) {
           },
         ],
         location: level ? '' : 'Anby',
-        lock: false,
-        trash: false,
       })
     ),
   })
@@ -449,7 +441,7 @@ it('names the target in its row and in older results, without outdating current 
   view.unmount()
 
   const reloaded = new ZzzDatabase(1, database.storage, validation)
-  const again = await renderOptimize(reloaded)
+  await renderOptimize(reloaded)
   expect(
     screen.getByRole('button', { name: /^Target Outside of Stun 2 hits$/ })
   ).toBeTruthy()
@@ -463,27 +455,6 @@ it('names the target in its row and in older results, without outdating current 
   expect(
     screen.getByRole('button', { name: /^Target .*Turbo Volt.* \+1 more hit$/ })
   ).toBeTruthy()
-
-  // A backup has both names.
-  act(() => {
-    reloaded.teams.setTargetName('Anby', 'Backup')
-  })
-  const restored = new ZzzDatabase(
-    1,
-    setupAnby({}).database.storage,
-    validation
-  )
-  importZOOD(
-    restored,
-    JSON.parse(JSON.stringify(reloaded.exportZOOD())),
-    false,
-    false
-  )
-  expect(target(restored).name).toBe('Backup')
-  expect(
-    restored.generatedBuildList.values.map(({ targetName }) => targetName)
-  ).toEqual(['Stun window', 'Stun window'])
-  again.unmount()
 })
 
 it('suggests a short name for a build of a target without one', async () => {

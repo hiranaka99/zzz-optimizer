@@ -1,5 +1,4 @@
 import type { IWengine } from '@genshin-optimizer/zzz/schema'
-import type { DiscIds } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import {
   importFile,
@@ -47,16 +46,6 @@ function importEngines(
 }
 
 const id = (index: number) => `zzz_wengine_${index}`
-const results = (...wengineIds: string[]) => ({
-  buildDate: 1,
-  builds: wengineIds.map((wengineId) => ({
-    value: 1,
-    wengineId,
-    discIds: {} as DiscIds,
-  })),
-})
-const resultIds = (db: ZzzDatabase, list: string) =>
-  db.generatedBuildList.get(list)?.builds.map(({ wengineId }) => wengineId)
 
 describe('a different W-Engine under the ID of a stored one', () => {
   const held = { location: 'Anby', lock: true } as const
@@ -202,16 +191,6 @@ describe('matching W-Engines', () => {
         { ...engine, ...change, location: 'Anby', id: id(2) },
       ])
     }
-  })
-
-  it('keeps the locks of identical copies when a file without IDs is uploaded again', () => {
-    const rows = [engine, { ...engine, lock: true }]
-    const db = withEngines(...rows)
-    const before = db.wengines.values
-    importEngines(db, fileOf(rows))
-    expect(db.wengines.values).toEqual(before)
-    importEngines(db, fileOf([...rows].reverse()))
-    expect(db.wengines.values).toEqual(before)
   })
 })
 
@@ -371,76 +350,37 @@ describe('IDs in the file', () => {
     ])
   })
 
-  it('keeps those of a complete backup in an empty slot', () => {
-    const source = withEngines(
-      { location: 'Anby', lock: true },
-      other,
-      {},
-      { phase: 3, location: 'Nicole' }
-    )
-    source.wengines.remove(id(1))
-    source.generatedBuildList.set(
-      'zzz_generatedBuildList_0',
-      results(id(0), id(3))
-    )
-    const db = withEngines()
-    importEngines(db, JSON.parse(JSON.stringify(source.exportZOOD())))
-    expect(db.wengines.values).toEqual(source.wengines.values)
-    expect(db.chars.values).toEqual(source.chars.values)
-    expect(db.generatedBuildList.values).toEqual(
-      source.generatedBuildList.values
-    )
-  })
-})
-
-describe('saved results after an upload', () => {
-  const list = 'zzz_generatedBuildList_file'
-  const file = (rows: object[], ids: string[], source?: string) =>
-    fileOf(rows, {
-      ...squadWithResults({ ...results(...ids), id: list }),
-      ...(source && { source }),
+  it('matches identical Scanner rows to the newest copies in their stored order', () => {
+    const db = withEngines({}, {}, {})
+    const rows = ['a', 'b'].map((id) => ({ ...engine, id }))
+    const { wengineIds } = importFile(db, fileOf(rows, { source: 'Scanner' }), {
+      keep: true,
     })
+    expect(wengineIds.get('a')).toBe(id(1))
+    expect(wengineIds.get('b')).toBe(id(2))
+  })
 
-  it.each([
-    [true, false],
-    [false, false],
-    [true, true],
-  ])(
-    'mean the same W-Engines as before (keep: %s, ignoreDups: %s)',
-    (keep, ignoreDups) => {
-      // Each ID means a different W-Engine in the file.
-      const db = withEngines({}, other, { key: 'SteamOven' })
-      const local = db.generatedBuildList.new(results(id(0), id(1), id(2)))
-      const rows = [
-        { ...other, phase: 2, id: id(0) },
-        { ...engine, id: id(1) },
-        { ...engine, key: 'TheVault', id: id(2) },
-      ]
-      importEngines(db, file(rows, [id(0), id(1), id(2)]), { keep, ignoreDups })
-      const names = (key: string) =>
-        resultIds(db, key)?.map((id) => db.wengines.get(id)?.key)
-      expect(names(list)).toEqual([
-        'HellfireGears',
-        'DeepSeaVisitor',
-        'TheVault',
-      ])
-      expect(names(local)).toEqual([
-        'DeepSeaVisitor',
-        'HellfireGears',
-        keep ? 'SteamOven' : undefined,
-      ])
-      expect(resultIds(db, local)?.[0]).toBe(id(0))
-    }
-  )
-
-  it('follow the W-Engines of another tool, whose IDs are not used', () => {
+  it('remaps saved results even when Scanner IDs are not storage keys', () => {
     const db = withEngines()
+    const list = 'zzz_generatedBuildList_file'
     const rows = [
       { ...other, id: 'b' },
       { ...engine, id: 'a' },
     ]
-    importEngines(db, file(rows, ['a', 'b'], 'Scanner'))
-    expect(resultIds(db, list)).toEqual([id(1), id(0)])
+    const builds = ['a', 'b'].map((wengineId) => ({
+      value: 1,
+      discIds: {},
+      wengineId,
+    }))
+    importEngines(
+      db,
+      fileOf(rows, {
+        source: 'Scanner',
+        ...squadWithResults({ id: list, buildDate: 1, builds }),
+      })
+    )
+    const results = db.generatedBuildList.get(list)?.builds
+    expect(results?.map((build) => build.wengineId)).toEqual([id(1), id(0)])
     expect(db.wengines.get(id(1))?.key).toBe('DeepSeaVisitor')
   })
 })

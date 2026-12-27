@@ -2,6 +2,7 @@ import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   allDiscSlotKeys,
+  type DiscSlotKey,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '../Database'
@@ -17,20 +18,22 @@ describe('GeneratedBuildListDataManager', () => {
     generatedBuildList = database.generatedBuildList
   })
 
-  function createValidDiscIds() {
-    return objKeyMap(allDiscSlotKeys, (slotKey) => {
-      return database.discs.new({
-        setKey: 'FangedMetal',
-        rarity: 'S',
-        level: 0,
-        slotKey,
-        mainStatKey: discSlotToMainStatKeys[slotKey][0],
-        substats: [],
-        location: '',
-        lock: false,
-        trash: false,
-      })
+  function createDisc(slotKey: DiscSlotKey) {
+    return database.discs.new({
+      setKey: 'FangedMetal',
+      rarity: 'S',
+      level: 0,
+      slotKey,
+      mainStatKey: discSlotToMainStatKeys[slotKey][0],
+      substats: [],
+      location: '',
+      lock: false,
+      trash: false,
     })
+  }
+
+  function createValidDiscIds() {
+    return objKeyMap(allDiscSlotKeys, createDisc)
   }
 
   it.each(['disc', 'W-Engine'])(
@@ -128,42 +131,25 @@ describe('GeneratedBuildListDataManager', () => {
 
   it('should remove invalid wengineId', () => {
     const discIds = createValidDiscIds()
-    const invalid = {
+    const result = generatedBuildList.validate({
       builds: [{ value: 100, wengineId: 'INVALID_ID', discIds }],
       buildDate: 12345,
-    }
-    const result = generatedBuildList['validate'](invalid)
+    })
+    expect(result?.builds[0]?.discIds).toEqual(discIds)
     expect(result?.builds[0]?.wengineId).toBeUndefined()
   })
 
   it('should filter invalid disc IDs from discIds', () => {
-    const validDiscId = database.discs.new({
-      setKey: 'FangedMetal',
-      rarity: 'S',
-      level: 0,
-      slotKey: '1',
-      mainStatKey: 'hp',
-      substats: [],
-      location: '',
-      lock: false,
-      trash: false,
-    })
-
-    const discIds = {
-      '1': validDiscId,
-      '2': 'INVALID_ID',
-      '3': 'INVALID_ID',
-      '4': 'INVALID_ID',
-      '5': 'INVALID_ID',
-      '6': 'INVALID_ID',
-    }
-
-    const invalid = {
+    const validDiscId = createDisc('1')
+    const discIds = objKeyMap(allDiscSlotKeys, (slot) =>
+      slot === '1' ? validDiscId : 'INVALID_ID'
+    )
+    const result = generatedBuildList.validate({
       builds: [{ value: 100, discIds }],
       buildDate: 12345,
-    }
-    const result = generatedBuildList['validate'](invalid)
+    })
     expect(result?.builds[0]?.discIds['1']).toBe(validDiscId)
-    expect(result?.builds[0]?.discIds['2']).toBeUndefined()
+    for (const slot of allDiscSlotKeys.slice(1))
+      expect(result?.builds[0]?.discIds[slot]).toBeUndefined()
   })
 })

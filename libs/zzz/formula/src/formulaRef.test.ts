@@ -108,6 +108,7 @@ describe('FormulaRef catalog invariants', () => {
 
   it('allows overlays on generic inst and not on ability-stamped entries', () => {
     const inst = formulaCatalog.Anby!.standardDmgInst
+    expect(isGenericDmgInstName(inst.name)).toBe(true)
     expect(inst.overlays?.damageType1).toBe(true)
     expect(inst.overlays?.damageType2).toBe(true)
     expect(

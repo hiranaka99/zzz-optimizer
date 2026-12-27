@@ -1,6 +1,10 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  type ICachedDisc,
+  initialWengine,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageCharacter from '@genshin-optimizer/zzz/page-characters'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -32,6 +36,7 @@ import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
+import { addDisc } from './gearTestUtils'
 
 const i18n = createInstance()
 beforeAll(async () => {
@@ -209,24 +214,30 @@ it('waits for a screenshot to open the editor and queues each pasted image once'
   expect(screen.getByAltText('Cropped Drive Disc details')).toBeTruthy()
 })
 
+function addEditorDisc(
+  db: ZzzDatabase,
+  id: string,
+  change: Partial<ICachedDisc> = {}
+) {
+  addDisc(db, '4', {
+    id,
+    setKey: 'AstralVoice',
+    substats: [
+      { key: 'atk_', upgrades: 1 },
+      { key: 'def_', upgrades: 1 },
+      { key: 'crit_', upgrades: 1 },
+    ],
+    ...change,
+  })
+}
+
 async function openDiscEditor(mode: 'empty' | 'spare' | 'equipped') {
   const db = new ZzzDatabase(1, createTestDBStorage())
   const onClose = vi.fn()
   if (mode !== 'empty')
-    db.discs.set(mode, {
-      setKey: 'AstralVoice',
-      rarity: 'S',
-      slotKey: '4',
-      mainStatKey: 'hp_',
-      level: 0,
-      substats: [
-        { key: 'atk_', upgrades: 1 },
-        { key: 'def_', upgrades: 1 },
-        { key: 'crit_', upgrades: 1 },
-      ],
+    addEditorDisc(db, mode, {
       location: mode === 'equipped' ? 'Anby' : '',
       lock: mode === 'equipped',
-      trash: false,
     })
   const view = render(
     page(
@@ -400,21 +411,7 @@ it('keeps idle agent cards still and shows updated mindscapes before opening the
 
 it('selects the exact disc ID even when it matches a slot number', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  db.discs.set('4', {
-    setKey: 'AstralVoice',
-    rarity: 'S',
-    slotKey: '4',
-    mainStatKey: 'hp_',
-    level: 0,
-    substats: [
-      { key: 'atk_', upgrades: 1 },
-      { key: 'def_', upgrades: 1 },
-      { key: 'crit_', upgrades: 1 },
-    ],
-    location: '',
-    lock: false,
-    trash: false,
-  })
+  addEditorDisc(db, '4')
   const onChangeId = vi.fn()
   const onClose = vi.fn()
   render(
@@ -442,17 +439,7 @@ it('sorts the discs to swap in the order of the Discs page, after the equipped o
   })
   const add = (setKey: DiscSetKey, level: number) => {
     vi.advanceTimersByTime(1000)
-    return db.discs.new({
-      setKey,
-      rarity: 'S',
-      slotKey: '4',
-      mainStatKey: 'hp_',
-      level,
-      substats: [],
-      location: '',
-      lock: false,
-      trash: false,
-    })
+    return addDisc(db, '4', { setKey, level, substats: [] })
   }
   add('SwingJazz', 12)
   add('PufferElectro', 9)
@@ -530,40 +517,10 @@ it('shows the full count in both swap dialogs, including totals and filtered tot
   // Add 8 slot-4 discs (6 AstralVoice, 2 SwingJazz) and 1 slot-1 disc so the
   // dialog paginates at the default xs breakpoint (6 per page) and ignores other slots.
   for (let i = 0; i < 6; i++)
-    db.discs.new({
-      setKey: 'AstralVoice',
-      rarity: 'S',
-      slotKey: '4',
-      mainStatKey: 'hp_',
-      level: 15 - i,
-      substats: [],
-      location: '',
-      lock: false,
-      trash: false,
-    })
+    addDisc(db, '4', { setKey: 'AstralVoice', level: 15 - i, substats: [] })
   for (let i = 0; i < 2; i++)
-    db.discs.new({
-      setKey: 'SwingJazz',
-      rarity: 'A',
-      slotKey: '4',
-      mainStatKey: 'hp_',
-      level: 3 - i,
-      substats: [],
-      location: '',
-      lock: false,
-      trash: false,
-    })
-  db.discs.new({
-    setKey: 'AstralVoice',
-    rarity: 'S',
-    slotKey: '1',
-    mainStatKey: 'hp',
-    level: 15,
-    substats: [],
-    location: '',
-    lock: false,
-    trash: false,
-  })
+    addDisc(db, '4', { rarity: 'A', level: 3 - i, substats: [] })
+  addDisc(db, '1', { setKey: 'AstralVoice', level: 15, substats: [] })
 
   const discView = render(
     page(
@@ -697,21 +654,7 @@ async function openAgentEditor() {
     ['own', 'SwingJazz', 'Anby'],
     ['theirs', 'AstralVoice', 'Billy'],
   ] as const)
-    db.discs.set(id, {
-      setKey,
-      rarity: 'S',
-      slotKey: '4',
-      mainStatKey: 'hp_',
-      level: 0,
-      substats: [
-        { key: 'atk_', upgrades: 1 },
-        { key: 'def_', upgrades: 1 },
-        { key: 'crit_', upgrades: 1 },
-      ],
-      location,
-      lock: false,
-      trash: false,
-    })
+    addEditorDisc(db, id, { setKey, location })
   db.wengines.set('engine', {
     ...initialWengine('SteamOven'),
     location: 'Billy',

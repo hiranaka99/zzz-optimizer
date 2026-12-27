@@ -1,40 +1,16 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageWengine from '@genshin-optimizer/zzz/page-wengines'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { createInstance } from 'i18next'
-import { I18nextProvider } from 'react-i18next'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import common from '../../../../libs/common/localization/assets/locales/en/common.json'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
-import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
-import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 
-const i18n = createInstance()
-beforeAll(async () => {
-  await i18n.init({
-    lng: 'en',
-    resources: {
-      en: { common, charNames_gen, disc, page_wengine, ui, wengineNames_gen },
-    },
-  })
-})
+import { renderPage } from './characterTestUtils'
+
 function renderInventory(database: ZzzDatabase) {
-  return render(
-    <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider
-          value={{ database, databases: [database], setDatabase: () => {} }}
-        >
-          <PageWengine />
-        </DatabaseContext.Provider>
-      </ThemeProvider>
-    </I18nextProvider>
-  )
+  return renderPage(database, { element: <PageWengine />, route: '/wengines' })
 }
 
 async function startAdd() {
@@ -1039,11 +1015,7 @@ it('returns focus to an edited W-Engine without scrolling to its new place', asy
   })
   renderInventory(db)
   const edit = screen.getByRole('button', { name: /^Edit The Vault,/ })
-  await act(async () => edit.focus())
-  fireEvent.click(edit)
-  const editor = within(
-    await screen.findByRole('dialog', { name: 'Edit W-Engine' })
-  )
+  const editor = within(await startEdit())
   const level = editor.getByRole('spinbutton', { name: 'Level' })
   fireEvent.change(level, { target: { value: '60' } })
   fireEvent.blur(level)

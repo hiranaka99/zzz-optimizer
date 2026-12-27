@@ -32,9 +32,12 @@ export function squadWithResults(
   }
 }
 
+export const file = (db: ZzzDatabase, more: object = {}) =>
+  JSON.parse(JSON.stringify({ ...db.exportZOOD(), ...more }))
+
 /** The export as it would be written to a file, without the last edit. */
 export function content(db: ZzzDatabase) {
-  const { dbMeta, ...rest } = JSON.parse(JSON.stringify(db.exportZOOD()))
+  const { dbMeta, ...rest } = file(db)
   const { lastEdit, ...meta } = dbMeta
   return { ...rest, dbMeta: meta }
 }
@@ -59,7 +62,7 @@ export function stopClock() {
 export type UploadOptions = { keep?: boolean; ignoreDups?: boolean }
 
 /** Imports the file, and checks that the preview and a reload agree with it. */
-export function importFile(
+export function importWithPreview(
   db: ZzzDatabase,
   file: Parameters<typeof importZOOD>[1],
   { keep = false, ignoreDups = false }: UploadOptions = {}
@@ -78,5 +81,9 @@ export function importFile(
   expect(content(importedDatabase)).toEqual(content(db))
   // Only confirming a preview saves the order of the discs.
   expect(unordered(new ZzzDatabase(1, db.storage))).toEqual(unordered(db))
-  return importResult
+  return { importedDatabase, importResult }
+}
+
+export function importFile(...args: Parameters<typeof importWithPreview>) {
+  return importWithPreview(...args).importResult
 }

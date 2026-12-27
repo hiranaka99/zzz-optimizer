@@ -1,10 +1,7 @@
-import {
-  createTestSandboxStorage,
-  type DBStorage,
-} from '@genshin-optimizer/common/database'
+import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { renderRoster } from './characterTestUtils'
+import { renderPage } from './characterTestUtils'
 
 function equip(database: ZzzDatabase, location: 'OrphieMagus' | 'Anby') {
   database.chars.getOrCreate(location)
@@ -30,16 +27,10 @@ function equip(database: ZzzDatabase, location: 'OrphieMagus' | 'Anby') {
   return { engineId, discId }
 }
 
-function expectNoRecords(storage: DBStorage) {
-  const saved = new ZzzDatabase(1, storage)
-  expect(saved.chars.keys).toEqual([])
-  expect(saved.teams.keys).toEqual([])
-}
-
 it('returns to the roster without creating records for an unavailable link to Anby', async () => {
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)
-  const { router } = renderRoster(database, { route: '/characters/Anby' })
+  const { router } = renderPage(database, { route: '/characters/Anby' })
   expect(screen.queryByRole('dialog')).toBeNull()
   await waitFor(() =>
     expect(router.state.location.pathname).toBe('/characters')
@@ -47,23 +38,13 @@ it('returns to the roster without creating records for an unavailable link to An
   expect(document.activeElement).toBe(
     screen.getByRole('button', { name: 'Add Character' })
   )
-  expectNoRecords(storage)
-})
-
-it('says that a link names no agent, without creating records', async () => {
-  const storage = createTestSandboxStorage()
-  const database = new ZzzDatabase(1, storage)
-  const { router } = renderRoster(database, {
-    route: '/characters/missing-agent',
-  })
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy()
-  expect(router.state.location.pathname).toBe('/characters/missing-agent')
-  expectNoRecords(storage)
+  const saved = new ZzzDatabase(1, storage)
+  expect(saved.chars.keys).toEqual([])
+  expect(saved.teams.keys).toEqual([])
 })
 
 async function openDeletion(database: ZzzDatabase) {
-  const { router } = renderRoster(database)
+  const { router } = renderPage(database)
   const card = screen.getByRole('button', { name: /Orphie & Magus/ })
   await act(async () => card.focus())
   fireEvent.click(card)

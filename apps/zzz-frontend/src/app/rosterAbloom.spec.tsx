@@ -3,7 +3,7 @@ import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { fireEvent, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { renderRoster } from './characterTestUtils'
+import { renderPage } from './characterTestUtils'
 
 // Nothing here may load a teammate's sheet or labels up front: the editor has
 // to load them itself, as it does in a fresh session.
@@ -24,7 +24,7 @@ it('names the Agent and trigger of teammates’ Abloom hits in a fresh session',
   // The app's own i18n, which gets each Agent's labels with their sheet. It
   // requests the generated texts over HTTP, and this test needs none of them.
   await i18n.changeLanguage('en')
-  renderRoster(database, { translations: i18n })
+  renderPage(database, { translations: i18n })
   vi.stubGlobal('fetch', async () => new Response('{}'))
   fireEvent.click(
     await screen.findByRole('button', { name: /Piper/ }, { timeout: 60000 })

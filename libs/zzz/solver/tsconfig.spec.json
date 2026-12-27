@@ -6,7 +6,6 @@
   },
   "include": [
     "vitest.config.mts",
-    "benchmark.ts",
     "benchmarkInventory.ts",
     "benchmarkSearches.ts",
     "searchBenchmark.ts",

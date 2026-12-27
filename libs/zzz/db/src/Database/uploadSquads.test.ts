@@ -6,7 +6,7 @@ import type { TargetHit } from './DataManagers/TeamDataManager'
 import { getTeamTarget } from './DataManagers/TeamDataManager'
 import { defaultOptConfig } from './defaultOptConfig'
 import { previewZOOD } from './upload'
-import { content, importFile, newDatabase } from './uploadTestUtils'
+import { content, file, importFile, newDatabase } from './uploadTestUtils'
 
 const disc: IDisc = {
   setKey: 'SwingJazz',
@@ -76,9 +76,6 @@ const noSquad = {
   results: undefined,
   note: '',
 }
-
-const file = (db: ZzzDatabase, more: object = {}) =>
-  JSON.parse(JSON.stringify({ ...db.exportZOOD(), ...more }))
 
 /** The stored records of the squads, byte for byte. */
 const squadStorage = (db: ZzzDatabase) =>
@@ -227,9 +224,15 @@ describe('a complete backup', () => {
       const discId = source.discs.new({ ...disc, location: 'Anby', lock: true })
       source.discs.new({ ...disc, trash: true })
       source.discs.remove('zzz_disc_0')
+      source.wengines.new({ ...engine, location: 'Anby', lock: true })
       source.wengines.new({ ...engine, key: 'HellfireGears' })
-      const wengineId = source.wengines.new({ ...engine, location: 'Nicole' })
-      source.wengines.remove('zzz_wengine_0')
+      source.wengines.new(engine)
+      const wengineId = source.wengines.new({
+        ...engine,
+        phase: 3,
+        location: 'Nicole',
+      })
+      source.wengines.remove('zzz_wengine_1')
       const unused = source.optConfigs.new()
       addSquad(source, 'Nicole', 1, { wengineId })
       addSquad(source, 'Anby', 2, { discId, wengineId })
@@ -395,26 +398,32 @@ describe.each([true, false])(
 )
 
 it.each([true, false])(
-  'brings the Stunned state of each hit with a new squad (keep: %s)',
+  'brings the Stunned state of each hit and keeps the current and previous targets distinct (keep: %s)',
   (keep) => {
     const other = newDatabase()
-    const hit = (name: string, stunned: boolean): TargetHit => ({
+    const hit = (name: string, stunned: boolean, count = 2): TargetHit => ({
       ref: { sheet: 'Anby', name, dim: 'standardDmg' },
-      count: 2,
+      count,
       stunned,
     })
     const hits = [
       hit('BasicAttackTurboVolt_0', true),
       hit('BasicAttackTurboVolt_0', false),
-      hit('ChainAttackElectroEngine_0', true),
+      hit('ChainAttackElectroEngine_0', true, 1.5),
     ]
-    other.teams.getOrCreate('Anby')
+    addSquad(other, 'Anby', 1)
     other.teams.setTargetHits('Anby', hits)
-    expect(getTeamTarget(other.teams.get('Anby')!).hits).toEqual(hits)
+    other.teams.setTargetName('Anby', 'Stun window')
+    const search = { targetName: 'Earlier search', hits: hits.slice(1) }
+    other.generatedBuildList.set(other.generatedBuildList.keys[0], search)
     const db = newDatabase()
     importFile(db, file(other), { keep })
     expect(db.teams.get('Anby')).toEqual(other.teams.get('Anby'))
-    expect(getTeamTarget(db.teams.get('Anby')!).hits).toEqual(hits)
+    expect(getTeamTarget(db.teams.get('Anby')!)).toMatchObject({
+      name: 'Stun window',
+      hits,
+    })
+    expect(db.generatedBuildList.values[0]).toMatchObject(search)
     expect(importFile(db, file(other), { keep }).squads.unchanged).toEqual([
       'Anby',
     ])
@@ -686,6 +695,10 @@ describe('saved results after an upload', () => {
       (source) => {
         const db = withGear([0, 1], ['Anby', 'Nicole'], 1)
         const other = withGear([1, 2, 0], ['Billy', 'Ellen', 'Anby'], 3)
+        const stored = db.wengines.keys[1]
+        const local = db.generatedBuildList.keys[1]
+        // Billy's first row upgrades Nicole's W-Engine unless copies are requested.
+        other.wengines.set(other.wengines.keys[0], { phase: 2 })
         importFile(db, file(other, { source }), options)
         const { keep, ignoreDups } = options
         expect(squad(db, 'Nicole')).toEqual(
@@ -700,6 +713,10 @@ describe('saved results after an upload', () => {
         expect(squad(db, 'Anby')).toEqual(
           expected(keep ? 1 : 5, discSets[0], wengines[0])
         )
+        expect(db.generatedBuildList.get(local)?.builds[0].wengineId).toBe(
+          stored
+        )
+        expect(db.wengines.get(stored)?.phase).toBe(ignoreDups ? 1 : 2)
         expect(db.discs.size).toBe(ignoreDups ? 5 : 3)
       }
     )

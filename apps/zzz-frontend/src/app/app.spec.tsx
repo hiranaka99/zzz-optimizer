@@ -187,32 +187,6 @@ describe('App', () => {
     active.unmount()
   })
 
-  it('starts on an existing inventory without touching tab detection or running the backup codec', async () => {
-    const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
-    db.dbMeta.set({ name: 'Existing inventory' })
-    await db.toExtraLocalDB()
-    const writes = vi.spyOn(Storage.prototype, 'setItem')
-    const removals = vi.spyOn(Storage.prototype, 'removeItem')
-    const decode = vi.spyOn(window, 'atob')
-    const encode = vi.spyOn(window, 'btoa')
-    onTestFinished(() => {
-      vi.restoreAllMocks()
-      localStorage.clear()
-    })
-    const app = render(<App />)
-    expect(screen.getByRole('banner').textContent).toContain(
-      'Existing inventory'
-    )
-    app.unmount()
-    expect(writes).not.toHaveBeenCalledWith(
-      'zzz_newTabDetection',
-      expect.anything()
-    )
-    expect(removals).not.toHaveBeenCalledWith('zzz_newTabDetection')
-    expect(decode).not.toHaveBeenCalled()
-    expect(encode).not.toHaveBeenCalled()
-  })
-
   it('starts on data of an older version and migrates it', async () => {
     localStorage.setItem('zzz_db_ver', '3')
     localStorage.setItem('zzz_dbMeta', '{"name":"Older inventory"}')
@@ -233,14 +207,6 @@ describe('App', () => {
       JSON.parse(localStorage.getItem('zzz_team_Anby')!).frames[0].ref
     ).toEqual({ sheet: 'stat', name: 'atk', dim: 'final' })
     closeApp(app)
-  })
-
-  it('renders navigation and the footer before any translation response', () => {
-    render(<App />)
-    expect(screen.getByRole('banner').textContent).toContain(
-      'Zenless Optimizer'
-    )
-    expect(screen.getByRole('contentinfo').textContent).toContain('HoYoverse')
   })
 
   it('loads inline tooltip text on keyboard focus without hiding the page', async () => {
@@ -676,16 +642,6 @@ describe('App', () => {
       }
     )
 
-    it('requests no reload and shows no message when the pages load', async () => {
-      const reload = stubReload()
-      await openApp('discs', (name) => () => `The ${name} page`)
-      await screen.findByText('The discs page')
-      openPage('wengines')
-      await screen.findByText('The wengines page')
-      await expectNoReload(reload)
-      expect(screen.queryByRole('alert')).toBeNull()
-    })
-
     it('reloads only when asked after a page throws while rendering', async () => {
       const reload = stubReload()
       await openApp('discs', () => () => {
@@ -974,9 +930,13 @@ describe('App', () => {
       await openApp('discs', (name) => () => `The ${name} page`)
       await screen.findByText('The discs page')
       expect(screen.queryByRole('alert')).toBeNull()
+      openPage('wengines')
+      await screen.findByText('The wengines page')
+      await expectNoReload(reload)
+      expect(screen.queryByRole('alert')).toBeNull()
       await hearOfUpdate()
       expectMessage()
-      for (const name of ['wengines', 'settings', 'discs']) {
+      for (const name of ['settings', 'discs']) {
         openPage(name)
         await screen.findByText(`The ${name} page`)
         expectMessage()

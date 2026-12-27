@@ -1,7 +1,4 @@
-import {
-  allDiscSlotKeys,
-  discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import {
   deleteData,
   initialWengine,
@@ -21,6 +18,7 @@ import {
   searchEnemies,
   thrall,
 } from './enemyPickerTestUtils'
+import { addDisc } from './gearTestUtils'
 import {
   openBuildsTab,
   renderOptimize,
@@ -322,16 +320,10 @@ it('outdates finished results only when a pick changes values', async () => {
   targetTurboVolt(database)
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
   for (const slotKey of allDiscSlotKeys)
-    database.discs.new({
-      slotKey,
+    addDisc(database, slotKey, {
       setKey: 'AstralVoice',
-      rarity: 'S',
       level: 15,
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
       substats: [],
-      location: '',
-      lock: false,
-      trash: false,
     })
   // The values of the example boss, typed by hand in another order.
   database.teams.setEnemy('Anby', {

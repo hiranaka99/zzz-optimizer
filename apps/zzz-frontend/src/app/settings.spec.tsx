@@ -23,6 +23,7 @@ import {
   linked,
   openUpload,
   otherTabEvent,
+  rejectWrites,
   savedSlot,
   settings,
   stubLiveImport,
@@ -75,17 +76,7 @@ it('measures UTF-8 storage after render without allocating blobs or encoded copi
 it('confirms an upload without rewriting unchanged equipment or repeating its backup', async () => {
   const storage = new DBLocalStorage(localStorage)
   const db = new ZzzDatabase(1, storage)
-  const id = db.discs.new({
-    setKey: 'FangedMetal',
-    rarity: 'S',
-    level: 0,
-    slotKey: '1',
-    mainStatKey: 'hp',
-    substats: [],
-    location: 'Anby',
-    lock: false,
-    trash: false,
-  })
+  const id = db.discs.new({ ...disc, location: 'Anby' })
   const view = settings()
   fireEvent.click(screen.getAllByText('Upload')[0])
   fireEvent.change(await screen.findByRole('textbox'), {
@@ -177,17 +168,7 @@ it('downloads a multi-megabyte JSON Blob and restores every disc', async () => {
   source.dbMeta.set({ name: 'Music 🎵' })
   // Long IDs exercise large files without needing thousands of records.
   for (let i = 0; i < 512; i++) {
-    source.discs.set(`zzz_disc_${i}_${'d'.repeat(4096)}`, {
-      setKey: 'FangedMetal',
-      rarity: 'S',
-      level: 0,
-      slotKey: '1',
-      mainStatKey: 'hp',
-      substats: [],
-      location: '',
-      lock: false,
-      trash: false,
-    })
+    source.discs.set(`zzz_disc_${i}_${'d'.repeat(4096)}`, disc)
   }
   await source.toExtraLocalDB()
   settings()
@@ -239,11 +220,7 @@ it('persists an inactive rename even when another tab edits the active slot duri
   new ZzzDatabase(1, new DBLocalStorage(localStorage)).dbMeta.set({
     name: 'Elsewhere',
   })
-  const key = 'zzz_databaseRevision'
-  localStorage.setItem(key, 'other')
-  act(() => {
-    window.dispatchEvent(new StorageEvent('storage', { key }))
-  })
+  changeRevision()
   await waitFor(() =>
     expect(localStorage.getItem('zzz_extraDatabaseSummary_2')).toContain(
       'After'
@@ -251,7 +228,7 @@ it('persists an inactive rename even when another tab edits the active slot duri
   )
   expect(screen.getByDisplayValue('Elsewhere')).toBeTruthy()
   expect(screen.getByDisplayValue('After')).toBeTruthy()
-  expect(localStorage.getItem(key)).not.toBe('other')
+  expect(localStorage.getItem('zzz_databaseRevision')).not.toBe('other')
   view.unmount()
   settings()
   expect(screen.getByDisplayValue('After')).toBeTruthy()
@@ -276,7 +253,7 @@ it('rejects a conflicting inactive rename and shows the winning edit', async () 
     })
   )
   localStorage.removeItem('zzz_extraDatabaseSummary_2')
-  localStorage.setItem('zzz_databaseRevision', 'other')
+  changeRevision(false)
   await waitFor(() => expect(alert).toHaveBeenCalledOnce())
   expect(screen.getByDisplayValue('Winner')).toBeTruthy()
   expect(ZzzDatabase.loadBackup(2).zzz_dbMeta).toContain('Winner')
@@ -292,13 +269,7 @@ it('keeps the pre-sync copy and restores a failed inactive deletion before a ret
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
   settings()
-  const write = Storage.prototype.setItem
-  const writes = vi
-    .spyOn(Storage.prototype, 'setItem')
-    .mockImplementation(function (this: Storage, key, value) {
-      if (key === 'zzz_extraDatabase_2') throw Error('Storage full')
-      write.call(this, key, value)
-    })
+  const writes = rejectWrites('zzz_extraDatabase_2', Error('Storage full'))
   fireEvent.click(screen.getAllByText('Delete')[1])
   await waitFor(() => expect(alert).toHaveBeenCalledOnce())
   expect(localStorage.getItem(backup)).toBe('original')
@@ -402,6 +373,7 @@ const listItems = (label: string) =>
 it('counts rejected discs in the upload preview, names what is unknown and warns about removals', async () => {
   const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
   db.discs.new({ ...disc, setKey: 'SwingJazz' })
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
   settings()
   const markup = '<strong>$t(count.new)</strong> & {{type}}'
   const long = 'x'.repeat(5000)
@@ -414,45 +386,6 @@ it('counts rejected discs in the upload preview, names what is unknown and warns
       { ...disc, setKey: long },
       { ...disc, slotKey: '4', mainStatKey: 'pen_' },
       { ...disc, substats: [{ key: 'hp', upgrades: 1 }] },
-      null,
-    ],
-  })
-  expect(screen.getByText(/^Invalid:/).textContent).toBe('Invalid: 7 / 8')
-  expect(listItems('Reasons')).toEqual([
-    'Unknown set: NewSet × 2',
-    `Unknown set: ${markup} · Unknown rarity: missing`,
-    `Unknown set: ${'x'.repeat(60)}…`,
-    'Main stat not possible in slot 4: pen_',
-    'Main stat is also a substat: hp',
-    'Entry could not be read',
-  ])
-  const rows = screen.getAllByRole<HTMLTextAreaElement>('textbox')[1]
-  expect(rows.disabled).toBe(true)
-  expect(rows.value).toContain(`"setKey": "${'x'.repeat(60)}…"`)
-  expect(screen.getByText('Removed:').textContent).toBe('Removed: 1')
-  const warning =
-    "Invalid discs don't count as present in the import. A disc you still own can be removed if its entry was rejected."
-  expect(screen.getByText(warning)).toBeTruthy()
-  fireEvent.click(screen.getByText('Delete items not in import'))
-  expect(screen.queryByText('Removed:')).toBeNull()
-  expect(screen.queryByText(warning)).toBeNull()
-  expect(screen.getByText(/^Invalid:/)).toBeTruthy()
-})
-
-it('lists unknown and unreadable substats in the upload preview without duplicate key warnings', async () => {
-  const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
-  settings()
-  const markup = '<strong>$t(count.new)</strong> & {{type}}'
-  const long = 'x'.repeat(5000)
-  await previewUpload({
-    discs: [
-      {
-        ...disc,
-        substats: [
-          { key: 'crit_', upgrades: 2 },
-          { key: '', upgrades: 0 },
-        ],
-      },
       {
         ...disc,
         substats: [
@@ -465,17 +398,35 @@ it('lists unknown and unreadable substats in the upload preview without duplicat
       { ...disc, substats: [{ upgrades: 1 }] },
       { ...disc, substats: [{ key: 'crit_', upgrades: 1 }, null] },
       { ...disc, substats: 'bad' },
+      null,
     ],
   })
-  expect(screen.getByText(/^Invalid:/).textContent).toBe('Invalid: 6 / 7')
+  expect(screen.getByText(/^Invalid:/).textContent).toBe('Invalid: 13 / 14')
   expect(listItems('Reasons')).toEqual([
+    'Unknown set: NewSet × 2',
+    `Unknown set: ${markup} · Unknown rarity: missing`,
+    `Unknown set: ${'x'.repeat(60)}…`,
+    'Main stat not possible in slot 4: pen_',
+    'Main stat is also a substat: hp',
     'Unknown substat: shear_ · Unknown substat: madeUpStat',
     `Unknown substat: ${markup}`,
     `Unknown substat: ${'x'.repeat(60)}…`,
     'Unknown substat: missing',
     'Substats could not be read × 2',
+    'Entry could not be read',
   ])
   expect(errors).not.toHaveBeenCalled()
+  const rows = screen.getAllByRole<HTMLTextAreaElement>('textbox')[1]
+  expect(rows.disabled).toBe(true)
+  expect(rows.value).toContain(`"setKey": "${'x'.repeat(60)}…"`)
+  expect(screen.getByText('Removed:').textContent).toBe('Removed: 1')
+  const warning =
+    "Invalid discs don't count as present in the import. A disc you still own can be removed if its entry was rejected."
+  expect(screen.getByText(warning)).toBeTruthy()
+  fireEvent.click(screen.getByText('Delete items not in import'))
+  expect(screen.queryByText('Removed:')).toBeNull()
+  expect(screen.queryByText(warning)).toBeNull()
+  expect(screen.getByText(/^Invalid:/)).toBeTruthy()
 })
 
 /** The lines of a section of the upload preview, without its heading. */
@@ -679,15 +630,19 @@ it('explains each combination of the options, and does that', async () => {
 })
 
 it.each([true, false])(
-  'previews which squads and notes an upload replaces, and stores exactly that (Delete items not in import: %s)',
+  'previews which squads, notes and gear protection settings change and saves them (Delete items not in import: %s)',
   async (replace) => {
     const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
     addSquad(db, 'Billy')
     addSquad(db, 'JuFufu')
-    db.charMeta.set('JuFufu', { description: 'Mine' })
+    db.charMeta.set('Anby', { description: 'Mine' })
+    db.charMeta.set('Billy', { keepGear: true })
+    db.charMeta.set('JuFufu', { description: 'Mine', keepGear: true })
     const source = new ZzzDatabase(2, new SandboxStorage())
     addSquad(source, 'Anby', 1)
     addSquad(source, 'JuFufu', 2)
+    source.charMeta.set('Anby', { description: 'Mine', keepGear: true })
+    source.charMeta.set('Billy', { keepGear: false })
     source.charMeta.set('JuFufu', { description: 'Theirs' })
     settings()
     await previewUpload({ ...source.exportZOOD(), source: 'Scan' })
@@ -711,6 +666,10 @@ it.each([true, false])(
             'Not in Import (kept): 1',
             'Merged Total: 2 -> 3',
           ]),
+      'The import turns on "Keep this Agent\'s gear" for: Anby',
+      ...(replace
+        ? ['The import turns off "Keep this Agent\'s gear" for: Billy']
+        : []),
     ])
     fireEvent.click(screen.getByText('Update Database'))
     await waitFor(() => expect(savedSlot(1).teams.size).toBe(3))
@@ -728,43 +687,7 @@ it.each([true, false])(
     expect(saved.charMeta.get('JuFufu').description).toBe(
       replace ? 'Theirs' : 'Mine'
     )
-  }
-)
-
-it.each([true, false])(
-  'previews whose gear protection an upload turns on or off, and stores that (Delete items not in import: %s)',
-  async (replace) => {
-    const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
-    db.charMeta.set('Anby', { description: 'Mine' })
-    db.charMeta.set('Billy', { keepGear: true })
-    db.charMeta.set('JuFufu', { description: 'Mine', keepGear: true })
-    const source = new ZzzDatabase(2, new SandboxStorage())
-    source.charMeta.set('Anby', { description: 'Mine', keepGear: true })
-    source.charMeta.set('Billy', { keepGear: false })
-    source.charMeta.set('JuFufu', { description: 'Theirs' })
-    settings()
-    await previewUpload({ ...source.exportZOOD(), source: 'Scan' })
-    if (!replace)
-      fireEvent.click(screen.getByText('Delete items not in import'))
-    expect(previewSection('Squads:')).toEqual([
-      'Squads: 0',
-      'New: 0 / 0',
-      'Unchanged: 0 / 0',
-      'Replaced: 0 / 0',
-      'Merged Total: 0 -> 0',
-      ...(replace
-        ? [
-            'The import replaces the note of: Ju Fufu',
-            'The import turns on "Keep this Agent\'s gear" for: Anby',
-            'The import turns off "Keep this Agent\'s gear" for: Billy',
-          ]
-        : ['The import turns on "Keep this Agent\'s gear" for: Anby']),
-    ])
-    fireEvent.click(screen.getByText('Update Database'))
-    await waitFor(() =>
-      expect(savedSlot(1).charMeta.get('Anby').keepGear).toBe(true)
-    )
-    const saved = savedSlot(1)
+    expect(saved.charMeta.get('Anby').keepGear).toBe(true)
     expect(saved.charMeta.get('Billy').keepGear).toBe(!replace)
     expect(saved.charMeta.get('JuFufu').keepGear).toBe(true)
   }
@@ -793,112 +716,62 @@ it('names unknown Agents and W-Engines as invalid', async () => {
   expect(previewSection('Agents:')).toContain('Invalid: 1 / 2')
 })
 
-it.each([true, false])(
-  'previews squads imported without unknown teammates and stores them cleanly (Delete items not in import: %s)',
-  async (replace) => {
-    const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
-    addSquad(db, 'JuFufu', 1)
-    db.teams.setTeammate('JuFufu', 'Billy', 0)
-    db.teams.set('JuFufu', { enemyDef: 100 })
-    db.teams.set('Billy', {
-      teammates: [{ characterKey: 'Billy' }, { characterKey: 'Nicole' }],
-      enemyDef: 300,
-    })
+it('shows gear protection changes even when the file contains no squads', async () => {
+  settings()
+  await previewUpload({ charMetas: [{ id: 'Anby', keepGear: true }] })
+  expect(previewSection('Squads:')).toEqual([
+    'Squads: 0',
+    'New: 0 / 0',
+    'Unchanged: 0 / 0',
+    'Replaced: 0 / 0',
+    'Merged Total: 0 -> 0',
+    'The import turns on "Keep this Agent\'s gear" for: Anby',
+  ])
+})
 
-    const source = new ZzzDatabase(2, new SandboxStorage())
-    addSquad(source, 'Anby', 2)
-    source.teams.set('Anby', { enemyDef: 200 })
-    addSquad(source, 'JuFufu', 3)
-    source.teams.set('JuFufu', { enemyDef: 400 })
-    source.teams.setBangboo('JuFufu', 'Snap')
-    source.teams.set('Billy', {
-      teammates: [{ characterKey: 'Billy' }, { characterKey: 'Nicole' }],
-      enemyDef: 300,
-    })
-
-    const markup = '<strong>$t(count.new)</strong> & {{type}}'
-    const long = 'x'.repeat(5000)
-    const exported = JSON.parse(JSON.stringify(source.exportZOOD()))
-    const anbyTeam = exported.teams.find((t: { id: string }) => t.id === 'Anby')
-    anbyTeam.teammates.push({ characterKey: markup }, { characterKey: long })
-    const jufufuTeam = exported.teams.find(
-      (t: { id: string }) => t.id === 'JuFufu'
-    )
-    jufufuTeam.teammates.push(
-      { characterKey: 'FutureDealer' },
-      { characterKey: 'Nicole' }
-    )
-    jufufuTeam.targetAgent = 'FutureDealer'
-    const billyTeam = exported.teams.find(
-      (t: { id: string }) => t.id === 'Billy'
-    )
-    billyTeam.teammates.splice(1, 0, { characterKey: 'FutureAgent' })
-    exported.teams.push({
-      id: 'NewAgent',
-      teammates: [{ characterKey: 'NewAgent' }, { characterKey: 'Anby' }],
-    })
-
-    settings()
-    await previewUpload({ ...exported, source: 'Scan' })
-    if (!replace)
-      fireEvent.click(screen.getByText('Delete items not in import'))
-
-    expect(previewSection('Squads:')).toEqual([
-      'Squads: 3',
-      'New: 1 / 3',
-      'Unchanged: 1 / 3',
-      ...(replace
-        ? [
-            'Replaced: 1 / 3',
-            'Merged Total: 2 -> 3',
-            'The import replaces the squad, search settings and search results of: Ju Fufu',
-          ]
-        : [
-            'Replaced: 0 / 3',
-            'Different in Import (kept): 1 / 3',
-            'Merged Total: 2 -> 3',
-          ]),
-      'The import leaves out unknown teammates from:',
-    ])
-    expect(listItems('The import leaves out unknown teammates from:')).toEqual([
-      `Anby: ${markup}, ${'x'.repeat(60)}…`,
-      ...(replace ? ['Ju Fufu: FutureDealer'] : []),
-      'Billy: FutureAgent',
-    ])
-
-    fireEvent.click(screen.getByText('Update Database'))
-    await waitFor(() => expect(savedSlot(1).teams.size).toBe(3))
-    const saved = savedSlot(1)
-    expect(saved.teams.get('NewAgent' as never)).toBeUndefined()
-    expect(
-      saved.teams.get('Anby')?.teammates.map((t) => t.characterKey)
-    ).toEqual(['Anby'])
-    expect(saved.teams.get('Anby')?.enemyDef).toBe(200)
-    expect(
-      saved.optConfigs.get(saved.teams.get('Anby')?.teammates[0].optConfigId)
-        ?.levelLow
-    ).toBe(2)
-
-    if (replace) {
-      expect(
-        saved.teams.get('JuFufu')?.teammates.map((t) => t.characterKey)
-      ).toEqual(['JuFufu', 'Nicole'])
-      expect(saved.teams.get('JuFufu')?.enemyDef).toBe(400)
-      expect(saved.teams.get('JuFufu')?.bangboo?.key).toBe('Snap')
-      expect(saved.teams.get('JuFufu')).not.toHaveProperty('targetAgent')
-      expect(
-        saved.optConfigs.get(
-          saved.teams.get('JuFufu')?.teammates[0].optConfigId
-        )?.levelLow
-      ).toBe(3)
-    } else {
-      expect(
-        saved.teams.get('JuFufu')?.teammates.map((t) => t.characterKey)
-      ).toEqual(['JuFufu', 'Billy'])
-      expect(saved.teams.get('JuFufu')?.enemyDef).toBe(100)
-    }
-  }
-)
+it('lists unknown teammates only for squads the preview imports', async () => {
+  const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+  addSquad(db, 'JuFufu', 1)
+  const billy = db.teams.getOrCreate('Billy')
+  const markup = '<strong>$t(count.new)</strong> & {{type}}'
+  const long = 'x'.repeat(5000)
+  settings()
+  await previewUpload({
+    teams: [
+      {
+        id: 'Anby',
+        teammates: [
+          { characterKey: 'Anby' },
+          { characterKey: markup },
+          { characterKey: long },
+        ],
+      },
+      {
+        id: 'JuFufu',
+        teammates: [
+          { characterKey: 'JuFufu' },
+          { characterKey: 'FutureDealer' },
+        ],
+      },
+      {
+        ...billy,
+        id: 'Billy',
+        teammates: [...billy.teammates, { characterKey: 'FutureAgent' }],
+      },
+    ],
+  })
+  const omitted = () =>
+    listItems('The import leaves out unknown teammates from:')
+  const anby = `Anby: ${markup}, ${'x'.repeat(60)}…`
+  expect(previewSection('Squads:')).toContain('Unchanged: 1 / 3')
+  expect(omitted()).toEqual([
+    anby,
+    'Ju Fufu: FutureDealer',
+    'Billy: FutureAgent',
+  ])
+  fireEvent.click(screen.getByText('Delete items not in import'))
+  expect(omitted()).toEqual([anby, 'Billy: FutureAgent'])
+})
 
 function editAsOtherTab(db: ZzzDatabase) {
   db.dbMeta.set({ name: 'Other tab' })
@@ -1135,15 +1008,7 @@ it('reports a full browser storage instead of a changed database', async () => {
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
   settings()
   const button = await openUpload(1)
-  const write = Storage.prototype.setItem
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
-    this: Storage,
-    key,
-    value
-  ) {
-    if (key === 'zzz_extraDatabase_1') throw Error('Storage full')
-    write.call(this, key, value)
-  })
+  rejectWrites('zzz_extraDatabase_1', Error('Storage full'))
   fireEvent.click(button)
   await waitFor(() => expect(alert).toHaveBeenCalled())
   expect(alert.mock.calls).toEqual([
