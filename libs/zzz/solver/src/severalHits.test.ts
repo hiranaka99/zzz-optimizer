@@ -15,7 +15,11 @@ import {
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
 import { beforeAll, expect, test } from 'vitest'
-import type { BuildSolverArgs, TargetFrame } from './index'
+import {
+  type BuildSolverArgs,
+  createBuildSolver,
+  type TargetFrame,
+} from './index'
 import { smallInventory } from './smallInventoryTestUtils'
 import { solverPerTest, wornBy } from './solverTestUtils'
 
@@ -228,3 +232,33 @@ test('says what each hit adds to the score of a build, in the order it is given'
   expect(without).toEqual(builds.map(({ hitValues: _, ...build }) => build))
   expect(without[0]).not.toHaveProperty('hitValues')
 }, 60000)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM matches an unrestricted hit Search with set bonuses and a stat limit',
+  async () => {
+    const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+    const wasm = createBuildSolver({ experimentalBackend: rustWasm })
+    const target = frames({ basic: 1 })
+    const args: BuildSolverArgs = {
+      ...query,
+      target,
+      hitFrames: target,
+      numWorkers: 1,
+      statFilters: [
+        {
+          tag: { q: 'crit_', qt: 'final' },
+          value: 10,
+          isMax: false,
+          disabled: false,
+        },
+      ],
+    }
+    try {
+      const expected = await solver().findBuilds(args, () => {})
+      expect(expected).toHaveLength(args.numOfBuilds)
+      expect(await wasm.findBuilds(args, () => {})).toStrictEqual(expected)
+    } finally {
+      wasm.cancel()
+    }
+  }
+)

@@ -603,3 +603,42 @@ test('propagates a child solver worker load error from the coordinator', async (
     name: 'WorkerLoadError',
   })
 })
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM matches the TypeScript top N, exact score bits, gear order and total',
+  async () => {
+    const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+    vi.stubGlobal('Worker', SolverWorker)
+    solver = createBuildSolver({ experimentalBackend: rustWasm })
+    const query = args({
+      target: [
+        {
+          tag: own.common.count.sheet('AstralVoice').tag,
+          multiplier: 1.0000000000000002,
+        },
+      ],
+      wengines: [
+        engine('second', 'DemaraBatteryMarkII'),
+        engine('first', 'DemaraBatteryMarkII'),
+      ],
+      numOfBuilds: 9,
+    })
+    const standard = createBuildSolver()
+    try {
+      const expected = await standard.findBuilds(query, () => {})
+      const updates: Progress[] = []
+      const actual = await solver.findBuilds(query, (p) => updates.push(p))
+      expect(actual).toHaveLength(9)
+      expect(actual).toStrictEqual(expected)
+      const final = updates.at(-1)!
+      expect(final).toMatchObject({
+        total: 128,
+        remaining: 0,
+        best: expected[0].value,
+      })
+      expect(final.computed + final.skipped).toBe(final.total)
+    } finally {
+      standard.cancel()
+    }
+  }
+)

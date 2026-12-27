@@ -73,6 +73,47 @@ disc. A secant bounds positive fractions and a McCormick envelope bounds
 bilinear terms. Unsupported shapes retain interval bounds. Workers retain
 the original scoring graph and reject only bounds strictly below the cutoff.
 
+## Experimental Rust WASM Search
+
+Build from the crate directory so rustup and Cargo pick up its pinned toolchain
+and SIMD target flags. The default TypeScript site and tests require no Rust
+installation. With rustup installed, run the following from the repository root.
+
+```sh
+cd libs/zzz/solver/wasm
+cargo test --locked
+cargo build --locked --release --target wasm32-unknown-unknown
+cd ../../../..
+ZZZ_WASM=1 node node_modules/vitest/vitest.mjs run --config libs/zzz/solver/vitest.config.mts -t "Rust WASM"
+```
+
+In PowerShell, set `$env:ZZZ_WASM = '1'` before the Node command. Rebuild after
+editing Rust. Vite and the Node test workers use the same ignored release
+artifact in the crate's `target` directory. Only an explicit import includes
+the experimental worker in a browser build.
+
+```ts
+import { createBuildSolver } from '@genshin-optimizer/zzz/solver'
+import { rustWasm } from '@genshin-optimizer/zzz/solver/wasm'
+
+const solver = createBuildSolver({ experimentalBackend: rustWasm })
+```
+
+This first slice enumerates unrestricted Searches with one worker, rainbow
+enabled and both set filters empty. Use small inventories. It supports numeric
+reads, constants, sums, products, min, max, sumfrac, threshold and match.
+Other operations and Search modes reject without a TypeScript fallback.
+Full pruning, grouped preparation, multi-worker dispatch and pooling are pending.
+
+The coordinator converts gear with the same stat helpers as TypeScript. It
+keeps string IDs in inventory order and sends numeric columns and a detached
+graph to `CoordinatorState::prepare`. The Postcard encoding in `src/wasm/codec.ts`
+follows the Rust field and variant order and preserves f64 bits. Keep both
+ends in sync when changing `Search`, `Node`, `Progress` or `Build`. Worker
+initialization, assignments and updates travel as opaque transferable buffers
+between Rust instances. The coordinator shares the compiled module by
+structured clone. No shared memory or special hosting headers are required.
+
 ## Benchmarking grouped setup (#108)
 
 Copy `benchmark.ts` and

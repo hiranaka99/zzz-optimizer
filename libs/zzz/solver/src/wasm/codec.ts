@@ -1,0 +1,155 @@
+import { type AnyTagFree, traverse } from '@genshin-optimizer/pando/engine'
+import { candidateConfig, type OptimizeRequest, readStats } from '../request'
+
+// The JS side only encodes Search and decodes (Progress, Build[]).
+// Postcard uses unsigned varints for lengths/indices and little-endian f64
+// for every stat, constant, minimum and score, including infinities.
+class Writer {
+  view = new DataView(new ArrayBuffer(4096))
+  offset = 0
+
+  ensure(size: number) {
+    if (this.offset + size <= this.view.byteLength) return
+    const next = new ArrayBuffer(this.view.byteLength * 2)
+    new Uint8Array(next).set(new Uint8Array(this.view.buffer))
+    this.view = new DataView(next)
+  }
+
+  uint(n: number) {
+    this.ensure(5)
+    while (n >= 128) {
+      this.view.setUint8(this.offset++, n | 128)
+      n >>>= 7
+    }
+    this.view.setUint8(this.offset++, n)
+  }
+
+  float(n: number) {
+    this.ensure(8)
+    this.view.setFloat64(this.offset, n, true)
+    this.offset += 8
+  }
+}
+
+// Variant order in wasm/src/graph.rs.
+const operations = {
+  const: 0,
+  read: 1,
+  min: 2,
+  sum: 3,
+  prod: 4,
+  max: 5,
+  sumfrac: 6,
+  thres: 7,
+  match: 8,
+}
+
+export function encode(request: OptimizeRequest) {
+  if (
+    !request.allowRainbow ||
+    request.setFilter4.length ||
+    request.setFilter2.length
+  )
+    throw new Error('Rust WASM currently supports unrestricted Search only')
+  if (request.numWorkers !== 1)
+    throw new Error('Rust WASM currently supports one worker')
+  const { nodes, minimum, topN, candidates } = candidateConfig(
+    request,
+    () => {}
+  )
+  const keys = [...readStats(nodes)]
+  const out = new Writer()
+  out.uint(candidates.length)
+  for (const slot of candidates) {
+    out.uint(slot.length)
+    for (const candidate of slot) {
+      out.uint(keys.length)
+      for (const key of keys) out.float(candidate[key] ?? 0)
+    }
+  }
+  const ids = new Map<AnyTagFree, number>()
+  traverse(nodes, (node, visit) => {
+    node.x.forEach(visit)
+    node.br.forEach(visit)
+    ids.set(node, ids.size)
+  })
+  const refs = (nodes: AnyTagFree[]) => {
+    out.uint(nodes.length)
+    for (const node of nodes) out.uint(ids.get(node)!)
+  }
+  out.uint(ids.size)
+  for (const node of ids.keys()) {
+    switch (node.op) {
+      case 'const':
+        if (typeof node.ex !== 'number')
+          throw new Error('Expected numeric constant')
+        out.uint(operations.const)
+        out.float(node.ex)
+        break
+      case 'read':
+        out.uint(operations.read)
+        out.uint(keys.indexOf(node.tag['q']!))
+        break
+      case 'sum':
+      case 'prod':
+      case 'max':
+      case 'min':
+        out.uint(operations[node.op])
+        refs(node.x)
+        break
+      case 'sumfrac':
+      case 'thres':
+      case 'match':
+        out.uint(operations[node.op])
+        for (const arg of node.br) out.uint(ids.get(arg)!)
+        for (const arg of node.x) out.uint(ids.get(arg)!)
+        break
+      default:
+        throw new Error(`Unsupported Rust WASM operation: ${node.op}`)
+    }
+  }
+  refs(nodes)
+  out.uint(minimum.length)
+  for (const value of minimum) out.float(value)
+  out.uint(topN)
+  return {
+    bytes: new Uint8Array(out.view.buffer, 0, out.offset),
+    names: candidates.map((slot) => slot.map((c) => c.id)),
+  }
+}
+
+export function decode(bytes: Uint8Array, names: string[][]) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  let offset = 0
+  function uint() {
+    // Combination counts can exceed 32 bits.
+    let value = 0
+    for (let scale = 1; ; scale *= 128) {
+      const byte = view.getUint8(offset++)
+      value += (byte & 127) * scale
+      if (byte < 128) return value
+    }
+  }
+  const computed = uint()
+  const failed = uint()
+  const skipped = uint()
+  const remaining = uint()
+  const total = uint()
+  const builds = Array.from({ length: uint() }, () => {
+    const value = view.getFloat64(offset, true)
+    offset += 8
+    const ids = Array.from({ length: uint() }, (_, i) => names[i][uint()])
+    return { value, ids }
+  })
+  return {
+    progress: {
+      computed,
+      failed,
+      skipped,
+      remaining,
+      total,
+      best: builds[0]?.value,
+    },
+    builds,
+  }
+}
