@@ -109,11 +109,6 @@ for (const [page, files] of pages)
   if (page !== 'home') report(`After home: ${page}`, files.difference(home))
 if (process.argv.includes('--check')) {
   checkModules(home, /\/zzz\/solver\//, 'Search reached startup')
-  if (process.env.ZZZ_WASM !== '1')
-    assert(
-      !output.some((file) => file.fileName.endsWith('.wasm')),
-      'Default build emitted WASM'
-    )
   const html = output.find((file) => file.fileName === 'index.html').source
   const font = output.find((file) =>
     /\/inter-latin-wght-normal-[^/]+\.woff2$/.test(file.fileName)
@@ -392,12 +387,12 @@ if (process.argv.includes('--check')) {
   )
 }
 
-// A changed worker URL propagates through Vite's content hashes into
-// dynamic imports in the entry. Only these same-length hashes may change.
-if (compareWasm) {
-  process.env.ZZZ_WASM = '1'
-  const { output: experimental } = await production()
-  const assets = experimental.filter((file) => file.fileName.endsWith('.wasm'))
+function checkSearchAsset(output, wasm) {
+  const assets = output.filter((file) => file.fileName.endsWith('.wasm'))
+  if (!wasm) {
+    assert.equal(assets.length, 0, 'TypeScript build emitted WASM')
+    return
+  }
   assert.equal(assets.length, 1, 'Expected one external Search WASM asset')
   const [{ fileName, source }] = assets
   const binary = readFileSync(
@@ -408,7 +403,7 @@ if (compareWasm) {
     'Vite emitted a different WASM binary'
   )
   console.log(fileName, { bytes: binary.length, gzip: gzipSync(binary).length })
-  const coordinator = experimental.find((file) =>
+  const coordinator = output.find((file) =>
     /\/coordinator-[\w-]+\.js$/.test(file.fileName)
   )
   assert(
@@ -418,7 +413,20 @@ if (compareWasm) {
         .includes(fileName.split('/').at(-1)),
     'Missing coordinator WASM reference'
   )
-  const graph = jsChunks(experimental)
+}
+if (compareWasm || process.argv.includes('--check')) {
+  checkSearchAsset(output, process.env.ZZZ_WASM !== '0')
+  for (const name of home)
+    assert(!chunks.get(name).code.includes('.wasm'), 'Eager WASM reference')
+}
+
+// A changed worker URL propagates through Vite's content hashes into
+// dynamic imports in the entry. Only these same-length hashes may change.
+if (compareWasm) {
+  process.env.ZZZ_WASM = '0'
+  const { output: typescript } = await production()
+  checkSearchAsset(typescript, false)
+  const graph = jsChunks(typescript)
   const roots = [...graph.values()].filter(
     (chunk) =>
       chunk.isEntry ||

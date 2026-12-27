@@ -40,9 +40,18 @@ test('An unknown address says so', async ({ site }) => {
   await site.settle()
 })
 
-test('A search finds a build', async ({ site }) => {
+test('Search loads its engine on demand and finds a build', async ({
+  site,
+}) => {
+  const modules: string[] = []
+  site.page.context().on('response', (response) => {
+    const path = new URL(response.url()).pathname
+    if (/\/zzz_search-[\w-]+\.wasm$/.test(path)) modules.push(path)
+  })
   await site.open('Optimize')
+  expect(modules).toHaveLength(0)
   await site.search()
+  expect(modules).toHaveLength(process.env['ZZZ_WASM'] === '0' ? 0 : 1)
 })
 
 test('Selected discs are compared for each agent', async ({ site }) => {

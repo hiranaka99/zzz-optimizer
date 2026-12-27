@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitest/config'
+import { zzzSearch } from '../../../tools/zzzSearch.mjs'
 
 export default defineConfig({
+  plugins: [zzzSearch()],
   resolve: { tsconfigPaths: true },
   root: import.meta.dirname,
   cacheDir: '../../../node_modules/.vite/libs/zzz/page-optimize',

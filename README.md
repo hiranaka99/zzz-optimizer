@@ -35,6 +35,11 @@ Install `yarn` ([link](https://yarnpkg.com/getting-started/install)).
 
 Run `yarn` to install dependencies.
 
+Install [rustup](https://rustup.rs/) for the default Rust WebAssembly search.
+The frontend and search tests build the pinned release module automatically.
+For a TypeScript-only build without Rust, set `ZZZ_WASM=0`.
+See [Search setup](libs/zzz/solver/README.md#rust-wasm-search).
+
 ## Development server
 
 Run `yarn run nx serve zzz-frontend` (or `yarn frontend`) for a dev server. Navigate to [http://localhost:4200](http://localhost:4200). The app will automatically reload if you change any of the source files.

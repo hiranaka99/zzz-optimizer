@@ -7,6 +7,7 @@ import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, normalizePath } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
+import { zzzSearch } from '../../tools/zzzSearch.mjs'
 import { gameImages } from './gameImages.mjs'
 import pkg from './package.json' with { type: 'json' }
 
@@ -42,16 +43,6 @@ function clientDefines(mode: string) {
 export default defineConfig(({ mode }) => ({
   resolve: {
     tsconfigPaths: true,
-    // Opt in at build time. The ordinary site never resolves a Rust artifact.
-    alias:
-      process.env['ZZZ_WASM'] === '1'
-        ? {
-            '@genshin-optimizer/zzz/solver/backend': resolve(
-              import.meta.dirname,
-              '../../libs/zzz/solver/src/wasm/backend.mts'
-            ),
-          }
-        : undefined,
   },
   base: '',
   root: import.meta.dirname,
@@ -75,6 +66,7 @@ export default defineConfig(({ mode }) => ({
   },
 
   plugins: [
+    zzzSearch(),
     react(),
     gameImages(),
     {

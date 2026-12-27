@@ -19,6 +19,10 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { type BuildSolver, createBuildSolver } from './index'
 
+// TypeScript is the reference in comparison mode and the explicit opt-out.
+export const rustDefault =
+  process.env['ZZZ_WASM'] !== '0' && process.env['ZZZ_WASM'] !== '1'
+
 /** A Lv. 15 disc with the slot's first main stat and no substats. */
 export const disc = (
   slotKey: DiscSlotKey,

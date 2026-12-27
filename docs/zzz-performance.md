@@ -4,7 +4,7 @@ Run the [whole-search benchmark](../libs/zzz/solver/README.md#benchmarking-whole
 
 ## Production browser runs
 
-These PowerShell commands bundle the profiler into the ignored `tmp` directory. They use the normal Vite production build, intercepted local files and fixture release notes. The route and search checks use a fresh profile with four populated databases, one equipped W-Engine, a saved target and a conditional. No user storage, network service or running development server is needed.
+Install rustup for the default Rust search. These PowerShell commands bundle the profiler into the ignored `tmp` directory. They use the normal Vite production build, intercepted local files and fixture release notes. The route and search checks use a fresh profile with four populated databases, one equipped W-Engine, a saved target and a conditional. No user storage, network service or running development server is needed.
 
 ```powershell
 node node_modules/playwright-core/cli.js install chrome
@@ -42,34 +42,31 @@ Run `node tools/scripts/measure-startup.mjs --check` to test the production depe
 
 These measurements describe one machine. CPU contention, browser caching and the selected number of workers all affect them. Keep timing thresholds out of correctness tests.
 
-## Comparing the experimental Search worker
+## Comparing the Search engines
 
-Install Chrome if needed. The profiler launches the installed Chrome channel
-headlessly with its sandbox enabled. Use the same release fixture for both
-builds. Build the ordinary site first as above, then run these PowerShell
-commands from the repository root with rustup installed.
+Build the default Rust site and bundle the profiler as above. Use the same
+release fixture for the TypeScript comparison build. Run these PowerShell
+commands from the repository root.
 
 ```powershell
 node tools/scripts/check-zzz-wasm.mjs
 node tools/scripts/measure-startup.mjs --check --compare-wasm
-$env:ZZZ_WASM='1'
+$env:ZZZ_WASM='0'
 Push-Location apps/zzz-frontend
-node ../../node_modules/vite/bin/vite.js build --outDir ../../dist/apps/zzz-wasm --emptyOutDir
+node ../../node_modules/vite/bin/vite.js build --outDir ../../dist/apps/zzz-ts --emptyOutDir
 Pop-Location
 Remove-Item Env:ZZZ_WASM
-node tmp/profile/run.cjs dist/apps/zzz-frontend grouped 500 3 8 dist/apps/zzz-wasm
-node tmp/profile/run.cjs dist/apps/zzz-frontend rainbow 100 3 8 dist/apps/zzz-wasm
-node tmp/profile/run.cjs dist/apps/zzz-frontend partitioned 145 3 8 dist/apps/zzz-wasm
-node tmp/profile/run.cjs dist/apps/zzz-frontend five-hits 2000 1 8 dist/apps/zzz-wasm
-$env:ZZZ_WASM='1'
-node tmp/profile/run.cjs dist/apps/zzz-wasm five-hits 2000 3 8
-Remove-Item Env:ZZZ_WASM
+node tmp/profile/run.cjs dist/apps/zzz-ts grouped 500 3 8 dist/apps/zzz-frontend
+node tmp/profile/run.cjs dist/apps/zzz-ts rainbow 100 3 8 dist/apps/zzz-frontend
+node tmp/profile/run.cjs dist/apps/zzz-ts partitioned 145 3 8 dist/apps/zzz-frontend
+node tmp/profile/run.cjs dist/apps/zzz-ts five-hits 2000 1 8 dist/apps/zzz-frontend
+node tmp/profile/run.cjs dist/apps/zzz-frontend five-hits 2000 3 8
 ```
 
-Passing a second build directory runs the same fixture in a fresh context against the
-experimental build and checks every Search result, including IDs, scores, order
-and hit values. For Rust alone, set `ZZZ_WASM=1` and pass just the experimental
-build. The profiler checks for zero WASM requests before Search,
+With two directories, the profiler runs TypeScript first and Rust second
+in fresh contexts. It checks the ranked builds including IDs, scores, order
+and hit values. With one directory it expects Rust unless `ZZZ_WASM=0`.
+The profiler checks for zero WASM requests before Search,
 one per Rust coordinator across repeats, and none on TypeScript. It compares
 Chrome worker target IDs across repeats, including nested workers.
 `five-hits` uses the Node benchmark's five rows and counts. At 2,000 discs

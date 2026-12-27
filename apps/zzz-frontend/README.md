@@ -2,6 +2,10 @@
 
 Frontend code for static Zenless Optimizer.
 
+Development, production builds and frontend tests use the [Rust search
+engine](../../libs/zzz/solver/README.md#rust-wasm-search) by default. Install
+rustup before starting Vite. Set `ZZZ_WASM=0` for the TypeScript build.
+
 ## Dev Server
 
 Run `nx serve zzz-frontend`
@@ -14,7 +18,9 @@ To preview the production build locally, run `nx build zzz-frontend` and then `n
 
 Run `nx e2e zzz-frontend`. It makes a production build, downloads the browser the first time and opens the site in it, under the path of the live site. To use the build in `dist/apps/zzz-frontend` as it is, add `--excludeTaskDependencies`.
 
-The test opens every page by its address and from the header, checks its name in the browser tab, runs one search and checks an unknown address, the app icons, the start address and the shared link. Any missing file, failed request, uncaught error or console error fails it. The output names the page and the problem, and `dist/e2e` has a screenshot. CI runs it on every pull request, and [releases](../../RELEASING.md#deployment) are only deployed if it passes.
+The test opens every page by its address and from the header and verifies its title. It checks that the first search loads the WASM module on demand and finds a build. It also covers an unknown address, the app icons, the start address and the shared link.
+
+Any missing file, failed request, uncaught error or console error fails it. The output names the page and the problem, and `dist/e2e` has a screenshot. CI runs it on every pull request, and [releases](../../RELEASING.md#deployment) are only deployed if it passes.
 
 The test is in `e2e`:
 

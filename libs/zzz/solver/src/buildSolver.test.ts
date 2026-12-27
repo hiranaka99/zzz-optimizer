@@ -43,7 +43,7 @@ import {
   LIMIT_TOLERANCE,
 } from './index'
 import type { OptimizeRequest } from './request'
-import { disc } from './solverTestUtils'
+import { disc, rustDefault } from './solverTestUtils'
 
 vi.mock('@genshin-optimizer/zzz/formula', async (original) => {
   const formula =
@@ -111,7 +111,7 @@ function fakeWorker(...values: (number | undefined)[]) {
   class FakeWorker {
     terminate = vi.fn()
     onmessage?: (event: { data: unknown }) => void
-    constructor() {
+    constructor(readonly url: URL) {
       workers.push(this)
     }
     postMessage(request: OptimizeRequest) {
@@ -128,6 +128,16 @@ function fakeWorker(...values: (number | undefined)[]) {
   solver = createBuildSolver()
   return { requests, workers }
 }
+
+test('the configured coordinator starts lazily on the first search', async () => {
+  const { workers } = fakeWorker(3)
+  expect(workers).toHaveLength(0)
+  await solver.findBuilds(args(), () => {})
+  expect(workers).toHaveLength(1)
+  expect(workers[0].url.pathname).toMatch(
+    rustDefault ? /\/wasm\/coordinator\.mts$/ : /\/coordinator\.ts$/
+  )
+})
 
 test('builds name their gear and keep the solver order for ties, with progress', async () => {
   vi.stubGlobal('Worker', SolverWorker)
@@ -164,7 +174,7 @@ test('builds name their gear and keep the solver order for ties, with progress',
   expect(progress).toEqual({
     ...reference.progress,
     // Rust evaluates each six-disc build once for the two identical engines.
-    ...(process.env['ZZZ_WASM'] === 'only' && { computed: 64, skipped: 64 }),
+    ...(rustDefault && { computed: 64, skipped: 64 }),
     best: 6,
   })
 })
@@ -278,11 +288,11 @@ test('stopping asks the worker for its best builds, and only while it searches',
   expect(requests).toHaveLength(2)
 })
 
-test('only the experimental backend handles Stop before sheet loading finishes', async () => {
+test('Stop during sheet loading respects the selected coordinator', async () => {
   const { requests } = fakeWorker(3)
   const call = solver.findBuilds(args(), () => {})
   solver.stop()
-  if (process.env['ZZZ_WASM'] === 'only') {
+  if (rustDefault) {
     await expect(call).resolves.toEqual([])
     expect(requests).toHaveLength(0)
     return

@@ -802,7 +802,7 @@ async function main() {
           ? await measureRoutes(browser)
           : await measureSearch(
               browser,
-              !wasmDirectory && process.env.ZZZ_WASM === '1'
+              !wasmDirectory && process.env.ZZZ_WASM !== '0'
             )
     }
     report(results)

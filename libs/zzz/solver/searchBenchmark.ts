@@ -5,7 +5,7 @@ import { SolverWorker } from '../../../tools/testing/SolverWorker'
 import { inventory } from './benchmarkInventory'
 import { benchmarkSearches } from './benchmarkSearches'
 import { type BuildSolver, createBuildSolver } from './src/index'
-import { rustWasm } from './src/wasm/backend.mjs'
+import typescript from './src/typescript.mjs'
 
 // The bundle is elsewhere, so resolve the selected coordinator from the repo.
 globalThis.Worker = class extends SolverWorker {
@@ -21,12 +21,14 @@ globalThis.Worker = class extends SolverWorker {
 async function main() {
   const searches = await benchmarkSearches()
   const numWorkers = Math.min(8, availableParallelism())
-  const solvers = new Map([['TypeScript', createBuildSolver()]])
-  if (process.env['ZZZ_WASM'] === '1')
+  const solvers = new Map<string, BuildSolver>()
+  const mode = process.env['ZZZ_WASM']
+  if (mode === '0' || mode === '1')
     solvers.set(
-      'Rust WASM',
-      createBuildSolver({ experimentalBackend: rustWasm })
+      'TypeScript',
+      createBuildSolver({ experimentalBackend: typescript })
     )
+  if (mode !== '0') solvers.set('Rust WASM', createBuildSolver())
 
   async function search(solver: BuildSolver, size: number, name: string) {
     let computed = 0

@@ -10,7 +10,7 @@
       "options": {
         "passWithNoTests": true
       },
-      "inputs": ["default", "^production"],
+      "inputs": ["default", "^production", { "env": "ZZZ_WASM" }],
       "cache": true
     },
     "typecheck": {
