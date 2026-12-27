@@ -20,6 +20,7 @@ import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useCallback, useMemo, useState } from 'react'
 import { beforeAll, expect, it, vi } from 'vitest'
+import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
 import { readAgentSetup } from '../agentCalculator'
 import { bangbooUiSheets, loadTeamSheets } from '../teamSheets'
 import { WengineSheetDisplay } from '../wengine'
@@ -72,9 +73,7 @@ function TrialSheet({
   )
   return (
     <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider
-        value={{ database, databases: [database], setDatabase: () => {} }}
-      >
+      <DatabaseContext.Provider value={testDatabaseContext(database)}>
         <CharacterContext.Provider value={database.chars.get(wearer)!}>
           <SetConditionalContext.Provider
             value={(sheet, condKey, src, dst, value) =>

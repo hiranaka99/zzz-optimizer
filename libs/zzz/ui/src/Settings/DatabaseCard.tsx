@@ -166,7 +166,7 @@ function DataCard({
   }
 
   const failed = () => {
-    reloadDatabases?.()
+    reloadDatabases()
     setReset((value) => value + 1)
     if (!isOutdated()) alert(t('liveImport.failed'))
     return false

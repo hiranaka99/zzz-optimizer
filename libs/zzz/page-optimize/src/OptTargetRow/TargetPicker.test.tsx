@@ -24,6 +24,7 @@ import { ThemeProvider } from '@mui/material'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { Suspense } from 'react'
 import { beforeAll, expect, it } from 'vitest'
+import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
 import evelyn from '../../../dm-localization/assets/locales/en/char_Evelyn_gen.json'
 import phoenix from '../../../dm-localization/assets/locales/en/char_Phoenix_gen.json'
 import sunna from '../../../dm-localization/assets/locales/en/char_Sunna_gen.json'
@@ -80,9 +81,7 @@ function open(database: ZzzDatabase, key: CharacterKey) {
   const character = database.chars.get(key)!
   return render(
     <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider
-        value={{ database, databases: [database], setDatabase: () => {} }}
-      >
+      <DatabaseContext.Provider value={testDatabaseContext(database)}>
         <CharacterContext.Provider value={character}>
           <TagContext.Provider
             value={{ src: key, dst: key, preset: 'preset0' }}

@@ -64,6 +64,7 @@ import wengine_JoyauDore from '../../../../libs/zzz/localization/assets/locales/
 import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
 import whatWouldHelp from '../../../../libs/zzz/localization/assets/locales/en/whatWouldHelp.json'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import { addDisc, addSearchDiscs } from './gearTestUtils'
 
 // Same squad and slot 1 comparison as the ordinary Luminize solver regression.
@@ -334,9 +335,7 @@ export async function testApp(testTheme = theme) {
     <I18nextProvider i18n={i18n}>
       <MemoryRouter initialEntries={[address]}>
         <ThemeProvider theme={testTheme}>
-          <DatabaseContext.Provider
-            value={{ database, databases: [database], setDatabase: () => {} }}
-          >
+          <DatabaseContext.Provider value={testDatabaseContext(database)}>
             <LiveImportProvider>
               {/* As in the app, where a loading sheet hides the page. */}
               <Suspense fallback={null}>{page}</Suspense>

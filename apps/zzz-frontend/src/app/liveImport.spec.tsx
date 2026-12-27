@@ -142,6 +142,22 @@ function update(changes: object, seq = 2) {
   )
 }
 
+it.each(['null', 'http://localhost:4300/', 'chrome-extension://abc'])(
+  'never connects from %s even with a saved opt-in',
+  (origin) => {
+    vi.stubGlobal('origin', origin)
+    localStorage.setItem('zzzLiveImportEnabled', 'true')
+    render(page())
+    expect(
+      screen.getByLabelText<HTMLInputElement>('Live Import').disabled
+    ).toBe(true)
+    expect(screen.getByRole('status').textContent).toBe(
+      page_settings.liveImport.unsupported
+    )
+    expect(Fetcher.sockets).toHaveLength(0)
+  }
+)
+
 it('lets any hosted site opt in; ZZZ-Fetcher decides whether it may connect', () => {
   vi.stubGlobal('origin', 'https://optimizer.example')
   render(page())

@@ -34,6 +34,7 @@ import {
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { stubReload } from '../../../../tools/testing/stubReload'
+import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import App from './App'
 import Header from './Header'
 import { stubPhone } from './stubPhone'
@@ -128,9 +129,7 @@ describe('App', () => {
       const { baseElement } = render(
         <I18nextProvider i18n={i18n}>
           <ThemeProvider theme={theme}>
-            <DatabaseContext.Provider
-              value={{ database, databases: [database], setDatabase: () => {} }}
-            >
+            <DatabaseContext.Provider value={testDatabaseContext(database)}>
               {picker === 'agent' ? (
                 <CharacterSingleSelectionModal
                   {...props}
@@ -244,9 +243,7 @@ describe('App', () => {
     render(
       <I18nextProvider i18n={i18n}>
         <ThemeProvider theme={theme}>
-          <DatabaseContext.Provider
-            value={{ database, databases: [database], setDatabase: () => {} }}
-          >
+          <DatabaseContext.Provider value={testDatabaseContext(database)}>
             <MemoryRouter initialEntries={['/settings']}>
               <Header anchor="header" />
             </MemoryRouter>

@@ -25,6 +25,7 @@ import { ThemeProvider } from '@mui/material'
 import { render, screen } from '@testing-library/react'
 import { Suspense, useEffect, useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
+import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import { TeammatesSection } from './Teammates'
 
 // Content that suspended shows before its effects subscribe to the squad, and a
@@ -75,9 +76,7 @@ function Squad({ main }: { main: CharacterKey }) {
 export function open(database: ZzzDatabase, main: CharacterKey) {
   return render(
     <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider
-        value={{ database, databases: [database], setDatabase: () => {} }}
-      >
+      <DatabaseContext.Provider value={testDatabaseContext(database)}>
         <MemoryRouter>
           <Suspense fallback={null}>
             <Squad main={main} />

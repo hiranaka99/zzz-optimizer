@@ -7,7 +7,7 @@ export const originPattern = /^https?:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*(:\d{1,5})?$/
  * under its Extra Zenless Optimizer sites setting.
  */
 export function isLiveImportOrigin(origin: string) {
-  return typeof origin === 'string' && originPattern.test(origin)
+  return originPattern.test(origin)
 }
 
 /** Sites ZZZ-Fetcher allows without any setting. */

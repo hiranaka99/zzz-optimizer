@@ -18,6 +18,7 @@ import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/p
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
+import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 
 export const i18n = createInstance()
 beforeAll(async () => {
@@ -78,9 +79,7 @@ export function renderPage(
   const view = render(
     <I18nextProvider i18n={translations}>
       <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider
-          value={{ database, databases: [database], setDatabase: () => {} }}
-        >
+        <DatabaseContext.Provider value={testDatabaseContext(database)}>
           <RouterProvider router={router} />
         </DatabaseContext.Provider>
       </ThemeProvider>

@@ -14,6 +14,7 @@ import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
+import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import { addDisc } from './gearTestUtils'
 
 const i18n = createInstance()
@@ -42,9 +43,7 @@ export function page(database: ZzzDatabase, children: ReactNode) {
   return (
     <I18nextProvider i18n={i18n}>
       <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider
-          value={{ database, databases: [database], setDatabase: () => {} }}
-        >
+        <DatabaseContext.Provider value={testDatabaseContext(database)}>
           <GearMoveProvider>{children}</GearMoveProvider>
         </DatabaseContext.Provider>
       </ThemeProvider>

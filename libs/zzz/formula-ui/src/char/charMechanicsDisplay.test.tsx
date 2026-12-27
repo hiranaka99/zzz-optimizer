@@ -38,6 +38,7 @@ import {
   within,
 } from '@testing-library/react'
 import { beforeAll, expect, it, vi } from 'vitest'
+import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
 import anbyGenerated from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import ariaGenerated from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
 import claretGenerated from '../../../dm-localization/assets/locales/en/char_Claret_gen.json'
@@ -162,9 +163,7 @@ function renderSheet(
   }
   const sheet = (agent: CharacterKey, mindscape: number, core = 6) => (
     <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider
-        value={{ database, databases: [database], setDatabase: () => {} }}
-      >
+      <DatabaseContext.Provider value={testDatabaseContext(database)}>
         <Sheet agent={agent} mindscape={mindscape} core={core} />
       </DatabaseContext.Provider>
     </ThemeProvider>

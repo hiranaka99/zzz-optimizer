@@ -112,7 +112,7 @@ export function useSlotChanges(edits: RefObject<PendingEdits>) {
       }
     }
     // The save can notice another tab's change before its storage event.
-    if (!active.isCurrent()) reloadDatabases?.()
+    if (!active.isCurrent()) reloadDatabases()
     setState({ index, change, status: 'refused' })
   }
   /** `header` is that of the copy on the card. */

@@ -973,7 +973,7 @@ describe('in a tab that is older than the saved data', () => {
       ({ databases, getSlotSummary }) =>
         slots.map((slot) => getSlotSummary(databases, slot - 1)),
     ],
-    ['reloading the databases', ({ reloadDatabases }) => reloadDatabases?.()],
+    ['reloading the databases', ({ reloadDatabases }) => reloadDatabases()],
     ['hiding the tab', () => hideTab()],
     ['closing the tab', () => window.dispatchEvent(new Event('pagehide'))],
   ]

@@ -39,7 +39,7 @@ type ImportState = LiveImportState & {
   linkedSlot?: number
   problem?: 'failed' | 'stale' | 'unknownItems'
   /** The keys that this version doesn't know, as they arrived. */
-  unknownItems?: string[] | undefined
+  unknownItems?: string[]
 }
 function refused(
   result: 'invalid' | 'unknown',
@@ -79,7 +79,7 @@ function isLiveImportEnabled() {
   )
 }
 
-export function useInventoryLocked(slot?: { accountId?: string | undefined }) {
+export function useInventoryLocked(slot?: { accountId?: string }) {
   const access = useContext(InventoryAccess)
   return slot ? access !== 'off' && !!slot.accountId : access === 'linked'
 }
@@ -113,8 +113,8 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       state.status === 'reviewRequired')
   useLayoutEffect(() => {
     if (!following) return
-    setBackgroundSync?.(true)
-    return () => setBackgroundSync?.(false)
+    setBackgroundSync(true)
+    return () => setBackgroundSync(false)
   }, [following, setBackgroundSync])
   // A restored cursor alone cannot vouch for a rejected or missing snapshot
   // on this connection. Only advance a database that accepted its base.

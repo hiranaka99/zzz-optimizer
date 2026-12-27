@@ -28,6 +28,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { Suspense } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import pageLabels from '../../localization/assets/locales/en/page_optimize.json'
 import { BonusStatsSection } from './BonusStats'
 import { EnemyStatsSection } from './EnemyStats'
@@ -81,9 +82,7 @@ async function renderSection(
   }
   render(
     <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider
-        value={{ database, databases: [database], setDatabase: () => {} }}
-      >
+      <DatabaseContext.Provider value={testDatabaseContext(database)}>
         <Suspense fallback={null}>
           <Wrapper>{ui}</Wrapper>
         </Suspense>

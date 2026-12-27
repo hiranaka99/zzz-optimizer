@@ -3,7 +3,6 @@ import {
   type LiveSnapshot,
   trackInventory,
 } from '@genshin-optimizer/zzz/db'
-import { isLiveImportOrigin } from './origin'
 import { type CaptureStatus, decodeFrame, type LiveDelta } from './wire'
 export type LiveImportState = {
   status:
@@ -23,7 +22,7 @@ export type LiveImportState = {
     | 'unsupported'
     | 'unverifiable'
     | 'outdatedTab'
-  activeOrigin?: string | undefined
+  activeOrigin?: string
   snapshot?: LiveSnapshot
   /** Sequence that supplied each row of a folded snapshot. */
   receivedAt?: ReadonlyMap<string, number>
@@ -31,25 +30,9 @@ export type LiveImportState = {
 
 export function connectLiveImport(
   origin: string,
-  onChange: (state: LiveImportState) => void,
+  publish: (state: LiveImportState) => void,
   onDelta?: (changes: LiveDelta, current: () => LiveImportState) => boolean
 ) {
-  let last: LiveImportState | undefined
-  function publish(next: LiveImportState) {
-    if (
-      last?.status === next.status &&
-      last.activeOrigin === next.activeOrigin &&
-      last.snapshot === next.snapshot &&
-      last.receivedAt === next.receivedAt
-    )
-      return
-    last = next
-    onChange(next)
-  }
-  if (!isLiveImportOrigin(origin)) {
-    publish({ status: 'unsupported' })
-    return () => {}
-  }
   // Keep only the run cursor across sockets. Each connection must obtain a
   // lease, ready status and a complete snapshot before publishing inventory.
   let runId: string | undefined
@@ -224,7 +207,6 @@ export function connectLiveImport(
           })
         )
         publish({ status: 'resyncing' })
-        return
       }
     }
   }

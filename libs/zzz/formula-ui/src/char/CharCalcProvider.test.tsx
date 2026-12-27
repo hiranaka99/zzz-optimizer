@@ -38,6 +38,7 @@ import {
 } from '@testing-library/react'
 import { Profiler, type ReactNode, Suspense, useEffect, useState } from 'react'
 import { expect, it, vi } from 'vitest'
+import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
 import anby from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import aria from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
 import lucia from '../../../dm-localization/assets/locales/en/char_Lucia_gen.json'
@@ -99,9 +100,7 @@ function setup(
   }
   function wrapper({ children }: { children: ReactNode }) {
     return (
-      <DatabaseContext.Provider
-        value={{ database, databases: [database], setDatabase: () => {} }}
-      >
+      <DatabaseContext.Provider value={testDatabaseContext(database)}>
         <TagContext.Provider value={tag}>
           <Suspense fallback={null}>
             <TeamProvider>{children}</TeamProvider>

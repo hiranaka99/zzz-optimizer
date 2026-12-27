@@ -42,6 +42,7 @@ import { Suspense, useRef, useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import discNames from '../../dm-localization/assets/locales/en/discNames_gen.json'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import { Optimize } from './Optimize'
@@ -201,9 +202,7 @@ function Page({ database }: { database: ZzzDatabase }) {
 async function open(database: ZzzDatabase) {
   render(
     <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider
-        value={{ database, databases: [database], setDatabase: () => {} }}
-      >
+      <DatabaseContext.Provider value={testDatabaseContext(database)}>
         <MemoryRouter>
           <Suspense fallback={null}>
             <Page database={database} />

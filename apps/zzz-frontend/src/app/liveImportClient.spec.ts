@@ -30,14 +30,6 @@ function connect(origin = 'http://localhost:4200') {
   return { state: () => state, stop, socket: () => Fetcher.sockets[index] }
 }
 
-it('does not republish a repeated Fetcher status', () => {
-  const { socket, state } = connect()
-  socket().emit(...login.slice(0, 3))
-  const waiting = state()
-  socket().emit(login[2])
-  expect(state()).toBe(waiting)
-})
-
 it('waits for complete verified inventory before offering review', () => {
   const { socket, state } = connect()
   expect(socket().url).toBe('ws://127.0.0.1:23314/ws')
@@ -230,14 +222,6 @@ it.each([
     socket().emit(...login)
     expect(state()).toEqual({ status })
     expect(socket().closed).toBe(code)
-  }
-)
-
-it.each(['null', 'http://localhost:4300/', 'chrome-extension://abc'])(
-  'never connects from %s',
-  (origin) => {
-    expect(connect(origin).state()).toEqual({ status: 'unsupported' })
-    expect(Fetcher.sockets).toHaveLength(0)
   }
 )
 

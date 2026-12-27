@@ -754,7 +754,7 @@ function ZOUploadAction({
     }
     if (refused && !upload.endedBy) {
       // The save can notice another tab's change before its storage event.
-      if (!signal.aborted && !active.isCurrent()) reloadDatabases?.()
+      if (!signal.aborted && !active.isCurrent()) reloadDatabases()
       setStatus('refused')
       return
     }

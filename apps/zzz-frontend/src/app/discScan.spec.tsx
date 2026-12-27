@@ -8,6 +8,7 @@ import {
   DiscEditor,
   DiscEditorSnackbarProvider,
 } from '@genshin-optimizer/zzz/ui/disc-editor'
+import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 // The editor imports its body on demand. Load it before the tests start.
 import '@genshin-optimizer/zzz/ui/disc-editor-body'
 import { ThemeProvider } from '@mui/material'
@@ -194,9 +195,7 @@ async function openEditor(saved?: IDisc) {
   render(
     <I18nextProvider i18n={i18n}>
       <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider
-          value={{ database, databases: [database], setDatabase: () => {} }}
-        >
+        <DatabaseContext.Provider value={testDatabaseContext(database)}>
           <DiscEditorSnackbarProvider>
             <DiscEditor
               allowEmpty

@@ -20,6 +20,7 @@ import { ThemeProvider } from '@mui/material'
 import { act, render, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeAll, expect, it } from 'vitest'
+import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
 import labels from '../../../localization/assets/locales/en/char_Trigger.json'
 import { addSourceNames, hitTag } from '../formulaTestUtils'
 import {
@@ -77,9 +78,7 @@ function setup(main: CharacterKey, mindscape: number) {
   function wrapper({ children }: { children: ReactNode }) {
     return (
       <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider
-          value={{ database, databases: [database], setDatabase: () => {} }}
-        >
+        <DatabaseContext.Provider value={testDatabaseContext(database)}>
           <TagContext.Provider
             value={{ src: main, dst: main, preset: 'preset0' }}
           >

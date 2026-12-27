@@ -36,6 +36,7 @@ import { findUpgrades } from '@genshin-optimizer/zzz/solver'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { type ReactNode, Suspense } from 'react'
 import { describe, expect, it } from 'vitest'
+import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import {
   calculateAgent,
   calculateSetup,
@@ -123,9 +124,7 @@ function pageWrapper(
     )
   }
   return ({ children }: { children: ReactNode }) => (
-    <DatabaseContext.Provider
-      value={{ database, databases: [database], setDatabase: () => {} }}
-    >
+    <DatabaseContext.Provider value={testDatabaseContext(database)}>
       <TagContext.Provider value={tag}>
         <Suspense fallback={null}>
           <Agent>{children}</Agent>

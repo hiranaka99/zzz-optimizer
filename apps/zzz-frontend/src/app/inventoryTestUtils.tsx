@@ -15,6 +15,7 @@ import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import statKey_gen from '../../../../libs/zzz/localization/assets/locales/en/statKey_gen.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
+import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 
 export const i18n = createInstance()
 beforeAll(async () => {
@@ -42,9 +43,7 @@ export function page(
   return (
     <I18nextProvider i18n={translations}>
       <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider
-          value={{ database, databases: [database], setDatabase: () => {} }}
-        >
+        <DatabaseContext.Provider value={testDatabaseContext(database)}>
           {children}
         </DatabaseContext.Provider>
       </ThemeProvider>
