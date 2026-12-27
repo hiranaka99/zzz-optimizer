@@ -1,10 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import {
-  conditionalEntries,
-  own,
-  ownBuff,
-  wengineTagMapNodeEntries,
-} from '../..'
+import { conditionalEntries, own, ownBuff } from '../..'
+import { gearEntries } from '../testGear'
 import { listedTargetValue } from './listedTargetValue'
 import { squadCalculator } from './testSquad'
 
@@ -15,12 +11,7 @@ function wearing(key: CharacterKey, stacks: number, phase: 1 | 5 = 1) {
       {
         key,
         stats: [
-          ...wengineTagMapNodeEntries({
-            key: 'FrostfallSickle',
-            level: 60,
-            modification: 5,
-            phase,
-          }),
+          ...gearEntries('FrostfallSickle', phase),
           ownBuff.combat.common_dmg_.add(0.5),
         ],
       },

@@ -1,11 +1,10 @@
-import type { SquadMember } from '../char/testSquad'
+import { characterId, type SquadMember } from '../char/testSquad'
+import { gearEntries } from '../testGear'
 import {
-  characterId,
   defGain,
   fireRes,
   resGain,
   testDirectIgnores,
-  wengine,
   wengineStatsOnly,
   windswept,
 } from './testIgnoreTable'
@@ -42,7 +41,7 @@ const luminize = [
 ] as const
 
 const casket = (on: boolean) =>
-  on ? wengine('CrimsonMoonCasket') : wengineStatsOnly('CrimsonMoonCasket')
+  on ? gearEntries('CrimsonMoonCasket') : wengineStatsOnly('CrimsonMoonCasket')
 
 // HakushinData character/1661.json (3.4) and the direct-hit hooks in #378
 testDirectIgnores([

@@ -1,14 +1,16 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { describe, expect, it } from 'vitest'
-import { conditionalEntries, discTagMapNodeEntries, ownBuff } from '../..'
-import {
-  characterId,
-  defGain,
-  windswept,
-} from '../directIgnore/testIgnoreTable'
+import { conditionalEntries, ownBuff } from '../..'
+import { defGain, windswept } from '../directIgnore/testIgnoreTable'
+import { gearEntries } from '../testGear'
 import type { TagMapNodeEntries } from '../util'
 import { listedTargetValue } from './listedTargetValue'
-import { type CritMode, type SquadMember, squadCalculator } from './testSquad'
+import {
+  type CritMode,
+  characterId,
+  type SquadMember,
+  squadCalculator,
+} from './testSquad'
 
 // Effects limited to `AbnormalDamage` hits cover Abloom, but not Disorder.
 // Evidence: `libs/zzz/docs/abnormal-damage.md` (#449). Ode of Resurrected
@@ -28,14 +30,15 @@ const damage = (
 }
 
 describe('Remielle’s M1 and M2', () => {
+  const remielle = (mindscape: number): SquadMember => ({
+    key: 'Remielle',
+    mindscape,
+    conds: { phaseFlow: 1, prismatic: 1 },
+  })
   const at = (mindscape: number) =>
     damage(
       [
-        {
-          key: 'Remielle',
-          mindscape,
-          conds: { phaseFlow: 1, prismatic: 1 },
-        },
+        remielle(mindscape),
         { key: 'Vivian', conds: { abloom: 1 } },
         { key: 'Velina', conds: { windAbloom: 1 } },
       ],
@@ -44,11 +47,7 @@ describe('Remielle’s M1 and M2', () => {
   // Anby is a Stun Agent, so M2 reaches this Abloom through Aria alone
   const withAria = (mindscape: number) =>
     damage([
-      {
-        key: 'Remielle',
-        mindscape,
-        conds: { phaseFlow: 1, prismatic: 1 },
-      },
+      remielle(mindscape),
       { key: 'Aria', conds: { abloomContributor: characterId('Anby') } },
       { key: 'Anby' },
     ])
@@ -115,7 +114,7 @@ describe('The same filter elsewhere', () => {
         {
           ...vivian,
           stats: [
-            ...discTagMapNodeEntries({}, { [notes]: 4 }),
+            ...gearEntries(notes),
             conditionalEntries(
               notes,
               'Vivian',

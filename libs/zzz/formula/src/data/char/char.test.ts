@@ -7,11 +7,9 @@ import remielle from '@genshin-optimizer/zzz/stats/char/Remielle'
 import roxyMap from '@genshin-optimizer/zzz/stats/char/Roxy'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
-  discTagMapNodeEntries,
   listTeammateTeamBuffReads,
   remielleStoredVoidflares,
   toTag,
-  wengineTagMapNodeEntries,
 } from '../..'
 import {
   Claret,
@@ -27,6 +25,7 @@ import {
   Vivian,
 } from '../../meta'
 import { formulas } from '../testFormulas'
+import { gearEntries } from '../testGear'
 import {
   conditionalEntries,
   customDerivedDmg,
@@ -40,9 +39,10 @@ import {
   type Tag,
   type TagMapNodeEntries,
 } from '../util'
-import { listedTargetValue } from './listedTargetValue'
+import { listedTargetNames, listedTargetValue } from './listedTargetValue'
 import {
   type CritMode,
+  characterId,
   type SquadMember,
   squad,
   squadCalculator,
@@ -1359,14 +1359,20 @@ describe('Kafka', () => {
     `${hit}:${q}` as KafkaFormula
   const disorder = 'disorderDmgInst_electric' as KafkaFormula
 
+  function kafkaBonuses() {
+    const bonus = (attribute: 'electric' | 'physical') =>
+      squad([
+        { key: 'Kafka', stats: [ownBuff.combat.dmg_[attribute].add(0.5)] },
+      ])
+    return {
+      base: squad([{ key: 'Kafka' }]),
+      electric: bonus('electric'),
+      physical: bonus('physical'),
+    }
+  }
+
   it('deals Electric DMG that scales on ATK with every hit', () => {
-    const base = squad([{ key: 'Kafka' }])
-    const electric = squad([
-      { key: 'Kafka', stats: [ownBuff.combat.dmg_.electric.add(0.5)] },
-    ])
-    const physical = squad([
-      { key: 'Kafka', stats: [ownBuff.combat.dmg_.physical.add(0.5)] },
-    ])
+    const { base, electric, physical } = kafkaBonuses()
     const atk = squad([{ key: 'Kafka', stats: [ownBuff.combat.atk.add(500)] }])
     const atkRatio = atk.final('Kafka', 'atk') / base.final('Kafka', 'atk')
     expect(atkRatio).toBeGreaterThan(1)
@@ -1383,13 +1389,7 @@ describe('Kafka', () => {
   })
 
   it('has an Electric standard Disorder', () => {
-    const base = squad([{ key: 'Kafka' }])
-    const electric = squad([
-      { key: 'Kafka', stats: [ownBuff.combat.dmg_.electric.add(0.5)] },
-    ])
-    const physical = squad([
-      { key: 'Kafka', stats: [ownBuff.combat.dmg_.physical.add(0.5)] },
-    ])
+    const { base, electric, physical } = kafkaBonuses()
     const b = base.formula('Kafka', disorder)
     expect(b).toBeGreaterThan(0)
     expect(electric.formula('Kafka', disorder)).toBeCloseTo(1.5 * b)
@@ -1874,6 +1874,24 @@ describe('Kafka', () => {
 
 describe('Remielle', () => {
   const dm = remielle
+  const featheredFateStats = () => [
+    ...gearEntries('FeatheredFate'),
+    conditionalEntries(
+      'FeatheredFate',
+      'Remielle',
+      null
+    )(FeatheredFate.conditionals.entersOrActive.name, 1),
+  ]
+  function odeStats(impact: number, buildup?: number) {
+    const key = 'OdeOfResurrectedWings'
+    const set = conditionalEntries(key, 'Remielle', null)
+    return [
+      ...gearEntries(key),
+      set(OdeOfResurrectedWings.conditionals.refringeTriggered.name, impact),
+      ...(buildup ? [set('luminizeBuildup', buildup)] : []),
+    ]
+  }
+
   // ZZZ 3.4, #172, Invitation to Bloom and Fall Into the Noise.
   const prismaticWindows = [
     ['while Prismatic is active', 1],
@@ -1990,11 +2008,7 @@ describe('Remielle', () => {
       /** The Agent whose sheet declares the hit */
       source: CharacterKey = sheet
     ) {
-      const view = calc.withTag({ src: sheet, dst: sheet })
-      const target = view
-        .listFormulas(own.listing.formulas)
-        .find(({ tag }) => tag.name === name)!
-      const damage = view.compute(target).val
+      const damage = listedTargetValue(calc, sheet, name)
       const tag = toTag({ sheet: source, name, dim })!
       const [optimized] = detach(
         [read({ ...tag, src: sheet, dst: sheet })],
@@ -2201,8 +2215,8 @@ describe('Remielle', () => {
     it.each([0, 1, 6])(
       'sums the active Physical and Electric hits at M%s',
       (mindscape) => {
-        const jane = Number(getCharacterMeta('Jane').id)
-        const yanagi = Number(getCharacterMeta('Yanagi').id)
+        const jane = characterId('Jane')
+        const yanagi = characterId('Yanagi')
         const cast = (conds: Record<string, number>) =>
           squad(
             [
@@ -2240,12 +2254,12 @@ describe('Remielle', () => {
     )
 
     it('withholds the entire cast only while an invalid slot is active', () => {
-      const jane = Number(getCharacterMeta('Jane').id)
+      const jane = characterId('Jane')
       const cast = (source: SquadMember, count: number) => {
         const conds = {
           voidflareContributor1: jane,
           voidflareContributor2: jane,
-          voidflareContributor3: Number(getCharacterMeta(source.key).id),
+          voidflareContributor3: characterId(source.key),
           storedVoidflares: stored(count),
         }
         return squad([
@@ -2278,7 +2292,7 @@ describe('Remielle', () => {
     })
 
     it('binds a saved source to its ID and requires a supported, equal-level contributor', () => {
-      const jane = Number(getCharacterMeta('Jane').id)
+      const jane = characterId('Jane')
       function targets(
         mates: SquadMember[],
         voidflareContributor = 0,
@@ -2314,14 +2328,12 @@ describe('Remielle', () => {
       ).toEqual(hits)
       const boosted = targets([{ key: 'Jane', stats: buildup }, mates[1]], jane)
       hits.forEach((hit, i) => expect(boosted[i]).toBeGreaterThan(hit))
-      expect(targets(mates, Number(getCharacterMeta('Yanagi').id))).toEqual([
-        0, 0, 0, 0,
-      ])
+      expect(targets(mates, characterId('Yanagi'))).toEqual([0, 0, 0, 0])
       expect(targets([{ key: 'Yanagi' }], jane)).toEqual([])
       expect(targets([{ key: 'Jane', level: 50 }])).toEqual([])
       // 3.4 char_Aria_gen.json core, stats/Data/Characters/Aria.json.
       // Core A changes 161 AP to 168 with no ATK change.
-      const aria = Number(getCharacterMeta('Aria').id)
+      const aria = characterId('Aria')
       const base = targets([{ key: 'Aria', core: 0 }])
       expect(base).toHaveLength(4)
       const upgraded = targets([{ key: 'Aria', core: 1 }])
@@ -2376,7 +2388,7 @@ describe('Remielle', () => {
             {
               key: 'Remielle',
               conds: {
-                voidflareContributor: Number(getCharacterMeta('Jane').id),
+                voidflareContributor: characterId('Jane'),
               },
             },
             { key: 'Jane', mindscape: 2, conds: { gnawed } },
@@ -2400,22 +2412,11 @@ describe('Remielle', () => {
 
     // 3.4 wengine_OdeOfResurrectedWings_gen.json, phase 1.
     it('applies Ode independently at ordinary buildup and at impact', () => {
-      const key = 'OdeOfResurrectedWings'
-      const set = conditionalEntries(key, 'Remielle', null)
       const cast = (impact: number, buildup?: number) =>
         squad([
           {
             key: 'Remielle',
-            stats: [
-              ...wengineTagMapNodeEntries({
-                key,
-                level: 60,
-                modification: 5,
-                phase: 1,
-              }),
-              set('refringeTriggered', impact),
-              ...(buildup ? [set('luminizeBuildup', buildup)] : []),
-            ],
+            stats: odeStats(impact, buildup),
           },
           { key: 'Jane' },
         ])
@@ -2476,7 +2477,7 @@ describe('Remielle', () => {
             key: 'Remielle',
             stats: [ownBuff.initial.atk.add(atk)],
             conds: {
-              voidflareContributor: Number(getCharacterMeta('Jane').id),
+              voidflareContributor: characterId('Jane'),
             },
           },
           { key: 'Jane' },
@@ -2587,14 +2588,7 @@ describe('Remielle', () => {
       const plain = luminizeDmg()
       // Same final Anomaly Proficiency (400) with and without the set
       const featheredFate = luminizeDmg({
-        stats: [
-          ...discTagMapNodeEntries({}, { FeatheredFate: 4 }),
-          conditionalEntries(
-            'FeatheredFate',
-            'Remielle',
-            null
-          )(FeatheredFate.conditionals.entersOrActive.name, 1),
-        ],
+        stats: featheredFateStats(),
       })
       for (const [name] of luminize)
         expect(featheredFate[name] / plain[name], name).toBeCloseTo(1.15)
@@ -2876,14 +2870,7 @@ describe('Remielle', () => {
     it("rises with Feathered Fate 4pc's 15% Anomaly Buff multiplier", () => {
       const plain = specialDmg()
       const featheredFate = specialDmg({
-        stats: [
-          ...discTagMapNodeEntries({}, { FeatheredFate: 4 }),
-          conditionalEntries(
-            'FeatheredFate',
-            'Remielle',
-            null
-          )(FeatheredFate.conditionals.entersOrActive.name, 1),
-        ],
+        stats: featheredFateStats(),
       })
       for (const name of special)
         expect(featheredFate[name] / plain[name], name).toBeCloseTo(1.15)
@@ -2892,31 +2879,8 @@ describe('Remielle', () => {
     // v3.4 wengine_OdeOfResurrectedWings_gen.json, phase 1. Hold ATK and
     // AP fixed to isolate the wearer's Anomaly bonus from squad DMG%.
     it("applies Ode's 20% Anomaly bonus once to every Special target", () => {
-      const key = 'OdeOfResurrectedWings'
       const [off, on] = [0, 1].map((active) =>
-        specialDmg({
-          stats: [
-            ...wengineTagMapNodeEntries({
-              key,
-              level: 60,
-              modification: 5,
-              phase: 1,
-            }),
-            conditionalEntries(
-              key,
-              'Remielle',
-              null
-            )(
-              OdeOfResurrectedWings.conditionals.refringeTriggered.name,
-              active
-            ),
-            conditionalEntries(
-              key,
-              'Remielle',
-              null
-            )('luminizeBuildup', active ? 1 : 2),
-          ],
-        })
+        specialDmg({ stats: odeStats(active, active ? 1 : 2) })
       )
       for (const name of special)
         expect(on[name] / off[name], name).toBeCloseTo(1.2, 6)
@@ -2963,11 +2927,10 @@ describe('Remielle', () => {
           },
           { key: 'Yanagi' },
           { key: 'Jane' },
-        ]).withTag({ src: 'Remielle', dst: 'Remielle' })
-        return calc
-          .listFormulas(own.listing.formulas)
-          .filter(({ tag }) => tag.name?.endsWith('_specialLuminize_dmg'))
-          .map(({ tag }) => tag.name)
+        ])
+        return listedTargetNames(calc, 'Remielle').filter((name) =>
+          name?.endsWith('_specialLuminize_dmg')
+        )
       }
       for (const [mindscape, source] of [
         [1, 0],
@@ -3044,7 +3007,7 @@ describe('Remielle', () => {
       RemielleFormula,
       RemielleFormula,
     ])[]
-    const jane = Number(getCharacterMeta('Jane').id)
+    const jane = characterId('Jane')
     /** Conditional value for `n` stored Voidflares of either kind */
     const stored = (n: number) =>
       (cond.storedVoidflares.list as readonly string[]).indexOf(`${n}`) + 1
@@ -3605,10 +3568,7 @@ describe('Vivian', () => {
 
   /** Names of the formulas in Vivian's formula list */
   const listedFormulas = ({ calc }: ReturnType<typeof squad>) =>
-    calc
-      .withTag({ src: 'Vivian', dst: 'Vivian' })
-      .listFormulas(own.listing.formulas)
-      .map(({ tag }) => tag.name)
+    listedTargetNames(calc, 'Vivian')
 
   describe('Enhanced kit EX Special Attacks', () => {
     it('are zero and not listed at Potential Lv. 0', () => {

@@ -1,14 +1,14 @@
 import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
+import { characterId } from '../char/testSquad'
+import { gearEntries } from '../testGear'
 import { conditionalEntries, ownBuff } from '../util'
 import {
   anomalySquad,
   anomalySquadHits,
-  characterId,
   defGain,
   fireRes,
   resGain,
   testDirectIgnores,
-  wengine,
   wengineStatsOnly,
   windswept,
 } from './testIgnoreTable'
@@ -28,7 +28,7 @@ testDirectIgnores([
     source: 'Bellicose Blaze',
     listed: ['Billy', 'cond_fire_aftershock_defIgn_', 2 * 0.15],
     squad: () =>
-      anomalySquad({ key: 'Billy', stats: wengine('BellicoseBlaze') }),
+      anomalySquad({ key: 'Billy', stats: gearEntries('BellicoseBlaze') }),
     extra: (on) => [
       windswept,
       cond('BellicoseBlaze', 'Billy', 'fire_aftershocks', on ? 2 : 0),
@@ -50,7 +50,7 @@ testDirectIgnores([
     squad: (on) => {
       // The conditional also gives ATK, so give the same ATK without it
       const stats = [
-        ...wengine('IncarceratingGrip'),
+        ...gearEntries('IncarceratingGrip'),
         ownBuff.combat.atk_.add(on ? 0 : 0.1),
       ]
       return [
@@ -94,7 +94,7 @@ testDirectIgnores([
     squad: (on) =>
       anomalySquad({
         key: 'Koleda',
-        stats: (on ? wengine : wengineStatsOnly)('ChiefSidekick'),
+        stats: (on ? gearEntries : wengineStatsOnly)('ChiefSidekick'),
       }),
     extra: () => [windswept],
     direct: [
@@ -111,7 +111,7 @@ testDirectIgnores([
     squad: (on) =>
       anomalySquad({
         key: 'Billy',
-        stats: (on ? wengine : wengineStatsOnly)('CloudcleaveRadiance'),
+        stats: (on ? gearEntries : wengineStatsOnly)('CloudcleaveRadiance'),
       }),
     extra: () => [windswept],
     direct: [
@@ -126,7 +126,7 @@ testDirectIgnores([
     squad: (on) =>
       anomalySquad({
         key: 'Ellen',
-        stats: (on ? wengine : wengineStatsOnly)('CloudcleaveRadiance'),
+        stats: (on ? gearEntries : wengineStatsOnly)('CloudcleaveRadiance'),
       }),
     extra: () => [windswept],
     direct: [
@@ -139,7 +139,8 @@ testDirectIgnores([
   {
     source: 'Sol Exuvia',
     listed: ['Pyrois', 'cond_ether_resIgn_', 0.16],
-    squad: () => anomalySquad({ key: 'Pyrois', stats: wengine('SolExuvia') }),
+    squad: () =>
+      anomalySquad({ key: 'Pyrois', stats: gearEntries('SolExuvia') }),
     extra: (on) => [windswept, cond('SolExuvia', 'Pyrois', 'eclipse', +on)],
     direct: [
       ['Pyrois', 'standardDmgInst', resGain(0.16)],
@@ -152,7 +153,7 @@ testDirectIgnores([
     source: 'Knight’s Extolment',
     listed: ['Ellen', 'cond_ice_resIgn_', 0.2],
     squad: () =>
-      anomalySquad({ key: 'Ellen', stats: wengine('KnightsExtolment') }),
+      anomalySquad({ key: 'Ellen', stats: gearEntries('KnightsExtolment') }),
     // The ignore needs both stacks
     extra: (on) => [
       windswept,
@@ -169,7 +170,8 @@ testDirectIgnores([
   {
     source: 'Myriad Eclipse',
     listed: ['Hugo', 'deathSentence_defIgn_', 0.25],
-    squad: () => anomalySquad({ key: 'Hugo', stats: wengine('MyriadEclipse') }),
+    squad: () =>
+      anomalySquad({ key: 'Hugo', stats: gearEntries('MyriadEclipse') }),
     extra: (on) => [
       windswept,
       cond('MyriadEclipse', 'Hugo', 'deathSentence', +on),
@@ -186,7 +188,7 @@ testDirectIgnores([
     source: 'Serpentine Seeker',
     listed: ['Harumasa', 'cond_electric_defIgn_', 0.28],
     squad: () =>
-      anomalySquad({ key: 'Harumasa', stats: wengine('SerpentineSeeker') }),
+      anomalySquad({ key: 'Harumasa', stats: gearEntries('SerpentineSeeker') }),
     extra: (on) => [
       windswept,
       cond('SerpentineSeeker', 'Harumasa', 'energyConsumed', +on),

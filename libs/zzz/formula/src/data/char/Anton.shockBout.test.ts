@@ -1,16 +1,18 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { describe, expect, it } from 'vitest'
 import { own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
-import { type CritMode, type SquadMember, squad } from './testSquad'
+import {
+  type CritMode,
+  characterId,
+  type SquadMember,
+  squad,
+} from './testSquad'
 
 const key = 'Anton'
 const bout = 'ability_shock_dmg'
 const shock = 'anomalyDmgInst'
 const on = { burst_mode: 1 }
-const id = (agent: CharacterKey) => Number(getCharacterMeta(agent).id)
-
 /** Anton and his mates, with his settings */
 const anton = (
   conds: Record<string, number>,
@@ -55,8 +57,8 @@ describe('Anton’s Burst Mode Shock bout', () => {
 
   it.each([
     ['his own Shock when unset', {}, key],
-    ['his own Shock when chosen', { shockSource: id(key) }, key],
-    ['Grace’s Shock', { shockSource: id('Grace') }, 'Grace'],
+    ['his own Shock when chosen', { shockSource: characterId(key) }, key],
+    ['Grace’s Shock', { shockSource: characterId('Grace') }, 'Grace'],
   ] as const)('deals 45%% of %s', (_, conds, source) => {
     // Different level, stats and modifiers, so that nothing of Anton's fits
     const mates: SquadMember[] = [
@@ -88,7 +90,7 @@ describe('Anton’s Burst Mode Shock bout', () => {
   it.each([key, 'Grace'] as const)(
     'gains Grace’s Shock multiplier from %s’s Shock',
     (source) => {
-      const conds = { burst_mode: 1, shockSource: id(source) }
+      const conds = { burst_mode: 1, shockSource: characterId(source) }
       const hit = (exSpecialHit: number) =>
         anton(conds, [{ key: 'Grace', conds: { exSpecialHit } }]).dmg(key, bout)
       expect(hit(2) / hit(0)).toBeCloseTo(1.36, 8)
@@ -101,12 +103,12 @@ describe('Anton’s Burst Mode Shock bout', () => {
     ['he is alone', on, []],
     [
       'the chosen Agent left the squad',
-      { ...on, shockSource: id('Grace') },
+      { ...on, shockSource: characterId('Grace') },
       [{ key: 'Koleda' }],
     ],
     [
       'the chosen Agent isn’t Electric',
-      { ...on, shockSource: id('Koleda') },
+      { ...on, shockSource: characterId('Koleda') },
       [{ key: 'Koleda' }],
     ],
   ])('is unlisted and 0 when %s', (_, conds, mates) => {

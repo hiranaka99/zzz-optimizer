@@ -1,8 +1,7 @@
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { wengineTagMapNodeEntries } from '../..'
+import { gearEntries } from '../testGear'
 import { conditionalEntries, enemy, own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
-import { type CritMode, squad } from './testSquad'
+import { type CritMode, characterId, squad } from './testSquad'
 
 // 3.4 char_Aria_gen.json core, mindscapes and Aria.json. At 151
 // Mastery, Aria takes 215.93% of Anby's Shock and averages 50.5% × 25%
@@ -17,7 +16,7 @@ it('keeps M2 on Aria’s direct hits and Abloom while using the contributor’s 
         mindscape,
         conds: {
           momentOfDelusion,
-          abloomContributor: Number(getCharacterMeta('Anby').id),
+          abloomContributor: characterId('Anby'),
         },
         stats: [ownBuff.combat.pen_.add(0.1), ownBuff.combat.pen.add(50)],
       },
@@ -174,7 +173,7 @@ it.each([
       [
         {
           key: 'Aria',
-          conds: { abloomContributor: Number(getCharacterMeta(key).id) },
+          conds: { abloomContributor: characterId(key) },
         },
         { key },
       ],
@@ -203,7 +202,7 @@ it('keeps Sear but excludes Phoenix’s personal Abloom bonuses from Perfect Pit
       {
         key: 'Aria',
         mindscape: 1,
-        conds: { abloomContributor: Number(getCharacterMeta('Aria').id) },
+        conds: { abloomContributor: characterId('Aria') },
       },
       { key: 'Phoenix', mindscape, conds },
     ]).formula('Aria', 'perfectPitchAbloomDmg')
@@ -224,16 +223,11 @@ it('uses Miyabi’s Ice DMG for Frost but not her Frostfall Sickle Abloom multip
       [
         {
           key: 'Aria',
-          conds: { abloomContributor: Number(getCharacterMeta('Miyabi').id) },
+          conds: { abloomContributor: characterId('Miyabi') },
         },
         {
           key: 'Miyabi',
-          stats: wengineTagMapNodeEntries({
-            key: 'FrostfallSickle',
-            level: 60,
-            phase: 1,
-            modification: 5,
-          }),
+          stats: gearEntries('FrostfallSickle'),
         },
       ],
       [
@@ -259,7 +253,7 @@ it('retains Jane’s Strike CRIT DMG and DEF ignore for physical Perfect Pitch A
       [
         {
           key: 'Aria',
-          conds: { abloomContributor: Number(getCharacterMeta('Billy').id) },
+          conds: { abloomContributor: characterId('Billy') },
         },
         { key: 'Billy' },
         { key: 'Jane', mindscape: 2, conds: { gnawed } },
@@ -279,8 +273,8 @@ it('keeps Velina’s Wind Abloom and the direct hit independent of Aria’s sele
       ],
       [conditionalEntries('anomaly', 'Velina', null)('windswept', 1)]
     )
-  const self = select(Number(getCharacterMeta('Aria').id))
-  const wind = select(Number(getCharacterMeta('Velina').id))
+  const self = select(characterId('Aria'))
+  const wind = select(characterId('Velina'))
   expect(wind.formula('Aria', 'perfectPitchAbloomDmg')).not.toBe(
     self.formula('Aria', 'perfectPitchAbloomDmg')
   )
@@ -309,7 +303,7 @@ it('uses Anby’s Shock buildup and Aria’s Mastery and hit modifiers', () => {
       [
         {
           key: 'Aria',
-          conds: { abloomContributor: Number(getCharacterMeta('Anby').id) },
+          conds: { abloomContributor: characterId('Anby') },
           stats: [
             ownBuff.initial.anomMas.add(mastery),
             ownBuff.combat.defIgn_.add(0.1),
@@ -369,7 +363,7 @@ it('withholds invalid saved scores without hiding Aria’s direct hit', () => {
     ).toBeGreaterThan(0)
     const view = team.calc.withTag({ src: 'Aria', dst: 'Aria' })
     const damage = team.formula('Aria', 'perfectPitchAbloomDmg')
-    if (abloomContributor === Number(getCharacterMeta('Promeia').id)) {
+    if (abloomContributor === characterId('Promeia')) {
       // Aria's Ice share is still known even when final damage is not.
       const share = view
         .listFormulas(own.listing.buffs)
@@ -383,13 +377,13 @@ it('withholds invalid saved scores without hiding Aria’s direct hit', () => {
     ).toBe(damage > 0)
     return damage
   }
-  const mate = Number(getCharacterMeta('Promeia').id)
-  const self = Number(getCharacterMeta('Aria').id)
+  const mate = characterId('Promeia')
+  const self = characterId('Aria')
   expect(score(mate)).toBeGreaterThan(0)
   expect(score(mate, 59)).toBe(0)
   expect(score(self, 59)).toBeGreaterThan(0)
   expect(score(0)).toBe(0)
-  expect(score(Number(getCharacterMeta('Miyabi').id))).toBe(0)
+  expect(score(characterId('Miyabi'))).toBe(0)
 })
 
 // 3.4 tooltips_gen.json 1000023, 1000031 and char_Remielle_gen.json core,

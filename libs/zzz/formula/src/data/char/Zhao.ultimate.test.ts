@@ -1,4 +1,5 @@
-import { own, ownBuff } from '../util'
+import { ownBuff } from '../util'
+import { listedTargetNames } from './listedTargetValue'
 import { type CritMode, squad } from './testSquad'
 
 const key = 'Zhao'
@@ -41,10 +42,7 @@ describe('Zhao: Ultimate: Bunny Barrage', () => {
 
   it('lists one hit', () => {
     const { calc } = build(11)
-    const names = calc
-      .withTag({ src: key, dst: key })
-      .listFormulas(own.listing.formulas)
-      .map(({ tag }) => tag.name)
+    const names = listedTargetNames(calc, key)
     expect(
       new Set(names.filter((name) => name?.startsWith('UltimateBunnyBarrage')))
     ).toEqual(new Set([ultimate]))

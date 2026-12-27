@@ -1,9 +1,8 @@
 import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { expect, it } from 'vitest'
 import { conditionalEntries, enemy, own } from '../..'
-import { neutralEnemy, squadCalculator } from './testSquad'
+import { characterId, neutralEnemy, squadCalculator } from './testSquad'
 
 function squad(
   contributor: CharacterKey,
@@ -35,7 +34,7 @@ function squad(
         skills: 1,
         conds: {
           ...(spend && { spendWindbite: 1 }),
-          ...(owner && { vortexOwner: Number(getCharacterMeta(owner).id) }),
+          ...(owner && { vortexOwner: characterId(owner) }),
         },
       },
       { key: contributor, ...mate },

@@ -1,6 +1,5 @@
 import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { expect, it } from 'vitest'
 import { anomalyMeta } from '../../meta'
 import {
@@ -11,7 +10,12 @@ import {
   type TagMapNodeEntries,
 } from '../util'
 import { listedTargetValue } from './listedTargetValue'
-import { contaminated, type SquadMember, squadCalculator } from './testSquad'
+import {
+  characterId,
+  contaminated,
+  type SquadMember,
+  squadCalculator,
+} from './testSquad'
 
 // Windswept and Contamination raise *direct* DMG only: HakushinData
 // noun.json 3000010 and 3000011, TextMap Wind_System_Debuff_Des (#293).
@@ -28,7 +32,7 @@ function windSquad({ on = true, direct = 0 } = {}) {
       conds: {
         // Sweeping Cyclone, a Wind Abloom that needs Windswept
         windAbloom: 2,
-        vortexContributor: Number(getCharacterMeta('Burnice').id),
+        vortexContributor: characterId('Burnice'),
       },
       stats: bonus,
     },
@@ -160,7 +164,7 @@ it('keeps a direct DMG bonus off Aria’s Abloom but on her direct hits', () => 
     const calc = squadCalculator([
       {
         key: 'Aria',
-        conds: { abloomContributor: Number(getCharacterMeta('Anby').id) },
+        conds: { abloomContributor: characterId('Anby') },
         stats: [ownBuff.combat.direct_dmg_.add(direct)],
       },
       { key: 'Anby' },

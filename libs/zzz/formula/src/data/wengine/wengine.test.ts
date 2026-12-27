@@ -14,8 +14,6 @@ describe('W-Engine sheets', () => {
     expect(val(own.combat.atk_)).toBeCloseTo(4 * 0.032) // cond
   })
 
-  // BigCyliner should be here but no conds
-
   it('BlazingLaurel', () => {
     const val = wearing('BlazingLaurel', {
       gearConds: { quickOrPerfectAssistUsed: 1, wilt: 30 },
@@ -490,38 +488,23 @@ describe('W-Engine sheets', () => {
     expect(val(own.combat.atk_)).toBeCloseTo(10 * 0.04)
   })
 
-  describe('RequiemAraneae', () => {
-    function equippedOn(characterKey: CharacterKey, stacks: number) {
-      return wearing('RequiemAraneae', {
-        key: characterKey,
+  // 3.4 HakushinData c89ce79, weapon/14165.json:114, phase 5.
+  it.each([
+    ['Yanagi', 3, 144, 0.56, 0.24],
+    ['Yanagi', 2, 96, 0, 0],
+    ['Piper', 3, 0, 0, 0],
+  ] as const)(
+    'Requiem Araneae on %s at %i stacks',
+    (key, stacks, ap, dmg, disorder) => {
+      const val = wearing('RequiemAraneae', {
+        key,
         gearConds: { electricExSpecialUsed: stacks },
       })
+      expect(val(own.combat.anomProf)).toBeCloseTo(ap)
+      expect(val(own.final.common_dmg_)).toBeCloseTo(dmg)
+      expect(val(own.final.buff_.disorder[0])).toBeCloseTo(disorder)
     }
-
-    it('adds Anomaly Proficiency, DMG and Disorder DMG at 3 stacks on an Electric Anomaly agent', () => {
-      const val = equippedOn('Yanagi', 3)
-
-      expect(val(own.combat.anomProf)).toBeCloseTo(144)
-      expect(val(own.final.common_dmg_)).toBeCloseTo(0.56)
-      expect(val(own.final.buff_.disorder[0])).toBeCloseTo(0.24)
-    })
-
-    it('adds only Anomaly Proficiency below 3 stacks', () => {
-      const val = equippedOn('Yanagi', 2)
-
-      expect(val(own.combat.anomProf)).toBeCloseTo(96)
-      expect(val(own.final.common_dmg_)).toBeCloseTo(0)
-      expect(val(own.final.buff_.disorder[0])).toBeCloseTo(0)
-    })
-
-    it('adds nothing on an Anomaly agent who is not Electric', () => {
-      const val = equippedOn('Piper', 3)
-
-      expect(val(own.combat.anomProf)).toBeCloseTo(0)
-      expect(val(own.final.common_dmg_)).toBeCloseTo(0)
-      expect(val(own.final.buff_.disorder[0])).toBeCloseTo(0)
-    })
-  })
+  )
 
   it('ReverbMarkI', () => {
     const val = wearing('ReverbMarkI', { gearConds: { exSpecialUsed: 1 } })

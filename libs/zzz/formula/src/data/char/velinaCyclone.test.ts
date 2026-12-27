@@ -11,6 +11,8 @@ import {
   toTag,
   withMember,
 } from '../..'
+import { gearEntries } from '../testGear'
+import { listedTargetValue } from './listedTargetValue'
 import { type CritMode, neutralEnemy, squadCalculator } from './testSquad'
 
 const wind = 'SweepingCyclone_0'
@@ -48,13 +50,8 @@ function squad({
     if (!tag) throw new Error(`Missing saved target ${dim}`)
     return calc.compute(read(tag)).val
   }
-  function anomaly(member: CharacterKey) {
-    const view = calc.withTag({ src: member, dst: member })
-    const target = view
-      .listFormulas(own.listing.formulas)
-      .find(({ tag }) => tag.name === 'anomalyDmgInst')!
-    return view.compute(target).val
-  }
+  const anomaly = (member: CharacterKey) =>
+    listedTargetValue(calc, member, 'anomalyDmgInst')
   function optimized(name = converted) {
     const tag = toTag({ sheet: 'Velina', name, dim: 'standardDmg' })!
     const [target] = detach(
@@ -448,10 +445,7 @@ describe.each([
   ['Ice', 2],
   ['Lumiflux', 6],
 ] as const)('with %s Tint and four-piece Chaos Jazz', (_, tint) => {
-  const discs = withMember(
-    'Velina',
-    ...discTagMapNodeEntries({}, { ChaosJazz: 4 })
-  )
+  const discs = withMember('Velina', ...gearEntries('ChaosJazz'))
   const withChaosJazzOffField = (active: 0 | 1) =>
     squad({
       tint,

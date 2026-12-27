@@ -1,5 +1,5 @@
+import { characterId } from '../char/testSquad'
 import {
-  characterId,
   defGain,
   fireRes,
   phoenix,

@@ -1,19 +1,14 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { conditionalEntries, ownBuff, wengineTagMapNodeEntries } from '../..'
+import { conditionalEntries, ownBuff } from '../..'
+import { gearEntries } from '../testGear'
 import { listedTargetValue } from './listedTargetValue'
-import { squadCalculator } from './testSquad'
+import { characterId, squadCalculator } from './testSquad'
 
 // 3.4 W1, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json
 // phaseDescs. 70 passive AP, 7% per stack, 60 squad AP at two stacks.
 function joyauDore(key: CharacterKey, stacks = 2) {
   return [
-    ...wengineTagMapNodeEntries({
-      key: 'JoyauDore',
-      level: 60,
-      modification: 5,
-      phase: 1,
-    }),
+    ...gearEntries('JoyauDore'),
     conditionalEntries('JoyauDore', key, null)('windExSpecialUsed', stacks),
   ]
 }
@@ -24,7 +19,7 @@ const missed = (key: CharacterKey, missedShare: number) =>
 // 3.4 stats/Data/Characters/Piper.json. 118 AP at Core F.
 it('weights Assault, Disorder, Vortex and Aria’s Perfect Pitch by Piper’s coverage alone', () => {
   const hits = (missedShare?: number) => {
-    const piper = Number(getCharacterMeta('Piper').id)
+    const piper = characterId('Piper')
     const calc = squadCalculator(
       [
         {
@@ -67,7 +62,7 @@ it('applies one squad buff to ordinary Voidflares and keeps full AP for Special 
           key: 'Remielle',
           mindscape: 1,
           stats: joyauDore('Remielle', secondStacks),
-          conds: { voidflareContributor: Number(getCharacterMeta('Piper').id) },
+          conds: { voidflareContributor: characterId('Piper') },
         },
         { key: 'Velina', stats: joyauDore('Velina') },
         { key: 'Piper' },
@@ -101,12 +96,7 @@ it('keeps Timeweaver’s 25% Disorder bonus when all buildup predates the squad 
         {
           key: 'Piper',
           stats: [
-            ...wengineTagMapNodeEntries({
-              key: 'Timeweaver',
-              level: 60,
-              modification: 5,
-              phase: 1,
-            }),
+            ...gearEntries('Timeweaver'),
             ownBuff.initial.anomProf.add(197),
           ],
         },

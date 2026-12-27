@@ -4,7 +4,8 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { expect, it } from 'vitest'
 import { formulas, sheetSettings } from '../testFormulas'
-import { own, ownBuff } from '../util'
+import { ownBuff } from '../util'
+import { listedTargetNames } from './listedTargetValue'
 import { squad } from './testSquad'
 
 /** Every setting of an Agent, turned on or to its highest value */
@@ -39,12 +40,7 @@ it.each(rows)(
         [],
         'nonCrit'
       )
-      const listed = new Set(
-        calc
-          .withTag({ src: key, dst: key })
-          .listFormulas(own.listing.formulas)
-          .map(({ tag }) => tag.name)
-      )
+      const listed = new Set(listedTargetNames(calc, key))
       return names.map((name) => ({
         name,
         listed: listed.has(name),

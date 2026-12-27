@@ -1,4 +1,5 @@
-import { conditionalEntries, wengineTagMapNodeEntries } from '../..'
+import { conditionalEntries } from '../..'
+import { gearEntries } from '../testGear'
 import { listedTargetValue } from './listedTargetValue'
 import { squadCalculator } from './testSquad'
 
@@ -19,12 +20,7 @@ it.each([
           key: 'Vivian',
           conds: { abloom: 1 },
           stats: [
-            ...wengineTagMapNodeEntries({
-              key,
-              level: 60,
-              modification: 5,
-              phase: 1,
-            }),
+            ...gearEntries(key),
             conditionalEntries(
               key,
               'Vivian',

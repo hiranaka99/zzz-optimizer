@@ -1,5 +1,5 @@
-import { own, ownBuff } from '../util'
-import { listedTargetValue } from './listedTargetValue'
+import { ownBuff } from '../util'
+import { listedTargetNames, listedTargetValue } from './listedTargetValue'
 import { squad } from './testSquad'
 
 // ZZZ 3.4, HakushinData c89ce79 character/1491.json:1569–1653,1679.
@@ -301,10 +301,7 @@ it.each([
       ).toBeCloseTo(109 * 0.59 * crit * 1.18 * (50 / 1003))
     }
     for (const { calc } of [off, locked]) {
-      const view = calc.withTag({ src: 'Sunna', dst: 'Sunna' })
-      expect(
-        view.listFormulas(own.listing.formulas).map(({ tag }) => tag.name)
-      ).not.toContain('catsGaze')
+      expect(listedTargetNames(calc, 'Sunna')).not.toContain('catsGaze')
     }
     expect(listedTargetValue(active.calc, 'Sunna', 'catsGaze')).toBeCloseTo(
       2100 * 5 * 2.1 * 1.68 * (794 / 1747)
@@ -331,9 +328,6 @@ it.each([
 it('does not offer Cat’s Gaze to Stun or Support agents', () => {
   const { calc } = squad([{ key: 'Anby' }, { key: 'Sunna' }])
   for (const member of ['Anby', 'Sunna'] as const) {
-    const view = calc.withTag({ src: member, dst: member })
-    expect(
-      view.listFormulas(own.listing.formulas).map(({ tag }) => tag.name)
-    ).not.toContain('catsGaze')
+    expect(listedTargetNames(calc, member)).not.toContain('catsGaze')
   }
 })

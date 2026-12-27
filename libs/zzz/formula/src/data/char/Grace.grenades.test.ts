@@ -1,4 +1,5 @@
 import { own, ownBuff } from '../util'
+import { listedTargetNames } from './listedTargetValue'
 import { expectEnhancedFlatDmg } from './testEnhancedAttacks'
 import { type SquadMember, squad } from './testSquad'
 
@@ -184,10 +185,7 @@ it('keeps Pulse direct damage separate from the conditional Abloom', () => {
 it('triggers no Abloom below Potential Lv. 1, even when set to', () => {
   const locked = grace({ potential: 0, conds: { abloom: 1 } })
   expect(locked.formula(key, 'grenadeAbloomDmg')).toBe(0)
-  const listed = locked.calc
-    .withTag({ src: key, dst: key })
-    .listFormulas(own.listing.formulas)
-    .map(({ tag }) => tag.name)
+  const listed = listedTargetNames(locked.calc, key)
   expect(listed).not.toContain('grenadeAbloomDmg')
 })
 

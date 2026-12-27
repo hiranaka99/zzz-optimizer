@@ -1,6 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { conditionalEntries } from '../util'
+import { conditionalEntries, enemy, type TagMapNodeEntries } from '../util'
+import { characterId, type SquadMember, squadCalculator } from './testSquad'
 
 /** The player's choice of who built the Anomaly, set by `setBy`'s controls */
 export const anomalyBuiltBy = (builder: CharacterKey, setBy: CharacterKey) =>
@@ -8,7 +8,7 @@ export const anomalyBuiltBy = (builder: CharacterKey, setBy: CharacterKey) =>
     'anomaly',
     setBy,
     null
-  )('enemyAnomalyBuilder', Number(getCharacterMeta(builder).id))
+  )('enemyAnomalyBuilder', characterId(builder))
 
 /**
  * Each choice of the `enemyAnomaly` setting in order, its DMG attribute, and its
@@ -41,3 +41,44 @@ export const ordinaryDisorders = [
   ['wind', 'Velina', 'disorderDmgInst_wind'],
   ['genesisFlare', 'Sunbringer', 'disorderDmgInst_fire'],
 ] as const
+
+export type EnemyAnomalySetup = {
+  /** Unset when omitted */
+  anomaly?: EnemyAnomalyChoice
+  /** The member whose controls set the Anomaly. Defaults to the first. */
+  setBy?: CharacterKey
+  /** Who built the Anomaly. The calculator picks when omitted. */
+  builder?: CharacterKey
+  time?: number
+  extra?: TagMapNodeEntries
+}
+
+/** Use the same elapsed time for every member, with no default Fire RES. */
+export function squadWithAnomaly(
+  members: SquadMember[],
+  {
+    anomaly,
+    setBy = members[0].key,
+    builder,
+    time = 0,
+    extra = [],
+  }: EnemyAnomalySetup
+) {
+  const settings = members.map(({ key }) =>
+    conditionalEntries('anomaly', key, null)('anomTimePassed', time)
+  )
+  if (anomaly) {
+    const index = enemyAnomalyChoices.findIndex(
+      ([choice]) => choice === anomaly
+    )
+    settings.push(
+      conditionalEntries('anomaly', setBy, null)('enemyAnomaly', index + 1)
+    )
+  }
+  if (builder) settings.push(anomalyBuiltBy(builder, setBy))
+  return squadCalculator(members, [
+    enemy.common.res_.fire.add(-0.1),
+    ...settings,
+    ...extra,
+  ])
+}

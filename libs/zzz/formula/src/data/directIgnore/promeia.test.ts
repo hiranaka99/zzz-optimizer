@@ -1,7 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { SquadMember } from '../char/testSquad'
+import { characterId, type SquadMember } from '../char/testSquad'
 import {
-  characterId,
   defGain,
   phoenix,
   resGain,

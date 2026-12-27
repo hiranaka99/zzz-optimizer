@@ -1,6 +1,7 @@
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import { compileTagMapValues, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { charTagMapNodeEntries, teamData, withMember } from '../..'
 import { Calculator } from '../../calculator'
 import { enableDebugValues, keys, values } from '..'
@@ -18,6 +19,10 @@ import {
 enableDebugValues()
 
 export type CritMode = 'avg' | 'nonCrit' | 'crit' | 'doubleCrit'
+
+/** A character's ID, as the conditionals that pick a squad member store it */
+export const characterId = (key: CharacterKey) =>
+  Number(getCharacterMeta(key).id)
 
 export type SquadMember = {
   key: CharacterKey

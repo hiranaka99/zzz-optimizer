@@ -1,6 +1,5 @@
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { conditionalEntries, ownBuff } from '../util'
-import { type SquadMember, squad } from './testSquad'
+import { characterId, type SquadMember, squad } from './testSquad'
 
 const key = 'Trigger'
 
@@ -31,7 +30,7 @@ describe('Trigger — Soul-Searching Gaze', () => {
       { key: 'Yanagi' },
     ])
     // Velina consumes the Shock that Yanagi built up
-    const vortexContributor = Number(getCharacterMeta('Yanagi').id)
+    const vortexContributor = characterId('Yanagi')
     const vortex = build(trigger, stunned, [
       { key: 'Yanagi' },
       { key: 'Velina', conds: { vortexContributor } },

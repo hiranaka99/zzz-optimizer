@@ -1,9 +1,8 @@
 import { read } from '@genshin-optimizer/pando/engine'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { expect, it } from 'vitest'
 import { conditionalEntries, own } from '../..'
 import { Phoenix, Roxy, Velina } from '../../meta'
-import { squadCalculator } from './testSquad'
+import { characterId, squadCalculator } from './testSquad'
 
 const members = ['Velina', 'Roxy'] as const
 type WindAgent = (typeof members)[number]
@@ -19,7 +18,7 @@ function calculator(
       mindscape,
       conds: {
         // Keep Velina's Vortex available even when Roxy sets Windswept.
-        vortexOwner: Number(getCharacterMeta('Velina').id),
+        vortexOwner: characterId('Velina'),
         ...(seconds !== undefined && { previousWindsweptSeconds: seconds }),
       },
     },

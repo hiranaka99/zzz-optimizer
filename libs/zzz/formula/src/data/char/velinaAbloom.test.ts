@@ -1,6 +1,5 @@
 import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { expect, it } from 'vitest'
 import {
   conditionalEntries,
@@ -9,10 +8,15 @@ import {
   ownBuff,
   type TagMapNodeEntries,
   toTag,
-  wengineTagMapNodeEntries,
   withMember,
 } from '../..'
-import { neutralEnemy, type SquadMember, squadCalculator } from './testSquad'
+import { gearEntries } from '../testGear'
+import {
+  characterId,
+  neutralEnemy,
+  type SquadMember,
+  squadCalculator,
+} from './testSquad'
 
 function squad({
   mates = [] as CharacterKey[],
@@ -42,20 +46,10 @@ function squad({
         key: 'Velina',
         core,
         mindscape,
-        stats:
-          joyauDoreStacks === undefined
-            ? []
-            : wengineTagMapNodeEntries({
-                key: 'JoyauDore',
-                level: 60,
-                modification: 5,
-                phase: 1,
-              }),
+        stats: joyauDoreStacks === undefined ? [] : gearEntries('JoyauDore'),
         conds: {
           windAbloom: event,
-          windContributor: contributor
-            ? Number(getCharacterMeta(contributor).id)
-            : 0,
+          windContributor: contributor ? characterId(contributor) : 0,
           windBuildupAtk: stored,
           exSpecialAtk: live,
           previousWindsweptSeconds: seconds,

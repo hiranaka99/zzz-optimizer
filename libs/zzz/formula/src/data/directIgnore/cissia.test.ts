@@ -1,8 +1,7 @@
-import type { SquadMember } from '../char/testSquad'
+import { characterId, type SquadMember } from '../char/testSquad'
 import {
   anomalySquad,
   anomalySquadHits,
-  characterId,
   defGain,
   phoenix,
   resGain,

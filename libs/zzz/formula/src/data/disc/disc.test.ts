@@ -30,51 +30,28 @@ describe('Disc sheets test', () => {
     expect(val(own.final.crit_dmg_)).toBeCloseTo(0.5 + 0.16 + 0.3) //.16 from 2p, 3p from anommas
     expect(val(own.final.crit_)).toBeCloseTo(0.05 + 0.12) //.12 from cond
   })
-  describe('ChaosJazz', () => {
-    function chaosJazz(count: number, offField: boolean) {
+  // 3.4 HakushinData c89ce79, equipment/31800.json:4–5.
+  it.each([
+    { count: 4, offField: true, elemental: 0.15, skill: 0.2 },
+    { count: 4, offField: false, elemental: 0.15, skill: 0 },
+    { count: 3, offField: true, elemental: 0, skill: 0 },
+  ])(
+    'Chaos Jazz with $count pieces and off-field set to $offField',
+    ({ count, offField, elemental, skill }) => {
       const val = wearing('ChaosJazz', {
         core: 6,
         count,
         gearConds: { while_off_field: +offField },
       })
-      return {
-        anomProf: val(own.initial.anomProf),
-        fire: val(own.final.dmg_.fire),
-        electric: val(own.final.dmg_.electric),
-        special: val(own.final.dmg_.special[0]),
-        exSpecial: val(own.final.dmg_.exSpecial[0]),
-        assist: val(own.final.dmg_.assistSkill[0]),
-      }
+      expect(val(own.initial.anomProf)).toBeCloseTo(93 + 30)
+      const { dmg_ } = own.final
+      expect(val(dmg_.fire)).toBeCloseTo(elemental)
+      expect(val(dmg_.electric)).toBeCloseTo(elemental)
+      expect(val(dmg_.special[0])).toBeCloseTo(0)
+      expect(val(dmg_.exSpecial[0])).toBeCloseTo(skill)
+      expect(val(dmg_.assistSkill[0])).toBeCloseTo(skill)
     }
-    it('gives the off-field bonus to EX Special and Assist Attacks', () => {
-      const on = chaosJazz(4, true)
-      expect(on.anomProf).toBeCloseTo(93 + 30) // 2p passive
-      expect(on.fire).toBeCloseTo(0.15)
-      expect(on.electric).toBeCloseTo(0.15)
-      // Regular Special Attacks do not get the off-field bonus
-      expect(on.special).toBeCloseTo(0)
-      expect(on.exSpecial).toBeCloseTo(0.2)
-      expect(on.assist).toBeCloseTo(0.2)
-    })
-    it('gives no off-field bonus with the toggle off', () => {
-      const off = chaosJazz(4, false)
-      expect(off.anomProf).toBeCloseTo(93 + 30)
-      expect(off.fire).toBeCloseTo(0.15)
-      expect(off.electric).toBeCloseTo(0.15)
-      expect(off.special).toBeCloseTo(0)
-      expect(off.exSpecial).toBeCloseTo(0)
-      expect(off.assist).toBeCloseTo(0)
-    })
-    it('gives no 4p bonus with fewer than four pieces', () => {
-      const threePiece = chaosJazz(3, true)
-      expect(threePiece.anomProf).toBeCloseTo(93 + 30)
-      expect(threePiece.fire).toBeCloseTo(0)
-      expect(threePiece.electric).toBeCloseTo(0)
-      expect(threePiece.special).toBeCloseTo(0)
-      expect(threePiece.exSpecial).toBeCloseTo(0)
-      expect(threePiece.assist).toBeCloseTo(0)
-    })
-  })
+  )
   it('ChaoticMetal', () => {
     const val = wearing('ChaoticMetal', {
       core: 6,
@@ -187,14 +164,16 @@ describe('MonumentOfTheStar', () => {
     extra: TagMapNodeEntries = []
   ) => wearing('MonumentOfTheStar', { key, core: 6, count, conds }, 5, extra)
 
-  /** How much `count` pieces of the set add to a stat of Sunbringer */
-  function gain(count: number, stat: BaseRead) {
-    return worn(count)(stat) - worn(0)(stat)
+  function gains(count: number) {
+    const on = worn(count)
+    const off = worn(0)
+    return (stat: BaseRead) => on(stat) - off(stat)
   }
 
   it('gives DEF +16% and CRIT Rate +12% with 4 pieces', () => {
-    expect(gain(4, own.initial.def_)).toBeCloseTo(0.16)
-    expect(gain(4, own.final.crit_)).toBeCloseTo(0.12)
+    const gain = gains(4)
+    expect(gain(own.initial.def_)).toBeCloseTo(0.16)
+    expect(gain(own.final.crit_)).toBeCloseTo(0.12)
   })
 
   it('gives 20% Sharp DMG DEF ignore to Fire only with 4 pieces', () => {
@@ -205,9 +184,10 @@ describe('MonumentOfTheStar', () => {
   })
 
   it('gives only the DEF bonus with 2 pieces', () => {
-    expect(gain(2, own.initial.def_)).toBeCloseTo(0.16)
-    expect(gain(2, own.final.crit_)).toBeCloseTo(0)
-    expect(gain(2, own.final.sharp_defIgn_.fire)).toBeCloseTo(0)
+    const gain = gains(2)
+    expect(gain(own.initial.def_)).toBeCloseTo(0.16)
+    expect(gain(own.final.crit_)).toBeCloseTo(0)
+    expect(gain(own.final.sharp_defIgn_.fire)).toBeCloseTo(0)
   })
 
   describe('DEF multiplier of a hit', () => {
@@ -267,6 +247,7 @@ describe('MonumentOfTheStar', () => {
   })
 })
 
+// 3.4 HakushinData c89ce79, equipment/34400.json:4–5.
 describe('BloodwingNocturne', () => {
   /** A squad member and what they do with the set */
   type Wearer = {
@@ -278,10 +259,6 @@ describe('BloodwingNocturne', () => {
     /** "Upon launching EX Special Attack or Chain Attack". Unset by default */
     launches?: boolean
   }
-
-  /** The same squad wearing no piece of the set */
-  const withoutSet = (members: readonly Wearer[]) =>
-    members.map((member) => ({ ...member, count: 0 }))
 
   /** A squad in member order. Returns a stat of a member, from their own view */
   function squad(members: readonly Wearer[]) {
@@ -299,38 +276,36 @@ describe('BloodwingNocturne', () => {
     return (charKey: CharacterKey, stat: BaseRead) => val(stat, charKey)
   }
 
-  /** How much the set adds to a stat of a member: the squad against the same squad without the set */
-  function gain(
-    members: readonly Wearer[],
-    charKey: CharacterKey,
-    stat: BaseRead
-  ) {
-    return (
-      squad(members)(charKey, stat) - squad(withoutSet(members))(charKey, stat)
-    )
+  /** Compare the same members and settings with and without the set. */
+  function compare(members: readonly Wearer[]) {
+    const on = squad(members)
+    const off = squad(members.map((member) => ({ ...member, count: 0 })))
+    return {
+      on,
+      off,
+      gain: (key: CharacterKey, stat: BaseRead) =>
+        on(key, stat) - off(key, stat),
+    }
   }
 
   it('gives Energy Regen +20% with 2 pieces', () => {
+    const regen = (count: number) =>
+      compare([{ charKey: 'Anby', count }]).gain('Anby', own.initial.enerRegen_)
     for (const count of [2, 3, 4])
-      expect(
-        gain([{ charKey: 'Anby', count }], 'Anby', own.initial.enerRegen_),
-        `${count} pieces`
-      ).toBeCloseTo(0.2)
-    expect(
-      gain([{ charKey: 'Anby', count: 1 }], 'Anby', own.initial.enerRegen_)
-    ).toBeCloseTo(0)
+      expect(regen(count), `${count} pieces`).toBeCloseTo(0.2)
+    expect(regen(1)).toBeCloseTo(0)
   })
 
   it('gives any equipper CRIT DMG +30% and Daze +5% on all attacks with 4 pieces', () => {
     // Anby is a Stun agent, Nicole is a Support agent
     for (const charKey of ['Anby', 'Nicole'] as const) {
-      const members = [{ charKey, count: 4 }]
+      const { gain } = compare([{ charKey, count: 4 }])
       const { crit_dmg_, dazeInc_ } = own.final
-      expect(gain(members, charKey, crit_dmg_), charKey).toBeCloseTo(0.3)
-      expect(gain(members, charKey, dazeInc_), charKey).toBeCloseTo(0.05)
+      expect(gain(charKey, crit_dmg_), charKey).toBeCloseTo(0.3)
+      expect(gain(charKey, dazeInc_), charKey).toBeCloseTo(0.05)
       for (const attack of ['basic', 'exSpecial', 'chain', 'ult'] as const)
         expect(
-          gain(members, charKey, dazeInc_[attack][0]),
+          gain(charKey, dazeInc_[attack][0]),
           `${charKey} ${attack}`
         ).toBeCloseTo(0.05)
     }
@@ -340,10 +315,11 @@ describe('BloodwingNocturne', () => {
     const members = [
       { charKey: 'Anby', count: 4, crit_: 0.5, launches: true },
     ] as const
+    const { gain } = compare(members)
     const { sharp_dmg_ } = own.final
-    expect(gain(members, 'Anby', sharp_dmg_)).toBeCloseTo(0.08)
-    expect(gain(members, 'Anby', sharp_dmg_.fire)).toBeCloseTo(0.08)
-    expect(gain(members, 'Anby', sharp_dmg_.electric)).toBeCloseTo(0.08)
+    expect(gain('Anby', sharp_dmg_)).toBeCloseTo(0.08)
+    expect(gain('Anby', sharp_dmg_.fire)).toBeCloseTo(0.08)
+    expect(gain('Anby', sharp_dmg_.electric)).toBeCloseTo(0.08)
   })
 
   it('gives Sharp DMG at exactly 50% CRIT Rate', () => {
@@ -351,8 +327,9 @@ describe('BloodwingNocturne', () => {
     const members = [
       { charKey: 'Anby', count: 4, crit_: 0.45, launches: true },
     ] as const
-    expect(squad(members)('Anby', own.final.crit_)).toEqual(0.5)
-    expect(gain(members, 'Anby', own.final.sharp_dmg_)).toBeCloseTo(0.08)
+    const { on, gain } = compare(members)
+    expect(on('Anby', own.final.crit_)).toEqual(0.5)
+    expect(gain('Anby', own.final.sharp_dmg_)).toBeCloseTo(0.08)
   })
 
   describe('gives no Sharp DMG', () => {
@@ -363,14 +340,15 @@ describe('BloodwingNocturne', () => {
       launches: true,
     } as const
     const sharpDmg = (equipper: Wearer) =>
-      gain([equipper], equipper.charKey, own.final.sharp_dmg_)
+      compare([equipper]).gain(equipper.charKey, own.final.sharp_dmg_)
 
     it('when the CRIT Rate of the equipper is below 50%', () => {
       const lowCrit = { ...stunEquipper, crit_: 0.4 }
-      expect(sharpDmg(lowCrit)).toBeCloseTo(0)
+      const { gain } = compare([lowCrit])
+      expect(gain('Anby', own.final.sharp_dmg_)).toBeCloseTo(0)
       // The passives stay
-      expect(gain([lowCrit], 'Anby', own.final.crit_dmg_)).toBeCloseTo(0.3)
-      expect(gain([lowCrit], 'Anby', own.final.dazeInc_)).toBeCloseTo(0.05)
+      expect(gain('Anby', own.final.crit_dmg_)).toBeCloseTo(0.3)
+      expect(gain('Anby', own.final.dazeInc_)).toBeCloseTo(0.05)
     })
 
     it('when the toggle is off, its default', () => {
@@ -381,10 +359,11 @@ describe('BloodwingNocturne', () => {
     it('when the equipper is not a Stun agent', () => {
       // Nicole is a Support agent
       const support = { ...stunEquipper, charKey: 'Nicole' } as const
-      expect(sharpDmg(support)).toBeCloseTo(0)
+      const { gain } = compare([support])
+      expect(gain('Nicole', own.final.sharp_dmg_)).toBeCloseTo(0)
       // The passives stay
-      expect(gain([support], 'Nicole', own.final.crit_dmg_)).toBeCloseTo(0.3)
-      expect(gain([support], 'Nicole', own.final.dazeInc_)).toBeCloseTo(0.05)
+      expect(gain('Nicole', own.final.crit_dmg_)).toBeCloseTo(0.3)
+      expect(gain('Nicole', own.final.dazeInc_)).toBeCloseTo(0.05)
     })
 
     it('below 4 pieces', () => {
@@ -399,31 +378,29 @@ describe('BloodwingNocturne', () => {
       { charKey: 'Anby', count: 4, crit_: 0.5, launches: true },
       { charKey: 'Sunbringer', count: 0 },
     ]
-    const without = withoutSet(members)
     const hit = (formula: keyof typeof formulas.Sunbringer) =>
       read(formulas.Sunbringer[formula].tag as Tag, undefined)
 
     it('gives the teammate Sharp DMG +8%, and no CRIT DMG or Daze', () => {
+      const { gain } = compare(members)
       const { sharp_dmg_, crit_dmg_, dazeInc_ } = own.final
-      expect(gain(members, 'Sunbringer', sharp_dmg_)).toBeCloseTo(0.08)
-      expect(gain(members, 'Sunbringer', sharp_dmg_.fire)).toBeCloseTo(0.08)
-      expect(gain(members, 'Sunbringer', crit_dmg_)).toBeCloseTo(0)
-      expect(gain(members, 'Sunbringer', dazeInc_)).toBeCloseTo(0)
+      expect(gain('Sunbringer', sharp_dmg_)).toBeCloseTo(0.08)
+      expect(gain('Sunbringer', sharp_dmg_.fire)).toBeCloseTo(0.08)
+      expect(gain('Sunbringer', crit_dmg_)).toBeCloseTo(0)
+      expect(gain('Sunbringer', dazeInc_)).toBeCloseTo(0)
     })
 
     it('raises the Sharp DMG hits of the teammate by 8%, and no other hit', () => {
+      const { on, off } = compare(members)
       for (const sharpHit of [
         hit('UltimateFaceTheRoadAheadTogether_0:sharpDmg'),
         hit('sharpDmgInst'),
       ])
         expect(
-          squad(members)('Sunbringer', sharpHit) /
-            squad(without)('Sunbringer', sharpHit)
+          on('Sunbringer', sharpHit) / off('Sunbringer', sharpHit)
         ).toBeCloseTo(1.08)
       const anomaly = hit('anomalyDmgInst')
-      expect(squad(members)('Sunbringer', anomaly)).toBeCloseTo(
-        squad(without)('Sunbringer', anomaly)
-      )
+      expect(on('Sunbringer', anomaly)).toBeCloseTo(off('Sunbringer', anomaly))
     })
   })
 
@@ -438,11 +415,9 @@ describe('BloodwingNocturne', () => {
     const charKeys = members.map(({ charKey }) => charKey)
 
     it('gives the squad one instance of Sharp DMG +8%', () => {
+      const { gain } = compare(members)
       for (const charKey of charKeys)
-        expect(
-          gain(members, charKey, own.final.sharp_dmg_),
-          charKey
-        ).toBeCloseTo(0.08)
+        expect(gain(charKey, own.final.sharp_dmg_), charKey).toBeCloseTo(0.08)
     })
 
     it('still gives Sharp DMG +8% when only one of them triggers it', () => {
@@ -451,32 +426,27 @@ describe('BloodwingNocturne', () => {
         ...members.slice(1),
       ]
       const onlyAnby = [members[0], { ...members[1], crit_: 0.4 }, members[2]]
-      for (const squadMembers of [onlyKoleda, onlyAnby])
+      for (const squadMembers of [onlyKoleda, onlyAnby]) {
+        const { gain } = compare(squadMembers)
         for (const charKey of charKeys)
-          expect(
-            gain(squadMembers, charKey, own.final.sharp_dmg_),
-            charKey
-          ).toBeCloseTo(0.08)
+          expect(gain(charKey, own.final.sharp_dmg_), charKey).toBeCloseTo(0.08)
+      }
     })
 
     it('gives each equipper their own CRIT DMG +30% and Daze +5%', () => {
+      const { gain } = compare(members)
       for (const charKey of ['Anby', 'Koleda'] as const) {
-        expect(
-          gain(members, charKey, own.final.crit_dmg_),
-          charKey
-        ).toBeCloseTo(0.3)
-        expect(gain(members, charKey, own.final.dazeInc_), charKey).toBeCloseTo(
-          0.05
-        )
+        expect(gain(charKey, own.final.crit_dmg_), charKey).toBeCloseTo(0.3)
+        expect(gain(charKey, own.final.dazeInc_), charKey).toBeCloseTo(0.05)
       }
     })
   })
 
   it('gives no CRIT DMG or Daze below 4 pieces', () => {
     for (const count of [2, 3]) {
-      const members = [{ charKey: 'Anby' as const, count }]
-      expect(gain(members, 'Anby', own.final.crit_dmg_)).toBeCloseTo(0)
-      expect(gain(members, 'Anby', own.final.dazeInc_)).toBeCloseTo(0)
+      const { gain } = compare([{ charKey: 'Anby', count }])
+      expect(gain('Anby', own.final.crit_dmg_)).toBeCloseTo(0)
+      expect(gain('Anby', own.final.dazeInc_)).toBeCloseTo(0)
     }
   })
 })

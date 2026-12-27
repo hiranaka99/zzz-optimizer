@@ -1,7 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { describe, expect, it } from 'vitest'
-import { own, ownBuff } from '../util'
-import { listedTargetValue } from './listedTargetValue'
+import { ownBuff } from '../util'
+import { listedTargetNames, listedTargetValue } from './listedTargetValue'
 import { type SquadMember, squadCalculator } from './testSquad'
 import { anomalyMultipliers } from './util'
 
@@ -42,11 +42,9 @@ function squad(members: SquadMember[]) {
       anomalyMultipliers[attribute],
     /** Promeia's Abloom hits on `key`'s page, in listing order */
     listed: (key: CharacterKey) =>
-      calc
-        .withTag({ src: key, dst: key })
-        .listFormulas(own.listing.formulas)
-        .map(({ tag }) => tag.name!)
-        .filter((name) => allHits.includes(name)),
+      listedTargetNames(calc, key).filter(
+        (name) => name != null && allHits.includes(name)
+      ),
   }
 }
 

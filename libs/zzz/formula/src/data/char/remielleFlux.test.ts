@@ -7,7 +7,6 @@ import {
 import { expect, it } from 'vitest'
 import {
   conditionalEntries,
-  discTagMapNodeEntries,
   enemy,
   own,
   ownBuff,
@@ -17,6 +16,7 @@ import {
   validateFormulaRef,
 } from '../..'
 import { FeatheredFate } from '../../meta'
+import { gearEntries } from '../testGear'
 import { type CritMode, squad } from './testSquad'
 
 const key = 'Remielle'
@@ -298,7 +298,7 @@ it('keeps Lumiflux membership and Feathered Fate without gaining an Attribute An
     {
       key,
       stats: [
-        ...discTagMapNodeEntries({}, { FeatheredFate: 4 }),
+        ...gearEntries('FeatheredFate'),
         conditionalEntries('FeatheredFate', key, null)('entersOrActive', 1),
       ],
     },

@@ -2,7 +2,6 @@ import {
   allCharacterKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { describe, expect, it } from 'vitest'
 import {
   conditionalEntries,
@@ -11,7 +10,12 @@ import {
   type TagMapNodeEntries,
 } from '../util'
 import { listedTargetValue } from './listedTargetValue'
-import { type CritMode, type SquadMember, squadCalculator } from './testSquad'
+import {
+  type CritMode,
+  characterId,
+  type SquadMember,
+  squadCalculator,
+} from './testSquad'
 
 // Vivian's, Burnice's and Grace's Abloom deal a percentage of the original
 // Anomaly, set per attribute. Phoenix's are fixed (phoenixAbloom.test.ts).
@@ -34,8 +38,6 @@ const withAbloom = (
   ...build,
   conds: { ...build.conds, abloom: 1 },
 })
-
-const id = (key: CharacterKey) => Number(getCharacterMeta(key).id)
 
 function squad(
   members: SquadMember[],
@@ -173,8 +175,8 @@ describe('Vivian’s Mindscape 2 and Potential', () => {
   ]
   const conds: Partial<Record<CharacterKey, Record<string, number>>> = {
     Phoenix: { basicAbloom: 1 },
-    Velina: { windAbloom: 1, windContributor: id('Velina') },
-    Aria: { abloomContributor: id('Aria') },
+    Velina: { windAbloom: 1, windContributor: characterId('Velina') },
+    Aria: { abloomContributor: characterId('Aria') },
   }
   const damage = (
     build: Omit<SquadMember, 'key'>,

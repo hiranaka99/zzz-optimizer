@@ -1,8 +1,8 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/char/NangongYu'
 import { describe, expect, it } from 'vitest'
-import { own, ownBuff } from '../util'
-import { listedTargetValue } from './listedTargetValue'
+import { ownBuff } from '../util'
+import { listedTargetNames, listedTargetValue } from './listedTargetValue'
 import { type SquadMember, squadCalculator } from './testSquad'
 import { anomalyMultipliers } from './util'
 
@@ -25,11 +25,9 @@ function squad(...members: SquadMember[]) {
       listedTargetValue(calc, member, name),
     /** Nangong Yu's Abloom hits on `member`'s page, in listing order */
     listed: (member: CharacterKey) =>
-      calc
-        .withTag({ src: member, dst: member })
-        .listFormulas(own.listing.formulas)
-        .map(({ tag }) => tag.name!)
-        .filter((name) => [vibrato, modified].includes(name)),
+      listedTargetNames(calc, member).filter(
+        (name) => name != null && [vibrato, modified].includes(name)
+      ),
   }
 }
 

@@ -2,14 +2,13 @@ import type { AttributeKey, CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   anomalySquad,
   anomalySquadHits,
-  characterId,
   resGain,
   windswept,
 } from '../directIgnore/testIgnoreTable'
 import type { formulas } from '../testFormulas'
 import { conditionalEntries, enemyDebuff, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
-import { squad, squadCalculator } from './testSquad'
+import { characterId, squad, squadCalculator } from './testSquad'
 
 const key = 'Lycaon'
 type Hit = keyof (typeof formulas)[typeof key] & string

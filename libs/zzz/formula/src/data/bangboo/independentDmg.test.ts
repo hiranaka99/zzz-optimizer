@@ -2,9 +2,8 @@ import {
   allCharacterKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { conditionalEntries } from '../..'
-import type { SquadMember } from '../char/testSquad'
+import { characterId, type SquadMember } from '../char/testSquad'
 import { ownBuff, type TagMapNodeEntries } from '../util'
 import { bangbooSquad, type listedValues } from './testSquad'
 
@@ -141,8 +140,6 @@ it.each(allCharacterKeys)('has it once in each DMG formula of %s', (key) => {
   expectFactor(1.05, after, before)
 })
 
-const id = (key: CharacterKey) => Number(getCharacterMeta(key).id)
-
 it.each<[string, string[], [SquadMember, ...SquadMember[]]]>([
   [
     'an Abloom from a teammate',
@@ -158,7 +155,7 @@ it.each<[string, string[], [SquadMember, ...SquadMember[]]]>([
     'Aria’s Abloom from a teammate’s Anomaly',
     ['perfectPitchAbloomDmg'],
     [
-      { key: 'Aria', conds: { abloomContributor: id('Piper') } },
+      { key: 'Aria', conds: { abloomContributor: characterId('Piper') } },
       { key: 'Piper' },
     ],
   ],
@@ -190,7 +187,10 @@ it.each<[string, string[], [SquadMember, ...SquadMember[]]]>([
     'Anton’s repeated Shock',
     ['ability_shock_dmg'],
     [
-      { key: 'Anton', conds: { burst_mode: 1, shockSource: id('Grace') } },
+      {
+        key: 'Anton',
+        conds: { burst_mode: 1, shockSource: characterId('Grace') },
+      },
       { key: 'Grace' },
     ],
   ],

@@ -2,21 +2,16 @@ import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { describe, expect, it } from 'vitest'
 import { toTag } from '../../formulaRef'
+import { enemy, own, ownBuff } from '../util'
+import { listedTargetNames, listedTargetValue } from './listedTargetValue'
 import {
-  conditionalEntries,
-  enemy,
-  own,
-  ownBuff,
-  type TagMapNodeEntries,
-} from '../util'
-import { listedTargetValue } from './listedTargetValue'
-import {
-  anomalyBuiltBy,
   type EnemyAnomalyChoice,
+  type EnemyAnomalySetup,
   enemyAnomalyChoices,
   ordinaryDisorders,
+  squadWithAnomaly,
 } from './testEnemyAnomaly'
-import { type SquadMember, squadCalculator } from './testSquad'
+import type { SquadMember } from './testSquad'
 
 const choices = enemyAnomalyChoices.map(([choice]) => choice)
 const byChoice = <T>(value: (row: (typeof enemyAnomalyChoices)[number]) => T) =>
@@ -41,57 +36,25 @@ const polarityDisorders = [
 ] as const
 const hits = [...lightningSurges, m4, ...polarityDisorders]
 
-type Setup = {
-  /** Unset when omitted */
-  anomaly?: EnemyAnomalyChoice
-  /** The squad member whose controls set the Anomaly */
-  setBy?: CharacterKey
-  /** Who the player says built it. The calculator picks when omitted */
-  builder?: CharacterKey
+type Setup = EnemyAnomalySetup & {
   mindscape?: number
   core?: number
-  time?: number
   stats?: SquadMember['stats']
   mates?: SquadMember[]
-  extra?: TagMapNodeEntries
 }
 
 function kafka({
-  anomaly,
-  setBy = 'Kafka',
-  builder,
   mindscape = 4,
   core,
-  time = 0,
   stats,
   mates = [],
-  extra = [],
+  ...anomaly
 }: Setup = {}) {
-  const calc = squadCalculator(
+  const calc = squadWithAnomaly(
     [{ key: 'Kafka', mindscape, core, stats }, ...mates],
-    [
-      // No attribute resists: `squadCalculator` gives the enemy 10% Fire RES
-      enemy.common.res_.fire.add(-0.1),
-      ...['Kafka' as const, ...mates.map(({ key }) => key)].map((key) =>
-        conditionalEntries('anomaly', key, null)('anomTimePassed', time)
-      ),
-      ...(anomaly
-        ? [
-            conditionalEntries(
-              'anomaly',
-              setBy,
-              null
-            )('enemyAnomaly', choices.indexOf(anomaly) + 1),
-          ]
-        : []),
-      ...(builder ? [anomalyBuiltBy(builder, setBy)] : []),
-      ...extra,
-    ]
+    anomaly
   )
-  const listed = calc
-    .withTag({ src: 'Kafka', dst: 'Kafka' })
-    .listFormulas(own.listing.formulas)
-    .map(({ tag }) => tag.name)
+  const listed = listedTargetNames(calc, 'Kafka')
   return {
     calc,
     listed,

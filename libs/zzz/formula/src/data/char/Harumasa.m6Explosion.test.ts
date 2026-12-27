@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { own, ownBuff } from '../util'
+import { ownBuff } from '../util'
+import { listedTargetNames } from './listedTargetValue'
 import { type SquadMember, squad } from './testSquad'
 
 const key = 'Harumasa'
@@ -11,12 +12,6 @@ function harumasa(build: Omit<SquadMember, 'key'>) {
   return squad([{ key, ...build, stats }], [], 'nonCrit')
 }
 
-const targets = ({ calc }: ReturnType<typeof squad>) =>
-  calc
-    .withTag({ src: key, dst: key })
-    .listFormulas(own.listing.formulas)
-    .map(({ tag }) => tag.name)
-
 it.each([0, 1, 2, 3, 4, 5])(
   'has no electromagnetic explosion at M%i, even with flat DMG',
   (mindscape) => {
@@ -25,7 +20,7 @@ it.each([0, 1, 2, 3, 4, 5])(
       stats: [ownBuff.combat.flat_dmg.add(100)],
     })
     expect(flat.formula(key, explosion)).toBe(0)
-    expect(targets(flat)).not.toContain(explosion)
+    expect(listedTargetNames(flat.calc, key)).not.toContain(explosion)
   }
 )
 
@@ -33,7 +28,7 @@ it.each([0, 1, 2, 3, 4, 5])(
 // (HakushinData c89ce79, character/1201.json:2060)
 it('deals 1,500% ATK as Electric DMG at M6', () => {
   const base = harumasa({ mindscape: 6 })
-  expect(targets(base)).toContain(explosion)
+  expect(listedTargetNames(base.calc, key)).toContain(explosion)
   expect(base.formula(key, explosion)).toBeCloseTo(15 * base.final(key, 'atk'))
 
   const electric = harumasa({

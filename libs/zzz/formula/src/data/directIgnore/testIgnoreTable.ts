@@ -4,7 +4,6 @@ import type {
   CharacterKey,
   WengineKey,
 } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   getWengineBaseStat,
   getWengineStat,
@@ -17,10 +16,13 @@ import {
   type TagMapNodeEntries,
   toTag,
   validateFormulaRef,
-  wengineTagMapNodeEntries,
 } from '../..'
 import { isHitDmgQ } from '../../formulaMeta'
-import { type SquadMember, squadCalculator } from '../char/testSquad'
+import {
+  characterId,
+  type SquadMember,
+  squadCalculator,
+} from '../char/testSquad'
 import { conditionalEntries, type Tag } from '../util'
 
 /** A listed Optimize target, by the member that lists it and its name */
@@ -74,10 +76,6 @@ export const windswept = conditionalEntries(
   null
 )('windswept', 1)
 
-/** A character's ID, as the conditionals that pick a squad member store it */
-export const characterId = (key: CharacterKey) =>
-  Number(getCharacterMeta(key).id)
-
 /** Her Ultimate triggers the Abloom of the squad's Anomalies */
 export const phoenix: SquadMember = {
   key: 'Phoenix',
@@ -119,10 +117,6 @@ export function defGain(ignored: number) {
   const def = 953
   return (def + levelFactor) / (def * (1 - ignored) + levelFactor)
 }
-
-/** Lv60 phase 1 W-Engine entries for `SquadMember.stats` */
-export const wengine = (key: WengineKey) =>
-  wengineTagMapNodeEntries({ key, level: 60, modification: 5, phase: 1 })
 
 /** The Base ATK and Advanced Stat of a Lv60 W-Engine, without its effect */
 export function wengineStatsOnly(key: WengineKey): TagMapNodeEntries {

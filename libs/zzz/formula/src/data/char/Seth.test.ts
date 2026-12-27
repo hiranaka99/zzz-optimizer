@@ -84,7 +84,7 @@ const build = (
       {
         key,
         mindscape,
-        skills: { basic: 12, dodge: 12, special: 12, assist: 12, chain: 12 },
+        skills: 12,
         stats,
       },
     ],

@@ -1,8 +1,11 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { expect, it } from 'vitest'
 import { listedTargetValue } from '../char/listedTargetValue'
-import type { SquadMember } from '../char/testSquad'
-import { squadCalculator } from '../char/testSquad'
+import {
+  characterId,
+  type SquadMember,
+  squadCalculator,
+} from '../char/testSquad'
 import { enemyAnomalies } from '../common/anomaly'
 import {
   conditionalEntries,
@@ -10,7 +13,7 @@ import {
   ownBuff,
   type TagMapNodeEntries,
 } from '../util'
-import { characterId, defGain, resGain, windswept } from './testIgnoreTable'
+import { defGain, resGain, windswept } from './testIgnoreTable'
 
 /** Damage of a hit with `stats` on every member, over the same hit without */
 function gain(

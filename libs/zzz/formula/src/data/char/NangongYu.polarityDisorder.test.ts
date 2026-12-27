@@ -2,84 +2,41 @@ import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { describe, expect, it } from 'vitest'
 import { toTag } from '../../formulaRef'
-import {
-  conditionalEntries,
-  enemy,
-  own,
-  ownBuff,
-  type TagMapNodeEntries,
-} from '../util'
+import { conditionalEntries, own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import {
   anomalyBuiltBy,
-  type EnemyAnomalyChoice,
-  enemyAnomalyChoices,
+  type EnemyAnomalySetup,
   ordinaryDisorders,
+  squadWithAnomaly,
 } from './testEnemyAnomaly'
 import { type SquadMember, squadCalculator } from './testSquad'
 
 const key = 'NangongYu'
 const target = 'polarityDisorder_dmg'
 
-type Setup = {
-  /** Unset when omitted */
-  anomaly?: EnemyAnomalyChoice
-  /** The squad member whose controls set the Anomaly */
-  setBy?: CharacterKey
-  /** Who the player says built it. The calculator picks when omitted */
-  builder?: CharacterKey
+type Setup = EnemyAnomalySetup & {
   mindscape?: number
-  time?: number
   stats?: SquadMember['stats']
   mates?: CharacterKey[]
   /** Extra entries by teammate */
   mateStats?: Partial<Record<CharacterKey, SquadMember['stats']>>
-  extra?: TagMapNodeEntries
 }
 
 /** By default with Burnice, whose Specialty activates the Additional Ability */
 function build({
-  anomaly,
-  setBy = key,
-  builder,
   mindscape = 0,
-  time = 0,
   stats,
   mates = ['Burnice'],
   mateStats = {},
-  extra = [],
+  ...anomaly
 }: Setup = {}) {
-  const calc = squadCalculator(
+  const calc = squadWithAnomaly(
     [
       { key, mindscape, stats },
       ...mates.map((key) => ({ key, stats: mateStats[key] })),
     ],
-    [
-      // No attribute resists: `squadCalculator` gives the enemy 10% Fire RES
-      enemy.common.res_.fire.add(-0.1),
-      ...[key, ...mates].map((member) =>
-        conditionalEntries(
-          'anomaly',
-          member as CharacterKey,
-          null
-        )('anomTimePassed', time)
-      ),
-      ...(anomaly
-        ? [
-            conditionalEntries(
-              'anomaly',
-              setBy,
-              null
-            )(
-              'enemyAnomaly',
-              enemyAnomalyChoices.findIndex(([choice]) => choice === anomaly) +
-                1
-            ),
-          ]
-        : []),
-      ...(builder ? [anomalyBuiltBy(builder, setBy)] : []),
-      ...extra,
-    ]
+    anomaly
   )
   const view = (member: CharacterKey) =>
     calc.withTag({ src: member, dst: member })

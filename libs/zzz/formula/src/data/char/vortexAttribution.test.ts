@@ -1,5 +1,4 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   conditionalEntries,
   own,
@@ -8,7 +7,7 @@ import {
   wengineTagMapNodeEntries,
   withMember,
 } from '../..'
-import { squadCalculator } from './testSquad'
+import { characterId, squadCalculator } from './testSquad'
 
 function squad(
   members: CharacterKey[],
@@ -95,9 +94,7 @@ it('uses Aria’s Corruption when inferred or selected alongside Nicole', () => 
   const ambiguous = squad(members)
   expect(ambiguous('Velina')).toEqual({})
   const choose = (key: CharacterKey) =>
-    squad(members, [
-      select('vortexContributor', Number(getCharacterMeta(key).id)),
-    ])
+    squad(members, [select('vortexContributor', characterId(key))])
   const aria = choose('Aria')
   expect(aria('Velina')).toEqual(solo('Aria'))
   expect(aria('Aria')).toEqual(solo('Aria'))
@@ -120,7 +117,7 @@ it('requires a Wind owner independently of who enabled shared Windswept', () => 
     for (const owner of ['Roxy', 'Velina'] as const) {
       const targets = squad(members, [
         windswept,
-        select('vortexOwner', Number(getCharacterMeta(owner).id)),
+        select('vortexOwner', characterId(owner)),
       ])
       expect(targets(owner).vortexDmgInst_physical).toBeGreaterThan(0)
       expect(targets('Piper')).toEqual(targets(owner))
@@ -131,10 +128,7 @@ it('requires a Wind owner independently of who enabled shared Windswept', () => 
 
 it('binds the consumed attribute to the chosen agent and rejects a replaced contributor', () => {
   const members: CharacterKey[] = ['Velina', 'Miyabi', 'Ellen']
-  const choose = select(
-    'vortexContributor',
-    Number(getCharacterMeta('Miyabi').id)
-  )
+  const choose = select('vortexContributor', characterId('Miyabi'))
   const ambiguous = squad(members)
   expect(ambiguous('Velina')).toEqual({})
   const frost = squad(members, [choose])
@@ -165,7 +159,7 @@ it('resolves Joyau Dore on the selected owner only, on both target lists', () =>
               phase: 1,
             })
           ),
-          select('vortexOwner', Number(getCharacterMeta(owner).id)),
+          select('vortexOwner', characterId(owner)),
           conditionalEntries(
             'JoyauDore',
             'Velina',
@@ -186,10 +180,7 @@ it('resolves Joyau Dore on the selected owner only, on both target lists', () =>
 // both agents can build it. Nothing about squad order implies a share.
 it('scales only with the selected Fire contributor’s buildup stats', () => {
   const members: CharacterKey[] = ['Velina', 'Burnice', 'Soldier11']
-  const chosen = select(
-    'vortexContributor',
-    Number(getCharacterMeta('Soldier11').id)
-  )
+  const chosen = select('vortexContributor', characterId('Soldier11'))
   const damage = (extra: TagMapNodeEntries = [], levels = {}) => {
     const targets = squad(members, [chosen, ...extra], levels)
     expect(targets('Velina')).toEqual(targets('Soldier11'))

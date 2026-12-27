@@ -1,4 +1,5 @@
-import { fireRes, resGain, wengine } from '../directIgnore/testIgnoreTable'
+import { fireRes, resGain } from '../directIgnore/testIgnoreTable'
+import { gearEntries } from '../testGear'
 import { conditionalEntries, own, type TagMapNodeEntries } from '../util'
 import { type SquadMember, squad } from './testSquad'
 
@@ -32,7 +33,7 @@ describe('Evelyn Mindscape 6 follow-up', () => {
   it('ignores Fire RES with Heartstring Nocturne like a Chain Attack', () => {
     const withStacks = (stacks: number) =>
       evelyn(
-        { stats: wengine('HeartstringNocturne') },
+        { stats: gearEntries('HeartstringNocturne') },
         [],
         [
           conditionalEntries(

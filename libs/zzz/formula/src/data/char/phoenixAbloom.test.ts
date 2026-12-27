@@ -1,14 +1,13 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { describe, expect, it } from 'vitest'
+import { conditionalEntries, ownBuff, type TagMapNodeEntries } from '../util'
+import { listedTargetNames, listedTargetValue } from './listedTargetValue'
 import {
-  conditionalEntries,
-  own,
-  ownBuff,
-  type TagMapNodeEntries,
-} from '../util'
-import { listedTargetValue } from './listedTargetValue'
-import { type CritMode, type SquadMember, squadCalculator } from './testSquad'
+  type CritMode,
+  characterId,
+  type SquadMember,
+  squadCalculator,
+} from './testSquad'
 import { anomalyMultipliers } from './util'
 
 const settings = {
@@ -18,8 +17,6 @@ const settings = {
 } as const
 type Setting = keyof typeof settings
 const allSettings = Object.keys(settings) as Setting[]
-
-const id = (key: CharacterKey) => Number(getCharacterMeta(key).id)
 
 function phoenix(on: Setting[], mindscape = 4): SquadMember {
   return {
@@ -41,11 +38,9 @@ function squad(
       listedTargetValue(calc, key, name),
     /** Phoenix's Abloom hits on `key`'s page, in listing order */
     listed: (key: CharacterKey) =>
-      calc
-        .withTag({ src: key, dst: key })
-        .listFormulas(own.listing.formulas)
-        .map(({ tag }) => tag.name!)
-        .filter((name) => Object.values<string>(settings).includes(name)),
+      listedTargetNames(calc, key).filter(
+        (name) => name != null && Object.values<string>(settings).includes(name)
+      ),
   }
 }
 
@@ -185,9 +180,13 @@ describe('Phoenix’s Abloom bonuses', () => {
     [
       'Velina',
       'windAbloomDmg',
-      { windAbloom: 1, windContributor: id('Velina') },
+      { windAbloom: 1, windContributor: characterId('Velina') },
     ],
-    ['Aria', 'perfectPitchAbloomDmg', { abloomContributor: id('Aria') }],
+    [
+      'Aria',
+      'perfectPitchAbloomDmg',
+      { abloomContributor: characterId('Aria') },
+    ],
   ] as const)(
     'stay off %s’s own Abloom, which Sear still raises',
     (key, name, conds) => {

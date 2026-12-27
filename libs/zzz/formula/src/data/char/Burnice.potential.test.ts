@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { own, ownBuff } from '../util'
+import { listedTargetValue } from './listedTargetValue'
 import { expectEnhancedFlatDmg } from './testEnhancedAttacks'
 import { type SquadMember, squad } from './testSquad'
 import { anomalyMultipliers } from './util'
@@ -95,13 +96,8 @@ describe('Burnice Intense Heat Tossing Method', () => {
       expect(share * anomalyMultipliers[attribute]).toBeCloseTo(3, 10)
       const mates = member === key ? [] : [{ key: member }]
       const result = burnice({ potential: 1 }, mates)
-      const view = result.calc.withTag({ src: member, dst: member })
       const value = (name: string) =>
-        view.compute(
-          view
-            .listFormulas(own.listing.formulas)
-            .find(({ tag }) => tag.name === name)!
-        ).val
+        listedTargetValue(result.calc, member, name)
       expect(value(tossingAbloom) / value('anomalyDmgInst')).toBeCloseTo(share)
     }
   )

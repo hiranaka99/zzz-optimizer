@@ -1,5 +1,4 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { discTagMapNodeEntries } from '../../util'
 import { defGain } from '../directIgnore/testIgnoreTable'
 import { conditionalEntries, own, ownBuff, teamBuff } from '../util'
@@ -8,7 +7,12 @@ import {
   expectEnhancedFlatDmg,
   expectExistingResultsUnchanged,
 } from './testEnhancedAttacks'
-import { type CritMode, type SquadMember, squad } from './testSquad'
+import {
+  type CritMode,
+  characterId,
+  type SquadMember,
+  squad,
+} from './testSquad'
 
 const key = 'Jane'
 const onslaught = 'EXSpecialAttackAerialSweepOnslaught_0'
@@ -470,7 +474,7 @@ describe('Awakened Potential: Lethal Dance', () => {
           {
             key: 'Remielle',
             conds: {
-              voidflareContributor: Number(getCharacterMeta('Jane').id),
+              voidflareContributor: characterId('Jane'),
             },
           },
         ],
