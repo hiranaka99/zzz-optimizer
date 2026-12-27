@@ -54,17 +54,29 @@ export function configFromRequest(
       cfg.setIds = sets
     }
   }
-  const groups = new Map<string, string[]>()
-  for (const { id, key, level, modification, phase } of request.wengines) {
-    const signature = `${key}:${level}:${modification}:${phase}`
-    const copies = groups.get(signature)
-    if (copies) copies.push(id)
-    else groups.set(signature, [id])
-  }
-  if (groups.size > 1) cfg.firstSlotGroups = [...groups.values()]
+  const groups = wengineGroups(request.wengines)
+  if (groups.length > 1)
+    cfg.firstSlotGroups = groups.map((group) =>
+      group.map((i) => request.wengines[i].id)
+    )
   // Ordinary 4+2 groups already fix every set count.
   if (!filter || cfg.firstSlotGroups) cfg.setBudget = { keys: allDiscSetKeys }
   return cfg
+}
+
+/** Original slot ranks, even when identical copies are separated. */
+export function wengineGroups(wengines: OptimizeRequest['wengines']) {
+  const groups = new Map<string, number[]>()
+  for (const [
+    rank,
+    { key, level, modification, phase },
+  ] of wengines.entries()) {
+    const signature = `${key}:${level}:${modification}:${phase}`
+    const copies = groups.get(signature)
+    if (copies) copies.push(rank)
+    else groups.set(signature, [rank])
+  }
+  return [...groups.values()]
 }
 
 export function candidateConfig(

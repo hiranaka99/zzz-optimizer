@@ -2,13 +2,19 @@ import { type Assignment, instantiate, type Reply } from './instance.js'
 
 declare function postMessage(reply: Reply, transfer?: Transferable[]): void
 
+let instance: ReturnType<typeof instantiate> | undefined
+
 onmessage = ({ data }: MessageEvent<Assignment>) => {
   let loaded = false
   try {
-    const { wasm, read, write } = instantiate(data.module)
+    if ('module' in data) {
+      instance = instantiate(data.module)
+      loaded = true
+      instance.write(data.init)
+      instance.wasm.init()
+    }
     loaded = true
-    write(data.init)
-    wasm.init()
+    const { wasm, read, write } = instance!
     write(data.work)
     wasm.add_work()
     for (;;) {

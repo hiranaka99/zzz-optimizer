@@ -70,7 +70,11 @@ onmessage = async ({ data }: MessageEvent<OptimizeRequest | StopRequest>) => {
       try {
         write(data.update)
         wasm.on_worker_progress(0)
-        report(data.idle)
+        if (data.idle && wasm.next_assignment(0)) {
+          const work = read()
+          child!.postMessage({ work } satisfies Assignment, [work.buffer])
+          report(false)
+        } else report(data.idle)
       } catch (error) {
         finish({ ty: 'err', msg: String(error) })
       }

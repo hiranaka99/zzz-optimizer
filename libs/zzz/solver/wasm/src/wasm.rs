@@ -42,10 +42,13 @@ fn coordinator<R>(f: impl FnOnce(&mut CoordinatorState) -> R) -> R {
 
 #[unsafe(no_mangle)]
 pub fn prepare() -> bool {
-    let (search, shared, rules) = receive();
-    let result = match rules {
-        Some(rules) => CoordinatorState::prepare_grouped(search, rules, shared),
-        None => CoordinatorState::prepare_with_basis(search, shared),
+    let (search, groups, rules): (_, Vec<Vec<usize>>, _) = receive();
+    let result = if !groups.is_empty() {
+        CoordinatorState::prepare_engines(search, rules, groups)
+    } else if let Some(rules) = rules {
+        CoordinatorState::prepare_grouped(search, rules, false)
+    } else {
+        CoordinatorState::prepare(search)
     };
     match result {
         Ok(state) => {

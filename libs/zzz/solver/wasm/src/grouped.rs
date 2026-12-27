@@ -1,6 +1,7 @@
 //! Products of shared per-slot buckets. Ranks always refer to the unfiltered
 //! inventory, including when a bucket loses items to a stat limit.
 mod prepare;
+pub(crate) use prepare::Prepared;
 
 use crate::{Graph, Node, Search, Work};
 use serde::{Deserialize, Serialize};
@@ -28,7 +29,7 @@ pub(crate) struct Group {
 pub(crate) struct Tables {
     pub lists: Vec<Vec<usize>>,
     sets: Vec<Vec<usize>>,
-    shared: bool,
+    pub shared: bool,
     graphs: Vec<Graph>,
     original: Vec<usize>,
 }
@@ -48,17 +49,20 @@ impl From<Search> for WorkerInit {
     }
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Default, Serialize, Deserialize)]
 pub struct Assignment {
+    pub(crate) cutoff: Option<f64>,
     pub(crate) work: Option<Work>,
     pub(crate) groups: Vec<Group>,
+    lists: Vec<(usize, Vec<usize>)>,
+    graphs: Vec<(usize, Graph)>,
 }
 
 impl From<Work> for Assignment {
     fn from(work: Work) -> Self {
         Self {
             work: Some(work),
-            groups: vec![],
+            ..Default::default()
         }
     }
 }
@@ -68,6 +72,7 @@ impl SetRules {
         self,
         mut search: Search,
         shared: bool,
+        engines: Option<&mut crate::engines::Engines>,
     ) -> Result<(WorkerInit, Assignment, u64), &'static str> {
         if self.sets.len() != 6
             || search.candidates.len() != 7
@@ -175,14 +180,32 @@ impl SetRules {
             shared: shared || self.rainbow,
             ..Default::default()
         };
-        if total > 0 {
-            prepare::prepare(&mut search, &mut tables, &mut groups)?;
-        }
-        Ok((
-            WorkerInit { search, tables },
-            Assignment { work: None, groups },
-            total,
-        ))
+        let assignment = if total == 0 {
+            Assignment::default()
+        } else {
+            let (plan, candidates) = Prepared::new(&mut search, &mut tables, &groups);
+            if let Some(engines) = engines {
+                if candidates.slots.iter().all(|slot| !slot.is_empty()) {
+                    let count = if search.minimum.len() > 1 {
+                        plan.per_choice(&mut groups, &tables)?
+                    } else {
+                        total / search.candidates[0].len() as u64
+                    };
+                    if count > 0 {
+                        engines.bound(&search, &candidates, count);
+                    }
+                }
+                engines.prepared = Some(plan);
+                Assignment {
+                    groups,
+                    ..Default::default()
+                }
+            } else {
+                let mut plan = plan;
+                plan.expand(&search, &mut tables, groups, None, search.minimum[0])
+            }
+        };
+        Ok((WorkerInit { search, tables }, assignment, total))
     }
 }
 
@@ -281,6 +304,26 @@ pub(crate) struct GroupWorker {
 }
 
 impl GroupWorker {
+    pub fn enqueue(&mut self, assignment: Assignment) {
+        let tables = &mut self.init.tables;
+        for (id, list) in assignment.lists {
+            if id >= tables.lists.len() {
+                tables.lists.resize_with(id + 1, Vec::new);
+            }
+            tables.lists[id] = list;
+        }
+        for (id, graph) in assignment.graphs {
+            if id >= tables.graphs.len() {
+                tables.graphs.resize_with(id + 1, || Graph {
+                    nodes: vec![],
+                    roots: vec![],
+                });
+            }
+            tables.graphs[id] = graph;
+        }
+        self.pending.extend(assignment.groups);
+    }
+
     pub fn activate(&mut self, group: Group, search: &mut Search) -> (Work, Option<Different>) {
         self.ranks = group.lists;
         search.graph = self.init.tables.graphs[group.graph].clone();

@@ -67,14 +67,17 @@ impl WorkerState {
     }
 
     pub fn add_work(&mut self, assignment: impl Into<Assignment>) {
-        let assignment = assignment.into();
-        if let Some(groups) = &mut self.groups {
-            groups.pending.extend(assignment.groups)
+        let mut assignment = assignment.into();
+        if let Some(cutoff) = assignment.cutoff {
+            self.raise_cutoff(cutoff);
         }
-        if let Some(work) = assignment.work
+        if let Some(work) = assignment.work.take()
             && work.legal_count(self.different.as_ref()) > 0
         {
             self.pending.push(work)
+        }
+        if let Some(groups) = &mut self.groups {
+            groups.enqueue(assignment);
         }
     }
 
@@ -191,6 +194,19 @@ impl WorkerState {
         if count == 0 || !self.search.feasible(&self.bounds, self.cutoff) {
             update.skipped += count;
             return 1;
+        }
+        // Ordinary set groups choose an affine basis after assignment.
+        // Confirm product pruning here against that exact scoring graph.
+        if self.cutoff.is_finite()
+            && self.groups.as_ref().is_some_and(|g| !g.init.tables.shared)
+            && let Some(mut product) =
+                crate::product::Product::new(&self.search.graph, &ranges, &self.bounds)
+        {
+            let slots: Vec<_> = work.slots.iter().map(Vec::as_slice).collect();
+            if product.upper(&self.search, &slots, None) < self.cutoff {
+                update.skipped += count;
+                return 1;
+            }
         }
         // JS insertion with NaN depends on traversal order, not a total
         // sort. Keep lexicographic enumeration when the score may be NaN.

@@ -122,8 +122,19 @@ cached per list and direction signature, excluding distinct off-slots.
 Ordinary 4+2 groups choose affine columns using their original ranges before
 pruning. Rainbow partitions and multiple W-Engine configurations share a
 basis chosen across the eligible union. Workers count only compatible partners
-when skipping a prefix, regardless of traversal order. Deferred W-Engine
-expansion, product bounds and multi-worker dispatch are pending.
+when skipping a prefix, regardless of traversal order.
+
+The Rust coordinator bounds each W-Engine configuration over the eligible
+union and expands the most promising one when a worker requests work.
+Identical copies share one score. The coordinator restores their original
+inventory ranks before updating the cutoff, counting the saved evaluations
+as skipped. Each assignment carries that cutoff and any new graphs or lists
+the worker needs. Multi-worker dispatch is pending.
+
+The product projection above applies to the shared basis. For ordinary 4+2
+groups it orders work, and the worker checks the bound again after choosing
+its local affine columns. This protects ties when projection changes the
+last bit of a score.
 
 The coordinator converts gear with the same stat helpers as TypeScript. It
 keeps string IDs in inventory order and sends numeric columns and a detached

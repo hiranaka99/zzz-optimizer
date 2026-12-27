@@ -4,9 +4,14 @@ import {
   allDiscSlotKeys,
   type DiscSetKey,
 } from '@genshin-optimizer/zzz/consts'
-import { candidateConfig, type OptimizeRequest, readStats } from '../request'
+import {
+  candidateConfig,
+  type OptimizeRequest,
+  readStats,
+  wengineGroups,
+} from '../request'
 
-// The JS side only encodes (Search, shared basis, SetRules?) and decodes (Progress, Build[]).
+// The JS side only encodes (Search, first-slot groups, SetRules?) and decodes (Progress, Build[]).
 // Postcard uses unsigned varints for lengths/indices and little-endian f64
 // for every stat, constant, minimum and score, including infinities.
 class Writer {
@@ -149,12 +154,13 @@ export function encode(request: OptimizeRequest) {
     .filter((i) => i >= 0)
   out.uint(sets.length)
   for (const key of sets) out.uint(key)
-  const configs = new Set(
-    request.wengines.map(({ key, level, modification, phase }) =>
-      [key, level, modification, phase].join(':')
-    )
-  )
-  out.uint(Number(configs.size > 1))
+  const groups = wengineGroups(request.wengines)
+  out.uint(request.wengines.length > 1 ? groups.length : 0)
+  if (request.wengines.length > 1)
+    for (const ranks of groups) {
+      out.uint(ranks.length)
+      for (const rank of ranks) out.uint(rank)
+    }
   const grouped = !request.allowRainbow || !!request.setFilter4.length
   out.uint(Number(grouped))
   if (grouped) {

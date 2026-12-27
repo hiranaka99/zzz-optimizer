@@ -720,3 +720,98 @@ test.runIf(process.env['ZZZ_WASM'] === '1')(
     }
   }
 )
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM scores separated W-Engine copies once and returns tied builds in inventory order',
+  async () => {
+    const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+    vi.stubGlobal('Worker', SolverWorker)
+    solver = createBuildSolver({ experimentalBackend: rustWasm })
+    const ts = createBuildSolver()
+    try {
+      const wengines = [
+        engine('z', 'DemaraBatteryMarkII'),
+        engine('y', 'DeepSeaVisitor'),
+        engine('b', 'DemaraBatteryMarkII'),
+        engine('a', 'DeepSeaVisitor'),
+      ]
+      for (const allowRainbow of [true, false]) {
+        for (const inventory of [wengines, [wengines[0], wengines[2]]]) {
+          const query = args({
+            wengines: inventory,
+            allowRainbow,
+            discsBySlot: objKeyMap(allDiscSlotKeys, (slot, i) => [
+              disc(slot, i < 4 ? 'AstralVoice' : 'BloodwingNocturne'),
+            ]),
+            numOfBuilds: 4,
+          })
+          const expected = await ts.findBuilds(query, () => {})
+          const updates: Progress[] = []
+          const builds = await solver.findBuilds(query, (p) => updates.push(p))
+          expect(builds).toStrictEqual(expected)
+          expect(builds.map((b) => b.wengineId)).toEqual(
+            inventory.map((w) => w.id)
+          )
+          expect(updates.at(-1)).toMatchObject({
+            total: inventory.length,
+            computed: inventory.length / 2,
+            skipped: inventory.length / 2,
+            remaining: 0,
+          })
+        }
+      }
+    } finally {
+      ts.cancel()
+    }
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM matches every ATK score across W-Engine levels, modifications, phases and copies',
+  async () => {
+    const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+    vi.stubGlobal('Worker', SolverWorker)
+    solver = createBuildSolver({ experimentalBackend: rustWasm })
+    const ts = createBuildSolver()
+    try {
+      // The configurations and disc choices follow solver.test.ts's ATK
+      // fixture. Both solvers load the same tables through the real sheets.
+      const base = engine('base', 'DemaraBatteryMarkII')
+      const query = args({
+        target: [{ tag: own.final.atk.tag, multiplier: 1 }],
+        wengines: [
+          { ...base, id: 'weak', level: 1, modification: 0 },
+          base,
+          { ...base, id: 'phase', phase: 2 },
+          { ...base, id: 'level', level: 50 },
+          { ...base, id: 'mod', level: 50, modification: 4 },
+          { ...base, id: 'copy' },
+          engine('oven', 'SteamOven'),
+        ],
+        discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+          {
+            ...disc(slot, 'SwingJazz'),
+            substats: [{ key: 'atk_' as const, upgrades: Number(slot) }],
+          },
+          disc(slot, 'HormonePunk'),
+        ]),
+        numOfBuilds: 500,
+      })
+      const all = await ts.findBuilds(query, () => {})
+      expect(all).toHaveLength(7 * 64)
+      expect(await solver.findBuilds(query, () => {})).toStrictEqual(all)
+      query.statFilters = [limit({ q: 'atk', qt: 'final' }, all[100].value)]
+      query.setFilter4 = ['SwingJazz']
+      for (const allowRainbow of [true, false]) {
+        const request = { ...query, allowRainbow }
+        const expected = await ts.findBuilds(request, () => {})
+        expect(expected.length).toBeGreaterThan(0)
+        expect(await solver.findBuilds(request, () => {})).toStrictEqual(
+          expected
+        )
+      }
+    } finally {
+      ts.cancel()
+    }
+  }
+)

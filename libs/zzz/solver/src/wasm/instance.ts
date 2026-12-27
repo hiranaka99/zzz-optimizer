@@ -30,11 +30,13 @@ export function instantiate(module: WebAssembly.Module) {
   }
 }
 
-export type Assignment = {
-  module: WebAssembly.Module
-  init: Uint8Array<ArrayBuffer>
-  work: Uint8Array<ArrayBuffer>
-}
+export type Assignment =
+  | { work: Uint8Array<ArrayBuffer> }
+  | {
+      module: WebAssembly.Module
+      init: Uint8Array<ArrayBuffer>
+      work: Uint8Array<ArrayBuffer>
+    }
 export type Reply =
   | { ty: 'progress'; update: Uint8Array<ArrayBuffer>; idle: boolean }
   | { ty: 'err'; msg: string; load?: true }
