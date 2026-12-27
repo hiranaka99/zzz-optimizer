@@ -10,8 +10,8 @@ import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addDisc } from './gearTestUtils'
 import {
-  addDisc,
   openBuildsTab,
   renderOptimize,
   setupAnby,

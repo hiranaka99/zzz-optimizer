@@ -20,8 +20,8 @@ import { calculateAgent } from '@genshin-optimizer/zzz/formula-ui'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addDisc } from './gearTestUtils'
 import {
-  addDisc,
   changeRow,
   clickWhatWouldHelp,
   linkGame,

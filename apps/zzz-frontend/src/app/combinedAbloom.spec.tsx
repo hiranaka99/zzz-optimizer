@@ -1,12 +1,10 @@
-import {
-  allDiscSlotKeys,
-  type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { addDisc, renderOptimize, setupAnby } from './optimizeTestUtils'
+import { addSearchDiscs } from './gearTestUtils'
+import { renderOptimize, setupAnby } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -25,17 +23,7 @@ function reopen(
   const { database, configId } = setupAnby({ optWengine: true })
   database.chars.getOrCreate(owner)
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
-  for (const slotKey of allDiscSlotKeys)
-    addDisc(database, slotKey, {
-      setKey: slotKey <= '4' ? 'AstralVoice' : 'BloodwingNocturne',
-      level: 15,
-      substats: [
-        { key: 'atk_', upgrades: 2 },
-        { key: 'def_', upgrades: 2 },
-        { key: 'crit_', upgrades: 2 },
-        { key: 'crit_dmg_', upgrades: 2 },
-      ],
-    })
+  addSearchDiscs(database)
   const { storage } = database
   database.optConfigs.newOrSetGeneratedBuildList(configId, {
     buildDate: 1,

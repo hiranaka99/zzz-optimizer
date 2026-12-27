@@ -6,7 +6,7 @@ import type { TargetHit } from './DataManagers/TeamDataManager'
 import { getTeamTarget } from './DataManagers/TeamDataManager'
 import { defaultOptConfig } from './defaultOptConfig'
 import { previewZOOD } from './upload'
-import { content, importFile, newDatabase } from './uploadTestUtils'
+import { content, file, importFile, newDatabase } from './uploadTestUtils'
 
 const disc: IDisc = {
   setKey: 'SwingJazz',
@@ -76,9 +76,6 @@ const noSquad = {
   results: undefined,
   note: '',
 }
-
-const file = (db: ZzzDatabase, more: object = {}) =>
-  JSON.parse(JSON.stringify({ ...db.exportZOOD(), ...more }))
 
 /** The stored records of the squads, byte for byte. */
 const squadStorage = (db: ZzzDatabase) =>

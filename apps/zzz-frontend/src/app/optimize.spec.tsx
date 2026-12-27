@@ -23,6 +23,7 @@ import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addDisc, addSearchDiscs } from './gearTestUtils'
 import {
   currentStatus,
   openBuildsTab,
@@ -450,27 +451,7 @@ async function openOptimize(
 ) {
   vi.stubGlobal('Worker', SolverWorker)
   const { database, configId } = setupAnby(filters)
-  for (const slotKey of allDiscSlotKeys) {
-    database.discs.new({
-      slotKey,
-      setKey:
-        slotKey === '5' || slotKey === '6'
-          ? 'BloodwingNocturne'
-          : 'AstralVoice',
-      rarity: 'S',
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      level: 15,
-      substats: [
-        { key: 'atk_', upgrades: 2 },
-        { key: 'def_', upgrades: 2 },
-        { key: 'crit_', upgrades: 2 },
-        { key: 'crit_dmg_', upgrades: 2 },
-      ],
-      location: slotKey === '6' ? 'Billy' : '',
-      lock: false,
-      trash: false,
-    })
-  }
+  addSearchDiscs(database, { '6': 'Billy' })
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
   const view = await renderOptimize(database, true, testTheme)
   return { database, configId, view }
@@ -1300,17 +1281,11 @@ it('warns before a search without set rules gets huge, and offers the 4p + 2p la
   const add = (count: number) => {
     for (const slotKey of allDiscSlotKeys)
       for (let i = 0; i < count; i++)
-        database.discs.new({
-          slotKey,
+        addDisc(database, slotKey, {
           setKey: 'AstralVoice',
-          rarity: 'S',
           level: 15,
-          mainStatKey: discSlotToMainStatKeys[slotKey][0],
           // No slot has PEN as its main stat, which would make the disc invalid.
           substats: [{ key: 'pen', upgrades: 1 }],
-          location: '',
-          lock: false,
-          trash: false,
         })
   }
   const warning = () => screen.queryByText(/combinations, because rainbow/)

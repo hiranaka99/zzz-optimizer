@@ -3,8 +3,8 @@ import { initialWengine, type ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addDisc } from './gearTestUtils'
 import {
-  addDisc,
   linkGame,
   renderOptimize,
   setupAnby,

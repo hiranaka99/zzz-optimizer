@@ -4,7 +4,7 @@ import type { DiscIds } from '../Interfaces'
 import { applyBuildEquip, planBuildEquip, undoBuildEquip } from './buildEquip'
 import { ZzzDatabase } from './Database'
 import { initialWengine } from './DataManagers/WengineDataManager'
-import { content, importFile, newDatabase } from './uploadTestUtils'
+import { content, file, importFile, newDatabase } from './uploadTestUtils'
 
 const disc: IDisc = {
   setKey: 'SwingJazz',
@@ -243,8 +243,6 @@ describe('saved builds in an upload', () => {
     }
     return db
   }
-  const file = (db: ZzzDatabase, more: object = {}) =>
-    JSON.parse(JSON.stringify({ ...db.exportZOOD(), ...more }))
 
   const build = (name: string, n: number) => ({
     name,

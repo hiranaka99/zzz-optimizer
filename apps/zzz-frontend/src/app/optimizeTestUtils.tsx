@@ -2,10 +2,8 @@ import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import {
   allDiscSlotKeys,
   type DiscSlotKey,
-  discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import {
-  type ICachedDisc,
   initialWengine,
   type LiveSnapshot,
   loadLiveImport,
@@ -65,6 +63,7 @@ import wengine_CannonRotor from '../../../../libs/zzz/localization/assets/locale
 import wengine_JoyauDore from '../../../../libs/zzz/localization/assets/locales/en/wengine_JoyauDore.json'
 import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
 import whatWouldHelp from '../../../../libs/zzz/localization/assets/locales/en/whatWouldHelp.json'
+import { addDisc } from './gearTestUtils'
 
 // Same squad and slot 1 comparison as the ordinary Luminize solver regression.
 export function setupRemielle() {
@@ -83,25 +82,19 @@ export function setupRemielle() {
     ...initialWengine('OdeOfResurrectedWings'),
     location: key,
   })
-  const addDisc = (slotKey: DiscSlotKey, stat: 'atk' | 'def' | 'pen') =>
-    database.discs.new({
-      slotKey,
+  const addRemielleDisc = (slotKey: DiscSlotKey, stat: 'atk' | 'def' | 'pen') =>
+    addDisc(database, slotKey, {
       setKey: slotKey === '5' || slotKey === '6' ? 'SwingJazz' : 'AstralVoice',
-      rarity: 'S',
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      level: 0,
       substats: [
         { key: stat, upgrades: 1 },
         { key: 'crit_', upgrades: 1 },
         { key: 'crit_dmg_', upgrades: 1 },
       ],
       location: stat === 'atk' ? '' : key,
-      lock: false,
-      trash: false,
     })
   for (const slot of allDiscSlotKeys)
-    addDisc(slot, slot === '1' ? 'def' : 'pen')
-  return { database, storage, atkDisc: addDisc('1', 'atk') }
+    addRemielleDisc(slot, slot === '1' ? 'def' : 'pen')
+  return { database, storage, atkDisc: addRemielleDisc('1', 'atk') }
 }
 
 export function setupAnby(filters: Partial<OptConfig>) {
@@ -124,30 +117,6 @@ export function targetTurboVolt(database: ZzzDatabase) {
     dim: 'standardDmg',
   })
 }
-
-/** Adds an S-Rank disc that nobody wears, by default at Lv. 0 with four substats. */
-export const addDisc = (
-  database: ZzzDatabase,
-  slotKey: DiscSlotKey,
-  change: Partial<ICachedDisc> = {}
-) =>
-  database.discs.new({
-    slotKey,
-    setKey: 'SwingJazz',
-    rarity: 'S',
-    mainStatKey: discSlotToMainStatKeys[slotKey][0],
-    level: 0,
-    substats: [
-      { key: 'crit_', upgrades: 1 },
-      { key: 'crit_dmg_', upgrades: 1 },
-      { key: 'pen', upgrades: 1 },
-      { key: 'anomProf', upgrades: 1 },
-    ],
-    location: '',
-    lock: false,
-    trash: false,
-    ...change,
-  })
 
 /** Links the inventory to a game without any gear, until the test ends. */
 export async function linkEmptyInventory(database: ZzzDatabase) {

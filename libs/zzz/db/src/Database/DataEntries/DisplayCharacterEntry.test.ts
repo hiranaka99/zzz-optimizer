@@ -1,9 +1,4 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import {
-  allAttributeKeys,
-  allCharacterRarityKeys,
-  allSpecialtyKeys,
-} from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '../Database'
 
 describe('DisplayCharacterEntry', () => {
@@ -17,14 +12,7 @@ describe('DisplayCharacterEntry', () => {
   })
 
   it('should disallow "new" as sortType', () => {
-    const invalid = {
-      sortType: 'new',
-      ascending: false,
-      specialtyType: [...allSpecialtyKeys],
-      attribute: [...allAttributeKeys],
-      rarity: [...allCharacterRarityKeys],
-    }
-    const result = displayChar['validate'](invalid)
+    const result = displayChar.validate({ sortType: 'new' })
     expect(result?.sortType).toBe('level')
   })
 })

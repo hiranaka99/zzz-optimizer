@@ -80,13 +80,16 @@ describe('OptConfigDataManager', () => {
       })
   })
 
-  it('should remove invalid generatedBuildListId', () => {
-    const invalid = {
+  function validateResultId(generatedBuildListId: string) {
+    return optConfigs.validate({
       statFilters: [],
       maxBuildsToShow: 5,
-      generatedBuildListId: 'INVALID_ID',
-    }
-    const result = optConfigs['validate'](invalid)
+      generatedBuildListId,
+    })
+  }
+
+  it('should remove invalid generatedBuildListId', () => {
+    const result = validateResultId('INVALID_ID')
     expect(result?.generatedBuildListId).toBeUndefined()
   })
 
@@ -95,13 +98,9 @@ describe('OptConfigDataManager', () => {
       builds: [],
       buildDate: 12345,
     })
-    const valid = {
-      statFilters: [],
-      maxBuildsToShow: 5,
-      generatedBuildListId: buildListId,
-    }
-    const result = optConfigs['validate'](valid)
-    expect(result?.generatedBuildListId).toBe(buildListId)
+    expect(validateResultId(buildListId)?.generatedBuildListId).toBe(
+      buildListId
+    )
   })
 
   it('starts an Agent on max level gear of their own specialty and the discs the game recommends', () => {

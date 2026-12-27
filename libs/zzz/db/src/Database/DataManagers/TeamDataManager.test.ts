@@ -12,7 +12,23 @@ import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { ZzzDatabase } from '../Database'
 import { importZOOD } from '../upload'
-import { getTeamEnemy, type TeamEnemy } from './TeamDataManager'
+import {
+  getTeamEnemy,
+  type TeamConditional,
+  type TeamEnemy,
+} from './TeamDataManager'
+
+function conditional(
+  src: TeamConditional['src'],
+  condKey: string,
+  condValue: number,
+  {
+    sheet = src,
+    dst = null,
+  }: Partial<Pick<TeamConditional, 'sheet' | 'dst'>> = {}
+): TeamConditional {
+  return { sheet, condKey, src, dst, condValue }
+}
 
 describe('TeamDataManager', () => {
   let database: ZzzDatabase
@@ -28,13 +44,9 @@ describe('TeamDataManager', () => {
   it('lets either squad member clear Windswept, including duplicate saved rows', () => {
     teams.getOrCreate('Pyrois')
     teams.setTeammate('Pyrois', 'Roxy', 0)
-    const windswept = {
+    const windswept = conditional('Pyrois', 'windswept', 1, {
       sheet: 'anomaly',
-      condKey: 'windswept',
-      src: 'Pyrois',
-      dst: null,
-      condValue: 1,
-    } as const
+    })
     const rows = () => teams.get('Pyrois')!.frames[0].conditionals
     const setWindswept = (src: 'Pyrois' | 'Roxy', value: number) =>
       teams.setConditional('Pyrois', 'anomaly', 'windswept', src, null, value)
@@ -56,13 +68,9 @@ describe('TeamDataManager', () => {
 
   it('saves one squad-wide Contaminated attribute and loads older teams as None', () => {
     const storage = createTestSandboxStorage()
-    const windswept = {
+    const windswept = conditional('Velina', 'windswept', 1, {
       sheet: 'anomaly',
-      condKey: 'windswept',
-      src: 'Velina',
-      dst: null,
-      condValue: 1,
-    } as const
+    })
     storage.set('zzz_team_Velina', {
       teammates: [{ characterKey: 'Velina' }, { characterKey: 'Piper' }],
       frames: [{ conditionals: [windswept] }],
@@ -81,13 +89,9 @@ describe('TeamDataManager', () => {
       'Velina',
       4
     )
-    const contaminated = {
+    const contaminated = conditional('Velina', 'contaminatedAttribute', 4, {
       sheet: 'anomaly',
-      condKey: 'contaminatedAttribute',
-      src: 'Velina',
-      dst: null,
-      condValue: 4,
-    }
+    })
     expect(reload().get('Velina')?.frames[0].conditionals).toEqual([
       windswept,
       contaminated,
@@ -96,13 +100,8 @@ describe('TeamDataManager', () => {
 
   it('loads Seed’s Direct Strike from older teams that saved it for one Agent', () => {
     const storage = createTestSandboxStorage()
-    const saved = (condKey: string, dst: string | null) => ({
-      sheet: 'Seed',
-      condKey,
-      src: 'Seed',
-      dst,
-      condValue: 1,
-    })
+    const saved = (condKey: string, dst: TeamConditional['dst']) =>
+      conditional('Seed', condKey, 1, { dst })
     const load = (mainKey: 'Seed' | 'Soldier11', conditionals: object[]) => {
       storage.set(`zzz_team_${mainKey}`, {
         teammates: [
@@ -132,17 +131,10 @@ describe('TeamDataManager', () => {
 
   it('loads Nekomata’s saved back attack settings next to a Stunned enemy', () => {
     const storage = createTestSandboxStorage()
-    const setting = (sheet: string, condKey: string) => ({
-      sheet,
-      condKey,
-      src: 'Nekomata',
-      dst: null,
-      condValue: 1,
-    })
     const conditionals = [
-      setting('Nekomata', 'from_behind'),
-      setting('Nekomata', 'pawpad_ambush'),
-      setting('enemy', 'isStunned'),
+      conditional('Nekomata', 'from_behind', 1),
+      conditional('Nekomata', 'pawpad_ambush', 1),
+      conditional('Nekomata', 'isStunned', 1, { sheet: 'enemy' }),
     ]
     storage.set('zzz_team_Nekomata', {
       teammates: [{ characterKey: 'Nekomata' }],
@@ -179,13 +171,8 @@ describe('TeamDataManager', () => {
         src === 'Kafka' ? null : 'Kafka',
         value
       )
-    const row = (condValue: number) => ({
-      sheet: 'anomaly',
-      condKey: 'enemyAnomaly',
-      src: 'Kafka',
-      dst: null,
-      condValue,
-    })
+    const row = (condValue: number) =>
+      conditional('Kafka', 'enemyAnomaly', condValue, { sheet: 'anomaly' })
     set('Burnice', 1)
     expect(reload().conditionals).toEqual([row(1)])
     // Genesis Flare, the last choice, replaces the teammate's value.
@@ -203,7 +190,7 @@ describe('TeamDataManager', () => {
       1171
     )
     expect(reload().conditionals).toEqual([
-      { ...row(1171), condKey: 'enemyAnomalyBuilder' },
+      conditional('Kafka', 'enemyAnomalyBuilder', 1171, { sheet: 'anomaly' }),
     ])
   })
 
@@ -214,18 +201,11 @@ describe('TeamDataManager', () => {
       name: 'assist_specialLuminize_dmg',
       dim: 'derivedDmg',
     }
-    const selection = (condKey: string, condValue: number) => ({
-      sheet: 'Remielle',
-      src: 'Remielle',
-      dst: null,
-      condKey,
-      condValue,
-    })
     const reload = () => new ZzzDatabase(1, storage, validation).teams
     for (const value of [0, 1]) {
       const conditionals = [
-        selection('phaseFlow', value),
-        selection('prismatic', value),
+        conditional('Remielle', 'phaseFlow', value),
+        conditional('Remielle', 'prismatic', value),
       ]
       storage.set('zzz_team_Remielle', {
         teammates: [{ characterKey: 'Remielle' }],
@@ -241,24 +221,24 @@ describe('TeamDataManager', () => {
       saved.setConditional('Remielle', 'Remielle', key, 'Remielle', null, 2)
     expect(reload().get('Remielle')?.frames[0]).toMatchObject({
       ref,
-      conditionals: [selection('phaseFlow', 2), selection('prismatic', 2)],
+      conditionals: [
+        conditional('Remielle', 'phaseFlow', 2),
+        conditional('Remielle', 'prismatic', 2),
+      ],
     })
   })
 
   describe('Remielle’s Luminize targets', () => {
     const key = 'Remielle' as const
-    const row = (condKey: string, condValue: number) => ({
-      sheet: key,
-      src: key,
-      dst: null,
-      condKey,
-      condValue,
-    })
     // Jane as the ordinary source, and 1 ordinary and 2 Special Voidflares
     const conditionals = [
-      row('voidflareContributor', Number(getCharacterMeta('Jane').id)),
-      row('storedVoidflares', 3),
-      row('storedSpecialVoidflares', 2),
+      conditional(
+        key,
+        'voidflareContributor',
+        Number(getCharacterMeta('Jane').id)
+      ),
+      conditional(key, 'storedVoidflares', 3),
+      conditional(key, 'storedSpecialVoidflares', 2),
     ]
     const frame = (name: string) => ({
       ref: { sheet: key, name, dim: 'derivedDmg' },
@@ -292,7 +272,13 @@ describe('TeamDataManager', () => {
       const save = (condValue: number) =>
         storage.set(`zzz_team_${key}`, {
           teammates: [{ characterKey: key }],
-          frames: [{ conditionals: [row('m6SpecialVoidflares', condValue)] }],
+          frames: [
+            {
+              conditionals: [
+                conditional(key, 'm6SpecialVoidflares', condValue),
+              ],
+            },
+          ],
         })
       save(99)
       expect(source()).toBe(spent)
@@ -414,20 +400,14 @@ describe('TeamDataManager', () => {
   describe('rows of a squad that this version can’t read', () => {
     const key = 'Anby'
     const ref = { sheet: key, name: 'standardDmgInst', dim: 'standardDmg' }
-    const conditional = {
-      sheet: 'SwingJazz',
-      condKey: 'chain_or_ult',
-      src: key,
-      dst: null,
-      condValue: 1,
-    }
+    const jazz = conditional(key, 'chain_or_ult', 1, { sheet: 'SwingJazz' })
     const bonusStat = { tag: { q: 'atk', qt: 'combat' }, value: 4 }
     const enemyStat = { tag: { q: 'defRed_' }, value: 2 }
     const frame = {
       ref,
       multiplier: 2,
       bonusStats: [bonusStat],
-      conditionals: [conditional],
+      conditionals: [jazz],
       enemyStats: [enemyStat],
     }
     /** The squad after a reload, and after another one from what that saved. */
@@ -448,7 +428,7 @@ describe('TeamDataManager', () => {
 
     it.each([
       ['a bonus stat', 'bonusStats', { value: 1 }],
-      ['a setting', 'conditionals', { ...conditional, dst: undefined }],
+      ['a setting', 'conditionals', { ...jazz, dst: undefined }],
       ['an enemy stat', 'enemyStats', { tag: null, value: 1 }],
     ] as const)('lose only %s', (_name, list, row) => {
       const [expected] = load([frame]).frames
@@ -514,28 +494,23 @@ describe('TeamDataManager', () => {
     'loads a team that still has the settings removed from %s',
     (key, current) => {
       const storage = createTestSandboxStorage()
-      const setting = (condKey: string, condValue: number) => ({
-        sheet: key,
-        condKey,
-        src: key,
-        dst: null,
-        condValue,
-      })
       storage.set(`zzz_team_${key}`, {
         teammates: [{ characterKey: key }],
         frames: [
           {
             conditionals: [
-              setting('boolConditional', 1),
-              setting('listConditional', 2),
-              setting(current, 1),
-              setting('numConditional', 2),
+              conditional(key, 'boolConditional', 1),
+              conditional(key, 'listConditional', 2),
+              conditional(key, current, 1),
+              conditional(key, 'numConditional', 2),
             ],
           },
         ],
       })
       const team = new ZzzDatabase(1, storage, validation).teams.get(key)
-      expect(team?.frames[0].conditionals).toEqual([setting(current, 1)])
+      expect(team?.frames[0].conditionals).toEqual([
+        conditional(key, current, 1),
+      ])
     }
   )
 
@@ -545,27 +520,20 @@ describe('TeamDataManager', () => {
     'drops the old Mindscape 4 distance %i from a team with Billy',
     (distance) => {
       const storage = createTestSandboxStorage()
-      const setting = (condKey: string, condValue: number) => ({
-        sheet: 'Billy',
-        condKey,
-        src: 'Billy',
-        dst: null,
-        condValue,
-      })
       storage.set('zzz_team_Billy', {
         teammates: [{ characterKey: 'Billy' }],
         frames: [
           {
             conditionals: [
-              setting('distance', distance),
-              setting('m6_stacks', 5),
+              conditional('Billy', 'distance', distance),
+              conditional('Billy', 'm6_stacks', 5),
             ],
           },
         ],
       })
       const { teams } = new ZzzDatabase(1, storage, validation)
       expect(teams.get('Billy')?.frames[0].conditionals).toEqual([
-        setting('m6_stacks', 5),
+        conditional('Billy', 'm6_stacks', 5),
       ])
     }
   )
@@ -573,16 +541,9 @@ describe('TeamDataManager', () => {
   // Dialyn's previous squad member was once picked by hand (#538)
   describe("teams with Dialyn's removed previous-member settings", () => {
     const key = 'Dialyn'
-    const setting = (condKey: string, condValue: number) => ({
-      sheet: key,
-      condKey,
-      src: key,
-      dst: null,
-      condValue,
-    })
     const kept = [
-      setting('malicious_complaint', 1),
-      setting('overwhelmingly_positive', 1),
+      conditional(key, 'malicious_complaint', 1),
+      conditional(key, 'overwhelmingly_positive', 1),
     ]
     const saved = {
       teammates: [key, 'Nicole', 'Billy'].map((characterKey) => ({
@@ -591,9 +552,9 @@ describe('TeamDataManager', () => {
       frames: [
         {
           conditionals: [
-            setting('prevMember', 1),
+            conditional(key, 'prevMember', 1),
             kept[0],
-            setting('atk_sheerForce', 3000),
+            conditional(key, 'atk_sheerForce', 3000),
             kept[1],
           ],
         },
@@ -683,13 +644,9 @@ describe('TeamDataManager', () => {
       name: 'BasicAttackTurboVolt_0',
       dim: 'standardDmg',
     } as const
-    const keptCond = {
-      sheet: 'Nicole',
-      src: 'Nicole',
+    const keptCond = conditional('Nicole', 'bulletsOrFieldHit', 1, {
       dst: 'Anby',
-      condKey: 'bulletsOrFieldHit',
-      condValue: 1,
-    } as const
+    })
     storage.set('zzz_team_Anby', {
       teammates: [
         { characterKey: 'Anby', optConfigId: config },
@@ -722,13 +679,7 @@ describe('TeamDataManager', () => {
               condKey: 'buff',
               condValue: 1,
             },
-            {
-              sheet: 'Nicole',
-              src: 'Nicole',
-              dst: 'FutureAgent',
-              condKey: 'bulletsOrFieldHit',
-              condValue: 1,
-            },
+            { ...keptCond, dst: 'FutureAgent' },
             keptCond,
           ],
           bonusStats: [

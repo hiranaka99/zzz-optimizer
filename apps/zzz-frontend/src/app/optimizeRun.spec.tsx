@@ -1,13 +1,11 @@
-import {
-  allDiscSlotKeys,
-  discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import { initialWengine } from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { stubReload } from '../../../../tools/testing/stubReload'
+import { addDisc } from './gearTestUtils'
 import {
   openBuildsTab,
   renderOptimize,
@@ -34,21 +32,15 @@ async function openSearch(
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
   for (const slotKey of allDiscSlotKeys) {
     for (const setKey of ['AstralVoice', 'BloodwingNocturne'] as const) {
-      database.discs.new({
-        slotKey,
+      addDisc(database, slotKey, {
         setKey,
-        rarity: 'S',
         level: 15,
-        mainStatKey: discSlotToMainStatKeys[slotKey][0],
         substats: [
           { key: 'atk_', upgrades: 2 },
           { key: 'def_', upgrades: 2 },
           { key: 'crit_', upgrades: 2 },
           { key: 'crit_dmg_', upgrades: 2 },
         ],
-        location: '',
-        lock: false,
-        trash: false,
       })
     }
   }

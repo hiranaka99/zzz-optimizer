@@ -2,7 +2,6 @@ import {
   allDiscSlotKeys,
   type CharacterKey,
   type DiscSlotKey,
-  discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import {
   initialWengine,
@@ -14,6 +13,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { renderRoster } from './characterTestUtils'
+import { addDisc } from './gearTestUtils'
 import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -29,24 +29,19 @@ async function openPage(prepare?: (database: ZzzDatabase) => void) {
   targetTurboVolt(database)
   for (const key of ['Billy', 'Nicole', 'Ben'] as const)
     database.chars.getOrCreate(key)
-  const addDisc = (slotKey: DiscSlotKey, location: CharacterKey | '') =>
-    database.discs.new({
-      slotKey,
+  const addCandidate = (slotKey: DiscSlotKey, location: CharacterKey | '') =>
+    addDisc(database, slotKey, {
       setKey:
         slotKey === '5' || slotKey === '6'
           ? 'BloodwingNocturne'
           : 'AstralVoice',
-      rarity: 'S',
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
       level: 15,
       substats: [{ key: 'crit_', upgrades: 2 }],
       location,
-      lock: false,
-      trash: false,
     })
-  for (const slot of allDiscSlotKeys) addDisc(slot, '')
-  addDisc('1', 'Nicole')
-  addDisc('6', 'Billy')
+  for (const slot of allDiscSlotKeys) addCandidate(slot, '')
+  addCandidate('1', 'Nicole')
+  addCandidate('6', 'Billy')
   for (const location of ['', 'Billy'] as const)
     database.wengines.new({
       ...initialWengine('DemaraBatteryMarkII'),

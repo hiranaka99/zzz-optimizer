@@ -1,9 +1,4 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import {
-  allDiscSlotKeys,
-  type CharacterKey,
-  discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   importZOOD,
   initialWengine,
@@ -18,9 +13,10 @@ import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 
 import { rejectStorageWrite } from '../../../../tools/testing/rejectStorageWrite'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addDisc, addSearchDiscs } from './gearTestUtils'
 import * as testUtils from './optimizeTestUtils'
 
-const { addDisc, linkGame, renderOptimize, setupAnby } = testUtils
+const { linkGame, renderOptimize, setupAnby } = testUtils
 
 beforeAll(loadLiveImport)
 
@@ -40,23 +36,9 @@ function setupBuild(
     useEquippedWengine: true,
   })
   targetTurboVolt(database)
-  const discIds = objKeyMap(allDiscSlotKeys, (slotKey) =>
-    database.discs.new({
-      slotKey,
-      setKey: Number(slotKey) <= 4 ? 'AstralVoice' : 'BloodwingNocturne',
-      rarity: 'S',
-      level: 15,
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
-      substats: [
-        { key: 'atk_', upgrades: 2 },
-        { key: 'def_', upgrades: 2 },
-        { key: 'crit_', upgrades: 2 },
-        { key: 'crit_dmg_', upgrades: 2 },
-      ],
-      location: transfer && (slotKey === '1' || slotKey === '6') ? 'Billy' : '',
-      lock: false,
-      trash: false,
-    })
+  const discIds = addSearchDiscs(
+    database,
+    transfer ? { '1': 'Billy', '6': 'Billy' } : {}
   )
   const wengineId = database.wengines.new({
     ...initialWengine('DemaraBatteryMarkII'),

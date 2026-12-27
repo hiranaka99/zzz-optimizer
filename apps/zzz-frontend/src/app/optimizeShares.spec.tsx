@@ -1,8 +1,5 @@
 import { objKeyMap } from '@genshin-optimizer/common/util'
-import {
-  allDiscSlotKeys,
-  discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import {
   type BuildGear,
   getTeamTarget,
@@ -15,6 +12,7 @@ import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addDisc } from './gearTestUtils'
 import { renderOptimize, setupAnby } from './optimizeTestUtils'
 
 afterEach(() => {
@@ -49,12 +47,9 @@ function setup(...hits: TargetHit[]) {
   const gear = (level: number, anomaly = false): BuildGear => ({
     wengineId,
     discIds: objKeyMap(allDiscSlotKeys, (slotKey) =>
-      database.discs.new({
-        slotKey,
+      addDisc(database, slotKey, {
         setKey: Number(slotKey) <= 4 ? 'AstralVoice' : 'BloodwingNocturne',
-        rarity: 'S',
         level,
-        mainStatKey: discSlotToMainStatKeys[slotKey][0],
         substats: [
           { key: 'pen', upgrades: 1 },
           { key: 'def_', upgrades: 1 },
@@ -64,8 +59,6 @@ function setup(...hits: TargetHit[]) {
           },
         ],
         location: level ? '' : 'Anby',
-        lock: false,
-        trash: false,
       })
     ),
   })

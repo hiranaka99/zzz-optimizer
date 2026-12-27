@@ -1,6 +1,6 @@
 import type { IDisc } from '@genshin-optimizer/zzz/schema'
-import { importZOOD, previewZOOD } from './upload'
-import { newDatabase, stopClock, upload } from './uploadTestUtils'
+import { importZOOD } from './upload'
+import { importWithPreview, newDatabase, upload } from './uploadTestUtils'
 
 /** A file from a tool that gives its rows no IDs. */
 const scan = (data: object) => upload(data, 'Scanner')
@@ -49,7 +49,6 @@ describe('uploading Agents', () => {
   })
 
   it('counts each Agent once, even if several pieces of their gear change', () => {
-    stopClock()
     const db = newDatabase()
     for (const key of ['Anby', 'Nicole', 'Billy', 'Koleda'] as const)
       db.chars.set(key, { ...anby, key })
@@ -80,12 +79,7 @@ describe('uploading Agents', () => {
         { id: 'b', key: 'SteamOven', level: 60, location: 'Grace' },
       ],
     })
-    const { importedDatabase, importResult } = previewZOOD(
-      db,
-      file,
-      false,
-      false
-    )
+    const { importedDatabase, importResult } = importWithPreview(db, file)
     const { characters } = importResult
     const keys = (agents: { key: string }[]) =>
       agents.map(({ key }) => key).sort()
@@ -98,7 +92,7 @@ describe('uploading Agents', () => {
     expect(characters.notInImport).toBe(2)
     expect(characters.beforeMerge).toBe(4)
     expect(importedDatabase.chars.size).toBe(7)
-    expect(importZOOD(db, file, false, false)).toEqual(importResult)
+    // The export omits the equipment cached on each Agent.
     expect(db.chars.values).toEqual(importedDatabase.chars.values)
   })
 

@@ -2,10 +2,10 @@ import {
   createTestSandboxStorage,
   DBLocalStorage,
 } from '@genshin-optimizer/common/database'
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   allDiscSlotKeys,
   type CharacterKey,
-  discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
@@ -31,6 +31,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import App from './App'
+import { addDisc } from './gearTestUtils'
 import {
   linkEmptyInventory,
   openBuildsTab,
@@ -639,22 +640,9 @@ it('keeps a running search and Undo when another tab opens a teammate in Optimiz
   db.teams.getOrCreate('Anby')
   db.teams.setTeammate('Anby', 'Billy', 0)
   const wengineId = db.wengines.new(initialWengine('DemaraBatteryMarkII'))
-  const discIds = Object.fromEntries(
-    allDiscSlotKeys.map((slotKey) => [
-      slotKey,
-      db.discs.new({
-        slotKey,
-        setKey: 'AstralVoice',
-        rarity: 'S',
-        level: 15,
-        mainStatKey: discSlotToMainStatKeys[slotKey][0],
-        substats: [],
-        location: '',
-        lock: false,
-        trash: false,
-      }),
-    ])
-  ) as Record<(typeof allDiscSlotKeys)[number], string>
+  const discIds = objKeyMap(allDiscSlotKeys, (slotKey) =>
+    addDisc(db, slotKey, { setKey: 'AstralVoice', level: 15, substats: [] })
+  )
   const target = { sheet: 'stat', name: 'atk', dim: 'final' } as const
   db.teams.setTargetHit('Anby', target)
   const configId = db.optConfigs.new({

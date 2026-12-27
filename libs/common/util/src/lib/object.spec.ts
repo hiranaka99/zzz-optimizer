@@ -37,49 +37,32 @@ describe('getObjectKeysRecursive', () => {
   })
 })
 
-describe('verifyObjKeys ', () => {
-  test('should fail with extra keys', () => {
-    const obj = { a: '1', b: '2' }
-    const keys = ['a']
-    expect.assertions(3)
-    try {
-      verifyObjKeys(obj, keys)
-    } catch (err) {
-      expect(err instanceof ObjNotMatchError).toBeTruthy()
-      if (err instanceof ObjNotMatchError) {
-        expect(err.extraKeys.join()).toBe('b')
-        expect(err.missingKeys.join()).toBe('')
+describe('verifyObjKeys', () => {
+  test.each([
+    ['extra keys', { a: '1', b: '2' }, ['a'], ['b'], []],
+    ['missing keys', { a: '1' }, ['a', 'b'], [], ['b']],
+    [
+      'both missing and extra keys',
+      { a: '1', c: '2' },
+      ['a', 'b'],
+      ['c'],
+      ['b'],
+    ],
+  ] as const)(
+    'should fail with %s',
+    (_name, obj, keys, extraKeys, missingKeys) => {
+      expect.assertions(3)
+      try {
+        verifyObjKeys(obj, keys)
+      } catch (err) {
+        expect(err).toBeInstanceOf(ObjNotMatchError)
+        if (err instanceof ObjNotMatchError) {
+          expect(err.extraKeys).toEqual(extraKeys)
+          expect(err.missingKeys).toEqual(missingKeys)
+        }
       }
     }
-  })
-  test('should fail with missing keys', () => {
-    const obj = { a: '1' }
-    const keys = ['a', 'b']
-    expect.assertions(3)
-    try {
-      verifyObjKeys(obj, keys)
-    } catch (err) {
-      expect(err instanceof ObjNotMatchError).toBeTruthy()
-      if (err instanceof ObjNotMatchError) {
-        expect(err.extraKeys.join()).toBe('')
-        expect(err.missingKeys.join()).toBe('b')
-      }
-    }
-  })
-  test('should fail with both missing and extra keys', () => {
-    const obj = { a: '1', c: '2' }
-    const keys = ['a', 'b']
-    expect.assertions(3)
-    try {
-      verifyObjKeys(obj, keys)
-    } catch (err) {
-      expect(err instanceof ObjNotMatchError).toBeTruthy()
-      if (err instanceof ObjNotMatchError) {
-        expect(err.extraKeys.join()).toBe('c')
-        expect(err.missingKeys.join()).toBe('b')
-      }
-    }
-  })
+  )
   test('should succeed', () => {
     const obj = { a: '1', c: '2' }
     const keys = ['a', 'c']

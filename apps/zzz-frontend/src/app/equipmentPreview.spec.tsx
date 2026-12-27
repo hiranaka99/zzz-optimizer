@@ -1,13 +1,13 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import {
-  type CharacterKey,
-  type DiscSetKey,
-  discSlotToMainStatKeys,
-  type WengineKey,
+import type {
+  CharacterKey,
+  DiscSetKey,
+  WengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { addDisc } from './gearTestUtils'
 import { renderOptimize, trackCards } from './optimizeTestUtils'
 
 function setup(main: CharacterKey, teammate: CharacterKey) {
@@ -58,16 +58,10 @@ it('previews White Water Ballad in a squad member’s Ether Veil', async () => {
   saveSetting('Lucia', 'Lucia', 'etherVeil', 1)
   // Lucia wears the set as well, with both of its settings on
   for (const slotKey of ['1', '2', '3', '4'] as const)
-    database.discs.new({
-      slotKey,
+    addDisc(database, slotKey, {
       setKey: 'WhiteWaterBallad',
-      rarity: 'S',
-      level: 0,
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
       substats: [],
       location: 'Lucia',
-      lock: false,
-      trash: false,
     })
   saveSetting('Lucia', 'WhiteWaterBallad', 'inEtherVeil', 1)
   saveSetting('Lucia', 'WhiteWaterBallad', 'activateExtendVeil', 1)
