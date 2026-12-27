@@ -14,7 +14,7 @@ export function useTeam(
   characterKey: CharacterKey | '' | undefined
 ): Team | undefined {
   const { database } = useDatabaseContext()
-  return useDataManagerBase(database.teams, characterKey as CharacterKey)
+  return useDataManagerBase(database.teams, characterKey)
 }
 
 /** Skip subscriber renders for unrelated edits, even when validation

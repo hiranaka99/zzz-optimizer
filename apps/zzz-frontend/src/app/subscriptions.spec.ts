@@ -74,6 +74,19 @@ it('tracks hydrated inventory counts through edits and clears without listing ke
   expect(keys).not.toHaveBeenCalled()
 })
 
+it('follows the new inventory after switching between slots with the same count', () => {
+  const first = new ZzzDatabase(1, new SandboxStorage())
+  const second = new ZzzDatabase(2, new SandboxStorage())
+  const { result, rerender } = renderHook(useDataManagerSize, {
+    initialProps: first.wengines,
+  })
+  rerender(second.wengines)
+  act(() => {
+    second.wengines.new(initialWengine('DemaraBatteryMarkII'))
+  })
+  expect(result.current).toBe(1)
+})
+
 it('keeps the selected Optimize agent stable across unrelated metadata edits', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   const { result } = renderHook(() => ({

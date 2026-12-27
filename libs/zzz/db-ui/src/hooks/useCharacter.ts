@@ -4,5 +4,5 @@ import { useDatabaseContext } from '../context'
 
 export function useCharacter(characterKey: CharacterKey | '' | undefined) {
   const { database } = useDatabaseContext()
-  return useDataManagerBase(database.chars, characterKey as CharacterKey)
+  return useDataManagerBase(database.chars, characterKey)
 }

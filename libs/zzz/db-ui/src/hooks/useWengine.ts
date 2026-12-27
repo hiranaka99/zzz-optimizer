@@ -1,7 +1,7 @@
 import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
 import { useDatabaseContext } from '../context'
 
-export function useWengine(wengineId: string | undefined = '') {
+export function useWengine(wengineId?: string) {
   const { database } = useDatabaseContext()
   return useDataManagerBase(database.wengines, wengineId)
 }

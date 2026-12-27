@@ -19,7 +19,7 @@ export function useDataEntryBase<T>(
   return useSyncExternalStore(
     useCallback(
       (callback: () => void) =>
-        entry?.follow((r) => r === 'update' && callback()),
+        entry.follow((r) => r === 'update' && callback()),
       [entry]
     ),
     () => (select ? select(entry.get()) : entry.get())

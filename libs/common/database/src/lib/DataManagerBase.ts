@@ -84,7 +84,10 @@ export class DataManagerBase<
       this.anyListeners.delete(callback)
     }
   }
-  follow(key: CacheKey, callback: DataManagerCallback<CacheKey>) {
+  follow(
+    key: CacheKey | '' | undefined,
+    callback: DataManagerCallback<CacheKey>
+  ) {
     if (!key) return () => {}
     const listeners = (this.listeners[key] ??= new Set())
     listeners.add(callback)
