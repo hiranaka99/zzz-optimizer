@@ -4,7 +4,7 @@
 sheets, runs the search in a worker and names the gear of each build.
 `checkLimits` finds which stat limits rule out every build. A solver does one
 thing at a time, and `cancel` ends it at any point. `config.ts` is internal,
-for the entry, tests and the benchmarks.
+for the solver and its tests.
 
 The `target` of a search is a list of frames, each a formula with a
 multiplier. The score of a build is the total of these formulas, each times
@@ -36,6 +36,9 @@ must belong to the same list. A weaker disc can still be required in another
 allocation. Workers can prune further after specializing a group. Unrestricted
 searches prune dominated candidates globally.
 
+Each group holds seven references to shared ID lists. Callers must supply IDs
+from the corresponding candidate slots and treat the lists as read-only.
+
 When several W-Engine configurations are eligible, the coordinator bounds
 each configuration over all eligible discs. It expands configurations in
 descending bound order as workers request work, skipping those strictly below
@@ -64,45 +67,12 @@ disc. A secant bounds positive fractions and a McCormick envelope bounds
 bilinear terms. Unsupported shapes retain interval bounds. Workers retain
 the original scoring graph and reject only bounds strictly below the cutoff.
 
-## Benchmarking grouped setup (#108)
-
-Copy `benchmark.ts` and
-`benchmarkInventory.ts` from `libs/zzz/solver` to the same folder in a checkout
-of the corrected baseline (`6e9de215d`), and import from `./src/index` there
-instead of `./src/config`. Run these commands from each repository root with the
-same dependencies and Node version.
-
-```sh
-node_modules/.bin/esbuild libs/zzz/solver/benchmark.ts --bundle --platform=node --format=esm --outfile=tmp/solver-setup.mjs
-node tmp/solver-setup.mjs
-```
-
-The fixture resets the development disc generator to seed 42 for each size.
-It uses one W-Engine, top five, ATK + 100 × CRIT Rate (as a fraction), no
-set preferences and no stat limits. Compare the SHA-256 values before using
-the timings. Each digest covers every allocation's ordered lists of eligible
-IDs and its combination count before pruning. The fixture checks the summed
-counts against the coordinator's progress total.
-
-Each group holds seven references to shared ID lists. Callers must supply IDs
-from the corresponding candidate slots and treat the lists as read-only.
-
-Each timing is the median of seven runs after two warm-ups. Preparation
-builds the slot and set index and enumerates 4+2 groups. The coordinator
-measurement covers synchronous `Solver` construction. The combined column
-uses the elapsed time for both phases in each run. Unrestricted setup covers
-the coordinator with global pruning and no groups.
-
-Formula detachment and candidate conversion happen before timing. A stub
-replaces the browser worker, excluding startup, message cloning and computation.
-Measure time to first progress and end-to-end search separately in the browser.
-
 ## Benchmarking whole searches (#756)
 
 `searchBenchmark.ts` runs complete searches with the real coordinator and
-eight workers, in Node threads. Run it from the repository root. The optional
-arguments are the number of runs, the inventory sizes, and a part of the names
-of the targets to run, such as `support`.
+up to eight workers in Node threads. Run it from the repository root. The
+optional arguments are the number of runs, the inventory sizes, and part of a
+target name such as `support`.
 
 ```sh
 node_modules/.bin/esbuild libs/zzz/solver/searchBenchmark.ts --bundle --platform=node --format=esm --outfile=tmp/solver-search.mjs
@@ -110,12 +80,12 @@ node tmp/solver-search.mjs 2 500,1000,2000
 ```
 
 It searches the best five 4+2 builds for Ellen with one W-Engine, no set
-preferences and no stat limits, in the same seeded inventories as above. The
-targets are one direct hit, three direct hits, and those three with an
-Attribute Anomaly and a Disorder, each with its own count. In the mixed case,
-the enemy isn't Stunned for one of the three. Each time is that
-of the fastest run, after a warm-up. Other work on the computer slows searches
-down several times over, so measure on an idle one.
+preferences and no stat limits. `benchmarkInventory.ts` uses seed 42 for each
+inventory size. The targets are one direct hit, three direct hits, and those
+three with an Attribute Anomaly and a Disorder, each with its own count. In
+the mixed case, the enemy isn't Stunned for one of the three. Each time is
+that of the fastest run after a warm-up. Run on an idle computer to limit
+interference from other work.
 
 Windows 11 Pro, Ryzen 7 9800X3D, Node 26.15.1, in seconds:
 

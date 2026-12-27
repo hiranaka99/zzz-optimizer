@@ -1205,7 +1205,7 @@ test.each([false, true])(
   }
 )
 
-// Use the same seed and dev-data distributions as benchmark.ts. Damage,
+// Use the seed and distributions from benchmarkInventory.ts. Damage,
 // set effects and weapon tables come from the registered formula sheets.
 function seededDiscs(
   size: number,

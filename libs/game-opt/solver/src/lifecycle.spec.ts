@@ -26,6 +26,7 @@ function largeSearch(): SolverConfig<number> {
 
 beforeEach(() => {
   vi.useFakeTimers()
+  vi.stubGlobal('Worker', Worker.mockClear())
 })
 afterEach(() => {
   vi.runOnlyPendingTimers()
@@ -66,9 +67,9 @@ class BrowserWorker {
   }
 }
 
+const Worker = vi.fn(BrowserWorker)
+
 test('only dense slot indices cross the worker boundary and original IDs break ties in input order', async () => {
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
   const solver = new Solver({
     ...config(),
     candidates: [
@@ -105,8 +106,6 @@ test('only dense slot indices cross the worker boundary and original IDs break t
 })
 
 test('stopping early resolves with the best builds so far and frees busy workers', async () => {
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
   const setProgress = vi.fn()
   const solver = new Solver({ ...largeSearch(), setProgress })
   const workers = Worker.mock.instances
@@ -124,8 +123,6 @@ test('stopping early resolves with the best builds so far and frees busy workers
 })
 
 test('unchanged progress leaves ranked scores untouched and avoids redundant cutoffs', async () => {
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
   const solver = new Solver({ ...largeSearch(), numWorkers: 1, topN: 10 })
   const [worker] = Worker.mock.instances
   worker.report()
@@ -149,8 +146,6 @@ test('unchanged progress leaves ranked scores untouched and avoids redundant cut
 test.each([1, 3])(
   'broadcasts the Nth score only to workers behind it with %i worker(s)',
   async (numWorkers) => {
-    const Worker = vi.fn(BrowserWorker)
-    vi.stubGlobal('Worker', Worker)
     const cfg = largeSearch()
     const ids = cfg.candidates.map((slot) => slot.map((c) => c.id))
     const filter = ids[0].map((id) => [[id], ...ids.slice(1)])
@@ -184,8 +179,6 @@ test.each([1, 3])(
 )
 
 test('all workers start at the best bounds and a rising cutoff immediately skips only weaker queued work', async () => {
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
   const slot = Array.from({ length: 100 }, (_, id) => ({
     id,
     score: Math.min(id, 95),
@@ -216,8 +209,6 @@ test('all workers start at the best bounds and a rising cutoff immediately skips
 })
 
 test('a fast worker cannot take a full batch while its peers are still starting', async () => {
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
   const slot = Array.from({ length: 100 }, (_, id) => ({ id, score: id }))
   const solver = new Solver({
     ...config(),
@@ -236,8 +227,6 @@ test('a fast worker cannot take a full batch while its peers are still starting'
 })
 
 test('one group below the evaluation split threshold starts on all available workers', async () => {
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
   const cfg = largeSearch()
   const candidates = cfg.candidates.slice(0, 6)
   const filter = [candidates.map((slot) => slot.map((c) => c.id))]
@@ -255,8 +244,6 @@ test('one group below the evaluation split threshold starts on all available wor
 })
 
 test('idle workers keep stealing after the central queue drains, with one request per donor in flight', async () => {
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
   const cfg = largeSearch()
   const solver = new Solver(cfg)
   const [donor, second, third] = Worker.mock.instances
@@ -297,8 +284,6 @@ test('idle workers keep stealing after the central queue drains, with one reques
 })
 
 test('a search with no eligible builds finishes without starting workers', async () => {
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
   const cfg = config()
   cfg.minimum = [20]
   const solver = new Solver(cfg)
@@ -316,8 +301,6 @@ test('a search with no eligible builds finishes without starting workers', async
 test.each(['error', 'messageerror'] as const)(
   'a worker %s rejects the search and frees the pool',
   async (type) => {
-    const Worker = vi.fn(BrowserWorker)
-    vi.stubGlobal('Worker', Worker)
     const solver = new Solver(largeSearch())
     const worker = Worker.mock.instances[0]
     if (type === 'error')
@@ -332,9 +315,6 @@ test.each(['error', 'messageerror'] as const)(
 )
 
 test('marks a worker error before its first reply as a load failure, but not after it has started', async () => {
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-
   const missing = new Solver(config())
   Worker.mock.instances[0].onerror?.(new ErrorEvent('error'))
   await expect(missing.results).rejects.toMatchObject({
@@ -355,8 +335,6 @@ test('marks a worker error before its first reply as a load failure, but not aft
 })
 
 test('one indivisible search only starts one worker', async () => {
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
   const solver = new Solver(config())
   expect(Worker).toHaveBeenCalledTimes(1)
   solver.terminate('cancel')
@@ -364,8 +342,6 @@ test('one indivisible search only starts one worker', async () => {
 })
 
 test('a zero worker limit cannot leave a search waiting forever', () => {
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
   expect(() => new Solver({ ...config(), numWorkers: 0 })).toThrow(/worker/i)
   expect(Worker).not.toHaveBeenCalled()
 })
@@ -388,8 +364,6 @@ test('a failure creating the second worker releases the first', async () => {
 })
 
 test('completed searches reuse idle workers until timeout, clearing the first idle deadline', async () => {
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
   const first = new Solver(config())
   const [worker] = Worker.mock.instances
   worker.report()
@@ -408,8 +382,6 @@ test('completed searches reuse idle workers until timeout, clearing the first id
 })
 
 test('cancellation releases the selected pool immediately and only the restart can report results', async () => {
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
   const cfg = largeSearch()
   const cancelled = new Solver(cfg)
   for (const worker of Worker.mock.instances) worker.report()

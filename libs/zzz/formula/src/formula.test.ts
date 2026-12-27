@@ -46,6 +46,52 @@ describe('read test', () => {
   })
 })
 
+function agent(
+  key: CharacterKey,
+  { level = 1, promotion = 0, core = 0, basic = 0 } = {},
+  ...entries: TagMapNodeEntries
+) {
+  return withMember(
+    key,
+    ...charTagMapNodeEntries({
+      key,
+      level,
+      promotion,
+      core,
+      basic,
+      dodge: 0,
+      special: 0,
+      assist: 0,
+      chain: 0,
+      mindscape: 0,
+      potential: 0,
+    }),
+    ...entries
+  )
+}
+
+function calculator(entries: TagMapNodeEntries) {
+  return new Calculator(keys, values, compileTagMapValues(keys, entries))
+}
+
+const anby = convert(ownTag, { et: 'own', src: 'Anby' })
+const level60 = { level: 60, promotion: 5, core: 6 }
+const attackBuffs = [
+  ownBuff.initial.atk.add(25),
+  ownBuff.combat.atk.add(100),
+  ownBuff.combat.atk_.add(0.08),
+]
+const statBuffs = [
+  ...attackBuffs,
+  ownBuff.initial.crit_.add(0.7),
+  ownBuff.initial.crit_dmg_.add(1.04),
+  ownBuff.initial.dmg_.electric.add(0.4),
+  ownBuff.initial.pen_.add(0.05),
+  ownBuff.initial.pen.add(90),
+  ownBuff.initial.resIgn_.add(0.02),
+  ownBuff.initial.anomProf.add(338),
+]
+
 describe('character test', () => {
   it.each([
     [1, 0, 0, 95, 49, 603, 118, 94, 93],
@@ -58,28 +104,7 @@ describe('character test', () => {
   ])(
     'Calculate character base stats for lvl %i, promo %i, core %i',
     (lvl, promotion, core, atk, def, hp, impact, anomMas, anomProf) => {
-      const charKey: CharacterKey = 'Anby'
-      const data: TagMapNodeEntries = [
-        ...withMember(
-          'Anby',
-          ...charTagMapNodeEntries({
-            level: lvl,
-            promotion,
-            key: charKey,
-            mindscape: 0,
-            potential: 0,
-            basic: 0,
-            dodge: 0,
-            special: 0,
-            assist: 0,
-            chain: 0,
-            core,
-          })
-        ),
-      ]
-      const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
-
-      const anby = convert(ownTag, { et: 'own', src: 'Anby' })
+      const calc = calculator(agent('Anby', { level: lvl, promotion, core }))
       expect(calc.compute(anby.final.atk).val).toBeCloseTo(atk)
       expect(calc.compute(anby.final.def).val).toBeCloseTo(def)
       expect(calc.compute(anby.final.hp).val).toBeCloseTo(hp)
@@ -102,26 +127,13 @@ describe('wengine test', () => {
   ] as const)(
     'Calculate %s base stats for lvl %i, mod %i',
     (key, level, modification, atk, substat) => {
-      const data: TagMapNodeEntries = [
-        ...withMember(
+      const calc = calculator(
+        agent(
           'Anby',
-          ...charTagMapNodeEntries({
-            level: 1,
-            promotion: 0,
-            key: 'Anby',
-            mindscape: 0,
-            potential: 0,
-            basic: 0,
-            dodge: 0,
-            special: 0,
-            assist: 0,
-            chain: 0,
-            core: 0,
-          }),
+          {},
           ...wengineTagMapNodeEntries({ key, level, modification, phase: 1 })
-        ),
-      ]
-      const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
+        )
+      )
 
       const wengine0 = convert(ownTag, {
         et: 'own',
@@ -135,33 +147,25 @@ describe('wengine test', () => {
 })
 
 describe('char+wengine test', () => {
+  const vortexRevolver = wengineTagMapNodeEntries({
+    key: 'VortexRevolver',
+    level: 60,
+    modification: 5,
+    phase: 1,
+  })
   it('calculate base stats', () => {
-    const data: TagMapNodeEntries = [
-      ...withMember(
+    const calc = calculator(
+      agent(
         'Anby',
-        ...charTagMapNodeEntries({
-          level: 1,
-          promotion: 0,
-          key: 'Anby',
-          mindscape: 0,
-          basic: 0,
-          dodge: 0,
-          special: 0,
-          assist: 0,
-          chain: 0,
-          core: 0,
-          potential: 0,
-        }),
+        {},
         ...wengineTagMapNodeEntries({
           key: 'SteamOven',
           level: 0,
           modification: 0,
           phase: 1,
         })
-      ),
-    ]
-    const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
-    const anby = convert(ownTag, { et: 'own', src: 'Anby' })
+      )
+    )
     expect(calc.compute(anby.final.atk).val).toBeCloseTo(135)
   })
   // Anby's 658.957 plus 475 from [Vortex] Revolver (3.4 HakushinData
@@ -169,35 +173,9 @@ describe('char+wengine test', () => {
   const baseAtk = 658.957 + 475
   const finalAtk = (baseAtk * 1.2 + 25) * 1.08 + 100
   it('calculate base+initial+combat stats', () => {
-    const data: TagMapNodeEntries = [
-      ...withMember(
-        'Anby',
-        ...charTagMapNodeEntries({
-          level: 60,
-          promotion: 5,
-          key: 'Anby',
-          mindscape: 0,
-          basic: 0,
-          dodge: 0,
-          special: 0,
-          assist: 0,
-          chain: 0,
-          core: 6,
-          potential: 0,
-        }),
-        ...wengineTagMapNodeEntries({
-          key: 'VortexRevolver',
-          level: 60,
-          modification: 5,
-          phase: 1,
-        }),
-        ownBuff.initial.atk.add(25),
-        ownBuff.combat.atk.add(100),
-        ownBuff.combat.atk_.add(0.08)
-      ),
-    ]
-    const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
-    const anby = convert(ownTag, { et: 'own', src: 'Anby' })
+    const calc = calculator(
+      agent('Anby', level60, ...vortexRevolver, ...attackBuffs)
+    )
     expect(calc.compute(anby.base.atk).val).toBeCloseTo(baseAtk)
     expect(calc.compute(anby.final.atk).val).toBeCloseTo(finalAtk)
   })
@@ -211,40 +189,8 @@ describe('char+wengine test', () => {
   ])(
     'calculate standard+anomaly damage, stunned: %o, critMode: %s',
     (isStunned, critMode, expectedStandardDmg, expectedAnomalyDmg) => {
-      const data: TagMapNodeEntries = [
-        ...withMember(
-          'Anby',
-          ...charTagMapNodeEntries({
-            level: 60,
-            promotion: 5,
-            key: 'Anby',
-            mindscape: 0,
-            potential: 0,
-            basic: 0,
-            dodge: 0,
-            special: 0,
-            assist: 0,
-            chain: 0,
-            core: 6,
-          }),
-          ...wengineTagMapNodeEntries({
-            key: 'VortexRevolver',
-            level: 60,
-            modification: 5,
-            phase: 1,
-          }),
-
-          ownBuff.initial.atk.add(25),
-          ownBuff.combat.atk.add(100),
-          ownBuff.combat.atk_.add(0.08),
-          ownBuff.initial.crit_.add(0.7),
-          ownBuff.initial.crit_dmg_.add(1.04),
-          ownBuff.initial.dmg_.electric.add(0.4),
-          ownBuff.initial.pen_.add(0.05),
-          ownBuff.initial.pen.add(90),
-          ownBuff.initial.resIgn_.add(0.02),
-          ownBuff.initial.anomProf.add(338)
-        ),
+      const calc = calculator([
+        ...agent('Anby', level60, ...vortexRevolver, ...statBuffs),
         own.common.critMode.add(critMode),
         enemy.common.def.add(635),
         enemy.common.res_.electric.add(0.1),
@@ -258,9 +204,7 @@ describe('char+wengine test', () => {
         enemyDebuff.common.dmgRed_.add(0.15),
         enemyDebuff.common.stun_.add(1.5),
         enemyDebuff.common.unstun_.add(1),
-      ]
-      const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
-      const anby = convert(ownTag, { et: 'own', src: 'Anby' })
+      ])
       expect(calc.compute(anby.base.atk).val).toBeCloseTo(baseAtk)
       expect(calc.compute(anby.final.atk).val).toBeCloseTo(finalAtk)
 
@@ -292,41 +236,14 @@ describe('char+wengine test', () => {
     }
   )
   it('calculate specific elemental damage bonus separate from common', () => {
-    const data: TagMapNodeEntries = [
-      ...withMember(
+    const calc = calculator([
+      ...agent(
         'Anby',
-        ...charTagMapNodeEntries({
-          level: 60,
-          promotion: 5,
-          key: 'Anby',
-          mindscape: 0,
-          basic: 0,
-          dodge: 0,
-          special: 0,
-          assist: 0,
-          chain: 0,
-          core: 6,
-          potential: 0,
-        }),
-        ...wengineTagMapNodeEntries({
-          key: 'VortexRevolver',
-          level: 60,
-          modification: 5,
-          phase: 1,
-        }),
-
-        ownBuff.initial.atk.add(25),
-        ownBuff.combat.atk.add(100),
-        ownBuff.combat.atk_.add(0.08),
-        ownBuff.initial.crit_.add(0.7),
-        ownBuff.initial.crit_dmg_.add(1.04),
+        level60,
+        ...vortexRevolver,
+        ...statBuffs,
         ownBuff.initial.common_dmg_.add(0.2),
-        ownBuff.initial.dmg_.electric.add(0.4),
-        ...ownBuff.combat.dmg_.electric.addWithDmgType('chain', 0.3),
-        ownBuff.initial.pen_.add(0.05),
-        ownBuff.initial.pen.add(90),
-        ownBuff.initial.resIgn_.add(0.02),
-        ownBuff.initial.anomProf.add(338)
+        ...ownBuff.combat.dmg_.electric.addWithDmgType('chain', 0.3)
       ),
       own.common.critMode.add('avgHit'),
       enemy.common.def.add(635),
@@ -337,9 +254,7 @@ describe('char+wengine test', () => {
       enemyDebuff.common.dmgRed_.add(0.15),
       enemyDebuff.common.stun_.add(1.5),
       enemyDebuff.common.unstun_.add(1),
-    ]
-    const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
-    const anby = convert(ownTag, { et: 'own', src: 'Anby' })
+    ])
     expect(calc.compute(anby.final.dmg_).val).toBeCloseTo(0)
     expect(calc.compute(anby.final.dmg_.electric).val).toBeCloseTo(0.4)
     expect(calc.compute(anby.final.dmg_.electric.chain[0]).val).toBeCloseTo(0.7)
@@ -349,29 +264,10 @@ describe('char+wengine test', () => {
     expect(calc.compute(anby.final.common_dmg_).val).toBeCloseTo(0.2)
   })
   it('keeps bundled damage, daze, and anomaly buildup bases isolated', () => {
-    const data: TagMapNodeEntries = [
-      ...withMember(
-        'Anby',
-        ...charTagMapNodeEntries({
-          level: 1,
-          promotion: 0,
-          key: 'Anby',
-          mindscape: 0,
-          basic: 1,
-          dodge: 0,
-          special: 0,
-          assist: 0,
-          chain: 0,
-          core: 0,
-          potential: 0,
-        })
-      ),
-    ]
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: 'Anby', dst: 'Anby' })
+    const calc = calculator(agent('Anby', { basic: 1 })).withTag({
+      src: 'Anby',
+      dst: 'Anby',
+    })
 
     expect(
       calc.compute(
@@ -402,31 +298,13 @@ describe('char+wengine test', () => {
 
 describe('disc2p test', () => {
   it('calculate initial stats', () => {
-    const data: TagMapNodeEntries = [
-      ...withMember(
+    const calc = calculator(
+      agent(
         'Anby',
-        ...charTagMapNodeEntries({
-          level: 1,
-          promotion: 0,
-          key: 'Anby',
-          mindscape: 0,
-          basic: 0,
-          dodge: 0,
-          special: 0,
-          assist: 0,
-          chain: 0,
-          core: 0,
-          potential: 0,
-        }),
+        {},
         ...discTagMapNodeEntries({ atk: 100 }, { BranchBladeSong: 2 })
-      ),
-    ]
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
+      )
     ).withTag({ src: 'Anby', dst: 'Anby' })
-    const anby = convert(ownTag, { et: 'own', src: 'Anby' })
     expect(calc.compute(anby.final.atk).val).toBeCloseTo(195)
     expect(calc.compute(anby.final.crit_dmg_).val).toBeCloseTo(0.66)
   })
@@ -437,28 +315,10 @@ function level1SquadCalculator(
   members: readonly CharacterKey[],
   roster: readonly CharacterKey[] = members
 ) {
-  const data: TagMapNodeEntries = [
+  return calculator([
     ...teamData(members, roster),
-    ...roster.flatMap((key) =>
-      withMember(
-        key,
-        ...charTagMapNodeEntries({
-          level: 1,
-          promotion: 0,
-          key,
-          mindscape: 0,
-          basic: 0,
-          dodge: 0,
-          special: 0,
-          assist: 0,
-          chain: 0,
-          core: 0,
-          potential: 0,
-        })
-      )
-    ),
-  ]
-  return new Calculator(keys, values, compileTagMapValues(keys, data))
+    ...roster.flatMap((key) => agent(key)),
+  ])
 }
 
 describe('team', () => {
@@ -522,62 +382,10 @@ describe('team', () => {
     ).toEqual('electric')
   })
   test('target works', () => {
-    const data: TagMapNodeEntries = [
+    const calc = calculator([
       ...teamData(['Seth', 'Vivian']),
-      ...withMember(
-        'Vivian',
-        ...charTagMapNodeEntries({
-          level: 60,
-          promotion: 5,
-          key: 'Vivian',
-          mindscape: 0,
-          potential: 0,
-          basic: 0,
-          dodge: 0,
-          special: 0,
-          assist: 0,
-          chain: 0,
-          core: 6,
-        }),
-
-        ownBuff.initial.atk.add(25),
-        ownBuff.combat.atk.add(100),
-        ownBuff.combat.atk_.add(0.08),
-        ownBuff.initial.crit_.add(0.7),
-        ownBuff.initial.crit_dmg_.add(1.04),
-        ownBuff.initial.dmg_.electric.add(0.4),
-        ownBuff.initial.pen_.add(0.05),
-        ownBuff.initial.pen.add(90),
-        ownBuff.initial.resIgn_.add(0.02),
-        ownBuff.initial.anomProf.add(338)
-      ),
-      ...withMember(
-        'Seth',
-        ...charTagMapNodeEntries({
-          level: 60,
-          promotion: 5,
-          key: 'Seth',
-          mindscape: 0,
-          potential: 0,
-          basic: 0,
-          dodge: 0,
-          special: 0,
-          assist: 0,
-          chain: 0,
-          core: 6,
-        }),
-
-        ownBuff.initial.atk.add(25),
-        ownBuff.combat.atk.add(100),
-        ownBuff.combat.atk_.add(0.08),
-        ownBuff.initial.crit_.add(0.7),
-        ownBuff.initial.crit_dmg_.add(1.04),
-        ownBuff.initial.dmg_.electric.add(0.4),
-        ownBuff.initial.pen_.add(0.05),
-        ownBuff.initial.pen.add(90),
-        ownBuff.initial.resIgn_.add(0.02),
-        ownBuff.initial.anomProf.add(338)
-      ),
+      ...agent('Vivian', level60, ...statBuffs),
+      ...agent('Seth', level60, ...statBuffs),
       own.common.critMode.add('avg'),
       enemy.common.def.add(635),
       enemy.common.res_.electric.add(0.1),
@@ -591,12 +399,7 @@ describe('team', () => {
       enemyDebuff.common.dmgRed_.add(0.15),
       enemyDebuff.common.stun_.add(1.5),
       enemyDebuff.common.unstun_.add(1),
-    ]
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: 'Vivian', dst: 'Seth', preset: 'preset0' })
+    ]).withTag({ src: 'Vivian', dst: 'Seth', preset: 'preset0' })
     expect(calc.compute(own.final.atk).val).toBeCloseTo(1078.2, 1)
     expect(calc.compute(member1.final.atk).val).toBeCloseTo(1078.2, 1)
     expect(calc.compute(target.final.atk).val).toBeCloseTo(821.76, 1)

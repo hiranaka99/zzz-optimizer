@@ -1,7 +1,28 @@
 import { cmpGE, prod, read, sum } from '@genshin-optimizer/pando/engine'
 import { buildCount } from './common.js'
 import { splitSubwork } from './split.js'
-import { Worker } from './worker.js'
+import { type Subwork, Worker } from './worker.js'
+
+function chunksOf(work: Subwork, worker: Worker) {
+  const chunks = splitSubwork(work, worker)
+  if (!Array.isArray(chunks)) throw new Error('expected multiple chunks')
+  return chunks
+}
+
+function group(worker: Worker, index: number) {
+  const [shared, bonuses] = worker.candidates
+  const leaf = splitSubwork(
+    {
+      nodes: worker.nodes,
+      minimum: worker.minimum,
+      count: shared.length,
+      candidates: [shared, [bonuses[index]]],
+    },
+    worker
+  )
+  if (Array.isArray(leaf)) throw new Error('expected a leaf')
+  return leaf.candidates[0].map((c) => c.id)
+}
 
 test('high-variance splits have individual bounds, with the strongest child popped first', () => {
   const candidates = Array.from({ length: 6 }, (_, slot) =>
@@ -16,8 +37,7 @@ test('high-variance splits have individual bounds, with the strongest child popp
     candidates,
     count: buildCount(candidates),
   }
-  const chunks = splitSubwork(work, new Worker({ ...work, topN: 13 }))
-  if (!Array.isArray(chunks)) throw new Error('expected multiple chunks')
+  const chunks = chunksOf(work, new Worker({ ...work, topN: 13 }))
   expect(chunks.map((chunk) => chunk.upperBound)).toEqual([260, 560, 860, 1160])
   expect(chunks.reduce((sum, chunk) => sum + chunk.count, 0)).toBe(work.count)
 })
@@ -36,8 +56,7 @@ test('a maximum filter on the objective does not cancel the high-variance slot',
     candidates,
     count: buildCount(candidates),
   }
-  const chunks = splitSubwork(work, new Worker({ ...work, topN: 18 }))
-  if (!Array.isArray(chunks)) throw new Error('expected multiple chunks')
+  const chunks = chunksOf(work, new Worker({ ...work, topN: 18 }))
   expect(chunks.map((chunk) => chunk.upperBound)).toEqual([85, 1024])
 })
 
@@ -67,8 +86,7 @@ test.each([
       candidates,
       count: buildCount(candidates),
     }
-    const chunks = splitSubwork(work, new Worker({ ...work, topN: 14 }))
-    if (!Array.isArray(chunks)) throw new Error('expected multiple chunks')
+    const chunks = chunksOf(work, new Worker({ ...work, topN: 14 }))
     expect(chunks.map((chunk) => chunk.candidates[4].length)).toEqual([
       4, 4, 4, 2,
     ])
@@ -90,8 +108,7 @@ test('categorical gates split before continuous stats and an omitted flag means 
     candidates,
     count: buildCount(candidates),
   }
-  const chunks = splitSubwork(work, new Worker({ ...work, topN: 12 }))
-  if (!Array.isArray(chunks)) throw new Error('expected multiple chunks')
+  const chunks = chunksOf(work, new Worker({ ...work, topN: 12 }))
   expect(chunks.map((chunk) => chunk.upperBound)).toEqual([6500, 6605])
   expect(chunks.map((chunk) => chunk.count)).toEqual([
     work.count / 2,
@@ -118,8 +135,7 @@ test('a child reuses untouched ranges and dominance when both stats stay increas
     count: buildCount(candidates),
   }
   const worker = new Worker({ ...work, topN: 1 })
-  const chunks = splitSubwork(work, worker)
-  if (!Array.isArray(chunks)) throw new Error('expected multiple chunks')
+  const chunks = chunksOf(work, worker)
   reads = 0
   const leaf = splitSubwork(chunks[0], worker)
   expect(leaf).toMatchObject({ count: work.count / 4 })
@@ -147,24 +163,11 @@ test('shared buckets reuse affine columns without mixing different fixed multipl
     candidates: [shared, bonuses],
     topN: 1,
   })
-  function group(i: number) {
-    const leaf = splitSubwork(
-      {
-        nodes,
-        minimum,
-        count: shared.length,
-        candidates: [shared, [bonuses[i]]],
-      },
-      worker
-    )
-    if (Array.isArray(leaf)) throw new Error('expected a leaf')
-    return leaf.candidates[0].map((c) => c.id)
-  }
-  expect(group(0)).toEqual([3])
+  expect(group(worker, 0)).toEqual([3])
   reads = 0
-  expect(group(1)).toEqual([3])
+  expect(group(worker, 1)).toEqual([3])
   expect(reads).toBe(0)
-  expect(group(2)).toEqual([1])
+  expect(group(worker, 2)).toEqual([1])
 })
 
 test('shared buckets reuse comparisons until a different bonus changes stat directions', () => {
@@ -187,24 +190,11 @@ test('shared buckets reuse comparisons until a different bonus changes stat dire
     candidates: [shared, bonuses],
     topN: 1,
   })
-  function group(i: number) {
-    const leaf = splitSubwork(
-      {
-        nodes,
-        minimum,
-        count: shared.length,
-        candidates: [shared, [bonuses[i]]],
-      },
-      worker
-    )
-    if (Array.isArray(leaf)) throw new Error('expected a leaf')
-    return leaf.candidates[0].map((c) => c.id)
-  }
-  expect(group(0)).toEqual([1, 2, 3])
+  expect(group(worker, 0)).toEqual([1, 2, 3])
   reads = 0
-  expect(group(1)).toEqual([1, 2, 3])
+  expect(group(worker, 1)).toEqual([1, 2, 3])
   expect(reads).toBe(0)
-  expect(group(2)).toEqual([3])
+  expect(group(worker, 2)).toEqual([3])
 })
 
 test('unrestricted splitting balances flat and percentage ranges and ignores numeric metadata', () => {
@@ -223,8 +213,7 @@ test('unrestricted splitting balances flat and percentage ranges and ignores num
     count: buildCount(candidates),
   }
   const worker = new Worker({ ...work, topN: 12 })
-  const chunks = splitSubwork(work, worker)
-  if (!Array.isArray(chunks)) throw new Error('expected multiple chunks')
+  const chunks = chunksOf(work, worker)
   const ids = chunks.flatMap((chunk) => chunk.candidates[0].map((c) => c.id))
   // The full percentage range plus half the flat range beats flat alone.
   expect(ids.at(-1)).toBe(0)

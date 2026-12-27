@@ -1,6 +1,6 @@
 # Checking ZZZ performance
 
-Run the grouped setup benchmark in [the solver guide](../libs/zzz/solver/README.md) and the [database benchmark](../libs/zzz/db/README.md) from the repository root. See [the home page guide](../libs/zzz/page-home/README.md) for a startup graph check. Use the same Node version, hardware and build settings on both revisions.
+Run the [whole-search benchmark](../libs/zzz/solver/README.md#benchmarking-whole-searches-756) and the [database benchmark](../libs/zzz/db/README.md) from the repository root. See [the home page guide](../libs/zzz/page-home/README.md) for a startup graph check. Use the same Node version, hardware and build settings on both revisions.
 
 ## Production browser runs
 
