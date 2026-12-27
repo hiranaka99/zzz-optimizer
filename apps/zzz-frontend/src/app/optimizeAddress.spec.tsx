@@ -32,12 +32,8 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import App from './App'
 import { addDisc } from './gearTestUtils'
-import {
-  linkEmptyInventory,
-  openBuildsTab,
-  switchAgent,
-  testApp,
-} from './optimizeTestUtils'
+import { linkEmptyInventory } from './liveImportTestUtils'
+import { openBuildsTab, switchAgent, testApp } from './optimizeTestUtils'
 import { stubPhone } from './stubPhone'
 
 // The first import compiles the page. On a busy machine that takes long.

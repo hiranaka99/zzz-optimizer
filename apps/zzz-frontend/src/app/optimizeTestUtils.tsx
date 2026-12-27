@@ -6,7 +6,6 @@ import {
 import {
   initialWengine,
   type LiveSnapshot,
-  loadLiveImport,
   type OptConfig,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
@@ -21,6 +20,7 @@ import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
+import type { ComponentsPropsList } from '@mui/material/styles'
 import {
   act,
   fireEvent,
@@ -116,29 +116,6 @@ export function targetTurboVolt(database: ZzzDatabase) {
     name: 'BasicAttackTurboVolt_0',
     dim: 'standardDmg',
   })
-}
-
-/** Links the inventory to a game without any gear, until the test ends. */
-export async function linkEmptyInventory(database: ZzzDatabase) {
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal(
-    'WebSocket',
-    class {
-      close() {}
-    }
-  )
-  localStorage.setItem('zzzLiveImportEnabled', 'true')
-  onTestFinished(() => localStorage.removeItem('zzzLiveImportEnabled'))
-  await loadLiveImport()
-  const empty = {
-    ...initial.steps.at(-1)!.message,
-    agents: [],
-    discs: [],
-    wengines: [],
-  }
-  const review = database.liveImport.preview(empty)
-  if (typeof review === 'string') throw Error(review)
-  expect(database.liveImport.apply(empty, review)).toBe('applied')
 }
 
 /**
@@ -277,16 +254,20 @@ export const changeRows = (group: string) =>
 export const changeRow = (group: string, label: string) =>
   changeRows(group).find((row) => row.startsWith(label))!
 
-/** A theme that calls `renderCard` whenever the header of a gear card renders */
-export function trackCards(renderCard: () => void): typeof theme {
+/** Observe matching component renders through MUI's root style callback. */
+export function trackRenders<K extends keyof ComponentsPropsList>(
+  component: K,
+  onRender: () => void,
+  matches: (state: ComponentsPropsList[K]) => boolean = () => true
+): typeof theme {
   return {
     ...theme,
     components: {
       ...theme.components,
-      MuiCardHeader: {
+      [component]: {
         styleOverrides: {
-          root: ({ ownerState }) => {
-            if (ownerState.avatar) renderCard()
+          root: ({ ownerState }: { ownerState: ComponentsPropsList[K] }) => {
+            if (matches(ownerState)) onRender()
             return {}
           },
         },

@@ -8,12 +8,12 @@ import * as upgrades from '@genshin-optimizer/zzz/formula-ui/upgrades'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
+import { linkEmptyInventory } from './liveImportTestUtils'
 import {
   changeRow,
   changeRows,
   changesTried,
   clickWhatWouldHelp,
-  linkEmptyInventory,
   renderOptimize,
   setupAnby,
   targetNow,

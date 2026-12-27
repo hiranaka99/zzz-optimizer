@@ -8,7 +8,7 @@ import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
-import { renderOptimize, trackCards } from './optimizeTestUtils'
+import { renderOptimize, trackRenders } from './optimizeTestUtils'
 
 function setup(main: CharacterKey, teammate: CharacterKey) {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
@@ -133,7 +133,11 @@ it.each([
     for (const key of ['StarlightEngine', 'SteamOven', 'JoyauDore'] as const)
       database.wengines.new(initialWengine(key))
     const renderCard = vi.fn()
-    await renderOptimize(database, true, trackCards(renderCard))
+    await renderOptimize(
+      database,
+      true,
+      trackRenders('MuiCardHeader', renderCard, ({ avatar }) => Boolean(avatar))
+    )
     const { card, rows } = await openPreview(name, title, showAll)
     const before = rows().length
     renderCard.mockClear()

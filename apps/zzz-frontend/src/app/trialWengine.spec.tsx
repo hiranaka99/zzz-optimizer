@@ -8,9 +8,9 @@ import {
   within,
 } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
+import { linkEmptyInventory } from './liveImportTestUtils'
 import {
   clickWhatWouldHelp,
-  linkEmptyInventory,
   renderOptimize,
   setupAnby,
   switchAgent,

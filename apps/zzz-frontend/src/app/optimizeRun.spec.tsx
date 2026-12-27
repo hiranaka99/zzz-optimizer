@@ -12,6 +12,7 @@ import {
   setupAnby,
   switchAgent,
   targetTurboVolt,
+  trackRenders,
 } from './optimizeTestUtils'
 
 afterEach(() => {
@@ -563,22 +564,16 @@ it('keeps results current after equipping one, and compares builds with a pinned
 })
 
 it('updates progress without rendering the W-Engine filter again', async () => {
-  // Use the theme's render callback to observe the real filter control.
   const renderFilter = vi.fn()
-  await openSearch(1, true, {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiButton: {
-        styleOverrides: {
-          root: ({ ownerState }) => {
-            if (ownerState.children === 'Optimize W-Engine') renderFilter()
-            return {}
-          },
-        },
-      },
-    },
-  })
+  await openSearch(
+    1,
+    true,
+    trackRenders(
+      'MuiButton',
+      renderFilter,
+      ({ children }) => children === 'Optimize W-Engine'
+    )
+  )
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)
   vi.useFakeTimers()

@@ -3,23 +3,17 @@ import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import {
-  initialWengine,
-  loadLiveImport,
-  ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
+import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { linkEmptyInventory } from './liveImportTestUtils'
 import {
   linkGame,
   renderOptimize,
   setupAnby,
   targetTurboVolt,
 } from './optimizeTestUtils'
-
-beforeAll(loadLiveImport)
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -436,25 +430,9 @@ it('says so if the browser storage is full, and keeps the dialog open', async ()
 })
 
 it('saves, renames and deletes while Live Import locks the inventory', async () => {
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal(
-    'WebSocket',
-    class {
-      close() {}
-    }
-  )
-  localStorage.setItem('zzzLiveImportEnabled', 'true')
   const { database } = setup()
-  const empty = {
-    ...initial.steps.at(-1)!.message,
-    agents: [],
-    discs: [],
-    wengines: [],
-  }
-  const review = database.liveImport.preview(empty)
-  if (typeof review === 'string') throw Error(review)
-  expect(database.liveImport.apply(empty, review)).toBe('applied')
-  const view = await renderOptimize(database)
+  await linkEmptyInventory(database)
+  await renderOptimize(database)
   expect(database.canEditInventory()).toBe(false)
   click('Save equipped gear')
   await save('Locked')
@@ -470,7 +448,6 @@ it('saves, renames and deletes while Live Import locks the inventory', async () 
     })
   )
   await waitFor(() => expect(names()).toEqual([]))
-  view.unmount()
 })
 
 const wears = (database: ZzzDatabase, agent: 'Anby' | 'Billy' = 'Anby') => {

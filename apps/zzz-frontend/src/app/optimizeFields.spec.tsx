@@ -39,6 +39,7 @@ import {
   renderOptimize,
   setupAnby,
   targetTurboVolt,
+  trackRenders,
 } from './optimizeTestUtils'
 
 it('saves edited fields on Enter or blur and skips unchanged or clamped values', () => {
@@ -112,7 +113,11 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
   const { database } = setupAnby({})
   targetTurboVolt(database)
   const renderRow = vi.fn()
-  const view = await renderOptimize(database, false, trackFields(renderRow))
+  const view = await renderOptimize(
+    database,
+    false,
+    trackRenders('MuiListItem', renderRow)
+  )
   // jsdom has the layout of a phone, which starts with the sheet closed
   fireEvent.click(screen.getByRole('button', { name: 'Show stats' }))
   const rings = () =>
@@ -150,40 +155,18 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
   expect(renderRow.mock.calls.length).toBeLessThanOrEqual(1)
 })
 
-function trackFields(renderRow: () => void): typeof theme {
-  return {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiListItem: {
-        styleOverrides: {
-          root: () => {
-            renderRow()
-            return {}
-          },
-        },
-      },
-    },
-  }
-}
-
 it('keeps the enemy editor stable across unrelated conditional edits', async () => {
   const { database } = setupAnby({})
   const renderEnemy = vi.fn()
-  await renderOptimize(database, false, {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiTextField: {
-        styleOverrides: {
-          root: ({ ownerState }) => {
-            if (ownerState.label === 'Enemy DEF') renderEnemy()
-            return {}
-          },
-        },
-      },
-    },
-  })
+  await renderOptimize(
+    database,
+    false,
+    trackRenders(
+      'MuiTextField',
+      renderEnemy,
+      ({ label }) => label === 'Enemy DEF'
+    )
+  )
   expect(renderEnemy).toHaveBeenCalled()
   renderEnemy.mockClear()
   act(() => {
@@ -199,20 +182,15 @@ it('keeps the enemy editor stable across unrelated conditional edits', async () 
 it('keeps teammate slots stable when only the target changes', async () => {
   const { database } = setupAnby({})
   const renderSlot = vi.fn()
-  await renderOptimize(database, false, {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiButton: {
-        styleOverrides: {
-          root: ({ ownerState }) => {
-            if (ownerState.children === 'Add First Teammate') renderSlot()
-            return {}
-          },
-        },
-      },
-    },
-  })
+  await renderOptimize(
+    database,
+    false,
+    trackRenders(
+      'MuiButton',
+      renderSlot,
+      ({ children }) => children === 'Add First Teammate'
+    )
+  )
   expect(renderSlot).toHaveBeenCalled()
   renderSlot.mockClear()
   act(() => targetTurboVolt(database))
@@ -223,7 +201,7 @@ it('holds Setup fields and draft notes while conditionals change on Optimize', a
   const { database } = setupAnby({})
   const renderRow = vi.fn()
   targetTurboVolt(database)
-  await renderOptimize(database, false, trackFields(renderRow))
+  await renderOptimize(database, false, trackRenders('MuiListItem', renderRow))
   const hit = () =>
     screen
       .getAllByText(/1st-Hit/)
@@ -412,28 +390,11 @@ it('evaluates conditional options only when opened and returns focus on Escape',
 
 it('updates a conditional without repainting sibling controls when the calculator changes', () => {
   const renderSibling = vi.fn()
-  const testTheme = {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiButton: {
-        styleOverrides: {
-          root: ({
-            ownerState,
-          }: {
-            ownerState: { children?: React.ReactNode }
-          }) => {
-            if (
-              Array.isArray(ownerState.children) &&
-              ownerState.children.includes('Sibling')
-            )
-              renderSibling()
-            return {}
-          },
-        },
-      },
-    },
-  }
+  const testTheme = trackRenders(
+    'MuiButton',
+    renderSibling,
+    ({ children }) => Array.isArray(children) && children.includes('Sibling')
+  )
   const sibling = {
     metadata: { type: 'bool', sheet: 'Anby', name: 'other' } as const,
     label: 'Sibling',

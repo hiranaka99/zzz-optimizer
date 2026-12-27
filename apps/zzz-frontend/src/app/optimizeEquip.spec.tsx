@@ -5,18 +5,16 @@ import {
   loadLiveImport,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
-import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
 import { loadedSheetEntries } from '@genshin-optimizer/zzz/formula'
-import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
-
 import { rejectStorageWrite } from '../../../../tools/testing/rejectStorageWrite'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc, addSearchDiscs } from './gearTestUtils'
+import { linkEmptyInventory } from './liveImportTestUtils'
 import * as testUtils from './optimizeTestUtils'
 
-const { linkGame, renderOptimize, setupAnby } = testUtils
+const { linkGame, renderOptimize, setupAnby, trackRenders } = testUtils
 
 beforeAll(loadLiveImport)
 
@@ -90,20 +88,11 @@ it('keeps saved build buttons idle during filter edits and reviews the current o
     builds: [{ discIds, wengineId, value: 42 }],
   })
   const rendered = vi.fn()
-  await renderOptimize(database, true, {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiButton: {
-        styleOverrides: {
-          root: ({ ownerState }) => {
-            if (ownerState.children === 'Review') rendered()
-            return {}
-          },
-        },
-      },
-    },
-  })
+  await renderOptimize(
+    database,
+    true,
+    trackRenders('MuiButton', rendered, ({ children }) => children === 'Review')
+  )
   expect(rendered).toHaveBeenCalled()
   rendered.mockClear()
   act(() => {
@@ -120,63 +109,43 @@ it('keeps saved build buttons idle during filter edits and reviews the current o
 })
 
 it('blocks a pending equip when another tab enables Live Import but keeps search and saved results available', async () => {
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal(
-    'WebSocket',
-    class {
-      close() {}
-    }
-  )
   const { database, oldEngine } = setupBuild(true)
-  const empty = {
-    ...initial.steps.at(-1)!.message,
-    agents: [],
-    discs: [],
-    wengines: [],
-  }
-  const review = database.liveImport.preview(empty)
-  if (typeof review === 'string') throw Error(review)
-  expect(database.liveImport.apply(empty, review)).toBe('applied')
-  const view = await renderOptimize(database)
+  await linkEmptyInventory(database)
+  localStorage.removeItem('zzzLiveImportEnabled')
+  await renderOptimize(database)
   const optimize = () =>
     fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
   optimize()
   await screen.findByText(/Build 1:/)
   equip()
   const confirm = screen.getByRole('button', { name: 'Confirm equip' })
-  try {
-    localStorage.setItem('zzzLiveImportEnabled', 'true')
-    fireEvent.click(confirm)
-    expect(database.chars.get('Anby')?.equippedWengine).toBe(oldEngine)
-    act(() =>
-      window.dispatchEvent(
-        new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
-      )
+  // The other tab has enabled Live Import, but the storage event hasn't arrived yet.
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  fireEvent.click(confirm)
+  expect(database.chars.get('Anby')?.equippedWengine).toBe(oldEngine)
+  act(() =>
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
     )
-    expect(screen.queryByRole('dialog')).toBeNull()
-    const swaps = { name: 'Show swaps for build 1' }
-    expect(screen.getByRole('button', swaps)).toBeTruthy()
-    const saved = database.generatedBuildList.values[0]
-    optimize()
-    await waitFor(() =>
-      expect(database.generatedBuildList.values[0]).not.toBe(saved)
+  )
+  expect(screen.queryByRole('dialog')).toBeNull()
+  const swaps = { name: 'Show swaps for build 1' }
+  expect(screen.getByRole('button', swaps)).toBeTruthy()
+  const saved = database.generatedBuildList.values[0]
+  optimize()
+  await waitFor(() =>
+    expect(database.generatedBuildList.values[0]).not.toBe(saved)
+  )
+  expect(database.generatedBuildList.values[0].builds.length).toBeGreaterThan(0)
+  expect(screen.getByRole('button', swaps)).toBeTruthy()
+  localStorage.removeItem('zzzLiveImportEnabled')
+  act(() =>
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
     )
-    expect(database.generatedBuildList.values[0].builds.length).toBeGreaterThan(
-      0
-    )
-    expect(screen.getByRole('button', swaps)).toBeTruthy()
-    localStorage.removeItem('zzzLiveImportEnabled')
-    act(() =>
-      window.dispatchEvent(
-        new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
-      )
-    )
-    expect(screen.queryByRole('button', swaps)).toBeNull()
-    expect(screen.getByRole('button', { name: 'Equip build 1' })).toBeTruthy()
-  } finally {
-    localStorage.removeItem('zzzLiveImportEnabled')
-    view.unmount()
-  }
+  )
+  expect(screen.queryByRole('button', swaps)).toBeNull()
+  expect(screen.getByRole('button', { name: 'Equip build 1' })).toBeTruthy()
 })
 
 it('reviews a previous inventory build after a disc ID change and reload before equipping it', async () => {

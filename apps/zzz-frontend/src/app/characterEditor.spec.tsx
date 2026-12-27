@@ -1,17 +1,12 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import {
-  initialWengine,
-  loadLiveImport,
-  ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
+import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { LiveImportProvider } from '@genshin-optimizer/zzz/db-ui'
 import PageCharacter from '@genshin-optimizer/zzz/page-characters'
 import { act, fireEvent, screen, within } from '@testing-library/react'
-import { onTestFinished, vi } from 'vitest'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import { renderRoster } from './characterTestUtils'
+import { linkEmptyInventory } from './liveImportTestUtils'
 
 async function openEditor() {
   fireEvent.click(
@@ -45,28 +40,10 @@ it('saves skill changes locally before Done and retains them on reopening', asyn
 })
 
 it('protects an Agent’s gear while Live Import locks the inventory', async () => {
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal(
-    'WebSocket',
-    class {
-      close() {}
-    }
-  )
-  localStorage.setItem('zzzLiveImportEnabled', 'true')
-  onTestFinished(() => localStorage.removeItem('zzzLiveImportEnabled'))
-  await loadLiveImport()
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)
   database.chars.getOrCreate('Soldier0Anby')
-  const empty = {
-    ...initial.steps.at(-1)!.message,
-    agents: [],
-    discs: [],
-    wengines: [],
-  }
-  const review = database.liveImport.preview(empty)
-  if (typeof review === 'string') throw Error(review)
-  expect(database.liveImport.apply(empty, review)).toBe('applied')
+  await linkEmptyInventory(database)
   const view = renderRoster(database, {
     element: (
       <LiveImportProvider>

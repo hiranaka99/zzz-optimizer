@@ -31,7 +31,7 @@ import {
   setupAnby,
   setupRemielle,
   targetTurboVolt,
-  trackCards,
+  trackRenders,
 } from './optimizeTestUtils'
 import { stubPhone } from './stubPhone'
 
@@ -704,20 +704,15 @@ it('announces the Aftershock selection when toggling a damage target', async () 
 it('keeps Optimize filters idle during character selection, target changes and hidden edits', async () => {
   const { database, configId } = setupAnby({})
   const filter = vi.fn()
-  await renderOptimize(database, true, {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiButton: {
-        styleOverrides: {
-          root: ({ ownerState }) => {
-            if (ownerState.children === 'Optimize W-Engine') filter()
-            return {}
-          },
-        },
-      },
-    },
-  })
+  await renderOptimize(
+    database,
+    true,
+    trackRenders(
+      'MuiButton',
+      filter,
+      ({ children }) => children === 'Optimize W-Engine'
+    )
+  )
   expect(filter).toHaveBeenCalled()
   filter.mockClear()
   fireEvent.click(screen.getByRole('button', { name: 'Anby' }))
@@ -996,7 +991,7 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
   const renderCard = vi.fn()
   const { database } = await openOptimize(
     { optWengine: true },
-    trackCards(renderCard)
+    trackRenders('MuiCardHeader', renderCard, ({ avatar }) => Boolean(avatar))
   )
   renderCard.mockClear()
   fireEvent.click(
@@ -1045,7 +1040,7 @@ it('sets the disc conditionals apart from the filters, renders only the changed 
   const renderCard = vi.fn()
   const { database } = await openOptimize(
     { levelLow: 0, useEquipped: true },
-    trackCards(renderCard)
+    trackRenders('MuiCardHeader', renderCard, ({ avatar }) => Boolean(avatar))
   )
   const opener = screen.getByRole('button', { name: 'Set conditionals' })
   const assumed = () =>

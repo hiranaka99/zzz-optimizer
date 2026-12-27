@@ -13,8 +13,8 @@ import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 import { heavyStriker } from './enemyPickerTestUtils'
 import { addDisc } from './gearTestUtils'
+import { linkEmptyInventory } from './liveImportTestUtils'
 import {
-  linkEmptyInventory,
   renderOptimize,
   testApp,
   upgradeRows,

@@ -3,23 +3,21 @@ import {
   type CharacterKey,
   type DiscSlotKey,
 } from '@genshin-optimizer/zzz/consts'
-import {
-  initialWengine,
-  loadLiveImport,
-  ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
+import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { renderRoster } from './characterTestUtils'
 import { addDisc } from './gearTestUtils'
+import { linkEmptyInventory } from './liveImportTestUtils'
 import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
 /** Anby can use free gear, and the gear that Billy and Nicole wear. */
-async function openPage(prepare?: (database: ZzzDatabase) => void) {
+async function openPage(
+  prepare?: (database: ZzzDatabase) => void | Promise<void>
+) {
   vi.stubGlobal('Worker', SolverWorker)
   const { database } = setupAnby({
     optWengine: true,
@@ -47,7 +45,7 @@ async function openPage(prepare?: (database: ZzzDatabase) => void) {
       ...initialWengine('DemaraBatteryMarkII'),
       location,
     })
-  prepare?.(database)
+  await prepare?.(database)
   const view = await renderOptimize(database)
   const protect = (key: CharacterKey, keepGear = true) =>
     act(() => {
@@ -283,27 +281,7 @@ it('says that the squad is protected when a member isn’t in the roster', async
 })
 
 it('works while Live Import locks the inventory, and shows in the Agent editor', async () => {
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal(
-    'WebSocket',
-    class {
-      close() {}
-    }
-  )
-  localStorage.setItem('zzzLiveImportEnabled', 'true')
-  onTestFinished(() => localStorage.removeItem('zzzLiveImportEnabled'))
-  await loadLiveImport()
-  const { database, keepsGear, unmount } = await openPage((database) => {
-    const empty = {
-      ...initial.steps.at(-1)!.message,
-      agents: [],
-      discs: [],
-      wengines: [],
-    }
-    const review = database.liveImport.preview(empty)
-    if (typeof review === 'string') throw Error(review)
-    expect(database.liveImport.apply(empty, review)).toBe('applied')
-  })
+  const { database, keepsGear, unmount } = await openPage(linkEmptyInventory)
   expect(database.canEditInventory()).toBe(false)
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
