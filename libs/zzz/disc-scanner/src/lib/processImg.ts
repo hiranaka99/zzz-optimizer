@@ -1,6 +1,7 @@
 import { levenshteinDistance } from '@genshin-optimizer/common/util'
-import type { DiscSetKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
+import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import {
+  allDiscSlotKeys,
   discMaxLevel,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
@@ -49,7 +50,7 @@ export type Processed = {
   ocrLines: OcrTextLine[]
   disc?: ScannedDisc
   texts: ReactNode[]
-  debugImgs?: Record<string, string> | undefined
+  debugImgs?: Record<string, string>
 }
 export type Outstanding =
   | { f: File; fName: string }
@@ -170,10 +171,10 @@ export async function processEntry(
     retProcessed.texts.push(
       `Could not detect main stat key, defaulting to ${statMapEngMap[mainStatKey]}`
     )
-  } else if (!slotKey && mainStatKey) {
-    slotKey = Object.entries(discSlotToMainStatKeys).find(([, keys]) =>
-      keys.some((key) => key === mainStatKey)
-    )?.[0] as DiscSlotKey
+  } else if (!slotKey) {
+    slotKey = allDiscSlotKeys.find((slot) =>
+      discSlotToMainStatKeys[slot].some((key) => key === mainStatKey)
+    )
     if (slotKey)
       retProcessed.texts.push(
         `Could not detect slot key. inferring it to be ${slotKey}.`
@@ -186,7 +187,7 @@ export async function processEntry(
   const substats = parseSubstats(substatTexts)
   const disc: ScannedDisc = {
     setKey,
-    slotKey: slotKey!,
+    slotKey,
     level,
     rarity,
     mainStatKey,

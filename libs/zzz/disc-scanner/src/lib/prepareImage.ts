@@ -1,4 +1,3 @@
-import type { Color } from '@genshin-optimizer/common/img-util'
 import {
   darkerColor,
   drawHistogram,
@@ -19,7 +18,7 @@ export type Prepared = {
   imageHeight: number
   effect: ArrayBuffer
   effectTop: number
-  debugImgs?: Record<string, string> | undefined
+  debugImgs?: Record<string, string>
 }
 
 function scratchCanvas(): Canvas {
@@ -179,65 +178,37 @@ function zzzPreprocessImage(pixelData: ImageData) {
   return new ImageData(binary, width, height)
 }
 
-function greyBorderHistogram(imageData: ImageData, horizontal: boolean) {
-  // Row scan: ignore top nav + bottom chrome. Column scan: ignore far-left disc list.
-  const range = horizontal ? [0.12, 0.98] : [0.07, 0.93]
-  return histogramContAnalysis(
+/** Count vertical runs per column or horizontal runs per row. */
+function cardBorderHistogram(imageData: ImageData, columns: boolean) {
+  // Ignore the disc list at the left, or the navigation above and below.
+  const runs = histogramContAnalysis(
     imageData,
     darkerColor(greyBorderColor, 20),
     lighterColor(greyBorderColor, 20),
-    horizontal,
-    range
+    columns,
+    columns ? [0.12, 0.98] : [0.07, 0.93]
   )
+  const minRun = Math.floor(
+    (columns ? imageData.height : imageData.width) * 0.22
+  )
+  return runs.map((run) => (run >= minRun ? run : 0))
 }
 
-function drawCropMark(
+function drawCropMarks(
   canvas: Canvas,
-  pos: number,
-  color: Color,
-  horizontal: boolean,
-  thickness = 3
+  start: number,
+  end: number,
+  horizontal: boolean
 ) {
   const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = `rgba(${color.r},${color.g},${color.b},${
-    color.a ? color.a / 255 : 1
-  })`
-  const half = Math.floor(thickness / 2)
-  if (horizontal) {
-    ctx.fillRect(0, pos - half, canvas.width, thickness)
-  } else {
-    ctx.fillRect(pos - half, 0, thickness, canvas.height)
+  const mark = (pos: number) => {
+    if (horizontal) ctx.fillRect(0, pos - 1, canvas.width, 3)
+    else ctx.fillRect(pos - 1, 0, 3, canvas.height)
   }
-  return canvas
-}
-
-function cardFillHistogram(imageData: ImageData, horizontal: boolean) {
-  return histogramContAnalysis(
-    imageData,
-    darkerColor(cardFillColor, 12),
-    lighterColor(cardFillColor, 18),
-    horizontal
-  )
-}
-
-/** Rows where the longest grey run spans most of the width (top/bottom card border). */
-function cardTopBottomBorderRowHistogram(imageData: ImageData) {
-  const { width, height } = imageData
-  const raw = greyBorderHistogram(imageData, false)
-  const minRun = Math.floor(width * 0.22)
-  const y0 = Math.floor(height * 0.07)
-  const y1 = Math.floor(height * 0.93)
-  return raw.map((v, i) => (i >= y0 && i <= y1 && v >= minRun ? v : 0))
-}
-
-/** Columns where the longest grey run spans most of the height (left/right card border). */
-function cardLeftRightBorderColumnHistogram(imageData: ImageData) {
-  const { width, height } = imageData
-  const raw = greyBorderHistogram(imageData, true)
-  const minRun = Math.floor(height * 0.22)
-  const x0 = Math.floor(width * 0.12)
-  const x1 = Math.floor(width * 0.98)
-  return raw.map((v, i) => (i >= x0 && i <= x1 && v >= minRun ? v : 0))
+  ctx.fillStyle = `rgba(0,255,0,${220 / 255})`
+  mark(start)
+  ctx.fillStyle = `rgba(0,128,255,${220 / 255})`
+  mark(end)
 }
 
 type BorderPeak = { index: number; score: number }
@@ -270,12 +241,11 @@ function findBorderPeaks(
   histogram: Uint32Array,
   imageSpan: number,
   startBand: [number, number],
-  endBand: [number, number],
-  minFraction = 0.12
+  endBand: [number, number]
 ) {
   const [a0, a1] = startBand
   const [b0, b1] = endBand
-  const minSpan = Math.max(48, imageSpan * minFraction)
+  const minSpan = Math.max(48, imageSpan * 0.12)
   const max = Math.max(...histogram)
   if (max <= 0) return null
   const minScore = max * 0.35
@@ -284,7 +254,6 @@ function findBorderPeaks(
 
   const startPeaks = findHistogramPeaks(histogram, a0, a1, minScore)
   const endPeaks = findHistogramPeaks(histogram, b0, b1, minScore)
-  if (!startPeaks.length || !endPeaks.length) return null
 
   let best: {
     start: number
@@ -296,10 +265,9 @@ function findBorderPeaks(
     for (const e of endPeaks) {
       if (e.index - s.index < minSpan) continue
       const hi = Math.max(s.score, e.score)
-      const lo = Math.min(s.score, e.score)
-      const similarity = lo / hi
+      const pairHeight = Math.min(s.score, e.score)
+      const similarity = pairHeight / hi
       if (similarity < minHeightSimilarity) continue
-      const pairHeight = lo
       if (
         !best ||
         pairHeight > best.pairHeight ||
@@ -340,14 +308,14 @@ function cropVerticalSlice(
   return { cropped, top, bottom }
 }
 
-function findCardSpan(
-  histogram: Uint32Array,
-  imageSpan: number,
-  minFraction = 0.12
-) {
-  const [a, b] = findHistogramRange(histogram, 0.3, 4)
-  const minSpan = Math.max(48, imageSpan * minFraction)
-  if (b - a >= minSpan) return [a, b] as const
+function findCardSpan(imageData: ImageData) {
+  const fill = histogramContAnalysis(
+    imageData,
+    darkerColor(cardFillColor, 12),
+    lighterColor(cardFillColor, 18)
+  )
+  const [a, b] = findHistogramRange(fill, 0.3, 4)
+  if (b - a >= Math.max(48, imageData.width * 0.2)) return [a, b] as const
   return null
 }
 
@@ -358,7 +326,7 @@ function cropInnerDiscCard(imageData: ImageData, capture?: DebugCapture) {
   // Pass 1: horizontal bounds on the full panel, then slice
   let left = 0
   let right = width
-  const columns = cardLeftRightBorderColumnHistogram(imageData)
+  const columns = cardBorderHistogram(imageData, true)
   const horizontalGrey = findBorderPeaks(
     columns,
     width,
@@ -369,11 +337,7 @@ function cropInnerDiscCard(imageData: ImageData, capture?: DebugCapture) {
     left = horizontalGrey[0]
     right = horizontalGrey[1]
   } else {
-    const horizontalFill = findCardSpan(
-      cardFillHistogram(imageData, true),
-      width,
-      0.2
-    )
+    const horizontalFill = findCardSpan(imageData)
     if (horizontalFill) [left, right] = horizontalFill
   }
   left = clamp(left + inset, 0, width - 1)
@@ -396,15 +360,14 @@ function cropInnerDiscCard(imageData: ImageData, capture?: DebugCapture) {
       b: 0,
       a: 100,
     })
-    drawCropMark(horiCanvas, left, { r: 0, g: 255, b: 0, a: 220 }, false)
-    drawCropMark(horiCanvas, right, { r: 0, g: 128, b: 255, a: 220 }, false)
+    drawCropMarks(horiCanvas, left, right, false)
   })
   capture?.('innerCard horizontal sliced', horizontalSlice)
 
   // Pass 2+: vertical trim while a row-border run spans >80% of current width (max 2 passes)
   let verticalWork = horizontalSlice
   for (let pass = 0; pass < 2; pass++) {
-    const rows = cardTopBottomBorderRowHistogram(verticalWork)
+    const rows = cardBorderHistogram(verticalWork, false)
     if (Math.max(...rows) < verticalWork.width * 0.8) break
     const verticalCrop = cropVerticalSlice(verticalWork, rows, inset)
     if (!verticalCrop) break
@@ -415,18 +378,7 @@ function cropInnerDiscCard(imageData: ImageData, capture?: DebugCapture) {
         pass === 0 ? 'innerCard vertical sliced' : 'innerCard vertical sliced 2'
       capture(label, verticalWork, (vertCanvas) => {
         drawHistogram(vertCanvas, rows, { r: 255, g: 0, b: 0, a: 100 }, false)
-        drawCropMark(
-          vertCanvas,
-          verticalCrop.top,
-          { r: 0, g: 255, b: 0, a: 220 },
-          true
-        )
-        drawCropMark(
-          vertCanvas,
-          verticalCrop.bottom,
-          { r: 0, g: 128, b: 255, a: 220 },
-          true
-        )
+        drawCropMarks(vertCanvas, verticalCrop.top, verticalCrop.bottom, true)
       })
       capture(slicedLabel, verticalCrop.cropped)
     }

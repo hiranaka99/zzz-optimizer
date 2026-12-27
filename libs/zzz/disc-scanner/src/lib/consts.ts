@@ -1,12 +1,5 @@
 import type { Color } from '@genshin-optimizer/common/img-util'
 
-export const misreadCharactersInSubstatMap = [
-  {
-    pattern: /#/,
-    replacement: '+',
-  },
-]
-
 export const greyBorderColor: Color = {
   r: 55,
   g: 55,

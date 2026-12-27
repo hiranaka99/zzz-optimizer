@@ -1,53 +1,27 @@
 import type { OcrTextLine } from '@genshin-optimizer/zzz/disc-scanner'
-import type { Block, Line, Word } from 'tesseract.js'
+import type { Bbox, Block, Line } from 'tesseract.js'
 
-function contentWordsForLine(line: Line) {
-  return line.words?.filter((w) => w.text.trim()) ?? []
-}
-
-function wordToBox(word: Word) {
-  return {
-    text: word.text.trim(),
-    x: word.bbox.x0,
-    y: word.bbox.y0,
-    width: word.bbox.x1 - word.bbox.x0,
-    height: word.bbox.y1 - word.bbox.y0,
-  }
-}
-
-function unionWordBox(words: Word[]) {
-  const x0 = Math.min(...words.map((w) => w.bbox.x0))
-  const y0 = Math.min(...words.map((w) => w.bbox.y0))
-  const x1 = Math.max(...words.map((w) => w.bbox.x1))
-  const y1 = Math.max(...words.map((w) => w.bbox.y1))
+function toBox({ x0, y0, x1, y1 }: Bbox) {
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
 }
 
-function tesseractLineBox(line: Line) {
+function toLine(line: Line): OcrTextLine {
+  const words = (line.words ?? []).filter((word) => word.text.trim())
+  // Keep the full line extent even if Tesseract missed a short label.
+  const boxes = [line, ...words].map(({ bbox }) => bbox)
   return {
-    x: line.bbox.x0,
-    y: line.bbox.y0,
-    width: line.bbox.x1 - line.bbox.x0,
-    height: line.bbox.y1 - line.bbox.y0,
+    text: line.text.trim(),
+    ...toBox({
+      x0: Math.min(...boxes.map((b) => b.x0)),
+      y0: Math.min(...boxes.map((b) => b.y0)),
+      x1: Math.max(...boxes.map((b) => b.x1)),
+      y1: Math.max(...boxes.map((b) => b.y1)),
+    }),
+    words: words.map(({ text, bbox }) => ({
+      text: text.trim(),
+      ...toBox(bbox),
+    })),
   }
-}
-
-function unionBoxes(
-  ...boxes: { x: number; y: number; width: number; height: number }[]
-) {
-  const x0 = Math.min(...boxes.map((b) => b.x))
-  const y0 = Math.min(...boxes.map((b) => b.y))
-  const x1 = Math.max(...boxes.map((b) => b.x + b.width))
-  const y1 = Math.max(...boxes.map((b) => b.y + b.height))
-  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
-}
-
-/** Dashed line box: full Tesseract line extent, including words it missed (e.g. short labels). */
-function lineBoxFromWords(line: Line) {
-  const tessBox = tesseractLineBox(line)
-  const words = contentWordsForLine(line)
-  if (!words.length) return tessBox
-  return unionBoxes(tessBox, unionWordBox(words))
 }
 
 /** Tesseract.js 6+ no longer returns a flat line list; collect it from the block tree. */
@@ -203,18 +177,7 @@ export async function linesFromImage(
   try {
     const rec = await batch.recognize(png)
     return pageLines(rec.blocks)
-      .map((line) => {
-        const contentWords = contentWordsForLine(line)
-        const { x, y, width, height } = lineBoxFromWords(line)
-        return {
-          text: line.text.trim(),
-          x,
-          y,
-          width,
-          height,
-          words: contentWords.map(wordToBox).filter((w) => w.text.length > 0),
-        }
-      })
+      .map(toLine)
       .filter((line) => line.text.length > 0)
   } finally {
     if (--batch.pending === 0) {

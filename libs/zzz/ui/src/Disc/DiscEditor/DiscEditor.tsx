@@ -46,6 +46,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useMemo,
   useReducer,
@@ -298,14 +299,10 @@ export function DiscEditorBody({
   const setMissing = !!disc.mainStatKey && !disc.setKey
   const captureReady =
     isValid && !setMissing && (!scannedData || !!validatedDisc)
-  const soundedScanRef = useRef<ScanPreview | undefined>(undefined)
-  const soundedForPauseRef = useRef(false)
-  const commitCaptureScan = useCallback((): CycleTickResult => {
+  const warnedOnArrivalRef = useRef(false)
+  function commitCaptureScan(): CycleTickResult {
     if (!captureReady) {
-      if (!soundedForPauseRef.current) {
-        playScanErrorSound()
-        soundedForPauseRef.current = true
-      }
+      if (!warnedOnArrivalRef.current) playScanErrorSound()
       return 'pause'
     }
     if (validatedDisc) {
@@ -319,17 +316,14 @@ export function DiscEditorBody({
         : addDisc(validatedDisc)
       if (!saved) {
         playScanErrorSound()
-        soundedForPauseRef.current = true
         return 'pause'
       }
     }
     return 'proceed'
-  }, [addDisc, captureReady, prev?.id, prevEditType, updateDisc, validatedDisc])
+  }
 
   const {
-    capturePhase,
-    captureDeadlineAt,
-    isCapturing,
+    capture,
     scheduleCycleTimer,
     startCapture: startGameCapture,
     stopCapture,
@@ -339,33 +333,26 @@ export function DiscEditorBody({
     queueBusy,
     onCycleTick: commitCaptureScan,
   })
-  useEffect(() => {
-    if (captureReady) soundedForPauseRef.current = false
-  }, [captureReady])
+  const isCapturing = capture !== null
 
-  useEffect(() => {
-    if (!scannedData) {
-      soundedScanRef.current = undefined
-      return
-    }
-    if (soundedScanRef.current === scannedData) return
-    soundedScanRef.current = scannedData
-    if (isCapturing) {
-      if (!captureReady) {
-        playScanErrorSound()
-        soundedForPauseRef.current = true
-      }
-    } else if (scannedData.discMissing && scannedData.texts.length > 0) {
+  // Warn on arrival. Starting capture on an unresolved disc waits for the tick.
+  const warnForScan = useEffectEvent((scan: ScanPreview) => {
+    if (
+      isCapturing ? !captureReady : scan.discMissing && scan.texts.length > 0
+    ) {
       playScanErrorSound()
+      warnedOnArrivalRef.current = isCapturing
     }
-  }, [scannedData, captureReady, isCapturing])
+  })
+  useEffect(() => {
+    if (scannedData) warnForScan(scannedData)
+  }, [scannedData])
 
   useEffect(() => {
     if (!captureReady) return
-    if (capturePhase === 'paused' && !queueBusy) {
-      scheduleCycleTimer()
-    }
-  }, [capturePhase, queueBusy, scheduleCycleTimer, captureReady])
+    warnedOnArrivalRef.current = false
+    if (capture === 'paused' && !queueBusy) scheduleCycleTimer()
+  }, [capture, queueBusy, scheduleCycleTimer, captureReady])
 
   useEffect(() => {
     if (scanError && isCapturing) {
@@ -387,7 +374,7 @@ export function DiscEditorBody({
   }, [allowUpload, warmOcr, stopScanning])
 
   const startCapture = useCallback(async () => {
-    soundedForPauseRef.current = false
+    warnedOnArrivalRef.current = false
     warmOcr()
     await startGameCapture()
   }, [startGameCapture, warmOcr])
@@ -776,8 +763,7 @@ export function DiscEditorBody({
                     uploadLabel={t('editor.uploadBtn')}
                     onUpload={onUpload}
                     onDebugChange={setScanDebug}
-                    capturePhase={capturePhase}
-                    captureDeadlineAt={captureDeadlineAt}
+                    capture={capture}
                     onToggleCapture={
                       !isCapturing
                         ? startCapture

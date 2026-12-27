@@ -5,7 +5,8 @@ import { playCaptureShutterSound } from './scanSounds'
 
 export const CAPTURE_INTERVAL_MS = 5000
 
-export type CapturePhase = 'countdown' | 'paused'
+// A running capture holds the deadline of its next frame.
+export type CaptureState = number | 'paused' | null
 export type CycleTickResult = 'proceed' | 'pause'
 
 export function useGameCapture({
@@ -19,10 +20,7 @@ export function useGameCapture({
   queueBusy: boolean
   onCycleTick: () => CycleTickResult
 }) {
-  const [capturePhase, setCapturePhase] = useState<CapturePhase | null>(null)
-  const [captureDeadlineAt, setCaptureDeadlineAt] = useState<number | null>(
-    null
-  )
+  const [capture, setCapture] = useState<CaptureState>(null)
 
   const sessionRef = useRef<{
     controller: AbortController
@@ -30,15 +28,7 @@ export function useGameCapture({
   } | null>(null)
   const cycleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const capturePhaseRef = useRef(capturePhase)
-  capturePhaseRef.current = capturePhase
-
   const runCycleTickRef = useRef<() => Promise<void>>(async () => {})
-
-  const onCycleTickRef = useRef(onCycleTick)
-  onCycleTickRef.current = onCycleTick
-
-  const isCapturing = capturePhase !== null
 
   const clearCycleTimer = useCallback(() => {
     if (cycleTimerRef.current !== null) {
@@ -49,8 +39,7 @@ export function useGameCapture({
 
   const scheduleCycleTimer = useCallback(() => {
     clearCycleTimer()
-    setCapturePhase('countdown')
-    setCaptureDeadlineAt(Date.now() + CAPTURE_INTERVAL_MS)
+    setCapture(Date.now() + CAPTURE_INTERVAL_MS)
 
     cycleTimerRef.current = setTimeout(() => {
       cycleTimerRef.current = null
@@ -58,20 +47,19 @@ export function useGameCapture({
     }, CAPTURE_INTERVAL_MS)
   }, [clearCycleTimer])
 
-  const runCycleTick = useCallback(async () => {
+  runCycleTickRef.current = async () => {
     const session = sessionRef.current
     if (!session?.readFrame) return
-    if (capturePhaseRef.current === 'paused') return
+    if (capture === 'paused') return
 
     if (queueBusy) {
       scheduleCycleTimer()
       return
     }
 
-    if (onCycleTickRef.current() === 'pause') {
+    if (onCycleTick() === 'pause') {
       clearCycleTimer()
-      setCaptureDeadlineAt(null)
-      setCapturePhase('paused')
+      setCapture('paused')
       return
     }
 
@@ -86,16 +74,13 @@ export function useGameCapture({
       if (!signal.aborted) console.error('Failed to capture screenshot:', error)
     }
     if (!signal.aborted) scheduleCycleTimer()
-  }, [onCapture, clearCycleTimer, queueBusy, scheduleCycleTimer])
-
-  runCycleTickRef.current = runCycleTick
+  }
 
   const stopCapture = useCallback(() => {
     clearCycleTimer()
     sessionRef.current?.controller.abort()
     sessionRef.current = null
-    setCapturePhase(null)
-    setCaptureDeadlineAt(null)
+    setCapture(null)
   }, [clearCycleTimer])
 
   const startCapture = useCallback(async () => {
@@ -155,9 +140,7 @@ export function useGameCapture({
   useEffect(() => () => stopCapture(), [stopCapture])
 
   return {
-    capturePhase,
-    captureDeadlineAt,
-    isCapturing,
+    capture,
     startCapture,
     stopCapture,
     scheduleCycleTimer,

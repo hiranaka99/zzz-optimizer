@@ -23,7 +23,7 @@ import { useTranslation } from 'react-i18next'
 import { ScanDebugModal } from './ScanDebugModal'
 import { ScanImagePreview } from './ScanImagePreview'
 import { ScanInfoModal } from './ScanInfoModal'
-import type { CapturePhase } from './useGameCapture'
+import type { CaptureState } from './useGameCapture'
 import { CAPTURE_INTERVAL_MS } from './useGameCapture'
 import type { ScanPreview } from './useHandleScanningQueue'
 
@@ -90,8 +90,7 @@ export type DiscScanPanelProps = {
   uploadLabel: string
   onDebugChange: (enabled: boolean) => void
   onUpload: (e: ChangeEvent<HTMLInputElement>) => void
-  capturePhase: CapturePhase | null
-  captureDeadlineAt: number | null
+  capture: CaptureState
   onToggleCapture: () => void
   preview?: ScanPreview
   queueTotal: number
@@ -104,8 +103,7 @@ export function DiscScanPanel({
   uploadLabel,
   onDebugChange,
   onUpload,
-  capturePhase,
-  captureDeadlineAt,
+  capture,
   onToggleCapture,
   preview,
   queueTotal,
@@ -114,7 +112,7 @@ export function DiscScanPanel({
   onClearQueue,
 }: DiscScanPanelProps) {
   const { t } = useTranslation('disc')
-  const isCapturing = capturePhase !== null
+  const isCapturing = capture !== null
 
   return (
     <CardThemed bgt="light">
@@ -182,9 +180,9 @@ export function DiscScanPanel({
           </Grid>
 
           {isCapturing &&
-            (capturePhase === 'countdown' && captureDeadlineAt !== null ? (
+            (typeof capture === 'number' ? (
               <CaptureCountdownAlert
-                deadlineAt={captureDeadlineAt}
+                deadlineAt={capture}
                 hint={t('editor.captureActiveHint')}
               />
             ) : (

@@ -9,26 +9,22 @@ import {
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import type { ISubstat } from '@genshin-optimizer/zzz/schema'
-import { misreadCharactersInSubstatMap } from './consts'
 import { statMapEngMap } from './enStringMap'
 
-/** small utility function used by most string parsing functions below */
-type KeyDist<T extends string> = [T, number]
-function getBestKeyDist<T extends string>(hams: Array<KeyDist<T>>) {
-  const minHam = Math.min(...hams.map(([, ham]) => ham))
-  const keys = hams.filter(([, ham]) => ham === minHam).map(([key]) => key)
-  return keys
-}
-function findBestKeyDist<T extends string>(
-  str: string,
-  keys: readonly T[]
-): T | undefined {
-  if (!keys.length) return undefined
-  if (keys.length === 1) return keys[0]
-  const kdist: Array<KeyDist<T>> = []
-  for (const key of keys)
-    kdist.push([key, levenshteinDistance(str, statMapEngMap[key] ?? key)])
-  return getBestKeyDist(kdist)[0]
+function findSubstatKey(text: string, isPercent: boolean) {
+  const keys = allDiscSubStatKeys.filter(
+    (key) => key.endsWith('_') === isPercent
+  )
+  let best = keys[0]
+  let distance = Number.POSITIVE_INFINITY
+  for (const key of keys) {
+    const score = levenshteinDistance(text, statMapEngMap[key])
+    if (score < distance) {
+      best = key
+      distance = score
+    }
+  }
+  return best
 }
 
 // Only letters and digits count. The game and the keys differ in case, as in
@@ -126,25 +122,15 @@ export function parseMainStatKeys(texts: string[], slotKey?: DiscSlotKey) {
 
 export function parseSubstats(texts: string[]): ISubstat[] {
   const substats: ISubstat[] = []
-  for (let text of texts) {
-    // Apply OCR character corrections (e.g., '#' → '+') before parsing substats
-    for (const { pattern, replacement } of misreadCharactersInSubstatMap) {
-      text = text.replace(pattern, replacement)
-    }
-    const isPercent = text.includes('%')
-    const match = /([a-zA-Z\s]+)\s*(\+(\d))?/.exec(text)
-    if (match) {
-      const statStr = match[1].trim()
-      const key = findBestKeyDist(
-        statStr,
-        allDiscSubStatKeys.filter((key) => isPercent === key.endsWith('_'))
-      )
-      if (!key) continue
-      substats.push({
-        key,
-        upgrades: match[3] ? Number.parseInt(match[3]) + 1 : 1,
-      })
-    }
+  for (const text of texts) {
+    // OCR sometimes reads the upgrade plus sign as a hash.
+    const match = /([a-zA-Z\s]+)\s*(\+(\d))?/.exec(text.replace('#', '+'))
+    if (!match) continue
+    substats.push({
+      key: findSubstatKey(match[1].trim(), text.includes('%')),
+      upgrades: match[3] ? Number.parseInt(match[3]) + 1 : 1,
+    })
+    if (substats.length === 4) break
   }
-  return substats.slice(0, 4)
+  return substats
 }

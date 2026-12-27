@@ -1,14 +1,4 @@
-// Store the english translations to use with scanner
-
-const elementalData: Record<string, string> = {
-  electric: 'Electric',
-  fire: 'Fire',
-  ice: 'Ice',
-  physical: 'Physical',
-  ether: 'Ether',
-  wind: 'Wind',
-  lumiflux: 'Lumiflux',
-} as const
+import { elementalData } from '@genshin-optimizer/zzz/consts'
 
 export const statMapEngMap = {
   hp: 'HP',

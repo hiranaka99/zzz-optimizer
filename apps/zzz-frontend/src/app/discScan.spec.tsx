@@ -310,6 +310,7 @@ it('pauses automatic capture on a scan without a known set until the player choo
   // again when the restarted capture pauses on the unresolved disc.
   fireEvent.click(button('Stop Capture'))
   await startCapture()
+  expect(errorSounds()).toHaveLength(1)
   await nextCapture()
   await nextCapture()
   expect(setPicker().value).toBe('')
