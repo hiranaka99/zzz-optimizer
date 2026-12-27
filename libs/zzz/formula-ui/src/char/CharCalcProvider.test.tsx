@@ -1609,295 +1609,85 @@ it('lists enabled custom bonus stats apart from the default stats', async () => 
   expect(sources(/ DMG Bonus 25/)).toEqual(['Custom bonus stats 25%'])
 })
 
-// #404. One hit used to add up every active Abloom source, so a team saved
-// before the split can still name it as its target.
-const combinedAbloom = (key: CharacterKey) => ({
-  sheet: key,
-  name: 'abloomDmgInst',
-  dim: 'anomalyDmg',
-})
-type SavedSettings = Partial<
-  Record<CharacterKey | 'anomaly', Record<string, number>>
->
-const agentId = (key: CharacterKey) => Number(getCharacterMeta(key).id)
-const keptSettings = {
-  multiplier: 2.5,
-  critMode: 'crit',
-  bonusStats: [
-    { tag: { q: 'atk_', qt: 'combat' }, value: 20, disabled: false },
-  ],
-  enemyStats: [{ tag: { q: 'res_' }, value: 10 }],
-  description: 'Old Abloom team',
-} as const
+// #404. The migration rules are covered in abloomSource.test.ts. Check what
+// Optimize shows and persists when a pre-split squad is opened twice.
+const combined = { sheet: 'Roxy', name: 'abloomDmgInst', dim: 'anomalyDmg' }
+const phoenix = { sheet: 'Phoenix', name: 'basicAbloomDmg', dim: 'anomalyDmg' }
+const vivian = { sheet: 'Vivian', name: 'coreAbloomDmg', dim: 'anomalyDmg' }
 
-/** Reopens a saved squad, its first member being the main Agent */
-async function openSavedTarget(
-  members: CharacterKey[],
-  settings: SavedSettings,
-  ref: object,
-  mindscapes: Partial<Record<CharacterKey, number>> = {}
-) {
-  const [key] = members
-  await loadTeamSheets(members, [])
+it.each([
+  ['moves a combined target to its one source', combined, false, phoenix],
+  [
+    'clears an ambiguous target without saving the recommendation',
+    combined,
+    true,
+    undefined,
+  ],
+  [
+    'keeps an explicit Wind target saved after the split',
+    vivian,
+    false,
+    vivian,
+  ],
+] as const)('%s across reloads', async (_, ref, bothPhoenixHits, expected) => {
+  const members = ['Roxy', 'Vivian', 'Phoenix'] as const
+  await loadTeamSheets([...members], [])
   const storage = new SandboxStorage()
   const roster = new ZzzDatabase(1, storage)
   for (const member of members) {
     roster.chars.getOrCreate(member)
-    // Burnice's and Grace's Abloom need Potential Lv. 1
-    roster.chars.set(member, {
-      mindscape: mindscapes[member] ?? 0,
-      potential: 1,
-    })
+    roster.chars.set(member, { potential: 1 })
   }
-  const conditionals = Object.entries(settings).flatMap(([sheet, conds]) =>
-    Object.entries(conds).map(([condKey, condValue]) => ({
-      sheet,
-      src: sheet === 'anomaly' ? key : sheet,
-      dst: null,
-      condKey,
-      condValue,
-    }))
-  )
-  storage.set(`zzz_team_${key}`, {
+  const enabled = (sheet: CharacterKey, condKey: string) => ({
+    sheet,
+    src: sheet,
+    dst: null,
+    condKey,
+    condValue: 1,
+  })
+  const conditionals = [
+    enabled('Vivian', 'abloom'),
+    enabled('Phoenix', 'basicAbloom'),
+  ]
+  if (bothPhoenixHits) conditionals.push(enabled('Phoenix', 'ultAbloom'))
+  const settings = {
+    multiplier: 2.5,
+    critMode: 'crit',
+    bonusStats: [
+      { tag: { q: 'atk_', qt: 'combat' }, value: 20, disabled: false },
+    ],
+    enemyStats: [{ tag: { q: 'res_' }, value: 10 }],
+    description: 'Old Abloom team',
+    conditionals,
+  }
+  storage.set('zzz_team_Roxy', {
     teammates: members.map((characterKey) => ({ characterKey })),
-    frames: [{ ...keptSettings, conditionals, ref }],
+    frames: [{ ...settings, ref }],
     enemyDef: 800,
     enemyStunMultiplier: 175,
   })
-  const open = () => {
-    const { database, wrapper } = setup(key, storage)
+
+  function open() {
+    const { database, wrapper } = setup('Roxy', storage)
     const { result, unmount } = renderHook(
       () => ({
-        ...useResolvedOptTarget(),
+        shown: useResolvedOptTarget().ref,
         value: useEquippedOptTargetValue(),
       }),
       { wrapper }
     )
-    return { result, unmount, team: () => database.teams.get(key)! }
+    expect(result.current.shown).toEqual(expected ?? recommendedTarget('Roxy'))
+    expect(result.current.value).toBeGreaterThan(0)
+    const team = database.teams.get('Roxy')!
+    expect(team.frames[0].ref).toEqual(expected)
+    expect(team).toMatchObject({
+      enemyDef: 800,
+      enemyStunMultiplier: 175,
+      frames: [settings],
+    })
+    unmount()
+    return { team, value: result.current.value }
   }
   const first = open()
-  const { ref: shown, tag, value } = first.result.current
-  const team = first.team()
-  first.unmount()
-  // Later visits read what the first one saved
-  const second = open()
-  expect(second.result.current.value).toBe(value)
-  expect(second.team()).toEqual(team)
-  second.unmount()
-
-  expect(team).toMatchObject({
-    enemyDef: 800,
-    enemyStunMultiplier: 175,
-    frames: [{ ...keptSettings, conditionals }],
-  })
-  return { shown, tag, value, saved: team.frames[0].ref }
-}
-
-/** The Abloom hits that gained their Wind share after the split (#644) */
-const laterWindAblooms = [
-  ['Vivian', 'coreAbloomDmg'],
-  ['Burnice', 'exSpecialAbloomDmg'],
-  ['Grace', 'grenadeAbloomDmg'],
-] as const
-
-type MovedTarget = [
-  when: string,
-  members: CharacterKey[],
-  settings: SavedSettings,
-  source: [CharacterKey, string],
-  mindscapes?: Partial<Record<CharacterKey, number>>,
-]
-it.each<MovedTarget>([
-  [
-    'the only setting on',
-    ['Piper', 'Phoenix'],
-    { Phoenix: { basicAbloom: 1 } },
-    ['Phoenix', 'basicAbloomDmg'],
-  ],
-  [
-    'the main Agent’s own source',
-    ['Burnice', 'Piper'],
-    { Burnice: { abloom: 1 } },
-    ['Burnice', 'exSpecialAbloomDmg'],
-  ],
-  [
-    'the only unlocked source, leaving out Phoenix’s M4 at M3',
-    ['Piper', 'Phoenix'],
-    { Phoenix: { ultAbloom: 1, m4Abloom: 1 } },
-    ['Phoenix', 'ultAbloomDmg'],
-    { Phoenix: 3 },
-  ],
-  [
-    'the unlocked M4 source',
-    ['Piper', 'Phoenix'],
-    { Phoenix: { m4Abloom: 1 } },
-    ['Phoenix', 'm4AbloomDmg'],
-    { Phoenix: 4 },
-  ],
-  // The old hit had no Wind share of Vivian's, Burnice's or Grace's Abloom:
-  // #644 added those after the split. Phoenix's was all it held for Roxy.
-  ...laterWindAblooms.map(
-    ([key]): MovedTarget => [
-      `Phoenix’s source, ignoring ${key}’s Wind Abloom`,
-      ['Roxy', key, 'Phoenix'],
-      { [key]: { abloom: 1 }, Phoenix: { basicAbloom: 1 } },
-      ['Phoenix', 'basicAbloomDmg'],
-    ]
-  ),
-  [
-    'the only source besides Velina’s own Wind Abloom',
-    ['Velina', 'Phoenix'],
-    {
-      Velina: { windAbloom: 1, windContributor: agentId('Velina') },
-      anomaly: { windswept: 1 },
-      Phoenix: { basicAbloom: 1 },
-    },
-    ['Phoenix', 'basicAbloomDmg'],
-  ],
-  [
-    'the only source besides Aria’s own Perfect Pitch Abloom',
-    ['Aria', 'Vivian'],
-    { Aria: { abloomContributor: agentId('Aria') }, Vivian: { abloom: 1 } },
-    ['Vivian', 'coreAbloomDmg'],
-  ],
-  [
-    'the source of the Agent still in the squad',
-    ['Miyabi', 'Grace'],
-    { Vivian: { abloom: 1 }, Grace: { abloom: 1 } },
-    ['Grace', 'grenadeAbloomDmg'],
-  ],
-])(
-  'moves a saved combined Abloom target to %s',
-  async (_, members, settings, [sheet, name], mindscapes) => {
-    const ref = { sheet, name, dim: 'anomalyDmg' }
-    const moved = await openSavedTarget(
-      members,
-      settings,
-      combinedAbloom(members[0]),
-      mindscapes
-    )
-    expect(moved.shown).toEqual(ref)
-    expect(moved.saved).toEqual(ref)
-    expect(moved.value).toBeGreaterThan(0)
-    const picked = await openSavedTarget(members, settings, ref, mindscapes)
-    expect(moved.value).toBe(picked.value)
-  }
-)
-
-type MissingTarget = [
-  when: string,
-  members: CharacterKey[],
-  settings: SavedSettings,
-  mindscapes?: Partial<Record<CharacterKey, number>>,
-]
-it.each<MissingTarget>([
-  ['no source is on', ['Piper', 'Phoenix', 'Vivian'], {}],
-  [
-    'one Agent has two sources on',
-    ['Phoenix'],
-    { Phoenix: { basicAbloom: 1, ultAbloom: 1 } },
-  ],
-  [
-    'two Agents have a source on',
-    ['Piper', 'Vivian', 'Burnice'],
-    { Vivian: { abloom: 1 }, Burnice: { abloom: 1 } },
-  ],
-  [
-    'the only source on is locked by its Mindscape',
-    ['Piper', 'Phoenix'],
-    { Phoenix: { m4Abloom: 1 } },
-    { Phoenix: 3 },
-  ],
-  [
-    'the only source on doesn’t cover the main Agent’s attribute',
-    ['Remielle', 'Vivian'],
-    { Vivian: { abloom: 1 } },
-  ],
-  ...laterWindAblooms.map(
-    ([key]): MissingTarget => [
-      `only ${key}’s Wind Abloom, added after the split, is on`,
-      ['Roxy', key],
-      { [key]: { abloom: 1 } },
-    ]
-  ),
-  [
-    'a Wind Agent has two of Phoenix’s sources on',
-    ['Roxy', 'Vivian', 'Phoenix'],
-    { Vivian: { abloom: 1 }, Phoenix: { basicAbloom: 1, ultAbloom: 1 } },
-  ],
-  [
-    'only Velina’s own Wind Abloom is on',
-    ['Velina', 'Vivian'],
-    {
-      Velina: { windAbloom: 1, windContributor: agentId('Velina') },
-      anomaly: { windswept: 1 },
-    },
-  ],
-  [
-    'only Aria’s own Perfect Pitch Abloom is on',
-    ['Aria', 'Vivian'],
-    { Aria: { abloomContributor: agentId('Aria') } },
-  ],
-])(
-  'replaces a saved combined Abloom target with the recommended one when %s',
-  async (_, members, settings, mindscapes) => {
-    const state = await openSavedTarget(
-      members,
-      settings,
-      combinedAbloom(members[0]),
-      mindscapes
-    )
-    expect(state.shown).toEqual(recommendedTarget(members[0]))
-    expect(state.value).toBeGreaterThan(0)
-    expect(state.saved).toBeUndefined()
-  }
-)
-
-it.each(laterWindAblooms)(
-  'keeps a target saved on %s’s Wind Abloom since the split',
-  async (sheet, name) => {
-    const ref = { sheet, name, dim: 'anomalyDmg' }
-    const { shown, saved, value } = await openSavedTarget(
-      ['Roxy', sheet, 'Phoenix'],
-      { [sheet]: { abloom: 1 }, Phoenix: { basicAbloom: 1 } },
-      ref
-    )
-    expect(shown).toEqual(ref)
-    expect(saved).toEqual(ref)
-    expect(value).toBeGreaterThan(0)
-  }
-)
-
-it.each<[CharacterKey, SavedSettings, name: string, dim: string]>([
-  [
-    'Velina',
-    {
-      Velina: { windAbloom: 1, windContributor: agentId('Velina') },
-      anomaly: { windswept: 1 },
-    },
-    'windAbloomDmg',
-    'derivedDmg',
-  ],
-  [
-    'Aria',
-    { Aria: { abloomContributor: agentId('Aria') } },
-    'perfectPitchAbloomDmg',
-    'derivedDmg',
-  ],
-])(
-  'keeps a target saved on %s’s own Abloom next to an active source',
-  async (key, settings, name, dim) => {
-    const ref = { sheet: key, name, dim }
-    const alone = await openSavedTarget([key], settings, ref)
-    const joined = await openSavedTarget(
-      [key, 'Phoenix'],
-      { ...settings, Phoenix: { basicAbloom: 1 } },
-      ref
-    )
-    for (const { shown, saved, value } of [alone, joined]) {
-      expect(shown).toEqual(ref)
-      expect(saved).toEqual(ref)
-      expect(value).toBeGreaterThan(0)
-    }
-  }
-)
+  expect(open()).toEqual(first)
+})

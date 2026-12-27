@@ -8,7 +8,6 @@ import * as upgrades from '@genshin-optimizer/zzz/formula-ui/upgrades'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
-import { linkEmptyInventory } from './liveImportTestUtils'
 import {
   changeRow,
   changeRows,
@@ -254,17 +253,4 @@ it('says what is missing without an active target or discs, and leads there', as
   await act(async () => void wear('2'))
   await changesTried(9)
   expect(panel.queryByText(/wears no Drive Discs/)).toBeNull()
-})
-
-it('works while Live Import locks the inventory', async () => {
-  const { database, wear } = setup()
-  await linkEmptyInventory(database)
-  // The link removed the gear that the game doesn't have.
-  wear('2')
-  await open(database)
-  expect(database.canEditInventory()).toBe(false)
-  const before = JSON.stringify(database.storage.entries)
-  await changesTried(9)
-  expect(gain(changeRow(rolls, 'CRIT Rate'))).toBeGreaterThan(0)
-  expect(JSON.stringify(database.storage.entries)).toBe(before)
 })

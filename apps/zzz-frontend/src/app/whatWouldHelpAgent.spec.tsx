@@ -1,5 +1,5 @@
 import { initialWengine, type ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { act, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
@@ -10,6 +10,8 @@ import {
   clickWhatWouldHelp,
   renderOptimize,
   setupAnby,
+  upgradeRows,
+  upgradesChecked,
 } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -165,17 +167,25 @@ it('says which gear is missing and still compares the rest', async () => {
   expect(panel.queryByRole('button', { name: 'Equip gear' })).toBeNull()
 })
 
-it('has the same rows while Live Import locks the inventory', async () => {
+it('compares upgrades and changes without editing the inventory while Live Import locks it', async () => {
   const database = setup()
   await linkEmptyInventory(database)
-  // The link removed the gear that the game doesn't have.
   wearEngine(database)
-  await open(database)
+  addDisc(database, '2', { level: 15, location: 'Anby' })
+  addDisc(database, '2')
+  await renderOptimize(database)
   expect(database.canEditInventory()).toBe(false)
   const before = JSON.stringify(database.storage.entries)
-  await changesTried(12)
+
+  await clickWhatWouldHelp()
+  await changesTried(21)
+  expect(changeRow('One more substat roll', 'CRIT Rate')).toMatch(/\+[\d.]+%$/)
   expect(changeRow(skills, 'Basic Lv. 2')).toMatch(/\+[\d.]+%$/)
   expect(changeRows(mindscapes)).toHaveLength(6)
   expect(changeRows(phase)).toHaveLength(1)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Upgrade candidates' }))
+  await upgradesChecked(/^1 disc checked/)
+  expect(upgradeRows()).toHaveLength(1)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
 })

@@ -14,7 +14,6 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { enemyRow, heavyStriker } from './enemyPickerTestUtils'
 import { addDisc } from './gearTestUtils'
-import { linkEmptyInventory } from './liveImportTestUtils'
 import {
   renderOptimize,
   setupAnby,
@@ -57,7 +56,7 @@ async function clickOpen() {
     fireEvent.click(toggle)
   })
 }
-const checked = (count: number | string) =>
+const checked = (count: number) =>
   upgradesChecked(new RegExp(`^${count} discs? checked`))
 
 it('ranks unlevelled, partly levelled and finished discs, and says what the numbers mean', async () => {
@@ -366,21 +365,4 @@ it('names the picked enemy without comparing the discs again', async () => {
   })
   expect(screen.getByText('Checking discs…')).toBeTruthy()
   expect(enemy()).toMatch(/^Heavy Striker \(values changed\) · DEF 640/)
-})
-
-it('works while Live Import locks the inventory', async () => {
-  const { database, add } = setup()
-  add('2')
-  await linkEmptyInventory(database)
-  add('2')
-  database.wengines.new({
-    ...initialWengine('DemaraBatteryMarkII'),
-    location: 'Anby',
-  })
-  await openCandidates(database)
-  expect(database.canEditInventory()).toBe(false)
-  const before = JSON.stringify(database.storage.entries)
-  await checked('\\d+')
-  expect(upgradeRows().length).toBeGreaterThan(0)
-  expect(JSON.stringify(database.storage.entries)).toBe(before)
 })

@@ -36,7 +36,7 @@ type Slot = 1 | 2
 const savedAt = new Date(2026, 9, 5, 12, 30)
 
 /** A slot with every kind of data, saved as the app would. */
-async function fillSlot(slot: Slot) {
+async function fillSlot(slot: ZzzDatabase['dbIndex']) {
   const db = new ZzzDatabase(
     slot,
     slot === 1 ? new DBLocalStorage(localStorage) : new SandboxStorage()
@@ -694,6 +694,9 @@ it.each([
   'undoes deleting the %s database with Restore after a reload',
   async (_state, slot) => {
     await fillSlot(slot)
+    await fillSlot(4)
+    const other = localStorage.getItem('zzz_extraDatabase_4')
+    expect(other).toBeTruthy()
     const before = content(slot)
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     vi.spyOn(Date, 'now').mockReturnValue(savedAt.getTime())
@@ -705,10 +708,12 @@ it.each([
 
     settings()
     expect(isUntouched(savedSlot(slot))).toBe(true)
+    expect(localStorage.getItem('zzz_extraDatabase_4')).toBe(other)
     expect(button(slot, 'Delete').disabled).toBe(true)
     expect(copyText(slot)).toContain(shown.replace(/\s+/g, ' '))
     await restore(slot)
     expect(content(slot)).toEqual(before)
+    expect(localStorage.getItem('zzz_extraDatabase_4')).toBe(other)
     expect(card(slot).getByDisplayValue('Mine')).toBeTruthy()
   }
 )
