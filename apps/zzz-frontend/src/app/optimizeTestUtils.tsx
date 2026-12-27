@@ -63,7 +63,8 @@ import wengine_CannonRotor from '../../../../libs/zzz/localization/assets/locale
 import wengine_JoyauDore from '../../../../libs/zzz/localization/assets/locales/en/wengine_JoyauDore.json'
 import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
 import whatWouldHelp from '../../../../libs/zzz/localization/assets/locales/en/whatWouldHelp.json'
-import { addDisc } from './gearTestUtils'
+import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addDisc, addSearchDiscs } from './gearTestUtils'
 
 // Same squad and slot 1 comparison as the ordinary Luminize solver regression.
 export function setupRemielle() {
@@ -362,6 +363,27 @@ export async function renderOptimize(
     ...view,
     switchDatabase: (next: ZzzDatabase) => view.rerender(page(next)),
   }
+}
+
+export async function openOptimize(
+  filters: Partial<OptConfig> = {},
+  testTheme = theme
+) {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database, configId } = setupAnby(filters)
+  addSearchDiscs(database, { '6': 'Billy' })
+  database.wengines.new(initialWengine('DemaraBatteryMarkII'))
+  const view = await renderOptimize(database, true, testTheme)
+  return { database, configId, view }
+}
+
+export const optimizeButton = () =>
+  screen.getByRole<HTMLButtonElement>('button', { name: /^optimize$/i })
+
+export async function openDiscFilters() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
+  })
 }
 
 /** Picks another Agent on the Optimize page, also behind an open dialog. */

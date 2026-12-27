@@ -378,45 +378,103 @@ it('refuses incomplete or invalid inventories instead of repairing rows during r
     { seq: 1.5 },
     { account: { ...snapshot.account, status: 'unverifiable' } },
     { account: { ...snapshot.account, uid: 42 } },
-    { discs: [disc, disc] },
-    { wengines: [engine, engine] },
-    { agents: [anby, anby] },
     { discs: [{ ...disc, location: 'Nekomata' }] },
-    { discs: snapshot.discs.map((d) => ({ ...d, location: 'Anby' })) },
-    { wengines: snapshot.wengines.map((w) => ({ ...w, location: 'Anby' })) },
-    ...[
-      { id: 'disc:01' },
-      { lock: 0 },
-      { level: 2.5 },
-      { level: 15 },
-      { mainStatKey: 'hp' },
-      { substats: [...disc.substats, disc.substats[0]] },
-      { mainStatKey: 'atk_' },
-    ].map((patch) => ({ discs: [{ ...disc, ...patch }] })),
-    ...[{ modification: 0 }, { level: 61 }, { phase: 6 }].map((patch) => ({
-      wengines: [{ ...engine, ...patch }],
-    })),
-    ...[
-      { id: 'Nekomata' },
-      { specialty: 'attack' },
-      { promotion: 0 },
-      { core: 6 },
-      { basic: 12 },
-      { potential: -1 },
-    ].map((patch) => ({ agents: [{ ...anby, ...patch }] })),
   ])
     expect(
       db.liveImport.preview({ ...snapshot, ...change }),
       JSON.stringify(change)
     ).toBe('invalid')
+})
+
+const delta = {
+  protocolVersion: 1,
+  type: 'delta',
+  runId: snapshot.runId,
+  captureSession: 1,
+  account: snapshot.account,
+  baseSeq: 1,
+  seq: 2,
+}
+
+it('rejects malformed rows in complete inventories and single updates', () => {
+  const { db } = setup()
   for (const change of [
-    { discs: [{ ...disc, setKey: 'bad' }] },
-    { wengines: [{ ...engine, key: 'bad' }] },
-  ])
+    { discs: [disc, disc] },
+    { wengines: [engine, engine] },
+    { agents: [anby, anby] },
+    { discs: snapshot.discs.map((d) => ({ ...d, location: 'Anby' })) },
+    { wengines: snapshot.wengines.map((w) => ({ ...w, location: 'Anby' })) },
+    ...[
+      { id: 'disc:01' },
+      { unknown: true },
+      { lock: 0 },
+      { level: 2.5 },
+      { level: 15 },
+      { mainStatKey: 'hp' },
+      { substats: [...disc.substats, disc.substats[0]] },
+      {
+        substats: [
+          { ...disc.substats[0], extra: 1 },
+          ...disc.substats.slice(1),
+        ],
+      },
+      { mainStatKey: 'atk_' },
+    ].map((patch) => ({ discs: [{ ...disc, ...patch }] })),
+    ...[
+      { id: 'wengine:-1' },
+      { extra: 1 },
+      { modification: 0 },
+      { level: 61 },
+      { phase: 6 },
+    ].map((patch) => ({ wengines: [{ ...engine, ...patch }] })),
+    ...[
+      { id: 'Nekomata' },
+      { unknown: false },
+      { promotion: 0 },
+      { core: 6 },
+      { basic: 12 },
+      { potential: -1 },
+      { potential: 0.1 },
+    ].map((patch) => ({ agents: [{ ...anby, ...patch }] })),
+  ]) {
+    const message = JSON.stringify(change)
+    expect(db.liveImport.preview({ ...snapshot, ...change }), message).toBe(
+      'invalid'
+    )
+    const [section, upsert] = Object.entries(change)[0]
     expect(
-      db.liveImport.preview({ ...snapshot, ...change }),
-      JSON.stringify(change)
-    ).toBe('unknown')
+      validatedDelta.safeParse({ ...delta, [section]: { upsert } }).success,
+      message
+    ).toBe(false)
+  }
+})
+
+it('distinguishes unknown catalog keys from an incorrect specialty', () => {
+  const { db, choices } = setup()
+  const unknown = { ...anby, id: 'MadeUpAgent12', key: 'MadeUpAgent12' }
+  const cases = [
+    ['agents', unknown, 'unknown'],
+    ['agents', { ...anby, specialty: 'attack' }, 'invalid'],
+    ['discs', { ...disc, setKey: 'bad' }, 'unknown'],
+    ['wengines', { ...engine, key: 'bad' }, 'unknown'],
+  ] as const
+  for (const [section, row, expected] of cases)
+    expect(db.liveImport.preview({ ...snapshot, [section]: [row] })).toBe(
+      expected
+    )
+
+  approve(db, choices)
+  // Only a delta can name a location without also including its Agent.
+  for (const [section, row, expected] of [
+    ...cases,
+    ['discs', { ...disc, location: unknown.key }, 'unknown'],
+  ] as const) {
+    const update = validatedDelta.parse({
+      ...delta,
+      [section]: { upsert: [row] },
+    })
+    expect(db.liveImport.applyDelta(update), JSON.stringify(row)).toBe(expected)
+  }
 })
 
 const next = {
@@ -484,16 +542,6 @@ it('rejects malformed remote IDs in legacy links and split mapping records', () 
     expect(new ZzzDatabase(1, db.storage).liveImport.accountId).toBeUndefined()
   }
 })
-
-const delta = {
-  protocolVersion: 1,
-  type: 'delta',
-  runId: snapshot.runId,
-  captureSession: 1,
-  account: snapshot.account,
-  baseSeq: 1,
-  seq: 2,
-}
 
 it('commits a one-disc delta without reading or writing unrelated IDs and keeps the pre-sync backup', () => {
   const { db } = setup()
