@@ -42,7 +42,8 @@ fn coordinator<R>(f: impl FnOnce(&mut CoordinatorState) -> R) -> R {
 
 #[unsafe(no_mangle)]
 pub fn prepare() -> bool {
-    match CoordinatorState::prepare(receive()) {
+    let (search, shared) = receive();
+    match CoordinatorState::prepare_with_basis(search, shared) {
         Ok(state) => {
             send(state.init_payload());
             COORDINATOR.set(Some(state));

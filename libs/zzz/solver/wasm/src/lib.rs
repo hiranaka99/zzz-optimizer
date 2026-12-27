@@ -1,11 +1,17 @@
 //! Numeric Search engine. Candidate IDs are always ranks in the original slot.
 mod affine;
+mod bounds;
+mod budget;
 mod coordinator;
+mod cursor;
+mod dominance;
 mod graph;
+mod prune;
+mod score;
 mod worker;
 
 pub use coordinator::{CoordinatorState, Progress};
-pub use graph::{Graph, Node};
+pub use graph::{Graph, Literal, Node};
 use serde::{Deserialize, Serialize};
 pub use worker::WorkerState;
 
@@ -16,9 +22,11 @@ pub struct Search {
     pub graph: Graph,
     pub minimum: Vec<f64>,
     pub top_n: usize,
+    /// One-hot set-count reads. Projection leaves these column IDs intact.
+    pub set_keys: Vec<usize>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Work {
     pub slots: Vec<Vec<usize>>,
 }

@@ -211,3 +211,56 @@ test('compares upgrade candidates by the total of both states', async () => {
   const swapped = worn.map((disc) => (disc.slotKey === '4' ? candidate : disc))
   expect(result.value / dealtBy(swapped)).toBeCloseTo(1, 10)
 })
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM matches single and fractional mixed-state hits, limits and reachable values',
+  async () => {
+    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
+    const calc = sheet([], true, true)
+    for (const list of [
+      mix.slice(0, 1),
+      mix.map((h, i) => ({ ...h, count: h.count + 0.1 * (i + 1) })),
+    ]) {
+      const target = frames(list)
+      await expectWasmParity({
+        characterKey: key,
+        calc,
+        target,
+        hitFrames: target,
+        statFilters: [
+          limit,
+          { ...limit, value: 0, isMax: true, disabled: true },
+        ],
+        setFilter2: [],
+        setFilter4: [],
+        allowRainbow: true,
+        wengines: [engine],
+        discsBySlot,
+        numWorkers: 1,
+        numOfBuilds: 8,
+      })
+    }
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM chooses the shared arithmetic before a limit fixes a stat across W-Engine configurations',
+  async () => {
+    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
+    const target = frames(mix.slice(0, 1))
+    await expectWasmParity({
+      characterKey: key,
+      calc: sheet([], true, true),
+      target,
+      hitFrames: target,
+      statFilters: [limit],
+      setFilter2: [],
+      setFilter4: [],
+      allowRainbow: true,
+      wengines: [engine, { ...engine, id: 'lower', level: engine.level - 1 }],
+      discsBySlot,
+      numWorkers: 1,
+      numOfBuilds: 8,
+    })
+  }
+)

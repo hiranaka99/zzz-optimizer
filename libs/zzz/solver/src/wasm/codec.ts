@@ -1,7 +1,8 @@
 import { type AnyTagFree, traverse } from '@genshin-optimizer/pando/engine'
+import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
 import { candidateConfig, type OptimizeRequest, readStats } from '../request'
 
-// The JS side only encodes Search and decodes (Progress, Build[]).
+// The JS side only encodes (Search, shared basis) and decodes (Progress, Build[]).
 // Postcard uses unsigned varints for lengths/indices and little-endian f64
 // for every stat, constant, minimum and score, including infinities.
 class Writer {
@@ -42,14 +43,14 @@ const operations = {
   sumfrac: 6,
   thres: 7,
   match: 8,
+  subscript: 9,
+  lookup: 10,
+  text: 11,
+  undefined: 12,
 }
 
 export function encode(request: OptimizeRequest) {
-  if (
-    !request.allowRainbow ||
-    request.setFilter4.length ||
-    request.setFilter2.length
-  )
+  if (!request.allowRainbow || request.setFilter4.length)
     throw new Error('Rust WASM currently supports unrestricted Search only')
   if (request.numWorkers !== 1)
     throw new Error('Rust WASM currently supports one worker')
@@ -77,15 +78,44 @@ export function encode(request: OptimizeRequest) {
     out.uint(nodes.length)
     for (const node of nodes) out.uint(ids.get(node)!)
   }
+  // Strings survive detach in selectors and table cells. Keep them distinct
+  // from numbers, including an out-of-range subscript's undefined value.
+  const strings = new Map([['undefined', 0]])
+  function literal(value: number | string | undefined, cell: boolean) {
+    if (typeof value === 'number') {
+      out.uint(cell ? 0 : operations.const)
+      out.float(value)
+    } else if (typeof value === 'string') {
+      out.uint(cell ? 1 : operations.text)
+      out.uint(intern(value))
+    } else out.uint(cell ? 2 : operations.undefined)
+  }
+  function intern(key: string) {
+    if (!strings.has(key)) strings.set(key, strings.size)
+    return strings.get(key)!
+  }
   out.uint(ids.size)
   for (const node of ids.keys()) {
     switch (node.op) {
       case 'const':
-        if (typeof node.ex !== 'number')
-          throw new Error('Expected numeric constant')
-        out.uint(operations.const)
-        out.float(node.ex)
+        literal(node.ex, false)
         break
+      case 'subscript':
+        out.uint(operations.subscript)
+        out.uint(ids.get(node.br[0])!)
+        out.uint(node.ex.length)
+        for (const cell of node.ex) literal(cell, true)
+        break
+      case 'lookup': {
+        out.uint(operations.lookup)
+        refs([...node.br, ...node.x])
+        const names = Object.keys(node.ex).sort(
+          (a, b) => node.ex[a] - node.ex[b]
+        )
+        out.uint(names.length)
+        for (const name of names) out.uint(intern(name))
+        break
+      }
       case 'read':
         out.uint(operations.read)
         out.uint(keys.indexOf(node.tag['q']!))
@@ -112,6 +142,17 @@ export function encode(request: OptimizeRequest) {
   out.uint(minimum.length)
   for (const value of minimum) out.float(value)
   out.uint(topN)
+  const sets = allDiscSetKeys
+    .map((key) => keys.indexOf(key))
+    .filter((i) => i >= 0)
+  out.uint(sets.length)
+  for (const key of sets) out.uint(key)
+  const configs = new Set(
+    request.wengines.map(({ key, level, modification, phase }) =>
+      [key, level, modification, phase].join(':')
+    )
+  )
+  out.uint(Number(configs.size > 1))
   return {
     bytes: new Uint8Array(out.view.buffer, 0, out.offset),
     names: candidates.map((slot) => slot.map((c) => c.id)),

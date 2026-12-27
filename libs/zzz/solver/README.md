@@ -99,11 +99,20 @@ import { rustWasm } from '@genshin-optimizer/zzz/solver/wasm'
 const solver = createBuildSolver({ experimentalBackend: rustWasm })
 ```
 
-This first slice enumerates unrestricted Searches with one worker, rainbow
-enabled and both set filters empty. Use small inventories. It supports numeric
-reads, constants, sums, products, min, max, sumfrac, threshold and match.
-Other operations and Search modes reject without a TypeScript fallback.
-Full pruning, grouped preparation, multi-worker dispatch and pooling are pending.
+The Rust backend handles one worker with rainbow enabled and no four-piece
+filter. A two-piece filter remains a formula constraint. The worker supports
+numeric reads, constants, sums, products, min, max, sumfrac, threshold, match,
+lookup and subscript. Interned strings and missing table entries retain their
+types through comparisons. ZZZ registers no JavaScript custom operations.
+Unsupported modes and custom functions reject without a TypeScript fallback.
+
+Preparation folds branches, projects affine expressions into candidate
+columns, and filters infeasible and dominated choices. Multiple W-Engine
+configurations share a basis chosen before filtering. The worker splits
+large products and bounds prefixes of smaller ones, including one-hot set
+bonuses. It evaluates four builds at a time with two WebAssembly f64x2
+vectors. Traversal can change, while addition and tie-breaking keep the
+original slot order. Grouped preparation and multi-worker dispatch are pending.
 
 The coordinator converts gear with the same stat helpers as TypeScript. It
 keeps string IDs in inventory order and sends numeric columns and a detached

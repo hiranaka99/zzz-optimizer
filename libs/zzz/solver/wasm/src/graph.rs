@@ -19,101 +19,56 @@ pub enum Node {
     SumFrac([usize; 2]),
     Threshold([usize; 4]),
     Match([usize; 4]),
+    Subscript([usize; 1], Vec<Literal>),
+    /// [selector, default, ...arms], with one interned key per arm.
+    Lookup(Vec<usize>, Vec<u32>),
+    Text(u32),
+    Undefined,
 }
 
-impl Graph {
-    pub(crate) fn evaluate(&self, slots: &[Vec<Vec<f64>>], ids: &[usize], values: &mut [f64]) {
-        for (i, node) in self.nodes.iter().enumerate() {
-            values[i] = node.eval(values, |key| {
-                slots
-                    .iter()
-                    .zip(ids)
-                    .fold(0., |sum, (slot, &id)| sum + slot[id][key])
-            });
+/// Keep undefined separate until a numeric operation coerces it to NaN.
+/// Text IDs are local to the detached graph. ID 0 names "undefined".
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum Literal {
+    Number(f64),
+    Text(u32),
+    Undefined,
+}
+
+impl Literal {
+    pub(crate) fn number(self) -> f64 {
+        match self {
+            Self::Number(x) => x,
+            _ => f64::NAN,
         }
     }
-
-    /// Fold fixed reads and their dependent expressions before deciding
-    /// which products may be moved into candidate columns.
-    pub(crate) fn fold_fixed(&mut self, slots: &[Vec<Vec<f64>>]) {
-        let mut values = vec![0.; self.nodes.len()];
-        let mut fixed = vec![false; self.nodes.len()];
-        for (i, node) in self.nodes.iter_mut().enumerate() {
-            let value = match node {
-                Node::Read(key) => {
-                    let mut sum = 0.;
-                    let mut varies = false;
-                    for slot in slots {
-                        let value = slot[0][*key];
-                        if slot.iter().any(|candidate| candidate[*key] != value) {
-                            varies = true;
-                            break;
-                        }
-                        sum += value;
-                    }
-                    if varies {
-                        continue;
-                    }
-                    sum
-                }
-                Node::Threshold([_, _, a, b]) | Node::Match([_, _, a, b])
-                    if fixed[*a] && fixed[*b] && values[*a] == values[*b] =>
-                {
-                    values[*a]
-                }
-                Node::Threshold([x, y, a, b]) if fixed[*x] && fixed[*y] => {
-                    let selected = if values[*x] >= values[*y] { *a } else { *b };
-                    if !fixed[selected] {
-                        continue;
-                    }
-                    values[selected]
-                }
-                _ if node.inputs().iter().all(|&id| fixed[id]) => {
-                    node.eval(&values, |_| unreachable!())
-                }
-                _ => continue,
-            };
-            values[i] = value;
-            fixed[i] = true;
-            *node = Node::Const(value);
+    pub(crate) fn subscript(table: &[Self], index: f64) -> Self {
+        if index >= 0. && index.fract() == 0. {
+            table
+                .get(index as usize)
+                .copied()
+                .unwrap_or(Self::Undefined)
+        } else {
+            Self::Undefined
         }
+    }
+    pub(crate) fn arm(self, keys: &[u32]) -> usize {
+        let key = match self {
+            Self::Undefined => 0,
+            Self::Text(id) => id,
+            Self::Number(_) => return 1,
+        };
+        keys.iter().position(|&id| id == key).map_or(1, |i| i + 2)
     }
 }
 
 impl Node {
-    fn eval(&self, values: &[f64], read: impl Fn(usize) -> f64) -> f64 {
-        match self {
-            Node::Const(x) => *x,
-            Node::Read(key) => read(*key),
-            Node::Sum(args) => args
-                .iter()
-                .map(|&a| values[a])
-                .reduce(|a, b| a + b)
-                .unwrap_or(0.),
-            Node::Prod(args) => args.iter().map(|&a| values[a]).product(),
-            Node::Max(args) => args
-                .iter()
-                .fold(f64::NEG_INFINITY, |v, &arg| v.max(values[arg])),
-            Node::SumFrac([x, c]) => values[*x] / (values[*x] + values[*c]),
-            Node::Match([x, y, yes, no]) => {
-                values[if values[*x] == values[*y] { *yes } else { *no }]
-            }
-            Node::Threshold([x, limit, yes, no]) => {
-                values[if values[*x] >= values[*limit] {
-                    *yes
-                } else {
-                    *no
-                }]
-            }
-            Node::Min(args) => args
-                .iter()
-                .fold(f64::INFINITY, |v, &arg| v.min(values[arg])),
-        }
-    }
     pub(crate) fn inputs(&self) -> &[usize] {
         match self {
-            Self::Const(_) | Self::Read(_) => &[],
+            Self::Text(_) | Self::Undefined | Self::Const(_) | Self::Read(_) => &[],
             Self::Min(args) | Self::Max(args) | Self::Sum(args) | Self::Prod(args) => args,
+            Self::Subscript(args, _) => args,
+            Self::Lookup(args, _) => args,
             Self::SumFrac(args) => args,
             Self::Threshold(args) | Self::Match(args) => args,
         }
@@ -121,8 +76,10 @@ impl Node {
 
     pub(crate) fn inputs_mut(&mut self) -> &mut [usize] {
         match self {
-            Self::Const(_) | Self::Read(_) => &mut [],
+            Self::Text(_) | Self::Undefined | Self::Const(_) | Self::Read(_) => &mut [],
             Self::Min(args) | Self::Max(args) | Self::Sum(args) | Self::Prod(args) => args,
+            Self::Subscript(args, _) => args,
+            Self::Lookup(args, _) => args,
             Self::SumFrac(args) => args,
             Self::Threshold(args) | Self::Match(args) => args,
         }
@@ -207,5 +164,65 @@ impl Graph {
         for root in &mut self.roots {
             *root = ids[*root];
         }
+        self.compact();
+    }
+
+    /// Flattening and projection can leave both dead inputs and repeated
+    /// reads. Share identical live expressions without changing operand order.
+    pub(crate) fn compact(&mut self) {
+        use std::{collections::HashMap, mem::discriminant};
+        let mut live = vec![false; self.nodes.len()];
+        for &root in &self.roots {
+            live[root] = true
+        }
+        for (i, node) in self.nodes.iter().enumerate().rev() {
+            if live[i] {
+                for &arg in node.inputs() {
+                    live[arg] = true
+                }
+            }
+        }
+        let mut known = HashMap::new();
+        let mut ids = vec![0; self.nodes.len()];
+        for (i, mut node) in std::mem::take(&mut self.nodes).into_iter().enumerate() {
+            if !live[i] {
+                continue;
+            }
+            for arg in node.inputs_mut() {
+                *arg = ids[*arg]
+            }
+            let key = match &node {
+                Node::Const(x) => x.to_bits(),
+                Node::Read(k) => *k as u64,
+                Node::Text(id) => *id as u64,
+                Node::Subscript(..) | Node::Lookup(..) => i as u64,
+                _ => 0,
+            };
+            let id = *known
+                .entry((discriminant(&node), key, node.inputs().to_vec()))
+                .or_insert(self.nodes.len());
+            ids[i] = id;
+            if id == self.nodes.len() {
+                self.nodes.push(node)
+            }
+        }
+        for root in &mut self.roots {
+            *root = ids[*root]
+        }
+    }
+}
+
+pub(crate) fn js_min(a: f64, b: f64) -> f64 {
+    if a.is_nan() || a < b || (a == b && a.is_sign_negative()) {
+        a
+    } else {
+        b
+    }
+}
+pub(crate) fn js_max(a: f64, b: f64) -> f64 {
+    if a.is_nan() || a > b || (a == b && a.is_sign_positive()) {
+        a
+    } else {
+        b
     }
 }

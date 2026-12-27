@@ -17,7 +17,11 @@ pub struct Progress {
 }
 
 impl CoordinatorState {
-    pub fn prepare(mut search: Search) -> Result<Self, &'static str> {
+    pub fn prepare(search: Search) -> Result<Self, &'static str> {
+        Self::prepare_with_basis(search, false)
+    }
+
+    pub fn prepare_with_basis(mut search: Search, shared: bool) -> Result<Self, &'static str> {
         if search.top_n == 0
             || search.candidates.is_empty()
             || search.minimum.is_empty()
@@ -34,24 +38,44 @@ impl CoordinatorState {
                     .filter(|n| *n < (1 << 53))
             })
             .ok_or("Too many combinations")?;
-        if total > 0 {
-            search.graph.fold_fixed(&search.candidates);
-            crate::affine::project(&mut search);
-            search.graph.simplify();
-        }
-        let pending = (total > 0).then(|| Work {
+        let mut pending = (total > 0).then(|| Work {
             slots: search
                 .candidates
                 .iter()
                 .map(|slot| (0..slot.len()).collect())
                 .collect(),
         });
+        if let Some(work) = &mut pending {
+            if shared {
+                search.normalize_shared(work);
+                let mut ranges = search.ranges(work);
+                search.filter(work, &mut ranges, f64::NEG_INFINITY);
+            } else {
+                search.normalize(work);
+            }
+            if work.count() != 0 {
+                let mut bounds = vec![crate::bounds::Range::UNKNOWN; search.graph.nodes.len()];
+                search.graph.bounds(
+                    &search.ranges(work),
+                    &mut bounds,
+                    &crate::budget::Budgets::new(&search),
+                );
+                if !search.feasible(&bounds, search.minimum[0]) {
+                    work.slots[0].clear();
+                }
+            }
+            if work.count() == 0 {
+                pending = None;
+            }
+        }
+        let remaining = pending.as_ref().map_or(0, Work::count);
         Ok(Self {
             init: search,
             pending,
             best: vec![],
             progress: Progress {
-                remaining: total,
+                remaining,
+                skipped: total - remaining,
                 total,
                 ..Default::default()
             },

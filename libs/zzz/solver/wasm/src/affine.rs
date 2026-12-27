@@ -46,6 +46,11 @@ impl Weight {
                         return None;
                     }
                 }
+                // Distributing infinity across a zero offset (or an empty
+                // slot) introduces NaN even for a nonzero completed read.
+                if !factor.is_finite() {
+                    return None;
+                }
                 let mut result = variable?.clone();
                 result.offset *= factor;
                 for (_, value) in &mut result.terms {
@@ -58,7 +63,7 @@ impl Weight {
     }
 }
 
-pub(crate) fn project(search: &mut Search) {
+pub(crate) fn project(search: &mut Search) -> bool {
     let graph = &mut search.graph;
     let mut weights = Vec::with_capacity(graph.nodes.len());
     for node in &graph.nodes {
@@ -76,6 +81,20 @@ pub(crate) fn project(search: &mut Search) {
             }
         }
     }
+    let changed = graph.nodes.iter().enumerate().any(|(i, node)| {
+        if !needed[i] || weights[i].as_ref().is_none_or(|w| w.terms.is_empty()) {
+            return false;
+        }
+        match node {
+            Node::Read(_) => false,
+            Node::Sum(args) if args.len() == 2 => !matches!(
+                (&graph.nodes[args[0]], &graph.nodes[args[1]]),
+                (Node::Read(_), Node::Const(_)) | (Node::Const(_), Node::Read(_))
+            ),
+            _ => true,
+        }
+    });
+    let mut columns = std::collections::HashMap::new();
     let mut ids = vec![0; graph.nodes.len()];
     for (i, mut node) in std::mem::take(&mut graph.nodes).into_iter().enumerate() {
         if !needed[i] {
@@ -88,15 +107,22 @@ pub(crate) fn project(search: &mut Search) {
                 let column = match weight.terms.as_slice() {
                     [(key, 1.)] => *key,
                     terms => {
-                        let column = search.candidates[0][0].len();
-                        for c in search.candidates.iter_mut().flatten() {
-                            c.push(
-                                terms
-                                    .iter()
-                                    .fold(0., |sum, &(key, scale)| sum + c[key] * scale),
-                            );
-                        }
-                        column
+                        // Only the identity is sorted. The first occurrence
+                        // determines addition order for every matching column.
+                        let mut key: Vec<_> =
+                            terms.iter().map(|&(k, x)| (k, x.to_bits())).collect();
+                        key.sort_unstable();
+                        *columns.entry(key).or_insert_with(|| {
+                            let column = search.candidates[0][0].len();
+                            for c in search.candidates.iter_mut().flatten() {
+                                c.push(
+                                    terms
+                                        .iter()
+                                        .fold(0., |sum, &(key, scale)| sum + c[key] * scale),
+                                );
+                            }
+                            column
+                        })
                     }
                 };
                 if weight.offset == 0. {
@@ -120,4 +146,5 @@ pub(crate) fn project(search: &mut Search) {
     for root in &mut graph.roots {
         *root = ids[*root];
     }
+    changed
 }

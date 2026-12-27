@@ -642,3 +642,44 @@ test.runIf(process.env['ZZZ_WASM'] === '1')(
     }
   }
 )
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM reports unreachable minima and maxima and respects two-piece filters in rainbow Searches',
+  async () => {
+    const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+    vi.stubGlobal('Worker', SolverWorker)
+    solver = createBuildSolver({ experimentalBackend: rustWasm })
+    const ts = createBuildSolver()
+    try {
+      const query = args({
+        setFilter2: ['BloodwingNocturne'],
+        statFilters: [
+          limit(atk, 999999),
+          limit(atk, 0, { isMax: true }),
+          limit(crit, 1, { disabled: true }),
+        ],
+        numOfBuilds: 8,
+      })
+      const expected = await ts.checkLimits(query)
+      expect(expected?.map(({ blocks }) => blocks)).toEqual([true, true])
+      expect(await solver.checkLimits(query)).toStrictEqual(expected)
+      let final: Progress | undefined
+      expect(
+        await solver.findBuilds(query, (p) => {
+          final = p
+        })
+      ).toStrictEqual([])
+      expect(final).toMatchObject({ total: 64, remaining: 0 })
+      expect(final!.computed + final!.skipped).toBe(64)
+      const active = {
+        ...query,
+        statFilters: [limit(atk, 999999, { isMax: true })],
+      }
+      const builds = await ts.findBuilds(active, () => {})
+      expect(builds).toHaveLength(8)
+      expect(await solver.findBuilds(active, () => {})).toStrictEqual(builds)
+    } finally {
+      ts.cancel()
+    }
+  }
+)

@@ -447,3 +447,30 @@ test('cancelling the second step gives nothing', async () => {
   await expect(found).rejects.toThrow()
   expect(requests).toHaveLength(2)
 })
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM matches the two-pass teammate Search and hit values',
+  async () => {
+    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
+    await expectWasmParity({
+      ...searchArgs(),
+      numWorkers: 1,
+      numOfBuilds: 5,
+      secondStat: enerRegen,
+      hitFrames: severalHits,
+    })
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM reads W-Engine tables across configurations and keeps the original copy order',
+  async () => {
+    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
+    await expectWasmParity({
+      ...searchArgs(),
+      numWorkers: 1,
+      numOfBuilds: 8,
+      wengines: [engine, otherEngine, { ...engine, id: 'copy' }],
+    })
+  }
+)

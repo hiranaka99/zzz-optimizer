@@ -262,3 +262,32 @@ test.runIf(process.env['ZZZ_WASM'] === '1')(
     }
   }
 )
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM matches every ranked result after splitting a seeded five-hit Search',
+  async () => {
+    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
+    const { inventory } = await import('../benchmarkInventory.js')
+    const target = frames({
+      basic: 3.25,
+      chain: 0.1,
+      ultimate: 1,
+      anomaly: 2,
+      disorder: 1.5,
+    })
+    await expectWasmParity({
+      characterKey: key,
+      calc: sheet([]),
+      target,
+      hitFrames: target,
+      statFilters: [],
+      setFilter2: [],
+      setFilter4: [],
+      allowRainbow: true,
+      wengines: [engine],
+      discsBySlot: inventory(60),
+      numWorkers: 1,
+      numOfBuilds: 8,
+    })
+  }
+)
