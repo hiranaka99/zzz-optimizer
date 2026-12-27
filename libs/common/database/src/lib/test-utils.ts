@@ -1,5 +1,4 @@
 import { DBLocalStorage } from './DBLocalStorage'
-import type { StorageType } from './DBStorage'
 import { SandboxStorage } from './SandboxStorage'
 
 /**
@@ -28,9 +27,8 @@ export function createMockStorage() {
 /**
  * Create a DBLocalStorage for testing with isolated storage
  */
-export function createTestDBStorage(storageType: StorageType = 'zzz') {
-  const mockStorage = createMockStorage()
-  return new DBLocalStorage(mockStorage, storageType)
+export function createTestDBStorage() {
+  return new DBLocalStorage(createMockStorage())
 }
 
 /**

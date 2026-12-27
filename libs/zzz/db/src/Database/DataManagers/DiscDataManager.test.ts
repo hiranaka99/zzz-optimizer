@@ -45,7 +45,7 @@ describe('DiscDataManager', () => {
   let discs: ZzzDatabase['discs']
 
   beforeEach(() => {
-    const dbStorage = createTestDBStorage('zzz')
+    const dbStorage = createTestDBStorage()
     database = new ZzzDatabase(1, dbStorage)
     discs = database.discs
   })

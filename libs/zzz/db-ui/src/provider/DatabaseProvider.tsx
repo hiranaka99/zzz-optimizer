@@ -1,4 +1,4 @@
-import type { DbVersionKey } from '@genshin-optimizer/common/database'
+import { dbIndexKey, dbVersionKey } from '@genshin-optimizer/common/database'
 import { useDatabases } from '@genshin-optimizer/common/database-ui'
 import { isOutdated, revisionKey, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import type { ReactNode } from 'react'
@@ -12,9 +12,8 @@ import {
 import { DatabaseContext, type DatabaseContextObj } from '../context'
 
 const metaKey = 'zzz_dbMeta'
-const versionKey: DbVersionKey = 'zzz_db_ver'
 function activeSlot() {
-  return Number.parseInt(localStorage.getItem('zzz_dbIndex') || '1')
+  return Number.parseInt(localStorage.getItem(dbIndexKey) || '1')
 }
 
 // Keep the socket and route mounted while replacing both the active inventory
@@ -44,8 +43,7 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
   const [databases, replace, reload] = useDatabases(
     ZzzDatabase,
     index,
-    ZzzDatabase.loadBackup,
-    'zzz'
+    ZzzDatabase.loadBackup
   )
   const database = databases[index - 1]
   const reloadDatabases = useCallback(
@@ -75,7 +73,7 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
       if (
         !event.key ||
         event.key === revisionKey ||
-        event.key === versionKey ||
+        event.key === dbVersionKey ||
         event.key === metaKey
       )
         refresh()

@@ -293,7 +293,7 @@ it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when
 })
 
 it('hides saved scores while a Luminize target is unavailable and restores the previous search when eligible', async () => {
-  const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
+  const database = new ZzzDatabase(1, createTestDBStorage())
   const key = 'Remielle'
   database.dbMeta.set({ optCharKey: key })
   const character = database.chars.getOrCreate(key)

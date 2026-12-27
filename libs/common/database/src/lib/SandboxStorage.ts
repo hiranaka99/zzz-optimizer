@@ -1,40 +1,8 @@
-import type {
-  DBStorage,
-  DbIndexKey,
-  DbVersionKey,
-  StorageType,
-} from './DBStorage'
+import { DBStorage } from './DBStorage'
 
-export class SandboxStorage implements DBStorage {
-  protected storage: Record<string, string> = {}
-  dbVersionKey: DbVersionKey
-  dbIndexKey: DbIndexKey
-
-  constructor(obj?: Record<string, string>, storageType: StorageType = 'zzz') {
-    if (obj) this.storage = obj
-    this.dbVersionKey = `${storageType}_db_ver`
-    this.dbIndexKey = `${storageType}_dbIndex`
-  }
-
-  get keys(): string[] {
-    return Object.keys(this.storage)
-  }
-  get entries(): [key: string, value: string][] {
-    return Object.entries(this.storage)
-  }
-
-  get(key: string) {
-    const string = this.storage[key]
-    if (!string) return undefined
-    try {
-      return JSON.parse(string)
-    } catch {
-      delete this.storage[key]
-      return undefined
-    }
-  }
-  set(key: string, value: any): void {
-    this.storage[key] = JSON.stringify(value)
+export class SandboxStorage extends DBStorage {
+  constructor(protected readonly storage: Record<string, string> = {}) {
+    super()
   }
 
   getString(key: string): string | undefined {
@@ -45,35 +13,5 @@ export class SandboxStorage implements DBStorage {
   }
   remove(key: string): void {
     delete this.storage[key]
-  }
-
-  copyFrom(other: DBStorage) {
-    for (const [key, value] of other.entries) {
-      this.setString(key, value)
-    }
-  }
-  clear() {
-    this.storage = {}
-  }
-  removeForKeys(shouldRemove: (key: string) => boolean) {
-    this.storage = Object.fromEntries(
-      Object.entries(this.storage).filter(([key]) => !shouldRemove(key))
-    )
-  }
-  getDBVersion(): number {
-    return Number.parseInt(this.getString(this.dbVersionKey) ?? '0')
-  }
-  setDBVersion(version: number): void {
-    this.setString(this.dbVersionKey, version.toString())
-  }
-  getDBIndex(): 1 | 2 | 3 | 4 {
-    return Number.parseInt(this.getString(this.dbIndexKey) ?? '1') as
-      | 1
-      | 2
-      | 3
-      | 4
-  }
-  setDBIndex(ind: 1 | 2 | 3 | 4) {
-    this.setString(this.dbIndexKey, ind.toString())
   }
 }

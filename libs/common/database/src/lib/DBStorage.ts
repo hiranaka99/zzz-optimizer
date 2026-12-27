@@ -1,17 +1,11 @@
-export const dbVersionKeys = ['zzz_db_ver'] as const
-export type DbVersionKey = (typeof dbVersionKeys)[number]
-
-export const dbIndexKeys = ['zzz_dbIndex'] as const
-export type DbIndexKey = (typeof dbIndexKeys)[number]
-
-export type StorageType = 'zzz'
+export const dbVersionKey = 'zzz_db_ver'
+export const dbIndexKey = 'zzz_dbIndex'
 
 /** Read once and only repair storage if validation changed the serialized value. */
-export function hydrateRecord<T>(
+export function hydrateRecord(
   storage: DBStorage,
   key: string,
-  hydrate: (input: unknown) => T | undefined,
-  serialize: (value: T) => string = JSON.stringify
+  hydrate: (input: unknown) => unknown
 ) {
   const raw = storage.getString(key)
   let value: unknown
@@ -23,30 +17,50 @@ export function hydrateRecord<T>(
     }
   }
   const record = hydrate(value)
-  const canonical = record === undefined ? undefined : serialize(record)
+  const canonical = JSON.stringify(record)
   if (canonical === raw) return
   if (canonical === undefined) storage.remove(key)
   else storage.setString(key, canonical)
 }
 
-export interface DBStorage {
-  keys: string[]
-  entries: [key: string, value: string][]
-  dbVersionKey: DbVersionKey
-  dbIndexKey: DbIndexKey
+export abstract class DBStorage {
+  protected abstract readonly storage: Storage | Record<string, string>
 
-  get(key: string): any | undefined
-  set(key: string, value: any): void
+  abstract getString(key: string): string | undefined
+  abstract setString(key: string, value: string): void
+  abstract remove(key: string): void
 
-  getString(key: string): string | undefined
-  setString(key: string, value: string): void
-  remove(key: string): void
-  removeForKeys(shouldRemove: (key: string) => boolean): void
+  get keys(): string[] {
+    return Object.keys(this.storage)
+  }
+  get entries(): [key: string, value: string][] {
+    return Object.entries(this.storage)
+  }
 
-  copyFrom(other: DBStorage): void
-  clear(): void
-  getDBVersion(): number
-  setDBVersion(version: number): void
-  getDBIndex(): 1 | 2 | 3 | 4
-  setDBIndex(ind: 1 | 2 | 3 | 4): void
+  get(key: string) {
+    const raw = this.getString(key)
+    if (!raw) return undefined
+    try {
+      return JSON.parse(raw)
+    } catch {
+      this.remove(key)
+      return undefined
+    }
+  }
+  set(key: string, value: unknown) {
+    this.setString(key, JSON.stringify(value))
+  }
+
+  copyFrom(other: DBStorage) {
+    for (const [key, value] of other.entries) this.setString(key, value)
+  }
+  getDBVersion(): number {
+    return Number.parseInt(this.getString(dbVersionKey) ?? '0')
+  }
+  setDBVersion(version: number) {
+    this.setString(dbVersionKey, String(version))
+  }
+  setDBIndex(index: 1 | 2 | 3 | 4) {
+    this.setString(dbIndexKey, String(index))
+  }
 }

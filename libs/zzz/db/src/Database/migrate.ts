@@ -5,7 +5,10 @@
 // 3. Update `currentDBVersion`
 // 4. Test on import, and also on version update
 
-import type { DBStorage } from '@genshin-optimizer/common/database'
+import {
+  type DBStorage,
+  dbVersionKey,
+} from '@genshin-optimizer/common/database'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { movedHits } from './movedHits'
 
@@ -161,7 +164,7 @@ export function migrateStorage(storage: DBStorage) {
     }
   })
 
-  if (storage.getString(storage.dbVersionKey) !== String(currentDBVersion))
+  if (storage.getString(dbVersionKey) !== String(currentDBVersion))
     storage.setDBVersion(currentDBVersion)
 }
 

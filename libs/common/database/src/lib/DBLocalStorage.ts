@@ -1,40 +1,8 @@
-import type {
-  DBStorage,
-  DbIndexKey,
-  DbVersionKey,
-  StorageType,
-} from './DBStorage'
+import { DBStorage } from './DBStorage'
 
-export class DBLocalStorage implements DBStorage {
-  private storage: Storage
-  dbVersionKey: DbVersionKey
-  dbIndexKey: DbIndexKey
-
-  constructor(storage: Storage, storageType: StorageType = 'zzz') {
-    this.storage = storage
-    this.dbVersionKey = `${storageType}_db_ver`
-    this.dbIndexKey = `${storageType}_dbIndex`
-  }
-
-  get keys(): string[] {
-    return Object.keys(this.storage)
-  }
-  get entries(): [key: string, value: string][] {
-    return Object.entries(this.storage)
-  }
-
-  get(key: string) {
-    const string = this.storage.getItem(key)
-    if (!string) return undefined
-    try {
-      return JSON.parse(string)
-    } catch {
-      this.storage.removeItem(key)
-      return undefined
-    }
-  }
-  set(key: string, value: any): void {
-    this.storage.setItem(key, JSON.stringify(value))
+export class DBLocalStorage extends DBStorage {
+  constructor(protected readonly storage: Storage) {
+    super()
   }
 
   getString(key: string): string | undefined {
@@ -45,35 +13,5 @@ export class DBLocalStorage implements DBStorage {
   }
   remove(key: string) {
     this.storage.removeItem(key)
-  }
-
-  copyFrom(other: DBStorage) {
-    for (const [key, value] of other.entries) {
-      this.setString(key, value)
-    }
-  }
-  clear() {
-    this.storage.clear()
-  }
-  removeForKeys(shouldRemove: (key: string) => boolean) {
-    for (const key in this.storage) {
-      if (shouldRemove(key)) this.storage.removeItem(key)
-    }
-  }
-  getDBVersion(): number {
-    return Number.parseInt(this.getString(this.dbVersionKey) ?? '0')
-  }
-  setDBVersion(version: number): void {
-    this.setString(this.dbVersionKey, version.toString())
-  }
-  getDBIndex(): 1 | 2 | 3 | 4 {
-    return Number.parseInt(this.getString(this.dbIndexKey) ?? '1') as
-      | 1
-      | 2
-      | 3
-      | 4
-  }
-  setDBIndex(ind: 1 | 2 | 3 | 4) {
-    this.setString(this.dbIndexKey, ind.toString())
   }
 }

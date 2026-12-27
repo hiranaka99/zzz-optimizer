@@ -32,7 +32,7 @@ describe('TeamDataManager', () => {
   const mainKey = allCharacterKeys[0]
 
   beforeEach(() => {
-    const dbStorage = createTestDBStorage('zzz')
+    const dbStorage = createTestDBStorage()
     database = new ZzzDatabase(1, dbStorage, validation)
     teams = database.teams
   })

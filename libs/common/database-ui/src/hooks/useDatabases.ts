@@ -3,7 +3,6 @@ import {
   DBLocalStorage,
   type DBStorage,
   SandboxStorage,
-  type StorageType,
 } from '@genshin-optimizer/common/database'
 import { shallowCompareObj } from '@genshin-optimizer/common/util'
 import { useCallback, useMemo, useState } from 'react'
@@ -11,17 +10,13 @@ import { useCallback, useMemo, useState } from 'react'
 export function useDatabases<DB extends Database>(
   DatabaseClass: new (dbIndex: 1 | 2 | 3 | 4, dbStorage: DBStorage) => DB,
   dbIndex: number,
-  loadBackup: (index: number) => Record<string, string>,
-  storageType?: StorageType
+  loadBackup: (index: number) => Record<string, string>
 ) {
   const load = useCallback(
     (active: number) => {
       return ([1, 2, 3, 4] as const).map((index) => {
         if (index === active) {
-          const db = new DatabaseClass(
-            index,
-            new DBLocalStorage(localStorage, storageType)
-          )
+          const db = new DatabaseClass(index, new DBLocalStorage(localStorage))
           return () => db
         }
 
@@ -32,10 +27,7 @@ export function useDatabases<DB extends Database>(
           // Hydration migrates and validates in place. Compare against the
           // original string entries only after construction succeeds.
           const entries = { ...snapshot }
-          const db = new DatabaseClass(
-            index,
-            new SandboxStorage(entries, storageType)
-          )
+          const db = new DatabaseClass(index, new SandboxStorage(entries))
           if (!shallowCompareObj(snapshot, entries))
             // A failed migration save leaves the original backup for a retry.
             void db.toExtraLocalDB().catch(console.error)
@@ -44,7 +36,7 @@ export function useDatabases<DB extends Database>(
         }
       })
     },
-    [DatabaseClass, loadBackup, storageType]
+    [DatabaseClass, loadBackup]
   )
   const [slots, setSlots] = useState(() => load(dbIndex))
 

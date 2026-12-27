@@ -54,6 +54,9 @@ it('reports only Zenless databases in the storage breakdown and total', async ()
 
   expect(await screen.findByText('Active ZO Database')).toBeTruthy()
   expect(screen.getAllByText(/^ZO Database [1-4]$/)).toHaveLength(4)
+  expect(
+    screen.getByRole('row', { name: /ZO Database 1 .*0\.25MB/ })
+  ).toBeTruthy()
   expect(screen.queryByText(/GO Database|Genshin Optimizer/)).toBeNull()
   expect(screen.getByText('0.75MB')).toBeTruthy()
   expect(screen.getByText('15.00%')).toBeTruthy()

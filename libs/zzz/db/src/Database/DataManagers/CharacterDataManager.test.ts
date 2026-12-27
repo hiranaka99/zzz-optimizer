@@ -11,7 +11,7 @@ describe('CharacterDataManager', () => {
   let chars: ZzzDatabase['chars']
 
   beforeEach(() => {
-    const dbStorage = createTestDBStorage('zzz')
+    const dbStorage = createTestDBStorage()
     database = new ZzzDatabase(1, dbStorage)
     chars = database.chars
   })

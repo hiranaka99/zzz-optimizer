@@ -5,6 +5,7 @@ import type {
 import {
   Database,
   DBLocalStorage,
+  dbIndexKey,
   loadJsonOrB64GzipFromStorage,
   SandboxStorage,
   serializeSnapshot,
@@ -121,7 +122,7 @@ export class ZzzDatabase extends Database {
     // Transfer non DataManager/DataEntry data from storage
     this.dbIndex = dbIndex
     this.dbVer = storage.getDBVersion()
-    if (storage.getString(storage.dbIndexKey) !== String(dbIndex))
+    if (storage.getString(dbIndexKey) !== String(dbIndex))
       storage.setDBIndex(dbIndex)
 
     // Handle Datamanagers
@@ -343,7 +344,7 @@ export class ZzzDatabase extends Database {
     const snapshot: Record<string, string> = Object.create(null)
     const liveStorage = this.storage
     try {
-      this.storage = new SandboxStorage(snapshot, 'zzz')
+      this.storage = new SandboxStorage(snapshot)
       this.saveStorage()
     } finally {
       this.storage = liveStorage
@@ -615,7 +616,7 @@ export class ZzzDatabase extends Database {
     return (
       this.active &&
       this.isCurrent() &&
-      this.storage.getString(this.storage.dbIndexKey) === String(this.dbIndex)
+      this.storage.getString(dbIndexKey) === String(this.dbIndex)
     )
   }
   liveImportEnabled = () => false
@@ -752,7 +753,7 @@ export class ZzzDatabase extends Database {
         !isOutdated() &&
         this.storage === storage &&
         (inactive
-          ? localStorage.getItem('zzz_dbIndex') !== String(this.dbIndex) &&
+          ? localStorage.getItem(dbIndexKey) !== String(this.dbIndex) &&
             original === localStorage.getItem(slotBackupKey(this.dbIndex)) &&
             display === localStorage.getItem(displayKey(this.dbIndex))
           : this.isCurrent() &&

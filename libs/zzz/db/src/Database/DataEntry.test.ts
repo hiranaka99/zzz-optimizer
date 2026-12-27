@@ -1,13 +1,13 @@
 import { DBLocalStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from './Database'
 
-const dbStorage = new DBLocalStorage(localStorage, 'zzz')
+const dbStorage = new DBLocalStorage(localStorage)
 const dbIndex = 1
 let database = new ZzzDatabase(dbIndex, dbStorage)
 
 describe('Database', () => {
   beforeEach(() => {
-    dbStorage.clear()
+    localStorage.clear()
     database = new ZzzDatabase(dbIndex, dbStorage)
   })
   test('initialValue', () => {

@@ -1,5 +1,6 @@
 import {
   DBLocalStorage,
+  dbIndexKey,
   SandboxStorage,
 } from '@genshin-optimizer/common/database'
 import {
@@ -354,8 +355,10 @@ it('Settings opts in per site, stays connected across navigation, remembers relo
 })
 
 function activeDatabase() {
-  const storage = new DBLocalStorage(localStorage, 'zzz')
-  return new ZzzDatabase(storage.getDBIndex(), storage)
+  const index = Number(localStorage.getItem(dbIndexKey) ?? '1')
+  if (index !== 1 && index !== 2 && index !== 3 && index !== 4)
+    throw new Error(`Invalid active slot ${index}`)
+  return new ZzzDatabase(index, new DBLocalStorage(localStorage))
 }
 
 function settingsWithDatabase() {
@@ -548,7 +551,7 @@ it('previews equipment-only changes, including displaced gear and unequips, befo
 })
 
 it('reviews the verified account, active slot and changes before linking, with a reversible cancel', () => {
-  const local = new ZzzDatabase(4, new DBLocalStorage(localStorage, 'zzz'))
+  const local = new ZzzDatabase(4, new DBLocalStorage(localStorage))
   local.dbMeta.set({ name: 'Second login' })
   startImport()
   click('Review inventory')

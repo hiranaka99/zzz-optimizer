@@ -61,23 +61,12 @@ function measureStorage() {
     if (!key.startsWith('zzz_')) continue
     const size = byteLength(key) + byteLength(localStorage.getItem(key) ?? '')
     totalBytes += size
-    if (key.startsWith('zzz_extraDatabase')) {
-      switch (key[key.length - 1]) {
-        case '1':
-          bytesByCategory.zoDb1 += size
-          continue
-        case '2':
-          bytesByCategory.zoDb2 += size
-          continue
-        case '3':
-          bytesByCategory.zoDb3 += size
-          continue
-        case '4':
-          bytesByCategory.zoDb4 += size
-          continue
-      }
-    }
-    bytesByCategory.activeZo += size
+    const slot = key.startsWith('zzz_extraDatabase') && key.at(-1)
+    const category: keyof typeof COLORS =
+      slot === '1' || slot === '2' || slot === '3' || slot === '4'
+        ? `zoDb${slot}`
+        : 'activeZo'
+    bytesByCategory[category] += size
   }
   const MBByCategory = objMap(bytesByCategory, (v) => v / 1024 / 1024)
   const percentByCategory = objMap(
@@ -99,6 +88,13 @@ export function LocalStorageUsageCard() {
   }, [])
   if (!usage) return <CircularProgress aria-label={t('storage.title')} />
   const { MBByCategory, percentByCategory, totalMB, percent } = usage
+  const severity =
+    percent > ERROR_PERCENT_THRESH
+      ? 'error'
+      : percent > WARNING_PERCENT_THRESH
+        ? 'warning'
+        : undefined
+  const color = severity && `${severity}.main`
   let currentPercent = percent
 
   return (
@@ -117,11 +113,8 @@ export function LocalStorageUsageCard() {
           gap: 2,
         }}
       >
-        {percent > WARNING_PERCENT_THRESH && (
-          <Alert
-            sx={{ width: '100%' }}
-            severity={percent > ERROR_PERCENT_THRESH ? 'error' : 'warning'}
-          >
+        {severity && (
+          <Alert sx={{ width: '100%' }} severity={severity}>
             {t('storage.warning')}
           </Alert>
         )}
@@ -143,7 +136,6 @@ export function LocalStorageUsageCard() {
           >
             {t('storage.info')}
           </Typography>
-          {/* Stack a bunch of circle bars together */}
           <CircularProgress
             size={100}
             thickness={5}
@@ -171,17 +163,7 @@ export function LocalStorageUsageCard() {
               return prog
             })}
           <Typography variant="h6">
-            <Box
-              component="span"
-              sx={{
-                color:
-                  percent > ERROR_PERCENT_THRESH
-                    ? 'error.main'
-                    : percent > WARNING_PERCENT_THRESH
-                      ? 'warning.main'
-                      : undefined,
-              }}
-            >
+            <Box component="span" sx={{ color }}>
               {totalMB.toFixed(2)}MB
             </Box>{' '}
             <Box
@@ -193,81 +175,65 @@ export function LocalStorageUsageCard() {
               / {MAX_LOCAL_STORAGE_MB}MB
             </Box>{' '}
             <br />
-            <Box
-              component="span"
-              sx={{
-                color:
-                  percent > ERROR_PERCENT_THRESH
-                    ? 'error.main'
-                    : percent > WARNING_PERCENT_THRESH
-                      ? 'warning.main'
-                      : undefined,
-              }}
-            >
+            <Box component="span" sx={{ color }}>
               {percent.toFixed(2)}%
             </Box>
           </Typography>
         </Box>
-        <Box
-          sx={{
-            display: 'flex',
-          }}
-        >
-          <TableContainer sx={{ width: 'max-content' }}>
-            <Table
-              size="small"
-              sx={{
-                width: 'max-content',
-                [`& .${tableCellClasses.root}`]: {
-                  borderBottom: 'none',
-                },
-              }}
-            >
-              <TableHead>
-                <TableRow>
-                  <TableCell sx={{ pl: 6 }}>{t('storage.category')}</TableCell>
-                  <TableCell>{t('storage.size')}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {Object.entries(MBByCategory)
-                  .sort((a, b) => b[1] - a[1])
-                  .map(([key, megabytes]) => (
-                    <TableRow
-                      key={key}
-                      sx={{
-                        opacity:
-                          percentByCategory[key] > DISPLAY_PERCENT_THRESH
-                            ? undefined
-                            : 0.5,
-                      }}
-                    >
-                      <TableCell>
-                        <Box
-                          sx={{
-                            display: 'inline-block',
-                            width: '16px',
-                            height: '16px',
-                            mr: 2,
+        <TableContainer sx={{ width: 'max-content' }}>
+          <Table
+            size="small"
+            sx={{
+              width: 'max-content',
+              [`& .${tableCellClasses.root}`]: {
+                borderBottom: 'none',
+              },
+            }}
+          >
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ pl: 6 }}>{t('storage.category')}</TableCell>
+                <TableCell>{t('storage.size')}</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {Object.entries(MBByCategory)
+                .sort((a, b) => b[1] - a[1])
+                .map(([key, megabytes]) => (
+                  <TableRow
+                    key={key}
+                    sx={{
+                      opacity:
+                        percentByCategory[key] > DISPLAY_PERCENT_THRESH
+                          ? undefined
+                          : 0.5,
+                    }}
+                  >
+                    <TableCell>
+                      <Box
+                        sx={{
+                          display: 'inline-block',
+                          width: '16px',
+                          height: '16px',
+                          mr: 2,
 
-                            backgroundColor:
-                              percentByCategory[key] > DISPLAY_PERCENT_THRESH
-                                ? COLORS[key]
-                                : undefined,
-                          }}
-                        />
-                        {t(`storage.${key}`)}
-                      </TableCell>
-                      <TableCell>
-                        {megabytes.toFixed(2)}MB (
-                        {percentByCategory[key].toFixed(2)}%)
-                      </TableCell>
-                    </TableRow>
-                  ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Box>
+                          backgroundColor:
+                            percentByCategory[key] > DISPLAY_PERCENT_THRESH
+                              ? COLORS[key]
+                              : undefined,
+                        }}
+                      />
+                      {t(`storage.${key}`)}
+                    </TableCell>
+                    <TableCell>
+                      {megabytes.toFixed(2)}MB (
+                      {percentByCategory[key].toFixed(2)}%)
+                    </TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
       </CardContent>
     </CardThemed>
   )

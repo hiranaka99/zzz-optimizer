@@ -8,7 +8,7 @@ describe('WengineDataManager', () => {
   let wengines: ZzzDatabase['wengines']
 
   beforeEach(() => {
-    const dbStorage = createTestDBStorage('zzz')
+    const dbStorage = createTestDBStorage()
     database = new ZzzDatabase(1, dbStorage)
     wengines = database.wengines
   })

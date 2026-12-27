@@ -6,7 +6,7 @@ describe('DisplayCharacterEntry', () => {
   let displayChar: ZzzDatabase['displayCharacter']
 
   beforeEach(() => {
-    const dbStorage = createTestDBStorage('zzz')
+    const dbStorage = createTestDBStorage()
     database = new ZzzDatabase(1, dbStorage)
     displayChar = database.displayCharacter
   })

@@ -28,7 +28,7 @@ describe('devData', () => {
   })
 
   it('adds dev discs and S-rank wengines to a database', () => {
-    const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
+    const database = new ZzzDatabase(1, createTestDBStorage())
     let edits = 0
     database.dbMeta.follow(() => edits++)
     const { discsAdded, wenginesAdded } = addDevData(database)

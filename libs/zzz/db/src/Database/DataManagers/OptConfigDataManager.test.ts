@@ -16,7 +16,7 @@ describe('OptConfigDataManager', () => {
   let optConfigs: ZzzDatabase['optConfigs']
 
   beforeEach(() => {
-    const dbStorage = createTestDBStorage('zzz')
+    const dbStorage = createTestDBStorage()
     database = new ZzzDatabase(1, dbStorage)
     optConfigs = database.optConfigs
   })

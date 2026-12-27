@@ -1183,7 +1183,7 @@ describe('Database import/export round trip', () => {
   })
 
   it('reloads migrated targets and sanitized conditionals after export and re-import', () => {
-    const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
+    const database = new ZzzDatabase(1, createTestDBStorage())
     const team = testDatabaseJson.teams[0]
     const member = { src: 'Anby', dst: null }
     const astral = { ...member, sheet: 'AstralVoice', condKey: 'astral' }
