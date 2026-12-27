@@ -633,7 +633,8 @@ it('plays the error sound on a manual upload that cannot be read as a disc', asy
   cardLines = ['Not a disc']
   upload()
   await screen.findByText('Could not detect main stat, substats or set effect.')
-  expect(errorSounds()).toHaveLength(1)
+  // An effect plays it right after the message appears
+  await waitFor(() => expect(errorSounds()).toHaveLength(1))
 })
 
 it.each(['recognizeError', 'messageError'] as const)(
