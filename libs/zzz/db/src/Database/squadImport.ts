@@ -100,26 +100,21 @@ export function importSquads(
   const incoming = new Map<CharacterKey, Team>()
   for (const [key, { team, omittedTeammates }] of squads) {
     const old = teams.get(key)
-    if (!old) counts.new.push(key)
-    else if (storedKey(db, old) === comparisonKey(db, team, uploaded)) {
-      counts.unchanged.push(key)
-      if (omittedTeammates.length)
-        counts.omittedTeammates.push({
-          agent: key,
-          teammates: omittedTeammates,
-        })
-      continue
-    } else if (isUntouchedSquad(db, key)) {
+    let state: 'new' | 'unchanged' | 'kept' | 'replaced'
+    if (!old) state = 'new'
+    else if (storedKey(db, old) === comparisonKey(db, team, uploaded))
+      state = 'unchanged'
+    else if (isUntouchedSquad(db, key)) {
       // The player has no squad for this Agent yet.
-      counts.new.push(key)
+      state = 'new'
       counts.beforeMerge--
-    } else if (result.keepNotInImport) {
-      counts.kept.push(key)
-      continue
-    } else counts.replaced.push(key)
+    } else state = result.keepNotInImport ? 'kept' : 'replaced'
+
+    counts[state].push(key)
+    if (state === 'kept') continue
     if (omittedTeammates.length)
       counts.omittedTeammates.push({ agent: key, teammates: omittedTeammates })
-    incoming.set(key, team)
+    if (state !== 'unchanged') incoming.set(key, team)
   }
   counts.notInImport = counts.beforeMerge + counts.new.length - squads.size
 

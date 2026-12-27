@@ -5,6 +5,7 @@ import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
 import {
   type DiscBucket,
+  type DiscGroup,
   discGroup,
   indexDiscCandidates,
   matches,
@@ -13,7 +14,9 @@ import {
 } from './discMatching'
 import { prioritizeLocation } from './prioritizeLocation'
 
-export function discStatsChanged(old: IDisc, disc: IDisc) {
+type DiscStats = DiscGroup & Pick<IDisc, 'level' | 'substats'>
+
+export function discStatsChanged(old: DiscStats, disc: DiscStats) {
   return (
     !sameGroup(old, disc) ||
     old.level !== disc.level ||
@@ -236,12 +239,11 @@ export class DiscDataManager extends EquipmentDataManager<
     keepLink = false
   ): ICachedDisc | undefined {
     if (!this.database.canEditInventory()) return
-    const old = this.get(key)
-    if (!this.merging && old) this.database.generatedBuildList.removeDisc(key)
+    if (!this.merging && this.get(key))
+      this.database.generatedBuildList.removeGear('discs', key)
     const disc = super.remove(key, notify, keepLink)
-    if (disc)
-      disc.location &&
-        this.database.chars.setEquippedDisc(disc.location, disc.slotKey, '')
+    if (disc?.location)
+      this.database.chars.setEquippedDisc(disc.location, disc.slotKey, '')
     return disc
   }
   protected override uncache(key: string) {

@@ -369,16 +369,12 @@ function mergeDiscs(
       // Duplicate matching permits shorter substat lists and ignores flags.
       // Only an exact replacement can keep the frozen object and equipment.
       if (
-        !isUpgrade &&
         importId === match.id &&
         importDisc.location === match.location &&
         importDisc.addedDate === match.addedDate &&
         importDisc.lock === match.lock &&
         importDisc.trash === match.trash &&
-        importDisc.substats.length === match.substats.length &&
-        importDisc.substats.every(
-          (stat, i) => stat.upgrades === match.substats[i].upgrades
-        )
+        !discStatsChanged(match, importDisc)
       ) {
         reused = true
         importOrder.add(importId)

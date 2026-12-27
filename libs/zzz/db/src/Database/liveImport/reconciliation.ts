@@ -7,7 +7,9 @@ import {
 import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import type { ICachedDisc } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
-import { discGroup } from '../DataManagers/discMatching'
+import { discStatsChanged } from '../DataManagers/DiscDataManager'
+import { discGroup, sameGroup } from '../DataManagers/discMatching'
+import { wengineStatsChanged } from '../DataManagers/WengineDataManager'
 import { commitInventory } from './commit'
 import type { IdPatch, Link } from './link'
 import {
@@ -373,20 +375,15 @@ function upsert(
     const fresh = !consumed(disc.id)
     const lock = (fresh ? disc.lock : undefined) ?? old?.lock ?? false
     const trash = (fresh ? disc.trash : undefined) ?? old?.trash ?? false
-    if (old && discGroup(old) !== discGroup(disc)) return
     if (
       old &&
-      old.level === disc.level &&
       old.location === disc.location &&
       old.lock === lock &&
       old.trash === trash &&
-      old.substats.length === disc.substats.length &&
-      old.substats.every(
-        ({ key, upgrades }, i) =>
-          key === disc.substats[i].key && upgrades === disc.substats[i].upgrades
-      )
+      !discStatsChanged(old, disc)
     )
       continue
+    if (old && !sameGroup(old, disc)) return
     if (!db.discs.set(id, { ...disc, lock, trash, addedDate })) return
   }
   for (const engine of snapshot.wengines) {
@@ -398,9 +395,7 @@ function upsert(
     if (old && old.key !== engine.key) return
     if (
       old &&
-      old.level === engine.level &&
-      old.modification === engine.modification &&
-      old.phase === engine.phase &&
+      !wengineStatsChanged(old, engine) &&
       old.location === engine.location &&
       old.lock === lock
     )

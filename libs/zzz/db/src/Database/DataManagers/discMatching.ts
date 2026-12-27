@@ -2,12 +2,12 @@ import { allDiscSubStatKeys } from '@genshin-optimizer/zzz/consts'
 import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import type { ICachedDisc } from '../../Interfaces'
 
-export function discGroup({
-  setKey,
-  slotKey,
-  rarity,
-  mainStatKey,
-}: Pick<IDisc, 'setKey' | 'slotKey' | 'rarity' | 'mainStatKey'>) {
+export type DiscGroup = Pick<
+  IDisc,
+  'setKey' | 'slotKey' | 'rarity' | 'mainStatKey'
+>
+
+export function discGroup({ setKey, slotKey, rarity, mainStatKey }: DiscGroup) {
   return `${setKey}:${slotKey}:${rarity}:${mainStatKey}`
 }
 
@@ -87,7 +87,7 @@ export function indexDiscCandidates(discs: readonly ICachedDisc[]) {
   return buckets
 }
 
-export function sameGroup(a: IDisc, b: IDisc) {
+export function sameGroup(a: DiscGroup, b: DiscGroup) {
   return (
     a.setKey === b.setKey &&
     a.slotKey === b.slotKey &&

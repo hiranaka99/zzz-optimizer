@@ -708,6 +708,15 @@ it('lets saved builds follow their pieces through a sync, and be edited while it
     ])
 })
 
+it('requires a new review if a raw snapshot changes in place', () => {
+  const { db, choices } = setup()
+  const input = { ...snapshot, agents: [{ ...anby }] }
+  const review = previewFor(db, choices, input)
+  input.agents[0].dodge -= 1
+  expect(db.liveImport.apply(input, review)).toBe('stale')
+  expect(db.liveImport.accountId).toBeUndefined()
+})
+
 it('requires the same validated snapshot even when a new capture has identical contents', () => {
   const { db, choices } = setup()
   const input = validatedSnapshot.parse(snapshot)

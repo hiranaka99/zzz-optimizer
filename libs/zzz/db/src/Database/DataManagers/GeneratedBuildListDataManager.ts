@@ -417,22 +417,28 @@ export class GeneratedBuildListDataManager extends DataManager<
     } finally {
       this.removals = undefined
       const { discs, wengines } = removals
-      // Validation clears all missing references in one pass per affected list.
-      if (discs.size || wengines.size)
-        for (const [key, { builds }] of this.entries)
+      // A single deletion updates saved builds before the gear manager
+      // notifies listeners, while the piece can still be in the inventory.
+      if (discs.size || wengines.size) {
+        for (const [key, list] of this.entries) {
           if (
-            builds.some(
+            !list.builds.some(
               ({ discIds, wengineId }) =>
                 (wengineId && wengines.has(wengineId)) ||
                 allDiscSlotKeys.some((slot) => discs.has(discIds[slot] ?? ''))
             )
           )
-            this.set(key, { builds })
+            continue
+          const updated = this.read(list, (id, type) =>
+            id && removals[type].has(id) ? undefined : id
+          )
+          if (updated) this.setValidated(key, updated, 'update')
+        }
+      }
     }
   }
-  removeDisc(id: string) {
-    if (this.removals) this.removals.discs.add(id)
-    else if (this.size) this.remapDiscIds(new Map([[id, undefined]]))
+  removeGear(type: 'discs' | 'wengines', id: string) {
+    this.batchRemovals(() => this.removals?.[type].add(id))
   }
   remapDiscIds(changes: ReadonlyMap<string, string | undefined>) {
     if (!this.size || !changes.size) return
@@ -455,20 +461,6 @@ export class GeneratedBuildListDataManager extends DataManager<
         return { ...build, discIds }
       })
       this.set(id, { builds })
-    }
-  }
-  removeWengine(id: string) {
-    if (this.removals) {
-      this.removals.wengines.add(id)
-      return
-    }
-    for (const [key, { builds }] of this.entries) {
-      if (!builds.some((build) => build.wengineId === id)) continue
-      this.set(key, {
-        builds: builds.map((build) =>
-          build.wengineId === id ? { ...build, wengineId: undefined } : build
-        ),
-      })
     }
   }
 }

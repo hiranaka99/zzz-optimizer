@@ -9,7 +9,9 @@ import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
 import { prioritizeLocation } from './prioritizeLocation'
 
-export function wengineStatsChanged(old: IWengine, wengine: IWengine) {
+type WengineStats = Pick<IWengine, 'key' | 'level' | 'modification' | 'phase'>
+
+export function wengineStatsChanged(old: WengineStats, wengine: WengineStats) {
   return (
     old.key !== wengine.key ||
     old.level !== wengine.level ||
@@ -89,11 +91,11 @@ export class WengineDataManager extends EquipmentDataManager<
   }
   override remove(id: string, notify?: boolean): ICachedWengine | undefined {
     if (!this.database.canEditInventory()) return
-    if (this.get(id)) this.database.generatedBuildList.removeWengine(id)
+    if (this.get(id))
+      this.database.generatedBuildList.removeGear('wengines', id)
     const wengine = super.remove(id, notify)
-    if (wengine)
-      wengine.location &&
-        this.database.chars.setEquippedWengine(wengine.location, '')
+    if (wengine?.location)
+      this.database.chars.setEquippedWengine(wengine.location, '')
     return wengine
   }
 

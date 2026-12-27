@@ -442,51 +442,27 @@ export class TeamDataManager extends DataManager<
     cacheKey: CharacterKey,
     hasConfig: (id: string) => boolean
   ): { teammates: TeammateDatum[]; omittedTeammates: string[] } | undefined {
-    if (rawTeammates.length > 3) return undefined
-    const first = teammateDatumSchema.safeParse(rawTeammates[0])
-    if (!first.success || first.data.characterKey !== cacheKey) return undefined
-
-    const seen = new Set<CharacterKey>()
-    const seenOmitted = new Set<string>()
+    if (!rawTeammates.length || rawTeammates.length > 3) return undefined
     const teammates: TeammateDatum[] = []
-    const omittedTeammates: string[] = []
-
-    for (let i = 0; i < rawTeammates.length; i++) {
-      const parsed =
-        i === 0 ? first : teammateDatumSchema.safeParse(rawTeammates[i])
-      if (!parsed.success) {
-        const raw = rawTeammates[i]
-        const key =
-          raw &&
-          typeof raw === 'object' &&
-          'characterKey' in raw &&
-          typeof raw.characterKey === 'string' &&
-          raw.characterKey.trim()
-            ? raw.characterKey
-            : undefined
-        if (key && !seenOmitted.has(key)) {
-          seenOmitted.add(key)
-          omittedTeammates.push(key)
-        }
+    const omitted = new Set<string>()
+    for (const row of rawTeammates) {
+      const mate = teammateDatumSchema.safeParse(row).data
+      if (!teammates.length && mate?.characterKey !== cacheKey) return undefined
+      if (!mate) {
+        const key = (row as { characterKey?: unknown } | null)?.characterKey
+        if (typeof key === 'string' && key.trim()) omitted.add(key)
         continue
       }
-
-      const raw = parsed.data
-      if (seen.has(raw.characterKey)) continue
-      seen.add(raw.characterKey)
-
-      const optConfigId =
-        raw.optConfigId && hasConfig(raw.optConfigId)
-          ? raw.optConfigId
-          : undefined
-
+      const { characterKey, optConfigId } = mate
+      if (teammates.some((other) => other.characterKey === characterKey))
+        continue
       teammates.push({
-        characterKey: raw.characterKey,
-        optConfigId,
+        characterKey,
+        optConfigId:
+          optConfigId && hasConfig(optConfigId) ? optConfigId : undefined,
       })
     }
-
-    return { teammates, omittedTeammates }
+    return { teammates, omittedTeammates: [...omitted] }
   }
 
   private validateOptFrame(
@@ -959,19 +935,13 @@ export class TeamDataManager extends DataManager<
   setTeammate(
     teamKey: CharacterKey,
     teammate: CharacterKey | null,
-    uiPickerIndex?: number
+    uiPickerIndex: number
   ) {
+    const slotIndex = uiPickerIndex + 1
     this.set(teamKey, (team) => {
-      const slotIndex =
-        uiPickerIndex === undefined
-          ? team.teammates.findIndex((t) => t.characterKey === teammate)
-          : uiPickerIndex + 1
-
-      if (slotIndex < 1) return false
-
       const teammates = [...team.teammates]
 
-      if (teammate === null && slotIndex > 0 && slotIndex < teammates.length) {
+      if (teammate === null && slotIndex < teammates.length) {
         teammates.splice(slotIndex, 1)
       } else if (teammate !== null) {
         const existing = teammates.find((t) => t.characterKey === teammate)

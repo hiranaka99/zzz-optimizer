@@ -27,8 +27,7 @@ export class CharMetaDataManager extends DataManager<
     super(database, 'charMetas')
   }
   override validate(obj: unknown): ICharMeta | undefined {
-    const result = charMetaSchema.safeParse(obj)
-    return result.success ? result.data : undefined
+    return charMetaSchema.safeParse(obj).data
   }
 
   override toStorageKey(key: string): string {
