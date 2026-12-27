@@ -156,7 +156,7 @@ export function TargetPicker({
 
   const categoryLabel = useCallback(
     (category: string) => {
-      if (category === RECOMMENDED) return t('recommendedTarget')
+      if (category === RECOMMENDED) return t('recommended')
       if (category === 'stats') return t('targetStats')
       if (category === 'other') return t('targetOther')
       if (isSkillKey(category)) return t(`sheet:skills.${category}`)

@@ -171,7 +171,7 @@ export function OptSelector({
                     !available
                       ? 'unavailableTarget'
                       : recommended
-                        ? 'recommendedTarget'
+                        ? 'recommended'
                         : 'target'
                   )}
             </Box>

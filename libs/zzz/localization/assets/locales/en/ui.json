@@ -77,7 +77,6 @@
   "editCharacter": "Edit {{name}}",
   "loadingCharacterEditor": "Loading character editor…",
   "loadingCharacters": "Loading characters…",
-  "discFilter": "Disc Filter",
   "sortMap": {
     "name": "Name",
     "level": "Level",

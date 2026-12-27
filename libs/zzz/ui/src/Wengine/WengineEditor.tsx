@@ -350,23 +350,26 @@ function WengineEditorBody({
                 >
                   <WengineRefineDesc phase={phase} wKey={key} />
                 </Typography>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 1,
-                  }}
-                >
-                  <CardThemed>
-                    <CardHeader
-                      title={t('editor.mainStats')}
-                      slotProps={{
-                        title: { variant: 'subtitle2' },
+                <CardThemed>
+                  <CardHeader
+                    title={t('editor.mainStats')}
+                    slotProps={{
+                      title: { variant: 'subtitle2' },
+                    }}
+                  />
+                  <Divider />
+                  <FieldDisplayList sx={{ padding: '8px' }}>
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        flexGrow: 1,
+                        fontWeight: 'bold',
                       }}
-                    />
-                    <Divider />
-                    <FieldDisplayList sx={{ padding: '8px' }}>
-                      <Box
+                    >
+                      <Typography
+                        variant="subtitle1"
+                        noWrap
                         sx={{
                           display: 'flex',
                           alignItems: 'center',
@@ -374,34 +377,23 @@ function WengineEditorBody({
                           fontWeight: 'bold',
                         }}
                       >
-                        <Typography
-                          variant="subtitle1"
-                          noWrap
-                          sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            flexGrow: 1,
-                            fontWeight: 'bold',
-                          }}
-                        >
-                          <StatDisplay statKey={wengineStat['base_statkey']} />
-                        </Typography>
-                        <Typography
-                          variant="subtitle1"
-                          sx={{ fontWeight: 'bold' }}
-                        >
-                          {wengineStats[wengineStat.base_statkey].toFixed()}
-                        </Typography>
-                      </Box>
+                        <StatDisplay statKey={wengineStat['base_statkey']} />
+                      </Typography>
+                      <Typography
+                        variant="subtitle1"
+                        sx={{ fontWeight: 'bold' }}
+                      >
+                        {wengineStats[wengineStat.base_statkey].toFixed()}
+                      </Typography>
+                    </Box>
 
-                      <WengineSubstatDisplay
-                        showStatName
-                        substatKey={wengineStat.second_statkey}
-                        substatValue={wengineStats[wengineStat.second_statkey]}
-                      />
-                    </FieldDisplayList>
-                  </CardThemed>
-                </Box>
+                    <WengineSubstatDisplay
+                      showStatName
+                      substatKey={wengineStat.second_statkey}
+                      substatValue={wengineStats[wengineStat.second_statkey]}
+                    />
+                  </FieldDisplayList>
+                </CardThemed>
               </Grid>
             </Grid>
           )}

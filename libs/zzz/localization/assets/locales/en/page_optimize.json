@@ -51,7 +51,6 @@
   "emptyDiscs_other": "No Drive Discs in your inventory for slots {{slots}}.",
   "discInventory": "Drive Disc inventory",
   "target": "Target",
-  "recommendedTarget": "Recommended",
   "recommendedReason": {
     "Alice": "Most of Alice's damage comes from Assault.",
     "Anby": "Anby's main Daze skill, used after the 3rd Basic Attack.",
@@ -438,7 +437,6 @@
   "targetChanges": {
     "title": "Targets before and after",
     "help": "Each agent’s own target, with their own squad and enemy.",
-    "of": "{{agent}}’s target",
     "before": "Before",
     "after": "After",
     "change": "Change",

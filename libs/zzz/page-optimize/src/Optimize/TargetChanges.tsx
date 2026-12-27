@@ -173,7 +173,7 @@ function AgentRow({
           sx={{ fontWeight: 'bold' }}
         >
           {named
-            ? t('targetChanges.of', { agent: t(`charNames_gen:${key}`) })
+            ? t('targetAgent.of', { agent: t(`charNames_gen:${key}`) })
             : t(`charNames_gen:${key}`)}
         </Typography>
         {target && !isStat && (
