@@ -10,7 +10,6 @@ import {
   migrateTeamFramesToRef,
   moveSearchedHits,
   moveTeamHits,
-  splitRemielleStores,
 } from './migrate'
 
 export function migrateZOOD(
@@ -122,11 +121,6 @@ export function migrateZOOD(
     for (const team of teams) {
       migrateTeamFramesToRef(team)
     }
-  })
-
-  migrateVersion(5, () => {
-    if (Array.isArray(zood['teams']))
-      for (const team of zood['teams']) splitRemielleStores(team)
   })
 
   migrateVersion(6, () => {

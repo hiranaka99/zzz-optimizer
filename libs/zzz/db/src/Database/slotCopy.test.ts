@@ -301,32 +301,28 @@ it('restores every kind of data after a delete, which leaves none of it in the s
 it('migrates a copy in an older format', async () => {
   const db = newActive()
   fill(db)
+  // Version 5 used index 4 for this hit (movedHits.ts).
+  const hit = {
+    sheet: 'Billy',
+    name: 'BasicAttackFullFirepower_4',
+    dim: 'standardDmg',
+  } as const
+  db.teams.setTargetHit('Billy', hit)
   const uploaded = await uploadTo(db, other)
   const [header, packed] = localStorage
     .getItem('zzz_extraDatabaseCopy_1')!
     .split('\n')
   const data = JSON.parse(unzipFromB64Gzip(packed))
-  data.dbVersion = 4
-  // Until version 5 one count stood for both stores.
-  data.teams[1].frames[0].conditionals = [
-    {
-      sheet: 'Remielle',
-      src: 'Anby',
-      dst: null,
-      condKey: 'storedVoidflares',
-      condValue: 2,
-    },
-  ]
+  data.dbVersion = 5
   localStorage.setItem(
     'zzz_extraDatabaseCopy_1',
     `${header}\n${compressToB64Gzip(data)}`
   )
   const restored = await restore(uploaded)
-  expect(
-    restored.teams
-      .get('Anby')
-      ?.frames[0].conditionals.map(({ condKey }) => condKey)
-  ).toEqual(['storedVoidflares', 'storedSpecialVoidflares'])
+  expect(restored.teams.get('Billy')?.frames[0].ref).toEqual({
+    ...hit,
+    name: 'BasicAttackFullFirepower_5',
+  })
 })
 
 /** What the app creates by itself when a page of Anby is opened. */

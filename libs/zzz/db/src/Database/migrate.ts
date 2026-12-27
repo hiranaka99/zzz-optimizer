@@ -7,7 +7,6 @@
 
 import type { DBStorage } from '@genshin-optimizer/common/database'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { TeamConditional } from './DataManagers/TeamDataManager'
 import { movedHits } from './movedHits'
 
 export const currentDBVersion = 6
@@ -150,14 +149,6 @@ export function migrateStorage(storage: DBStorage) {
     }
   })
 
-  migrateVersion(5, () => {
-    for (const key of storage.keys) {
-      if (!key.startsWith('zzz_team_')) continue
-      const team = storage.get(key)
-      if (splitRemielleStores(team)) storage.set(key, team)
-    }
-  })
-
   migrateVersion(6, () => {
     for (const key of storage.keys) {
       if (key.startsWith('zzz_team_')) {
@@ -193,25 +184,6 @@ export function moveSearchedHits(list: any) {
   const hits = Array.isArray(list?.hits) ? list.hits : []
   const refs = [list?.target, ...hits.map((hit: any) => hit?.ref)]
   return refs.filter(moveHit).length > 0
-}
-
-/** Through v4 one count applied to both stores, including explicit zero. */
-export function splitRemielleStores(
-  team: { frames?: { conditionals?: TeamConditional[] }[] } | undefined
-) {
-  if (!Array.isArray(team?.frames)) return false
-  let changed = false
-  for (const frame of team.frames) {
-    const rows = frame?.conditionals
-    if (!Array.isArray(rows)) continue
-    const stored = (name: string) =>
-      rows.find((row) => row?.sheet === 'Remielle' && row.condKey === name)
-    const count = stored('storedVoidflares')
-    if (!count || stored('storedSpecialVoidflares')) continue
-    rows.push({ ...count, condKey: 'storedSpecialVoidflares' })
-    changed = true
-  }
-  return changed
 }
 
 /** Structural only: v3 frames[].tag bag → frames[].ref. No catalog. */
