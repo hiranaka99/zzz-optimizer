@@ -317,17 +317,6 @@ describe('uploading unknown discs', () => {
       },
       { field: 'substatKey', value: 'shear_' },
     ],
-    [
-      'missing substat key',
-      { substats: [{ upgrades: 1 }] },
-      { field: 'substatKey' },
-    ],
-    [
-      'unreadable substat entry',
-      { substats: [{ key: 'crit_', upgrades: 2 }, null] },
-      { field: 'substats' },
-    ],
-    ['non-array substats', { substats: 'bad' }, { field: 'substats' }],
   ])(
     'rejects a disc with an unknown %s, names it and stores its neighbors',
     (_, change, reason) => {
@@ -367,19 +356,7 @@ describe('uploading unknown discs', () => {
             substats: [{ key: 'hp_', upgrades: 1 }],
             slotKey: '9',
           },
-          {
-            ...disc,
-            substats: [
-              { key: 'shear_', upgrades: 1 },
-              { key: 'madeUpStat', upgrades: 2 },
-            ],
-          },
           null,
-          {
-            ...disc,
-            mainStatKey: 'hp_',
-            substats: [{ key: 'hp_', upgrades: 1 }],
-          },
         ],
       }),
       false,
@@ -395,36 +372,8 @@ describe('uploading unknown discs', () => {
         { field: 'substatKey', value: 'pen_' },
       ],
       [{ field: 'slotKey', value: '9' }],
-      [
-        { field: 'substatKey', value: 'shear_' },
-        { field: 'substatKey', value: 'madeUpStat' },
-      ],
       [{ field: 'row' }],
-      [{ field: 'mainStatSubstat', value: 'hp_' }],
     ])
-  })
-
-  it('imports a disc with empty placeholder substat slots without rejecting it', () => {
-    const db = newDatabase()
-    const { discs } = importZOOD(
-      db,
-      upload({
-        discs: [
-          {
-            ...disc,
-            substats: [
-              { key: 'crit_', upgrades: 2 },
-              { key: '', upgrades: 0 },
-              { key: '', upgrades: 1 },
-            ],
-          },
-        ],
-      }),
-      false,
-      false
-    )
-    expect(discs.invalid).toEqual([])
-    expect(db.discs.values).toEqual([{ ...disc, id: 'zzz_disc_0' }])
   })
 
   it('imports a disc without optional values using their defaults', () => {

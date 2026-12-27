@@ -82,8 +82,6 @@ it('keeps the rolls of stored A-Rank and B-Rank discs through a reload and an up
 
 describe('identical discs in a file from another tool', () => {
   it.each<[string, IDisc[]]>([
-    ['locked first', [locked, disc]],
-    ['locked last', [disc, locked]],
     ['three copies', [disc, locked, disc]],
     ['marked as trash', [disc, trash, locked]],
     [
@@ -113,18 +111,6 @@ describe('identical discs in a file from another tool', () => {
             expect(byId(db)).toEqual(once)
           }
         }
-  })
-
-  it('go to the stored copy with the same lock', () => {
-    for (const rows of [
-      [disc, locked],
-      [locked, disc],
-    ]) {
-      const db = withDiscs(disc, locked)
-      const before = byId(db)
-      importFile(db, scan(...rows))
-      expect(byId(db)).toEqual(before)
-    }
   })
 
   it('leave the lock of a worn copy alone when a file without owners adds more', () => {

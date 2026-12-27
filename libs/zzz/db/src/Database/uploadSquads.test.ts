@@ -224,9 +224,15 @@ describe('a complete backup', () => {
       const discId = source.discs.new({ ...disc, location: 'Anby', lock: true })
       source.discs.new({ ...disc, trash: true })
       source.discs.remove('zzz_disc_0')
+      source.wengines.new({ ...engine, location: 'Anby', lock: true })
       source.wengines.new({ ...engine, key: 'HellfireGears' })
-      const wengineId = source.wengines.new({ ...engine, location: 'Nicole' })
-      source.wengines.remove('zzz_wengine_0')
+      source.wengines.new(engine)
+      const wengineId = source.wengines.new({
+        ...engine,
+        phase: 3,
+        location: 'Nicole',
+      })
+      source.wengines.remove('zzz_wengine_1')
       const unused = source.optConfigs.new()
       addSquad(source, 'Nicole', 1, { wengineId })
       addSquad(source, 'Anby', 2, { discId, wengineId })
@@ -683,6 +689,10 @@ describe('saved results after an upload', () => {
       (source) => {
         const db = withGear([0, 1], ['Anby', 'Nicole'], 1)
         const other = withGear([1, 2, 0], ['Billy', 'Ellen', 'Anby'], 3)
+        const stored = db.wengines.keys[1]
+        const local = db.generatedBuildList.keys[1]
+        // Billy's first row upgrades Nicole's W-Engine unless copies are requested.
+        other.wengines.set(other.wengines.keys[0], { phase: 2 })
         importFile(db, file(other, { source }), options)
         const { keep, ignoreDups } = options
         expect(squad(db, 'Nicole')).toEqual(
@@ -697,6 +707,10 @@ describe('saved results after an upload', () => {
         expect(squad(db, 'Anby')).toEqual(
           expected(keep ? 1 : 5, discSets[0], wengines[0])
         )
+        expect(db.generatedBuildList.get(local)?.builds[0].wengineId).toBe(
+          stored
+        )
+        expect(db.wengines.get(stored)?.phase).toBe(ignoreDups ? 1 : 2)
         expect(db.discs.size).toBe(ignoreDups ? 5 : 3)
       }
     )

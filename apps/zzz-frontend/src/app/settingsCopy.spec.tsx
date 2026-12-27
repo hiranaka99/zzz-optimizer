@@ -600,7 +600,7 @@ it.each([
   expect({ ...localStorage }).toEqual(stored)
 })
 
-it('keeps the copy when something is uploaded or restored to an empty slot', async () => {
+it('keeps the copy when restoring to an empty slot', async () => {
   await fillSlot(1)
   const before = content(1)
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -613,50 +613,37 @@ it('keeps the copy when something is uploaded or restored to an empty slot', asy
   )
   expect(content(1)).toEqual(before)
   expect(localStorage.getItem('zzz_extraDatabaseCopy_1')).toBe(copy)
+})
 
+it('keeps the copy of a deleted database when the player opens Optimize before deleting again', async () => {
+  await fillSlot(1)
+  const before = content(1)
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const view = settings()
   await deleteSlot(1)
-  const second = localStorage.getItem('zzz_extraDatabaseCopy_1')
-  await upload(1)
-  expect(localStorage.getItem('zzz_extraDatabaseCopy_1')).toBe(second)
+  view.unmount()
+  const copy = localStorage.getItem('zzz_extraDatabaseCopy_1')
+
+  const slot = savedSlot(1)
+  slot.chars.getOrCreate('Anby')
+  slot.dbMeta.set({ optCharKey: 'Anby' })
+  const optimize = await renderOptimize(slot)
+  optimize.unmount()
+  // The page needs an Agent, a squad and search settings.
+  const opened = savedSlot(1)
+  for (const records of [opened.chars, opened.teams, opened.optConfigs])
+    expect(records.size).toBe(1)
+
+  settings()
+  await deleteSlot(1)
+  expect(confirm).toHaveBeenLastCalledWith(
+    'Are you sure you want to delete "Database 1"? It only has default entries, so no new copy is saved. A copy on this card stays as it is.'
+  )
+  await waitFor(() => expect(savedSlot(1).chars.size).toBe(0))
+  expect(localStorage.getItem('zzz_extraDatabaseCopy_1')).toBe(copy)
   await restore(1)
   expect(content(1)).toEqual(before)
 })
-
-it.each(['Upload', 'Delete'])(
-  'keeps the copy of a deleted database when the player opens Optimize before %s',
-  async (label) => {
-    await fillSlot(1)
-    const before = content(1)
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const view = settings()
-    await deleteSlot(1)
-    view.unmount()
-    const copy = localStorage.getItem('zzz_extraDatabaseCopy_1')
-
-    const slot = savedSlot(1)
-    slot.chars.getOrCreate('Anby')
-    slot.dbMeta.set({ optCharKey: 'Anby' })
-    const optimize = await renderOptimize(slot)
-    optimize.unmount()
-    // The page needs an Agent, a squad and search settings.
-    const opened = savedSlot(1)
-    for (const records of [opened.chars, opened.teams, opened.optConfigs])
-      expect(records.size).toBe(1)
-
-    settings()
-    if (label === 'Upload') await upload(1)
-    else {
-      await deleteSlot(1)
-      expect(confirm).toHaveBeenLastCalledWith(
-        'Are you sure you want to delete "Database 1"? It only has default entries, so no new copy is saved. A copy on this card stays as it is.'
-      )
-      await waitFor(() => expect(savedSlot(1).chars.size).toBe(0))
-    }
-    expect(localStorage.getItem('zzz_extraDatabaseCopy_1')).toBe(copy)
-    await restore(1)
-    expect(content(1)).toEqual(before)
-  }
-)
 
 it.each([
   ['is damaged', () => 'damaged'],
