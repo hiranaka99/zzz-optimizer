@@ -207,9 +207,7 @@ export default function PageWengine() {
     () =>
       allWengines
         .filter(matchesFilters)
-        .sort(
-          sortFunction(wengineSortMap[sortType] ?? [], ascending, sortConfigs)
-        ),
+        .sort(sortFunction(wengineSortMap[sortType], ascending, sortConfigs)),
     [allWengines, sortConfigs, matchesFilters, sortType, ascending]
   )
   // Only specialty counts are visible in the command bar. The rest are

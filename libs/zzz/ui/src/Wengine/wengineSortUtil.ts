@@ -90,9 +90,8 @@ export function wengineFilterConfigs(
   }
 }
 
-export const wengineSortMap: Partial<Record<WengineSortKey, WengineSortKey[]>> =
-  {
-    name: ['name'],
-    level: ['level', 'rarity', 'name'],
-    rarity: ['rarity', 'level', 'name'],
-  }
+export const wengineSortMap: Record<WengineSortKey, WengineSortKey[]> = {
+  name: ['name'],
+  level: ['level', 'rarity', 'name'],
+  rarity: ['rarity', 'level', 'name'],
+}

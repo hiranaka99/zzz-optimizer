@@ -26,10 +26,9 @@ it('waits for a screenshot to open the editor and queues each pasted image once'
       <DiscEditorSnackbarProvider>
         <input aria-label="Search" />
         <DiscEditor
-          allowUpload
           disc={{}}
           show={show}
-          onShow={() => setShow(true)}
+          onShowForUpload={() => setShow(true)}
           onClose={() => setShow(false)}
         />
       </DiscEditorSnackbarProvider>
@@ -80,12 +79,7 @@ async function openDiscEditor(mode: 'empty' | 'spare' | 'equipped') {
     page(
       db,
       <DiscEditorSnackbarProvider>
-        <DiscEditor
-          show
-          disc={db.discs.get(mode) ?? {}}
-          onClose={onClose}
-          onShow={vi.fn()}
-        />
+        <DiscEditor show disc={db.discs.get(mode) ?? {}} onClose={onClose} />
       </DiscEditorSnackbarProvider>
     )
   )

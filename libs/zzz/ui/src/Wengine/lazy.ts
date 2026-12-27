@@ -10,3 +10,8 @@ export const WengineEditor = lazy(() =>
     default: WengineEditor,
   }))
 )
+export const WengineSwapModal = lazy(() =>
+  import('./WengineSwapModal.js').then(({ WengineSwapModal }) => ({
+    default: WengineSwapModal,
+  }))
+)

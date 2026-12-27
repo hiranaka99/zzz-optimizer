@@ -1,12 +1,10 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
-import { useMediaQueryUp } from '@genshin-optimizer/common/react-util'
 import {
   CardThemed,
   ImgIcon,
   ModalWrapper,
   ShowingItem,
   SolidToggleButtonGroup,
-  useInfScroll,
 } from '@genshin-optimizer/common/ui'
 import {
   filterFunction,
@@ -24,11 +22,8 @@ import { initialWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
-import RemoveCircleIcon from '@mui/icons-material/RemoveCircle'
 import {
-  Box,
   Button,
-  CardActionArea,
   CardContent,
   CardHeader,
   Divider,
@@ -39,18 +34,11 @@ import {
   ToggleButton,
   Typography,
 } from '@mui/material'
-import type { ChangeEvent } from 'react'
-import {
-  Suspense,
-  useCallback,
-  useDeferredValue,
-  useMemo,
-  useState,
-} from 'react'
-import { flushSync } from 'react-dom'
+import { Suspense, useDeferredValue, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationOptionsProvider } from '../Character/LocationAutocomplete'
 import { GearMoveOutlet } from '../GearMove'
+import { SwapGrid, swapIds, useSwapList } from '../GearMove/SwapGrid'
 import { WengineEditor, WengineSelectionModal } from './lazy'
 import { WengineCard } from './WengineCard'
 import { useWengineNames } from './WengineTrans'
@@ -60,7 +48,6 @@ import {
   wengineSortMap,
 } from './wengineSortUtil'
 
-const numToShowMap = { xs: 2 * 3, sm: 2 * 3, md: 3 * 3, lg: 4 * 3, xl: 4 * 3 }
 const rarityHandler = handleMultiSelect([...allRaritykeys])
 const wengineTypeHandler = handleMultiSelect([...allSpecialtyKeys])
 
@@ -95,7 +82,6 @@ function WengineSwapModalBody({
   wengineId,
   onChangeId,
   wengineTypeKey,
-  show,
   onClose,
   rarity,
   setRarity,
@@ -107,18 +93,12 @@ function WengineSwapModalBody({
   const { t } = useTranslation(['page_characters', 'page_wengine'])
   const title = t('page_characters:tabEquip.swapWengine')
   const { database } = useDatabaseContext()
-  const [newWengineModalShow, setnewWengineModalShow] = useState<boolean>()
+  const [newWengineModalShow, setNewWengineModalShow] = useState<boolean>()
 
   const [editWengineId, setEditWengineId] = useState('')
-  const newWengine = useCallback(
-    (wengineKey: WengineKey) => {
-      setEditWengineId(database.wengines.new(initialWengine(wengineKey)))
-    },
-    [database]
-  )
-  const resetEditWengine = useCallback(() => setEditWengineId(''), [])
-
-  const brPt = useMediaQueryUp()
+  function newWengine(wengineKey: WengineKey) {
+    setEditWengineId(database.wengines.new(initialWengine(wengineKey)))
+  }
 
   const deferredSearchTerm = useDeferredValue(searchTerm)
   const names = useWengineNames()
@@ -132,21 +112,12 @@ function WengineSwapModalBody({
       { specialty, rarity, name: deferredSearchTerm },
       filters
     )
-    const sortFunc = sortFunction(
-      wengineSortMap['level'] ?? [],
-      false,
-      sortConfigs
+    return swapIds(
+      allWengines,
+      wengineId,
+      filterFunc,
+      sortFunction(wengineSortMap.level, false, sortConfigs)
     )
-    let wengineIds = allWengines
-      .filter(filterFunc)
-      .sort(sortFunc)
-      .map((wengine) => wengine.id)
-    if (wengineId && database.wengines.get(wengineId)) {
-      // always show wengineIds first if it exists
-      wengineIds = wengineIds.filter((id) => id !== wengineId)
-      wengineIds.unshift(wengineId)
-    }
-    return wengineIds
   }, [
     specialty,
     rarity,
@@ -155,26 +126,12 @@ function WengineSwapModalBody({
     sortConfigs,
     allWengines,
     wengineId,
-    database.wengines,
   ])
 
-  const { numShow, setTriggerElement } = useInfScroll(
-    numToShowMap[brPt],
-    wengineIds.length
-  )
-  const wengineIdsToShow = useMemo(
-    () => wengineIds.slice(0, numShow),
-    [wengineIds, numShow]
-  )
-
-  const setSwapWengineId = useCallback(
-    (swapWengineId: string | '') => {
-      // The new piece can suspend the page to load its sheet. A dialog that is
-      // still open then hides the message about the swap from screen readers.
-      flushSync(onClose)
-      onChangeId(swapWengineId)
-    },
-    [onChangeId, onClose]
+  const { visibleIds, select, loadMore } = useSwapList(
+    wengineIds,
+    onClose,
+    onChangeId
   )
 
   return (
@@ -183,24 +140,23 @@ function WengineSwapModalBody({
         {newWengineModalShow !== undefined && (
           <WengineSelectionModal
             show={newWengineModalShow}
-            onHide={() => setnewWengineModalShow(false)}
+            onHide={() => setNewWengineModalShow(false)}
             onSelect={newWengine}
             wengineTypeFilter={wengineTypeKey}
           />
         )}
       </Suspense>
-      {/* Editor/character detail display */}
       <Suspense fallback={false}>
         {editWengineId && (
           <WengineEditor
             wengineId={editWengineId}
             footer
-            onClose={resetEditWengine}
+            onClose={() => setEditWengineId('')}
           />
         )}
       </Suspense>
       <ModalWrapper
-        open={show}
+        open
         onClose={onClose}
         containerProps={{
           role: 'dialog',
@@ -218,9 +174,7 @@ function WengineSwapModalBody({
                   gap: 1,
                 }}
               >
-                {wengineTypeKey ? (
-                  <ImgIcon src={specialtyDefIcon(wengineTypeKey)} />
-                ) : null}
+                <ImgIcon src={specialtyDefIcon(wengineTypeKey)} />
                 <span>{title}</span>
               </Typography>
             }
@@ -268,13 +222,7 @@ function WengineSwapModalBody({
                         setRarity(rarityHandler(rarity, rarityKey))
                       }
                     >
-                      <Box
-                        sx={{
-                          display: 'flex',
-                        }}
-                      >
-                        <strong>{rarityKey}</strong>
-                      </Box>
+                      <strong>{rarityKey}</strong>
                     </ToggleButton>
                   ))}
                 </SolidToggleButtonGroup>
@@ -288,9 +236,7 @@ function WengineSwapModalBody({
                   autoFocus
                   size="small"
                   value={searchTerm}
-                  onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
-                    setSearchTerm(e.target.value)
-                  }
+                  onChange={(e) => setSearchTerm(e.target.value)}
                   label={t('page_wengine:wengineName')}
                   sx={{ height: '100%' }}
                   slotProps={{
@@ -302,14 +248,14 @@ function WengineSwapModalBody({
               </Grid>
             </Grid>
             <ShowingItem
-              numShowing={wengineIdsToShow.length}
+              numShowing={visibleIds.length}
               total={String(wengineIds.length)}
               t={t}
               namespace="page_wengine"
             />
             <Button
               fullWidth
-              onClick={() => setnewWengineModalShow(true)}
+              onClick={() => setNewWengineModalShow(true)}
               color="info"
               startIcon={<AddIcon />}
             >
@@ -321,90 +267,23 @@ function WengineSwapModalBody({
               }
             >
               <LocationOptionsProvider>
-                <Grid container spacing={1} sx={{ mt: 1 }}>
-                  {/* only show "unequip" when a wengine is equipped */}
-                  {wengineId && (
-                    <Grid
-                      size={{
-                        xs: 12,
-                        sm: 6,
-                        md: 4,
-                        lg: 3,
-                      }}
-                    >
-                      <CardThemed
-                        bgt="light"
-                        sx={{ width: '100%', height: '100%' }}
-                      >
-                        <CardActionArea
-                          sx={{
-                            width: '100%',
-                            height: '100%',
-                            display: 'flex',
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                          }}
-                          onClick={() => setSwapWengineId('')}
-                        >
-                          <Box
-                            sx={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              alignItems: 'center',
-                            }}
-                          >
-                            <RemoveCircleIcon sx={{ fontSize: '10em' }} />
-                            <Typography>
-                              {t('page_wengine:unequipWengine')}
-                            </Typography>
-                          </Box>
-                        </CardActionArea>
-                      </CardThemed>
-                    </Grid>
+                <SwapGrid
+                  ids={visibleIds}
+                  equippedId={wengineId}
+                  unequipLabel={t('page_wengine:unequipWengine')}
+                  onUnequip={() => select('')}
+                >
+                  {(id, selected) => (
+                    <WengineCard
+                      wengineId={id}
+                      onEdit={setEditWengineId}
+                      onClick={selected ? undefined : select}
+                    />
                   )}
-                  {wengineIdsToShow.map((id) => (
-                    <Grid
-                      key={id}
-                      sx={(theme) => ({
-                        ...(wengineId === id && {
-                          '> .MuiCard-root': {
-                            outline: `${theme.spacing(0.5)} solid ${
-                              theme.palette.warning.main
-                            }`,
-                          },
-                        }),
-                      })}
-                      size={{
-                        xs: 12,
-                        sm: 6,
-                        md: 4,
-                        lg: 3,
-                      }}
-                    >
-                      <WengineCard
-                        wengineId={id}
-                        onEdit={setEditWengineId}
-                        onClick={
-                          wengineId === id ? undefined : setSwapWengineId
-                        }
-                      />
-                    </Grid>
-                  ))}
-                </Grid>
+                </SwapGrid>
               </LocationOptionsProvider>
             </Suspense>
-            {wengineIds.length !== wengineIdsToShow.length && (
-              <Skeleton
-                ref={(node) => {
-                  if (!node) return
-                  setTriggerElement(node)
-                }}
-                sx={{ borderRadius: 1 }}
-                variant="rectangular"
-                width="100%"
-                height={100}
-              />
-            )}
+            {loadMore}
           </CardContent>
           <GearMoveOutlet />
         </CardThemed>

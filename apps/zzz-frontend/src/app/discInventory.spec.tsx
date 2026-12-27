@@ -129,12 +129,7 @@ it('keeps focus in the Disc Editor when dismissing and selecting a substat', asy
     page(
       db,
       <DiscEditorSnackbarProvider>
-        <DiscEditor
-          disc={db.discs.get('spare')!}
-          show
-          onShow={vi.fn()}
-          onClose={close}
-        />
+        <DiscEditor disc={db.discs.get('spare')!} show onClose={close} />
       </DiscEditorSnackbarProvider>
     )
   )
@@ -822,7 +817,7 @@ describe('Disc order', () => {
         page(
           db,
           <DiscEditorSnackbarProvider>
-            <DiscEditor show disc={added} onShow={vi.fn()} onClose={vi.fn()} />
+            <DiscEditor show disc={added} onClose={vi.fn()} />
           </DiscEditorSnackbarProvider>
         )
       )

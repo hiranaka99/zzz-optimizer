@@ -80,10 +80,9 @@ export default function PageDiscs() {
             <DiscEditor
               disc={disc}
               allowEmpty
-              allowUpload
               show={show}
               onClose={onClose}
-              onShow={onOpen}
+              onShowForUpload={onOpen}
               cancelEdit={() => setDisc({})}
             />
           )}

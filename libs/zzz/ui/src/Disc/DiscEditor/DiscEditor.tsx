@@ -167,12 +167,9 @@ export function DiscEditorBody({
   disc: discFromProp,
   pending,
   upload,
-  allowUpload,
-  onShow,
+  onShowForUpload,
   onClose,
-  fixedSlotKey,
   allowEmpty = false,
-  disableSet = false,
   cancelEdit,
 }: DiscEditorProps & {
   pending: RefObject<File[]>
@@ -210,8 +207,8 @@ export function DiscEditorBody({
     }
   }, [matchDisc, database])
 
-  const { rarity = 'S', level = 0 } = disc ?? {}
-  const slotKey = fixedSlotKey ?? disc.slotKey
+  const { rarity = 'S', level = 0, slotKey } = disc
+  const allowUpload = !!onShowForUpload
   const showDetails = !!disc.setKey && !!slotKey
 
   const {
@@ -324,7 +321,7 @@ export function DiscEditorBody({
     startCapture: startGameCapture,
     stopCapture,
   } = useGameCapture({
-    onShow,
+    onShow: onShowForUpload,
     onCapture: addCapture,
     queueBusy,
     onCycleTick: commitCaptureScan,
@@ -523,8 +520,7 @@ export function DiscEditorBody({
                   // A scan can leave a saved disc without a set. The choice
                   // stays open until the disc is saved.
                   disabled={
-                    disableSet ||
-                    (!!disc.id && !!disc.setKey && !scannedData?.setMissing)
+                    !!disc.id && !!disc.setKey && !scannedData?.setMissing
                   }
                   size="small"
                   discSetKey={disc.setKey ?? ''}
@@ -571,7 +567,7 @@ export function DiscEditorBody({
                         aria-pressed={sk === slotKey}
                         color={sk === slotKey ? 'success' : 'primary'}
                         onClick={() => setDisc({ slotKey: sk })}
-                        disabled={!!disc.id || !!fixedSlotKey}
+                        disabled={!!disc.id}
                         sx={{
                           flex: '1 0 44px',
                           minWidth: 44,

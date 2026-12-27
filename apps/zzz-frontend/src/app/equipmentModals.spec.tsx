@@ -231,11 +231,18 @@ it('sorts the discs to swap in the order of the Discs page, after the equipped o
   ])
 })
 
-it('shows the full count in both swap dialogs, including totals and filtered totals', async () => {
+it('pages both swap dialogs and resets the count when filters change', async () => {
+  let loadMore: () => void
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      observe() {}
+      constructor(
+        private report: (entries: { isIntersecting: boolean }[]) => void
+      ) {}
+      observe(target: Element) {
+        expect(target.isConnected).toBe(true)
+        loadMore = () => this.report([{ isIntersecting: true }])
+      }
       disconnect() {}
     }
   )
@@ -272,6 +279,10 @@ it('shows the full count in both swap dialogs, including totals and filtered tot
   // Filtering to rank A leaves 2 of 8 slot-4 discs and exercises a "/" total.
   fireEvent.click(within(discDialog).getByRole('button', { name: /^A\b/ }))
   expect(discDialog.textContent).toContain('Showing 2 out of 2/8 Discs')
+  fireEvent.click(within(discDialog).getByRole('button', { name: /^A\b/ }))
+  expect(discDialog.textContent).toContain('Showing 6 out of 8 Discs')
+  act(() => loadMore())
+  expect(discDialog.textContent).toContain('Showing 8 out of 8 Discs')
   discView.unmount()
 
   for (let i = 0; i < 8; i++)
@@ -293,6 +304,8 @@ it('shows the full count in both swap dialogs, including totals and filtered tot
   )
   const wengineDialog = screen.getByRole('dialog', { name: 'Swap W-Engine' })
   expect(wengineDialog.textContent).toContain('Showing 6 out of 8 W-Engines')
+  act(() => loadMore())
+  expect(wengineDialog.textContent).toContain('Showing 8 out of 8 W-Engines')
 })
 
 it('finds a swap candidate by display name and by the previous compact key', () => {
@@ -404,6 +417,29 @@ async function openAgentEditor() {
   return db
 }
 const agentEditor = () => screen.getByRole('dialog', { name: 'Edit Anby' })
+
+it('remembers disc filters separately for each slot in the Agent editor', async () => {
+  const db = await openAgentEditor()
+  act(() => {
+    for (const slot of ['5', '6'] as const) {
+      addDisc(db, slot, { substats: [] })
+      addDisc(db, slot, { rarity: 'A', substats: [] })
+    }
+  })
+  async function open(slot: string) {
+    const name = `Choose a Drive Disc for slot ${slot}`
+    fireEvent.click(within(agentEditor()).getByRole('button', { name }))
+    return within(await screen.findByRole('dialog', { name }))
+  }
+  const fifth = await open('5')
+  fireEvent.click(fifth.getByRole('button', { name: /^A\b/ }))
+  expect(fifth.getAllByAltText('Disc Piece Image')).toHaveLength(1)
+  fireEvent.click(fifth.getByRole('button', { name: 'Close' }))
+  const sixth = await open('6')
+  expect(sixth.getAllByAltText('Disc Piece Image')).toHaveLength(2)
+  fireEvent.click(sixth.getByRole('button', { name: 'Close' }))
+  expect((await open('5')).getAllByAltText('Disc Piece Image')).toHaveLength(1)
+})
 
 function undoFromKeyboard(notice: HTMLElement) {
   const undo = within(notice).getByRole('button', { name: 'Undo' })

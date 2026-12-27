@@ -1,4 +1,3 @@
-import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import { lazy, Suspense, useDeferredValue, useEffect, useRef } from 'react'
 
@@ -13,24 +12,22 @@ const Editor = lazy(() =>
 export type DiscEditorProps = {
   disc: Partial<ICachedDisc>
   show: boolean
-  allowUpload?: boolean
-  onShow: () => void
+  /** Enables scanning and opens the editor for pasted screenshots. */
+  onShowForUpload?: () => void
   onClose: () => void
   allowEmpty?: boolean
-  disableSet?: boolean
-  fixedSlotKey?: DiscSlotKey
   cancelEdit?: () => void
 }
 
 type Upload = (files: File[]) => void
 
 export function DiscEditor(props: DiscEditorProps) {
-  const { allowUpload, onShow, show } = props
+  const { onShowForUpload, show } = props
   const pending = useRef<File[]>([])
   const upload = useRef<Upload | null>(null)
 
   useEffect(() => {
-    if (!allowUpload) return
+    if (!onShowForUpload) return
     const paste = (event: ClipboardEvent) => {
       const target = event.target
       if (
@@ -48,12 +45,12 @@ export function DiscEditor(props: DiscEditorProps) {
       if (upload.current) upload.current(files)
       else {
         pending.current.push(...files)
-        if (!show) onShow()
+        if (!show) onShowForUpload()
       }
     }
     window.addEventListener('paste', paste)
     return () => window.removeEventListener('paste', paste)
-  }, [allowUpload, onShow, show])
+  }, [onShowForUpload, show])
 
   // Keep the resolved boundary visible while the editor chunk loads. A new
   // fallback on the click would delay the first paint even on a fast import.

@@ -9,25 +9,18 @@ import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   CompactDiscCard,
   DiscSetCardCompact,
+  DiscSwapModal,
 } from '@genshin-optimizer/zzz/ui/disc'
 import {
   gearSlotAttribute,
   useGearMoves,
 } from '@genshin-optimizer/zzz/ui/gear-move'
-import { CompactWengineCard } from '@genshin-optimizer/zzz/ui/wengine'
+import {
+  CompactWengineCard,
+  WengineSwapModal,
+} from '@genshin-optimizer/zzz/ui/wengine'
 import { Box } from '@mui/material'
-import { lazy, Suspense, useState } from 'react'
-
-const DiscSwapModal = lazy(() =>
-  import('@genshin-optimizer/zzz/ui/disc-swap').then(({ DiscSwapModal }) => ({
-    default: DiscSwapModal,
-  }))
-)
-const WengineSwapModal = lazy(() =>
-  import('@genshin-optimizer/zzz/ui/wengine-swap').then(
-    ({ WengineSwapModal }) => ({ default: WengineSwapModal })
-  )
-)
+import { Suspense, useState } from 'react'
 
 /**
  * Each tile opens the swap dialog of its own slot. A locked inventory can only

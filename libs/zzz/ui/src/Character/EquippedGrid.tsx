@@ -1,163 +1,95 @@
 import { ImgIcon } from '@genshin-optimizer/common/ui'
 import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
-import type { DiscSlotKey, SpecialtyKey } from '@genshin-optimizer/zzz/consts'
-import { allSpecialtyKeys } from '@genshin-optimizer/zzz/consts'
+import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
-  CharacterContext,
+  useCharacterContext,
   useDisc,
   useDiscs,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
-import { Box, Button, Grid, Stack, Tooltip } from '@mui/material'
+import { Button, Grid, Stack, Tooltip } from '@mui/material'
 import {
   type ComponentProps,
-  lazy,
   memo,
   Suspense,
   useCallback,
-  useContext,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DiscCardObj, DiscEditor, DiscEditorSnackbarProvider } from '../Disc'
+import {
+  DiscCardObj,
+  DiscEditor,
+  DiscEditorSnackbarProvider,
+  DiscSwapModal,
+} from '../Disc'
 import { gearSlotAttribute, useGearMoves } from '../GearMove'
-import { WengineCardObj } from '../Wengine'
+import { WengineCardObj, WengineSwapModal } from '../Wengine'
 import { WengineEditor } from '../Wengine/lazy'
 
-const DiscSwapModal = lazy(() =>
-  import('../Disc/DiscSwapModal.js').then(({ DiscSwapModal }) => ({
-    default: DiscSwapModal,
-  }))
-)
-const WengineSwapModal = lazy(() =>
-  import('../Wengine/WengineSwapModal.js').then(({ WengineSwapModal }) => ({
-    default: WengineSwapModal,
-  }))
-)
-
-// Keep filters after the first visit without loading a dialog per empty slot.
-function useSwapDialog(
-  props:
-    | Omit<ComponentProps<typeof WengineSwapModal>, 'show' | 'onClose'>
-    | Omit<ComponentProps<typeof DiscSwapModal>, 'show' | 'onClose'>
-) {
-  const [show, setShow] = useState<boolean>()
-  const onClose = () => setShow(false)
-  const dialog = show !== undefined && (
-    <Suspense fallback={null}>
-      {'slotKey' in props ? (
-        <DiscSwapModal {...props} show={show} onClose={onClose} />
-      ) : (
-        <WengineSwapModal {...props} show={show} onClose={onClose} />
-      )}
-    </Suspense>
-  )
-  return [() => setShow(true), dialog] as const
-}
-
-const columns = {
-  xs: 1,
-  sm: 2,
-  md: 2,
-  lg: 3,
-  xl: 3,
-} as const
-
 export function EquippedGrid() {
-  const character = useContext(CharacterContext)
-  const characterKey = character?.key
+  const { key, equippedDiscs, equippedWengine } = useCharacterContext()!
   const { equip } = useGearMoves()
-  const setWengine = useCallback(
-    (id: string) => characterKey && equip(characterKey, 'wengine', id),
-    [characterKey, equip]
-  )
-  const setDisc = useCallback(
-    (slotKey: DiscSlotKey, id: string | null) =>
-      characterKey && equip(characterKey, slotKey, id),
-    [characterKey, equip]
-  )
-  const [discIdToEdit, setDiscIdToEdit] = useState<string | undefined>()
-  const [editWengineId, setEditorWengineId] = useState('')
-  const onEditWengine = useCallback((id: string) => {
-    setEditorWengineId(id)
-  }, [])
-  const wengine = useWengine(character?.equippedWengine)
-  const characterType = character
-    ? getCharacterMeta(character.key).specialty
-    : allSpecialtyKeys[0]
-  const discs = useDiscs(character?.equippedDiscs)
+  const discs = useDiscs(equippedDiscs)
+  const wengine = useWengine(equippedWengine)
+  const [discIdToEdit, setDiscIdToEdit] = useState<string>()
+  const [editWengineId, setEditWengineId] = useState('')
   const disc = useDisc(discIdToEdit)
+  const closeDisc = () => setDiscIdToEdit(undefined)
+  const setDisc = useCallback(
+    (slotKey: DiscSlotKey, id: string | null) => equip(key, slotKey, id),
+    [key, equip]
+  )
+  const engine = {
+    wengineId: wengine?.id ?? '',
+    wengineTypeKey: getCharacterMeta(key).specialty,
+    onChangeId: (id: string) => equip(key, 'wengine', id),
+  }
 
   return (
     <DiscEditorSnackbarProvider>
-      <Box>
-        <Stack spacing={2}>
-          <Suspense fallback={false}>
-            {editWengineId && (
-              <WengineEditor
-                wengineId={editWengineId}
-                footer
-                onClose={() => setEditorWengineId('')}
-                extraButtons={
-                  <LargeWeaponSwapButton
-                    wengineId={wengine?.id || ''}
-                    wengineTypeKey={characterType}
-                    onChangeId={setWengine}
-                  />
-                }
-              />
-            )}
-          </Suspense>
-          <Suspense fallback={false}>
-            {disc && (
-              <DiscEditor
-                disc={disc}
-                show={!!discIdToEdit}
-                onShow={() => setDiscIdToEdit(discIdToEdit)}
-                onClose={() => setDiscIdToEdit(undefined)}
-                cancelEdit={() => setDiscIdToEdit(undefined)}
-              />
-            )}
-          </Suspense>
-          <Box>
-            {wengine?.id ? (
-              <WengineCardObj
-                wengine={wengine}
-                onEdit={() => onEditWengine(wengine.id)}
-                extraButtons={
-                  <WengineSwapButton
-                    wengineId={wengine.id}
-                    wengineTypeKey={characterType}
-                    onChangeId={setWengine}
-                  />
-                }
-              />
-            ) : (
-              <WeaponSwapCard
-                wengineId=""
-                wengineTypeKey={characterType}
-                onChangeId={setWengine}
-              />
-            )}
-          </Box>
-          <Box>
-            <Grid columns={columns} container spacing={1}>
-              {Object.entries(discs).map(([slotKey, disc]) => (
-                <EquippedDiscSlot
-                  key={slotKey}
-                  slotKey={slotKey}
-                  disc={disc}
-                  setDisc={setDisc}
-                  onEdit={setDiscIdToEdit}
-                />
-              ))}
-            </Grid>
-          </Box>
-        </Stack>
-      </Box>
+      <Suspense fallback={null}>
+        {editWengineId && (
+          <WengineEditor
+            wengineId={editWengineId}
+            footer
+            onClose={() => setEditWengineId('')}
+            extraButtons={<SwapButton target={engine} editor />}
+          />
+        )}
+      </Suspense>
+      {disc && (
+        <DiscEditor
+          disc={disc}
+          show
+          onClose={closeDisc}
+          cancelEdit={closeDisc}
+        />
+      )}
+      <Stack spacing={2}>
+        {wengine ? (
+          <WengineCardObj
+            wengine={wengine}
+            onEdit={() => setEditWengineId(wengine.id)}
+            extraButtons={<SwapButton target={engine} />}
+          />
+        ) : (
+          <SwapButton target={engine} />
+        )}
+        <Grid columns={{ xs: 1, sm: 2, lg: 3 }} container spacing={1}>
+          {Object.entries(discs).map(([slotKey, disc]) => (
+            <EquippedDiscSlot
+              key={slotKey}
+              slotKey={slotKey}
+              disc={disc}
+              setDisc={setDisc}
+              onEdit={setDiscIdToEdit}
+            />
+          ))}
+        </Grid>
+      </Stack>
     </DiscEditorSnackbarProvider>
   )
 }
@@ -174,181 +106,96 @@ const EquippedDiscSlot = memo(function EquippedDiscSlot({
   setDisc: (slotKey: DiscSlotKey, id: string | null) => void
   onEdit: (id: string) => void
 }) {
-  function change(id: string | null) {
-    setDisc(slotKey, id)
-  }
+  const swap = (
+    <SwapButton
+      target={{
+        disc,
+        slotKey,
+        onChangeId: (id: string | null) => setDisc(slotKey, id),
+      }}
+    />
+  )
   return (
     <Grid size={1}>
-      {disc?.id ? (
+      {disc ? (
         <DiscCardObj
           disc={disc}
-          extraButtons={
-            <DiscSwapButtonButton
-              disc={disc}
-              slotKey={slotKey}
-              onChangeId={change}
-            />
-          }
+          extraButtons={swap}
           onEdit={() => onEdit(disc.id)}
         />
       ) : (
-        <DiscSwapCard slotKey={slotKey} onChangeId={change} />
+        swap
       )}
     </Grid>
   )
 })
 
-export function WeaponSwapCard({
-  wengineId,
-  wengineTypeKey,
-  onChangeId,
-}: {
-  wengineId: string
-  wengineTypeKey: SpecialtyKey
-  onChangeId: (id: string) => void
-}) {
-  const [onOpen, dialog] = useSwapDialog({
-    wengineId,
-    wengineTypeKey,
-    onChangeId,
-  })
-  const { t } = useTranslation('page_characters')
-  return (
-    <>
-      <Button
-        {...gearSlotAttribute('wengine')}
-        fullWidth
-        onClick={onOpen}
-        color="info"
-        startIcon={<ImgIcon src={specialtyDefIcon(wengineTypeKey)} />}
-        sx={{ minHeight: 56, color: 'common.black' }}
-      >
-        {t('tabEquip.chooseWengine')}
-      </Button>
-      {dialog}
-    </>
-  )
-}
+type SwapTarget =
+  | Omit<ComponentProps<typeof WengineSwapModal>, 'show' | 'onClose'>
+  | Omit<ComponentProps<typeof DiscSwapModal>, 'show' | 'onClose'>
 
-export function DiscSwapCard({
-  slotKey,
-  onChangeId,
+function SwapButton({
+  target,
+  editor,
 }: {
-  slotKey: DiscSlotKey
-  onChangeId: (id: string | null) => void
-}) {
-  const [onOpen, dialog] = useSwapDialog({
-    disc: undefined,
-    slotKey,
-    onChangeId,
-  })
-  const { t } = useTranslation('page_characters')
-  return (
-    <>
-      <Button
-        {...gearSlotAttribute(slotKey)}
-        fullWidth
-        onClick={onOpen}
-        color="info"
-        sx={{ minHeight: 56, height: '100%', color: 'common.black' }}
-      >
-        {t('tabEquip.chooseDisc', { slotKey })}
-      </Button>
-      {dialog}
-    </>
-  )
-}
-function DiscSwapButtonButton({
-  disc,
-  slotKey,
-  onChangeId,
-}: {
-  disc: ICachedDisc
-  slotKey: DiscSlotKey
-  onChangeId: (id: string | null) => void
+  target: SwapTarget
+  editor?: boolean
 }) {
   const { t } = useTranslation('page_characters')
-  const [onOpen, dialog] = useSwapDialog({ disc, slotKey, onChangeId })
+  // Mount on first use and keep this slot's filters across closes.
+  const [show, setShow] = useState<boolean>()
+  const onClose = () => setShow(false)
+  const isDisc = 'slotKey' in target
+  const equipped = isDisc ? target.disc : target.wengineId
+  const button = {
+    ...gearSlotAttribute(isDisc ? target.slotKey : 'wengine'),
+    onClick: () => setShow(true),
+    color: 'info',
+  } as const
+  const swapLabel = isDisc
+    ? t('tabEquip.swapDisc', { slotKey: target.slotKey })
+    : t('tabEquip.swapWengine')
   return (
     <>
-      <Tooltip
-        title={t('tabEquip.swapDisc', { slotKey })}
-        placement="top"
-        arrow
-      >
-        <Button
-          {...gearSlotAttribute(slotKey)}
-          color="info"
-          size="small"
-          onClick={onOpen}
-        >
-          <SwapHorizIcon />
+      {editor ? (
+        <Button {...button} startIcon={<SwapHorizIcon />}>
+          {swapLabel}
         </Button>
-      </Tooltip>
-      {dialog}
-    </>
-  )
-}
-
-function WengineSwapButton({
-  wengineId,
-  wengineTypeKey,
-  onChangeId,
-}: {
-  wengineId: string
-  wengineTypeKey: SpecialtyKey
-  onChangeId: (id: string) => void
-}) {
-  const { t } = useTranslation('page_characters')
-
-  const [onOpen, dialog] = useSwapDialog({
-    wengineId,
-    wengineTypeKey,
-    onChangeId,
-  })
-  return (
-    <>
-      <Tooltip title={t('tabEquip.swapWengine')} placement="top" arrow>
+      ) : equipped ? (
+        <Tooltip title={swapLabel} placement="top" arrow>
+          <Button {...button} size="small">
+            <SwapHorizIcon />
+          </Button>
+        </Tooltip>
+      ) : (
         <Button
-          {...gearSlotAttribute('wengine')}
-          color="info"
-          size="small"
-          onClick={onOpen}
+          {...button}
+          fullWidth
+          startIcon={
+            isDisc ? undefined : (
+              <ImgIcon src={specialtyDefIcon(target.wengineTypeKey)} />
+            )
+          }
+          sx={{
+            minHeight: 56,
+            height: isDisc ? '100%' : undefined,
+            color: 'common.black',
+          }}
         >
-          <SwapHorizIcon />
+          {isDisc
+            ? t('tabEquip.chooseDisc', { slotKey: target.slotKey })
+            : t('tabEquip.chooseWengine')}
         </Button>
-      </Tooltip>
-      {dialog}
-    </>
-  )
-}
-
-function LargeWeaponSwapButton({
-  wengineId,
-  wengineTypeKey,
-  onChangeId,
-}: {
-  wengineId: string
-  wengineTypeKey: SpecialtyKey
-  onChangeId: (id: string) => void
-}) {
-  const { t } = useTranslation('page_characters')
-  const [onOpen, dialog] = useSwapDialog({
-    wengineId,
-    wengineTypeKey,
-    onChangeId,
-  })
-  return (
-    <>
-      <Button
-        {...gearSlotAttribute('wengine')}
-        color="info"
-        onClick={onOpen}
-        startIcon={<SwapHorizIcon />}
-      >
-        {t('tabEquip.swapWengine')}
-      </Button>
-      {dialog}
+      )}
+      {show !== undefined && (
+        <Suspense fallback={null}>
+          {isDisc ? (
+            <DiscSwapModal {...target} show={show} onClose={onClose} />
+          ) : (
+            <WengineSwapModal {...target} show={show} onClose={onClose} />
+          )}
+        </Suspense>
+      )}
     </>
   )
 }

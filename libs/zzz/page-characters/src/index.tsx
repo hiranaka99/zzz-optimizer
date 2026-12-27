@@ -410,10 +410,7 @@ function Roster({ requestedKey }: { requestedKey: CharacterKey | undefined }) {
       </Suspense>
       {filteredCharKeys.length !== charKeysToShow.length && (
         <Skeleton
-          ref={(node) => {
-            if (!node) return
-            setTriggerElement(node)
-          }}
+          ref={setTriggerElement}
           sx={{ borderRadius: 1 }}
           variant="rectangular"
           width="100%"

@@ -15,7 +15,7 @@ export function useGameCapture({
   queueBusy,
   onCycleTick,
 }: {
-  onShow: () => void
+  onShow?: () => void
   onCapture: (panel: CaptureFrame) => void
   queueBusy: boolean
   onCycleTick: () => CycleTickResult
@@ -111,7 +111,7 @@ export function useGameCapture({
         { once: true }
       )
       sessionRef.current.readFrame = createFrameReader(stream, signal)
-      onShow()
+      onShow?.()
       scheduleCycleTimer()
 
       const videoTrack = stream.getVideoTracks()[0]

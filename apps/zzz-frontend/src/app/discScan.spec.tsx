@@ -199,10 +199,9 @@ async function openEditor(saved?: IDisc) {
           <DiscEditorSnackbarProvider>
             <DiscEditor
               allowEmpty
-              allowUpload
               disc={edited}
               show
-              onShow={() => {}}
+              onShowForUpload={() => {}}
               onClose={() => {}}
             />
           </DiscEditorSnackbarProvider>

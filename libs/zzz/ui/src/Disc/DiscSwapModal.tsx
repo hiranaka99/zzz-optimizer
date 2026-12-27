@@ -1,10 +1,8 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
-import { useMediaQueryUp } from '@genshin-optimizer/common/react-util'
 import {
   CardThemed,
   ModalWrapper,
   ShowingItem,
-  useInfScroll,
 } from '@genshin-optimizer/common/ui'
 import { filterFunction } from '@genshin-optimizer/common/util'
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
@@ -19,26 +17,21 @@ import {
   initialDiscFilterOption,
 } from '@genshin-optimizer/zzz/util'
 import CloseIcon from '@mui/icons-material/Close'
-import RemoveCircleIcon from '@mui/icons-material/RemoveCircle'
 import {
   Box,
-  CardActionArea,
   CardContent,
   Divider,
-  Grid,
   IconButton,
   Skeleton,
   Typography,
 } from '@mui/material'
-import { Suspense, useCallback, useMemo, useReducer } from 'react'
-import { flushSync } from 'react-dom'
+import { Suspense, useMemo, useReducer } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GearMoveOutlet } from '../GearMove'
+import { SwapGrid, swapIds, useSwapList } from '../GearMove/SwapGrid'
 import { DiscCardObj } from './DiscCard'
 import { DiscFilterPanel } from './DiscFilterDisplay'
 import { DiscSortButton, useDiscSort } from './DiscSort'
-
-const numToShowMap = { xs: 2 * 3, sm: 2 * 3, md: 3 * 3, lg: 4 * 3, xl: 4 * 3 }
 
 type DiscSwapModalProps = {
   disc: ICachedDisc | undefined
@@ -69,7 +62,6 @@ function DiscSwapModalBody({
   disc,
   onChangeId,
   slotKey,
-  show,
   onClose,
   changes,
   filterOptionDispatch,
@@ -89,8 +81,6 @@ function DiscSwapModalBody({
     [changes, slotKey]
   )
 
-  const brPt = useMediaQueryUp()
-
   const allDiscs = useDataManagerValues(database.discs)
   const totalDiscNum = useMemo(
     () =>
@@ -101,48 +91,29 @@ function DiscSwapModalBody({
     [allDiscs, slotKey]
   )
   const compareDiscs = useDiscSort(useDisplayDisc())
-  const discsIds = useMemo(() => {
-    const filterFunc = filterFunction(filterOption, discFilterConfigs)
-    let discsIds = allDiscs
-      .filter(filterFunc)
-      .sort(compareDiscs)
-      .map((disc) => disc.id)
-    if (discId && database.discs.get(discId)) {
-      // always show discId first if it exists
-      discsIds = discsIds.filter((id) => id !== discId)
-      discsIds.unshift(discId)
-    }
-    return discsIds
-  }, [filterOption, allDiscs, compareDiscs, discId, database.discs])
-
-  const { numShow, setTriggerElement } = useInfScroll(
-    numToShowMap[brPt],
-    discsIds.length
+  const discIds = useMemo(
+    () =>
+      swapIds(
+        allDiscs,
+        discId,
+        filterFunction(filterOption, discFilterConfigs),
+        compareDiscs
+      ),
+    [allDiscs, discId, filterOption, compareDiscs]
   )
-
-  const discIdsToShow = useMemo(
-    () => discsIds.slice(0, numShow),
-    [discsIds, numShow]
+  const { visibleIds, select, loadMore } = useSwapList(
+    discIds,
+    onClose,
+    onChangeId
   )
-
   const totalShowing =
-    discsIds.length !== totalDiscNum
-      ? `${discsIds.length}/${totalDiscNum}`
-      : `${totalDiscNum}`
-
-  const setSwapDiscId = useCallback(
-    (swapDiscId: string | null) => {
-      // The new piece can suspend the page to load its sheet. A dialog that is
-      // still open then hides the message about the swap from screen readers.
-      flushSync(onClose)
-      onChangeId(swapDiscId)
-    },
-    [onChangeId, onClose]
-  )
+    discIds.length !== totalDiscNum
+      ? `${discIds.length}/${totalDiscNum}`
+      : String(totalDiscNum)
 
   return (
     <ModalWrapper
-      open={show}
+      open
       onClose={onClose}
       containerProps={{
         maxWidth: 'xl',
@@ -181,16 +152,15 @@ function DiscSwapModalBody({
               allDiscs={allDiscs}
               filterOption={filterOption}
               filterOptionDispatch={filterOptionDispatch}
-              filteredIds={discsIds}
+              filteredIds={discIds}
               disableSlotFilter
             />
           </Suspense>
         </CardContent>
         <Divider />
-        <CardContent>
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Box
             sx={{
-              pb: 1,
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'flex-end',
@@ -198,96 +168,33 @@ function DiscSwapModalBody({
             }}
           >
             <ShowingItem
-              numShowing={discIdsToShow.length}
+              numShowing={visibleIds.length}
               total={totalShowing}
               t={t}
               namespace="disc"
             />
             <DiscSortButton />
           </Box>
-          <Box
-            sx={{
-              mt: 1,
-            }}
+          <Suspense
+            fallback={
+              <Skeleton variant="rectangular" width="100%" height={1000} />
+            }
           >
-            <Suspense
-              fallback={
-                <Skeleton variant="rectangular" width="100%" height={1000} />
-              }
+            <SwapGrid
+              ids={visibleIds}
+              equippedId={discId}
+              unequipLabel={t('disc:button.unequipDisc')}
+              onUnequip={() => select(null)}
             >
-              <Grid
-                container
-                spacing={1}
-                columns={{ xs: 1, sm: 2, md: 3, lg: 4 }}
-              >
-                {/* only show "unequip" when a disc is equipped */}
-                {discId && (
-                  <Grid size={1}>
-                    <CardThemed
-                      bgt="light"
-                      sx={{ width: '100%', height: '100%' }}
-                    >
-                      <CardActionArea
-                        sx={{
-                          width: '100%',
-                          height: '100%',
-                          display: 'flex',
-                          justifyContent: 'center',
-                          alignItems: 'center',
-                        }}
-                        onClick={() => setSwapDiscId(null)}
-                      >
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                          }}
-                        >
-                          <RemoveCircleIcon sx={{ fontSize: '10em' }} />
-                          <Typography>
-                            {t('disc:button.unequipDisc')}
-                          </Typography>
-                        </Box>
-                      </CardActionArea>
-                    </CardThemed>
-                  </Grid>
-                )}
-                {discIdsToShow.map((id) => (
-                  <Grid
-                    key={id}
-                    sx={(theme) => ({
-                      ...(discId === id && {
-                        '> .MuiCard-root': {
-                          outline: `${theme.spacing(0.5)} solid ${
-                            theme.palette.warning.main
-                          }`,
-                        },
-                      }),
-                    })}
-                    size={1}
-                  >
-                    <DiscCardObj
-                      disc={database.discs.get(id)!}
-                      onClick={discId === id ? undefined : setSwapDiscId}
-                    />
-                  </Grid>
-                ))}
-              </Grid>
-            </Suspense>
-          </Box>
-          {discsIds.length !== discIdsToShow.length && (
-            <Skeleton
-              ref={(node) => {
-                if (!node) return
-                setTriggerElement(node)
-              }}
-              sx={{ borderRadius: 1, mt: 1 }}
-              variant="rectangular"
-              width="100%"
-              height={100}
-            />
-          )}
+              {(id, selected) => (
+                <DiscCardObj
+                  disc={database.discs.get(id)!}
+                  onClick={selected ? undefined : select}
+                />
+              )}
+            </SwapGrid>
+          </Suspense>
+          {loadMore}
         </CardContent>
         <GearMoveOutlet />
       </CardThemed>
