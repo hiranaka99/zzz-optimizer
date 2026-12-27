@@ -29,7 +29,7 @@ Previews and staged equipment changes stay in memory until confirmation. Ordinar
 
 Collection subscribers use `followStore` to read one final snapshot per manager after a batch. Per-item listeners such as import counters use `followAny` and still receive every change. Edit batches publish snapshots after the metadata update. Live Import and build equips wait for the storage transaction to succeed before publishing.
 
-The Drive Disc storage parser compares canonical JSON tokens while applying the disc rules. Its field order must agree with `DiscDataManager.deCache` because Live Import and build equips compare stored strings before committing. Clean records retain the original string for later backups. Hydration attaches gear to each Agent before freezing the completed record.
+Live Import and build equips compare stored strings before committing. A saved Drive Disc needs repair when its validated JSON differs from the stored text. Clean records retain the original string for later backups. Hydration attaches gear to each Agent before freezing the completed record.
 
 ## Database startup and first Settings visit
 

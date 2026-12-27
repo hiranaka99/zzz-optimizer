@@ -12,15 +12,12 @@ import {
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { z } from 'zod'
 import {
-  agentId,
-  discId,
   type LiveSnapshot,
   liveAgent,
   liveDisc,
   liveSnapshot,
   liveWengine,
   uniqueEquipment,
-  wengineId,
 } from '../../lib/liveImport/schema'
 
 // Fetcher can know catalog entries that this version cannot yet import.
@@ -56,7 +53,7 @@ function check(rows: Rows) {
   const mismatch = rows.agents.some(
     ({ key, specialty }) =>
       agents.has(key) &&
-      getCharacterMeta(key as CharacterKey)?.specialty !== specialty
+      getCharacterMeta(key as CharacterKey).specialty !== specialty
   )
   if (mismatch) return 'invalid'
   return unknownKeys(rows).length ? 'unknown' : 'known'
@@ -89,14 +86,11 @@ export function inventory(input: unknown) {
 const { protocolVersion, runId, captureSession, seq, account } =
   liveSnapshot.shape
 
-function section<T extends z.ZodType<{ id: string }>>(
-  item: T,
-  id: z.ZodString
-) {
+function section<T extends z.ZodObject<{ id: z.ZodString }>>(item: T) {
   return z
     .strictObject({
       upsert: z.array(item).optional(),
-      remove: z.array(id).optional(),
+      remove: z.array(item.shape.id).optional(),
     })
     .refine(
       ({ upsert = [], remove = [] }) =>
@@ -114,9 +108,9 @@ const delta = z
     account,
     type: z.literal('delta'),
     baseSeq: seq,
-    discs: section(liveDisc, discId),
-    wengines: section(liveWengine, wengineId),
-    agents: section(liveAgent, agentId),
+    discs: section(liveDisc),
+    wengines: section(liveWengine),
+    agents: section(liveAgent),
   })
   .refine(
     (d) =>
@@ -189,7 +183,7 @@ export function trackInventory(initial: LiveSnapshot) {
     seq = changes.seq
     function update<T extends Rows[keyof Rows][number]>(
       items: Map<string, T>,
-      section?: { upsert?: T[] | undefined; remove?: string[] | undefined }
+      section?: { upsert?: T[]; remove?: string[] }
     ) {
       function detach(id: string) {
         const old = items.get(id)

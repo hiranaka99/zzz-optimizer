@@ -110,10 +110,6 @@ function withAddedDate(obj: Record<string, unknown>, disc: IDisc): IDisc {
   return disc
 }
 
-export function validateDisc(obj: unknown): IDisc | undefined {
-  return readDisc(obj)?.disc
-}
-
 export type StoredDiscResult =
   | { disc: IDisc; repaired: boolean; unknown?: false }
   | { disc?: never; repaired?: never; unknown: true }
@@ -128,10 +124,11 @@ export function parseStoredDisc(raw: string): StoredDiscResult | undefined {
   }
   if (!isRecord(obj)) return undefined
   if (hasUnknownDiscValue(obj)) return { unknown: true }
-  return readDisc(obj, raw)
+  const disc = validateDisc(obj)
+  return disc ? { disc, repaired: JSON.stringify(disc) !== raw } : undefined
 }
 
-function readDisc(obj: unknown, raw?: string) {
+export function validateDisc(obj: unknown): IDisc | undefined {
   if (!isRecord(obj)) return undefined
   const set = setKey(obj['setKey'])
   const slot = slotKey(obj['slotKey'])
@@ -143,74 +140,21 @@ function readDisc(obj: unknown, raw?: string) {
   const owner = location(obj['location'])
   const lock = obj['lock'] === true
   const trash = obj['trash'] === true
-  const addedDate = obj['addedDate']
-
-  // All strings here are enum keys without JSON escapes. Compare tokens as
-  // we go, including key order, whitespace and numeric spelling, without
-  // constructing a second copy of the serialized disc.
-  let offset = 0
-  function match(token: string) {
-    if (raw === undefined) return
-    if (raw.startsWith(token, offset)) offset += token.length
-    else raw = undefined
-  }
-  if (raw !== undefined) {
-    match('{"setKey":"')
-    match(set)
-    match('","rarity":"')
-    match(rank)
-    match('","level":')
-    match(String(level))
-    match(',"slotKey":"')
-    match(slot)
-    match('","mainStatKey":"')
-    match(main)
-    match('","substats":[')
-  }
   const rows = obj['substats']
-  // Only storage reads own the JSON.parse result. Compact those rows in
-  // place and retain each canonical substat. Imports must stay isolated.
-  const substats: ISubstat[] =
-    raw !== undefined && Array.isArray(rows) ? rows : []
-  let count = 0
-  let conflict = false
+  const substats: ISubstat[] = []
   if (Array.isArray(rows)) {
     for (const row of rows) {
       // A malformed element resets the entire array, including conflicts.
       if (!isRecord(row)) {
-        count = 0
-        conflict = false
-        raw = undefined
+        substats.length = 0
         break
       }
       const key = substatKey(row['key'])
       const upgrades = boundedNumber(row['upgrades'], 0, 6)
-      if (!key || !upgrades) continue
-      if (key === main) conflict = true
-      if (raw !== undefined) {
-        match(count ? ',{"key":"' : '{"key":"')
-        match(key)
-        match('","upgrades":')
-        match(String(upgrades))
-        match('}')
-      }
-      substats[count++] =
-        raw === undefined ? { key, upgrades } : (row as ISubstat)
+      if (key && upgrades) substats.push({ key, upgrades })
     }
   }
-  if (conflict) return undefined
-  substats.length = count
-  if (raw !== undefined) {
-    match('],"location":"')
-    match(owner)
-    match('","lock":')
-    match(String(lock))
-    match(',"trash":')
-    match(String(trash))
-    if (isTimestamp(addedDate)) match(`,"addedDate":${addedDate}`)
-    match('}')
-  }
-  if (offset === raw?.length) return { disc: obj as IDisc, repaired: false }
+  if (substats.some(({ key }) => key === main)) return undefined
   const disc: IDisc = {
     setKey: set,
     rarity: rank,
@@ -222,7 +166,7 @@ function readDisc(obj: unknown, raw?: string) {
     lock,
     trash,
   }
-  return { disc: withAddedDate(obj, disc), repaired: true }
+  return withAddedDate(obj, disc)
 }
 
 const discValidationBaseSchema = z.object({
