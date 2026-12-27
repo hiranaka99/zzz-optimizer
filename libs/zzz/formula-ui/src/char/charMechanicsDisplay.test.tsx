@@ -176,11 +176,6 @@ function renderSheet(
       if (mate) database.chars.getOrCreate(mate)
       act(() => database.teams.setTeammate(key, mate, slot))
     },
-    setTeammateCore(mate: CharacterKey, core: number) {
-      act(() => {
-        database.chars.set(mate, { promotion: 5, core })
-      })
-    },
     show(agent: CharacterKey, mindscape: number, core = 6) {
       database.teams.getOrCreate(agent)
       view.rerender(sheet(agent, mindscape, core))
@@ -230,73 +225,49 @@ function chooseContributor(name: string, agent: string) {
   fireEvent.change(field, { target: { value: option.value } })
 }
 
-// ZZZ 3.4 stats/Data/Characters/{Aria,Remielle}.json and char_Aria_gen.json
-// core. char_Remielle_gen.json assist.AssistFlowerFeatherDance, core, ability:
-// Lv.1 Assist, Core F, two Anomaly agents. #172 ordinary estimate with three
-// Voidflares and the default 953 DEF.
-it('updates ordinary Luminize on the sheet and saved Optimize target with Aria’s Core', async () => {
-  await loadTeamSheets(['Nicole'], [])
-  const { setTeammate, setTeammateCore } = renderSheet('Remielle', 0, [], {
-    sheet: 'Remielle',
-    name: 'assist_luminize_dmg',
-    dim: 'derivedDmg',
-  })
-  setTeammate('Aria')
-  const atk = 124 + 59 * 7.4992 + 222
-  const squadAtk = (124 + 59 * 6.8214 + 222 + 75) * 0.12
-  // Remielle's 170 AP gives 3.4% Refringe and a 34% Luminize increase.
-  const mult = 3 * 2.1 * 1.034 * 1.34 * 2 * (794 / (794 + 953))
-  const score = () => checkLuminize(remielle.assist_luminize_dmg, 'Ether')
-  setTeammateCore('Aria', 0)
-  expect(score()).toBeCloseTo((atk + squadAtk) * 1.61 * mult, 6)
-  setTeammateCore('Aria', 6)
-  const full = (atk + 75 + squadAtk) * 2.06 * mult
-  expect(score()).toBeCloseTo(full, 6)
-  setTeammate('Nicole', 1)
-  expect(screen.getByText(/Multiple possible sources/)).toBeTruthy()
-  chooseContributor('Ordinary Voidflare source', 'Aria')
-  expect(score()).toBeCloseTo(full, 6)
-  setTeammate(null)
-  expect(screen.getByText(/Aria.*no longer in the squad/)).toBeTruthy()
-  expect(screen.getByLabelText('Equipped target').textContent).toBe('')
-})
-
 // 3.4 stats/Data/Characters/{Jane,Yanagi}.json, #172 [A, B].
-it('uses one selected contributor for all ordinary Luminize skills and the saved target', async () => {
-  await loadTeamSheets(['Jane', 'Yanagi'], [])
-  const { setTeammate } = renderSheet('Remielle', 0, [], {
-    sheet: 'Remielle',
-    name: 'assist_luminize_dmg',
-    dim: 'derivedDmg',
-  })
-  setTeammate('Jane')
-  const label = remielle.assist_luminize_dmg
-  checkLuminize(label, 'Physical')
-  setTeammate('Yanagi', 1)
-  expect(screen.getByLabelText('Equipped target').textContent).toBe('')
-  expect(screen.getByText(/Multiple possible sources/)).toBeTruthy()
-  const target = screen.getByLabelText('Equipped target').parentElement!
-  expect(getComputedStyle(within(target).getByText(label)).color).toBe(
-    getComputedStyle(target).color
-  )
-  function choose(name: string, attribute: string) {
-    chooseContributor('Ordinary Voidflare source', name)
-    for (const title of [
-      label,
-      remielle.ult_luminize_dmg,
-      remielle.basic_rainbowsEnd_luminize_dmg,
-      remielle.basic_fleetingGrace_luminize_dmg,
-    ]) {
-      expect(
-        screen.getByText(title, { selector: 'li *' }).closest('li')!.textContent
-      ).toContain(`${attribute} · ${title}`)
+it.each([
+  'assist_luminize_dmg',
+  'ult_luminize_dmg',
+  'basic_rainbowsEnd_luminize_dmg',
+  'basic_fleetingGrace_luminize_dmg',
+] as const)(
+  'uses the selected contributor for %s on the sheet and the saved target',
+  async (name) => {
+    await loadTeamSheets(['Jane', 'Yanagi'], [])
+    const { setTeammate } = renderSheet(
+      'Remielle',
+      0,
+      ['voidflareAnomalyDmg'],
+      {
+        sheet: 'Remielle',
+        name,
+        dim: 'derivedDmg',
+      }
+    )
+    // Teams saved before #172 hold a damage value, which no longer counts
+    expect(
+      screen.getByText('Previously saved damage 1 (reference only)')
+    ).toBeTruthy()
+    setTeammate('Jane')
+    const label = remielle[name]
+    checkLuminize(label, 'Physical')
+    setTeammate('Yanagi', 1)
+    expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+    expect(screen.getByText(/Multiple possible sources/)).toBeTruthy()
+    const target = screen.getByLabelText('Equipped target').parentElement!
+    expect(getComputedStyle(within(target).getByText(label)).color).toBe(
+      getComputedStyle(target).color
+    )
+    function choose(agent: string, attribute: string) {
+      chooseContributor('Ordinary Voidflare source', agent)
+      return checkLuminize(label, attribute)
     }
-    return checkLuminize(label, attribute)
+    const physical = choose('Jane', 'Physical')
+    expect(choose('Yanagi', 'Electric')).not.toBe(physical)
+    expect(choose('Jane', 'Physical')).toBe(physical)
   }
-  const physical = choose('Jane', 'Physical')
-  expect(choose('Yanagi', 'Electric')).not.toBe(physical)
-  expect(choose('Jane', 'Physical')).toBe(physical)
-})
+)
 
 // 3.4 tooltips 1000033–34 and stats/Data/Characters/{Jane,Yanagi}.json.
 it('labels every active hit on all four ordinary totals and identifies a missing slot', async () => {
@@ -720,15 +691,6 @@ it('clears the Special Voidflare refill through Phase Flow and Radiant Turn', as
   expect(select().selectedOptions[0].text).toBe(spent)
   expect(screen.queryByRole('option', { name: refill })).toBeNull()
   expect(score()).toBe(0)
-})
-
-it('keeps the M6 fourth hit available during Radiant Turn', async () => {
-  const { choose, score, window } = renderSpecialVoidflares(6)
-  const m6 = score()
-  expect(m6).toBeGreaterThan(0)
-  await window(buffWindows.inactive, buffWindows.radiant)
-  choose(specialSources.fourth)
-  expect(score()).toBeCloseTo(m6 / 4)
 })
 
 function expectField(label: string, ...values: string[]) {

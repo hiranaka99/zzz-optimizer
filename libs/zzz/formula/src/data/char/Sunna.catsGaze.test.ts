@@ -256,9 +256,13 @@ it.each([
 
 // HakushinData c89ce79 character/1491.json:1653,1679,1691,1703. M4 already
 // grants 18% DMG. At 2,000 initial ATK Sunna gains 60% personal CRIT DMG.
-it.each(['avg', 'nonCrit'] as const)(
+it.each([
+  ['avg', 1.025],
+  ['nonCrit', 1],
+  ['crit', 1.5],
+] as const)(
   'adds Focused Creation! to all three Cat’s Gaze triggers only (%s)',
-  (mode) => {
+  (mode, crit) => {
     const sunnaAtk = squad([{ key: 'Sunna' }]).initial('Sunna', 'atk')
     const build = (mindscape: number, focusedCreation: number) =>
       squad(
@@ -281,7 +285,6 @@ it.each(['avg', 'nonCrit'] as const)(
     const off = build(6, 0)
     const locked = build(5, 1)
     const active = build(6, 1)
-    const crit = mode === 'avg' ? 1.025 : 1
     for (const { calc, formula } of [off, locked, active]) {
       const dmg = calc === active.calc ? 1.68 : 1.18
       expect(listedTargetValue(calc, key, 'catsGaze')).toBeCloseTo(
@@ -308,6 +311,22 @@ it.each(['avg', 'nonCrit'] as const)(
     )
   }
 )
+
+// HakushinData c89ce79 character/1491.json:292–293,1685: 43.4% at Lv. 1 and
+// 4 points per level. M3 adds two levels.
+it.each([
+  [2, 43.4],
+  [3, 51.4],
+])('raises Mischief Meteor Hammer’s level at M%i', (mindscape, percent) => {
+  const { formula } = squad(
+    [{ key: 'Sunna', ...levelOne, mindscape }],
+    [],
+    'nonCrit'
+  )
+  expect(
+    formula('Sunna', 'BasicAttackMischiefMeteorHammer_0:standardDmg')
+  ).toBeCloseTo(108 * (percent / 100) * (50 / 1003), 6)
+})
 
 it('does not offer Cat’s Gaze to Stun or Support agents', () => {
   const { calc } = squad([{ key: 'Anby' }, { key: 'Sunna' }])

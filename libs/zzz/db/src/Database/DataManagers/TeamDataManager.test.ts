@@ -278,6 +278,33 @@ describe('TeamDataManager', () => {
       return new ZzzDatabase(1, storage, validation).teams.get(key)
     }
 
+    // 3.4 char_Remielle_gen.json core and mindscapes.4
+    it('never revives a refill that Phase Flow canceled, and loads an unknown source as spent', () => {
+      const [refill, spent] = [2, 3]
+      const storage = createTestSandboxStorage()
+      const open = () => new ZzzDatabase(1, storage, validation).teams
+      const source = (teams = open()) =>
+        teams
+          .get(key)!
+          .frames[0].conditionals.find(
+            ({ condKey }) => condKey === 'm6SpecialVoidflares'
+          )?.condValue
+      const save = (condValue: number) =>
+        storage.set(`zzz_team_${key}`, {
+          teammates: [{ characterKey: key }],
+          frames: [{ conditionals: [row('m6SpecialVoidflares', condValue)] }],
+        })
+      save(99)
+      expect(source()).toBe(spent)
+      save(refill)
+      expect(source()).toBe(refill)
+      const teams = open()
+      teams.setConditional(key, key, 'phaseFlow', key, null, 1)
+      expect(source(teams)).toBe(spent)
+      teams.setConditional(key, key, 'phaseFlow', key, null, 0)
+      expect(source()).toBe(spent)
+    })
+
     it('keeps a saved full-store target through reload and squad reordering', () => {
       for (const skill of skills) {
         const saved = frame(`${skill}_fullStoreLuminize_dmg`)

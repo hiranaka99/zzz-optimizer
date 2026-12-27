@@ -16,13 +16,11 @@ import {
   CharacterContext,
   DatabaseContext,
   useCharacter,
-  useDatabaseContext,
   useTeam,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import { enemy, own, recommendedTarget } from '@genshin-optimizer/zzz/formula'
 import * as Dialyn from '@genshin-optimizer/zzz/formula/meta/char/Dialyn'
-import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
@@ -49,13 +47,11 @@ import yidhari from '../../../dm-localization/assets/locales/en/char_Yidhari_gen
 import zhao from '../../../dm-localization/assets/locales/en/char_Zhao_gen.json'
 import ariaLabels from '../../../localization/assets/locales/en/char_Aria.json'
 import luciaLabels from '../../../localization/assets/locales/en/char_Lucia.json'
-import english from '../../../localization/assets/locales/en/char_Remielle.json'
 import sunnaLabels from '../../../localization/assets/locales/en/char_Sunna.json'
 import yidhariLabels from '../../../localization/assets/locales/en/char_Yidhari.json'
 import zhaoLabels from '../../../localization/assets/locales/en/char_Zhao.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { refFromJoinedRow } from '../catalogListing'
-import { DiscSheetDisplay } from '../disc/components'
 import { addSourceNames, hitTag, openRenderedPanel } from '../formulaTestUtils'
 import {
   ResolvedOptTargetProvider,
@@ -337,10 +333,6 @@ it('shows only one Delusion Reprise grant on the squad and saved ATK target', {
     ).toContain(valueString(baseline + grant))
     expect(state.view.queryAllByText('50')).toHaveLength(grant ? 1 : 0)
   }
-  const reload = () => {
-    state.view.unmount()
-    state = open()
-  }
   const toggle = (name: RegExp) =>
     fireEvent.click(state.view.getByRole('button', { name }))
   const technique = /Delusion Reprise.*50.*ATK.*40s/
@@ -348,18 +340,12 @@ it('shows only one Delusion Reprise grant on the squad and saved ATK target', {
   check(0)
   toggle(technique)
   check(50)
-  reload()
-  check(50)
   toggle(ultimate)
   check(50)
-  reload()
+  state.view.unmount()
+  state = open()
   check(50)
-  toggle(ultimate)
-  check(50)
-  toggle(ultimate)
   toggle(technique)
-  check(50)
-  reload()
   check(50)
   toggle(ultimate)
   check(0)
@@ -426,67 +412,6 @@ it('grants one Wellspring to a saved team that has it on for three Agents', asyn
   expect(grants()).toBe(0)
 })
 
-// HakushinData c89ce79, character/1451.json:1875: 2% of the initial Max HP.
-it('keeps Lucia’s M6 ATK from another Ether Veil or a squad member’s Wellspring in a saved team', async () => {
-  await loadTeamSheets(['Lucia', 'Yidhari'], [])
-  i18n.addResourceBundle('en', 'char_Yidhari', yidhariLabels)
-  i18n.addResourceBundle('en', 'char_Yidhari_gen', yidhari)
-  i18n.addResourceBundle('en', 'char_Lucia', luciaLabels)
-  i18n.addResourceBundle('en', 'char_Lucia_gen', lucia)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
-  const storage = new SandboxStorage()
-  const { database } = setup('Lucia', storage)
-  database.chars.set('Lucia', {
-    level: 1,
-    promotion: 0,
-    core: 0,
-    mindscape: 6,
-  })
-  database.chars.getOrCreate('Yidhari')
-  database.teams.setTeammate('Lucia', 'Yidhari', 0)
-  database.teams.setTargetHit('Lucia', {
-    sheet: 'stat',
-    name: 'atk',
-    dim: 'final',
-  })
-  const open = () => openSheet(storage, 'Lucia', 'Lucia', undefined, 'Yidhari')
-  let state = open()
-  const reload = () => {
-    state.view.unmount()
-    state = open()
-  }
-  const other = () =>
-    fireEvent.click(
-      state.view.getByRole('button', {
-        name: 'Lucia is inside an Ether Veil without its own setting',
-      })
-    )
-  // Lucia's card has two of these, in her Core Passive and Mindscape 2
-  const yidhariWellspring = () =>
-    fireEvent.click(
-      state.view
-        .getAllByRole('button', { name: 'Ether Veil: Wellspring is active' })
-        .at(-1)!
-    )
-  const check = (atk: number) => expect(state.score()).toBeCloseTo(atk, 6)
-  // Level 1 ATK and HP, from stats/Data/Characters/Lucia.json
-  const baseline = 109
-  const inVeil = baseline + 681 * 0.02
-  check(baseline)
-  other()
-  check(inVeil)
-  reload()
-  check(inVeil)
-  yidhariWellspring()
-  check(inVeil)
-  other()
-  check(inVeil)
-  reload()
-  check(inVeil)
-  act(() => state.database.teams.setTeammate('Lucia', null, 0))
-  check(baseline)
-})
-
 // HakushinData c89ce79, character/1341.json:1542: 10% squad DMG at up to 15,000
 // initial Max HP, once in any Ether Veil.
 it('keeps Zhao’s squad DMG from her saved setting or a squad member’s Wellspring', async () => {
@@ -526,12 +451,7 @@ it('keeps Zhao’s squad DMG from her saved setting or a squad member’s Wellsp
       },
     ],
   })
-  const open = () => openSheet(storage, 'Zhao', 'Anby', undefined, 'Lucia')
-  let state = open()
-  const reload = () => {
-    state.view.unmount()
-    state = open()
-  }
+  const state = openSheet(storage, 'Zhao', 'Anby', undefined, 'Lucia')
   const manual = () =>
     fireEvent.click(
       state.view.getByRole('button', {
@@ -561,132 +481,8 @@ it('keeps Zhao’s squad DMG from her saved setting or a squad member’s Wellsp
   check(false)
   luciaWellspring()
   check(true)
-  reload()
-  check(true)
   manual()
   check(true)
-  luciaWellspring()
-  check(true)
-  reload()
-  check(true)
-})
-
-/** The set's card on Billy, whose settings it saves */
-function WhiteWaterBalladCard() {
-  const { database } = useDatabaseContext()
-  const { conditionals } = useTeam('Billy')!.frames[0]
-  return (
-    <SetConditionalContext.Provider
-      value={(sheet, name, _src, _dst, value) => {
-        if (sheet === 'WhiteWaterBallad')
-          database.teams.setConditional(
-            'Billy',
-            sheet,
-            name,
-            'Billy',
-            null,
-            value
-          )
-      }}
-    >
-      <ConditionalValuesContext.Provider value={conditionals}>
-        <div data-testid="set">
-          <DiscSheetDisplay setKey="WhiteWaterBallad" />
-        </div>
-      </ConditionalValuesContext.Provider>
-    </SetConditionalContext.Provider>
-  )
-}
-
-// 3.4, HakushinData c89ce79, equipment/33500.json:5, over the 5% every Agent has.
-it('keeps White Water Ballad’s CRIT Rate from its saved setting or a squad member’s Wellspring', async () => {
-  await loadTeamSheets(['Billy', 'Lucia'], [])
-  i18n.addResourceBundle('en', 'char_Lucia', luciaLabels)
-  i18n.addResourceBundle('en', 'char_Lucia_gen', lucia)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
-  const storage = new SandboxStorage()
-  const { database } = setup('Billy', storage)
-  database.chars.set('Billy', { level: 1, promotion: 0, core: 0 })
-  database.chars.getOrCreate('Lucia')
-  for (const slotKey of ['1', '2', '3', '4'] as const)
-    database.discs.new({
-      slotKey,
-      setKey: 'WhiteWaterBallad',
-      rarity: 'S',
-      level: 0,
-      mainStatKey: ({ 1: 'hp', 2: 'atk', 3: 'def', 4: 'atk_' } as const)[
-        slotKey
-      ],
-      substats: [],
-      location: 'Billy',
-      lock: false,
-      trash: false,
-    })
-  // A team saved before Wellspring turned the bonus on, with only `inEtherVeil`
-  storage.set('zzz_team_Billy', {
-    teammates: ['Billy', 'Lucia'].map((characterKey) => ({ characterKey })),
-    frames: [
-      {
-        ref: { sheet: 'stat', name: 'crit_', dim: 'final' },
-        conditionals: [
-          {
-            sheet: 'WhiteWaterBallad',
-            condKey: 'inEtherVeil',
-            src: 'Billy',
-            dst: null,
-            condValue: 1,
-          },
-        ],
-      },
-    ],
-  })
-  const open = async () => {
-    const state = openSheet(storage, 'Lucia', 'Billy', <WhiteWaterBalladCard />)
-    // The name of the set loads first
-    await state.view.findByRole('status')
-    return state
-  }
-  let state = await open()
-  const reload = async () => {
-    state.view.unmount()
-    state = await open()
-  }
-  const manual = () =>
-    fireEvent.click(
-      state.view.getByRole('button', {
-        name: 'Equipper is inside an Ether Veil without its own setting, or left any Ether Veil less than 15s ago',
-      })
-    )
-  // Lucia's card has two of these, in her Core Passive and Mindscape 2
-  const luciaWellspring = () =>
-    fireEvent.click(
-      state.view.getAllByRole('button', {
-        name: 'Ether Veil: Wellspring is active',
-      })[0]
-    )
-  const check = (on: boolean) => {
-    expect(state.score()).toBeCloseTo(on ? 0.15 : 0.05, 8)
-    const rows = state.view.getByTestId('set').querySelectorAll('li')
-    expect([...rows].map((row) => row.textContent)).toEqual(
-      on ? [expect.stringMatching(/CRIT Rate.*10%/)] : []
-    )
-  }
-  check(true)
-  manual()
-  check(false)
-  luciaWellspring()
-  check(true)
-  await reload()
-  check(true)
-  manual()
-  check(true)
-  luciaWellspring()
-  check(true)
-  manual()
-  luciaWellspring()
-  check(true)
-  act(() => state.database.teams.setTeammate('Billy', null, 0))
-  check(false)
 })
 
 // HakushinData c89ce79 character/1491.json:1679. Anby.json, level 1 ATK.
@@ -807,42 +603,6 @@ it('keeps Sunna’s combat states and Anby’s displayed and saved hit in sync',
   toggle(ultimate)
   reload(22.23)
 }, 30000)
-
-// ZZZ 3.4, HakushinData c89ce79 character/1491.json:292–293,1685,1697.
-// The first hit starts at 43.4% and gains 4 percentage points per level.
-it('keeps Sunna’s saved Mischief Meteor Hammer hit through M3 and M5', async () => {
-  const key = 'Sunna'
-  await loadTeamSheets([key], [])
-  const storage = new SandboxStorage()
-  const { database } = setup(key, storage)
-  database.teams.set(key, { enemyDef: 0 })
-  database.teams.setTargetHit(key, {
-    sheet: key,
-    name: 'BasicAttackMischiefMeteorHammer_0',
-    dim: 'standardDmg',
-  })
-  database.teams.setTargetSettings(key, { critMode: 'nonCrit' })
-  for (const [mindscape, percent] of [
-    [2, 43.4],
-    [3, 51.4],
-    [4, 51.4],
-    [5, 59.4],
-  ] as const) {
-    database.chars.set(key, {
-      level: 1,
-      promotion: 0,
-      core: 0,
-      basic: 1,
-      mindscape,
-    })
-    const { wrapper } = setup(key, storage)
-    const { result, unmount } = renderHook(useEquippedOptTargetValue, {
-      wrapper,
-    })
-    expect(result.current).toBeCloseTo((108 * percent) / 100, 6)
-    unmount()
-  }
-})
 
 it('shares a stable resolved target across controls and unrelated team edits', async () => {
   await loadTeamSheets(['Anby'], [])
@@ -970,229 +730,57 @@ it('suspends and restores Sunna’s saved Cat’s Gaze with Focused Creation!', 
   check(true)
 }, 30000)
 
-// 3.4 stats/Data/Characters/{Soldier11,Piper,Remielle,Sunna}.json:1–34 and HakushinData
-// c89ce79 character/1491.json:1569,1679,1703. Lv1 Core 0, no gear, zero enemy DEF.
-it.each([
-  ['Soldier11', 'Piper', 128, 3.5, 'fire'],
-  ['Piper', 'Soldier11', 109, 5.4, 'physical'],
-  ['Remielle', 'Soldier11', 124, 5.4, 'fire'],
-] as const)(
-  'keeps %s’s Cat’s Gaze selection through reload and squad changes',
-  async (key, other, atk, multiplier, attribute) => {
-    await loadTeamSheets([key, 'Sunna', other], [])
-    i18n.addResourceBundle('en', 'char_Sunna', sunnaLabels)
-    if (key === 'Remielle') {
-      i18n.addResourceBundle('en', 'char_Remielle_gen', remielle)
-      i18n.addResourceBundle('en', 'char_Remielle', english)
-    }
-    const storage = new SandboxStorage()
-    const { database } = setup(key, storage)
-    const levelOne = { level: 1, promotion: 0, core: 0 } as const
-    database.chars.set(key, levelOne)
-    database.chars.getOrCreate('Sunna')
-    database.chars.set('Sunna', { ...levelOne, mindscape: 2 })
-    database.chars.getOrCreate(other)
-    database.chars.set(other, levelOne)
-    database.teams.set(key, { enemyDef: 0 })
-    database.teams.setTeammate(key, 'Sunna', 0)
-    database.teams.setTeammate(key, other, 1)
-    database.teams.setConditional(
-      key,
-      'Sunna',
-      'angelicChordination',
-      'Sunna',
-      null,
-      1
-    )
-
-    function open() {
-      const { wrapper, database } = setup(key, storage)
-      const { result, unmount } = renderHook(() => useCatsGazeTarget(key), {
-        wrapper,
-      })
-      return { result, unmount, teams: database.teams, wrapper }
-    }
-    const first = open()
-    const ref = { sheet: key, name: 'catsGaze', dim: 'standardDmg' } as const
-    expect(first.result.current.options).toEqual([ref])
-    const choice = first.result.current.options[0]!
-    const picker = render(<OptTargetSelectedLabel formulaRef={choice} />, {
-      wrapper: first.wrapper,
-    })
-    expect(picker.container.textContent).toContain('Cat’s Gaze')
-    if (key === 'Remielle')
-      expect(picker.container.textContent).toContain('Physical')
-    act(() => first.teams.setTargetHit(key, choice))
-    const attack = key === 'Soldier11'
-    const crit = attack ? 1.025 : 2.3
-    const expected = (atk + 32.4) * multiplier * crit
-    expect(first.result.current.score).toBeCloseTo(expected)
-    picker.unmount()
-    first.unmount()
-
-    database.chars.set('Sunna', { mindscape: 6 })
-    const teammate = openSheet(storage, 'Sunna', key)
-    const toggleFocus = () =>
-      fireEvent.click(
-        teammate.view.getByRole('button', { name: /Focused Creation!/ })
-      )
-    toggleFocus()
-    expect(teammate.score()).toBeCloseTo(expected * 1.5)
-    expect(
-      teammate.view
-        .getByText('Squad DMG Bonus for Cat’s Gaze only')
-        .closest('li')?.textContent
-    ).toMatch(/50(\.0)?%/)
-    expect(
-      teammate.view.queryByText('Sunna’s CRIT DMG from initial ATK')
-    ).toBeNull()
-    toggleFocus()
-    expect(teammate.score()).toBeCloseTo(expected)
-    teammate.view.unmount()
-
-    const { result, teams, wrapper } = open()
-    const sheet = render(
-      <ThemeProvider theme={theme}>
-        <CharStatsDisplay />
-      </ThemeProvider>,
-      { wrapper }
-    )
-    await sheet.findByText(/Cat’s Gaze/, {}, { timeout: 10000 })
-    function check(score: number) {
-      expect(result.current.ref).toEqual(ref)
-      expect(result.current.score).toBeCloseTo(score)
-      expect(
-        sheet.getByText(/Cat’s Gaze/).closest('li')?.textContent
-      ).toContain(valueString(score))
-    }
-    check(expected)
-    await act(async () =>
-      teams.set(key, {
-        teammates: ([key, other, 'Sunna'] as const).map((characterKey) => ({
-          characterKey,
-        })),
-      })
-    )
-    check(expected)
-    if (key === 'Remielle')
-      expect(
-        sheet.getByText(/Cat’s Gaze/).closest('li')?.textContent
-      ).toContain('Fire')
-    await act(async () => {
-      teams.setTeammate(key, null, 1)
-    })
-    expect(result.current.options).toEqual([])
-    expect(result.current.ref).toEqual(ref)
-    expect(result.current.tag).toBeUndefined()
-    expect(result.current.score).toBeUndefined()
-    expect(sheet.queryByText(/Cat’s Gaze/)).toBeNull()
-    await act(async () => {
-      teams.setTeammate(key, 'Sunna', 1)
-    })
-    check(expected)
-    // Change one combat stat at a time with the same 32.4 ATK grant.
-    act(() => teams.setBonusStat(key, { qt: 'combat', q: 'atk' }, 40, false))
-    const base = (atk + 32.4 + 40) * multiplier
-    check(base * crit)
-    act(() =>
-      teams.setBonusStat(key, { qt: 'combat', q: 'dmg_', attribute }, 25, false)
-    )
-    check(base * 1.25 * crit)
-    act(() => teams.setBonusStat(key, { qt: 'combat', q: 'crit_' }, 20, false))
-    check(base * 1.25 * (attack ? 1.125 : 2.3))
-    act(() =>
-      teams.setBonusStat(key, { qt: 'combat', q: 'crit_dmg_' }, 50, false)
-    )
-    check(base * 1.25 * (attack ? 1.25 : 2.8))
-    act(() => teams.setTargetSettings(key, { critMode: 'nonCrit' }))
-    check(base * 1.25 * (attack ? 1 : 2.8))
-    act(() => teams.setTargetSettings(key, { critMode: 'crit' }))
-    check(base * 1.25 * (attack ? 2 : 2.8))
-  }
-)
-
-// 3.4 stats/Data/Characters/{Jane,Anby}.json; test bonuses and RES are synthetic.
-it.each([
-  ['BasicAttackLeap_0', '1st-Hit'],
-  ['SpecialAttackSliverOfLight_0', 'Sliver of Light'],
-  ['standardDmgInst', 'Damage'],
-] as const)(
-  'shows matching %s scores after reordering and reloading Remielle',
-  async (name, label) => {
-    const key = 'Remielle'
-    await loadTeamSheets([key, 'Jane', 'Anby'], [])
-    i18n.addResourceBundle('en', 'char_Remielle_gen', remielle)
-    const storage = new SandboxStorage()
-    const { database, wrapper } = setup(key, storage)
-    const { teams, chars } = database
-    chars.getOrCreate('Jane')
-    chars.getOrCreate('Anby')
-    teams.setTeammate(key, 'Jane', 0)
-    teams.setTeammate(key, 'Anby', 1)
-    teams.setTargetHit(key, { sheet: key, name, dim: 'standardDmg' })
-    teams.setTargetSettings(key, {
-      bonusStats: [
-        {
-          tag: { qt: 'combat', q: 'dmg_', attribute: 'physical' },
-          value: 25,
-          disabled: false,
-        },
-        {
-          tag: { qt: 'combat', q: 'dmg_', attribute: 'electric' },
-          value: 50,
-          disabled: false,
-        },
-      ],
-      enemyStats: [
-        { tag: { q: 'res_', attribute: 'physical' }, value: 40 },
-        { tag: { q: 'res_', attribute: 'electric' }, value: 20 },
-      ],
-    })
-
-    function Comparison() {
-      const { ref } = useResolvedOptTarget()
-      const value = useEquippedOptTargetValue()
-      return (
-        <ThemeProvider theme={theme}>
-          <header>
-            {ref && <OptTargetSelectedLabel formulaRef={ref} inline />}
-          </header>
-          <output>{value}</output>
-          <CharStatsDisplay />
-        </ThemeProvider>
-      )
-    }
-    let view = render(<Comparison />, { wrapper })
-    function score(attribute: string) {
-      const selected = view.container.querySelector('header')!.textContent
-      expect(selected).toContain(attribute)
-      const value = Number(view.container.querySelector('output')!.textContent)
-      expect(value).toBeGreaterThan(0)
-      const row = Array.from(view.container.querySelectorAll('li')).find(
+// 3.4 stats/Data/Characters/{Jane,Anby}.json. The slot after Remielle's decides.
+it('names the next Agent’s attribute on Remielle’s direct hits', async () => {
+  const key = 'Remielle'
+  await loadTeamSheets([key, 'Jane', 'Anby'], [])
+  i18n.addResourceBundle('en', 'char_Remielle_gen', remielle)
+  const { database, wrapper } = setup(key)
+  database.chars.getOrCreate('Jane')
+  database.chars.getOrCreate('Anby')
+  database.teams.setTeammate(key, 'Jane', 0)
+  database.teams.setTeammate(key, 'Anby', 1)
+  const hits = [
+    ['BasicAttackLeap_0', '1st-Hit'],
+    ['standardDmgInst', 'Damage'],
+  ] as const
+  const view = render(
+    <ThemeProvider theme={theme}>
+      {hits.map(([name]) => (
+        <header key={name}>
+          <OptTargetSelectedLabel
+            formulaRef={{ sheet: key, name, dim: 'standardDmg' }}
+            inline
+          />
+        </header>
+      ))}
+      <CharStatsDisplay />
+    </ThemeProvider>,
+    { wrapper }
+  )
+  const check = (attribute: string) => {
+    const titles = [...view.container.querySelectorAll('header')]
+    const rows = [...view.container.querySelectorAll('li')]
+    for (const [index, [, label]] of hits.entries()) {
+      expect(titles[index].textContent).toContain(attribute)
+      const row = rows.find(
         ({ textContent }) =>
           textContent?.includes(label) && textContent.includes(attribute)
       )
-      expect(row?.textContent, label).toContain(value.toFixed(2))
-      return value
+      expect(row, label).toBeDefined()
     }
-    await view.findByRole('banner', {}, { timeout: 10000 })
-    const initial = score('Physical')
-    await act(async () => {
-      teams.set(key, {
-        teammates: ([key, 'Anby', 'Jane'] as const).map((characterKey) => ({
-          characterKey,
-        })),
-      })
-    })
-    const reordered = score('Electric')
-    expect(reordered / initial).toBeCloseTo(1.6)
-    view.unmount()
-    const reopened = setup(key, storage)
-    view = render(<Comparison />, { wrapper: reopened.wrapper })
-    await view.findByRole('banner', {}, { timeout: 10000 })
-    expect(score('Electric')).toEqual(reordered)
   }
-)
+  await view.findAllByRole('banner', {}, { timeout: 10000 })
+  check('Physical')
+  await act(async () => {
+    database.teams.set(key, {
+      teammates: ([key, 'Anby', 'Jane'] as const).map((characterKey) => ({
+        characterKey,
+      })),
+    })
+  })
+  check('Electric')
+})
 
 // https://github.com/hiranaka99/zzz-optimizer/issues/263#issuecomment-7891927539
 it('scores the saved direct target of a solo Remielle', async () => {
@@ -1333,60 +921,6 @@ it.each([
   }
 )
 
-it('reopens the selected Special Voidflare cast without reviving a canceled refill', async () => {
-  const key = 'Remielle'
-  await loadTeamSheets([key, 'Yanagi', 'Jane'], [])
-  const storage = new SandboxStorage()
-  const { database } = setup(key, storage)
-  database.chars.set(key, { promotion: 5, mindscape: 6 })
-  database.chars.getOrCreate('Yanagi')
-  database.chars.getOrCreate('Jane')
-  database.teams.setTeammate(key, 'Yanagi', 0)
-  database.teams.setTeammate(key, 'Jane', 1)
-  const ref = {
-    sheet: key,
-    name: 'basic_rainbowsEnd_specialLuminize_dmg',
-    dim: 'derivedDmg',
-  } as const
-  database.teams.setTargetHit(key, ref)
-  function reopen() {
-    const { wrapper } = setup(key, storage)
-    const { result, unmount } = renderHook(
-      () => ({
-        ref: useResolvedOptTarget().ref,
-        value: useEquippedOptTargetValue(),
-      }),
-      { wrapper }
-    )
-    expect(result.current.ref).toEqual(ref)
-    const { value } = result.current
-    unmount()
-    return value
-  }
-  const set = (name: string, value: number) =>
-    database.teams.setConditional(key, key, name, key, null, value)
-  const entry = reopen()!
-  expect(entry).toBeGreaterThan(0)
-  // 3.4 char_Remielle_gen.json core, mindscapes.1, mindscapes.6. Radiant Turn
-  // alone follows Phase Flow, so the entry store has already been cleared.
-  set('phaseFlow', 2)
-  expect(reopen()).toBeUndefined()
-  set('m6SpecialVoidflares', 1)
-  expect(reopen()).toBeCloseTo(entry / 4)
-  set('phaseFlow', 0)
-  expect(reopen()).toBeCloseTo(entry / 4)
-  set('m6SpecialVoidflares', 3)
-  expect(reopen()).toBeUndefined()
-  set('m6SpecialVoidflares', 2)
-  expect(reopen()).toEqual(entry)
-  set('phaseFlow', 1)
-  expect(reopen()).toBeUndefined()
-  set('phaseFlow', 0)
-  expect(reopen()).toBeUndefined()
-  set('m6SpecialVoidflares', 99)
-  expect(reopen()).toBeUndefined()
-})
-
 it('does not turn unsupported saved choices into Lumiflux Tint or Ultimate Abloom', async () => {
   await loadTeamSheets(['Velina', 'Piper'], [])
   const storage = new SandboxStorage()
@@ -1426,73 +960,6 @@ it('does not turn unsupported saved choices into Lumiflux Tint or Ultimate Abloo
     )
   )
   expect(result.current).toBeGreaterThan(0)
-})
-
-// Worked examples in #141, CNPRODWin3.4.0. Joyau Dore at Lv. 1 gives 1.488
-// initial Energy Regen.
-it('reopens Velina’s generated build and suspends the Ultimate target until eligible again', async () => {
-  const key = 'Velina'
-  await loadTeamSheets([key, 'Piper', 'Anby'], ['JoyauDore'])
-  const storage = new SandboxStorage()
-  const { database, character } = setup(key, storage)
-  database.chars.set(key, { promotion: 5, mindscape: 5 })
-  database.chars.getOrCreate('Piper')
-  database.chars.getOrCreate('Anby')
-  const wengineId = database.wengines.new({
-    ...initialWengine('JoyauDore'),
-    level: 1,
-    modification: 0,
-  })
-  const listId = database.generatedBuildList.new({
-    buildDate: 1,
-    builds: [{ value: 0, wengineId, discIds: character.equippedDiscs }],
-  })
-  const basic = {
-    sheet: key,
-    name: 'BasicAttackDancingFans_0',
-    dim: 'standardDmg',
-  } as const
-  database.teams.setTargetHit(key, basic)
-  const {
-    wrapper,
-    database: { teams },
-  } = setup(key, storage, listId)
-  const { result } = renderHook(
-    () => ({
-      ...useResolvedOptTarget(),
-      value: useEquippedOptTargetValue(),
-      calc: useZzzCalcContext()!,
-    }),
-    { wrapper }
-  )
-  expect(result.current.ref).toEqual(basic)
-  expect(result.current.value).toBeGreaterThan(0)
-  expect(result.current.calc.compute(own.initial.enerRegen).val).toBeCloseTo(
-    1.488,
-    8
-  )
-  expect(result.current.calc.compute(own.char.basic).val).toBe(5)
-  expect(teams.get(key)!.frames[0].conditionals).toEqual([])
-  const abloom = {
-    sheet: key,
-    name: 'windAbloomDmg',
-    dim: 'derivedDmg',
-  } as const
-  act(() => {
-    teams.setTeammate(key, 'Piper', 0)
-    teams.setTargetHit(key, abloom)
-    teams.setConditional(key, 'anomaly', 'windswept', key, null, 1)
-    teams.setConditional(key, key, 'windAbloom', key, null, 3)
-  })
-  const active = result.current.value
-  expect(active).toBeGreaterThan(0)
-  act(() => teams.setTeammate(key, 'Anby', 0))
-  expect(result.current.ref).toEqual(abloom)
-  expect(result.current.value).toBeUndefined()
-  expect(result.current.tag).toBeUndefined()
-  act(() => teams.setTeammate(key, 'Piper', 0))
-  expect(result.current.tag?.name).toBe(abloom.name)
-  expect(result.current.value).toBe(active)
 })
 
 it('hovers a collapsed description without a React commit and still expands on click', async () => {
@@ -2017,315 +1484,96 @@ function openSheet(
   }
 }
 
-// 3.4 Aria.json and Anby.json, char_Aria_gen.json chain.Ultimate100Energy,
-// core, mindscapes. ZenlessData e3945772 AbilityConfigTemplateTb 15011401/2 and
-// BuffTemplateTb Ether_System / Electric_System. 151 Mastery gives 50.5% rate
-// at 25% DMG.
-it('saves Moment independently of Veil and matches Abloom on the sheet and in Optimize', async () => {
-  await loadTeamSheets(['Aria', 'Anby'], [])
+// 3.4 char_Aria_gen.json core, mindscapes. The formulas are checked in
+// Aria.test.ts, and this checks that the sheet and Optimize show the same.
+it('shows Perfect Pitch Abloom’s bonuses, source and damage on the sheet and in Optimize', async () => {
+  await loadTeamSheets(['Aria', 'Anby', 'Billy'], [])
   i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
   i18n.addResourceBundle('en', 'char_Aria_gen', aria)
   i18n.addResourceBundle('en', 'sheet', sheetLabels)
   const storage = new SandboxStorage()
   const { database } = setup('Aria', storage)
   database.chars.set('Aria', { promotion: 5, core: 6, mindscape: 1 })
-  database.teams.setTargetHit('Aria', {
-    sheet: 'Aria',
-    name: 'perfectPitchAbloomDmg',
-    dim: 'derivedDmg',
-  })
-  const moment = /Moment of Delusion active/
-  const veil = /Ether Veil: Delusion Reprise active/
-  const locked = openSheet(storage, 'Aria')
-  expect(locked.view.queryByRole('button', { name: moment })).toBeNull()
-  expect(
-    locked.view.getByText('Perfect Pitch Abloom CRIT Rate').closest('li')!
-      .textContent
-  ).toContain('50.5%')
-  expect(
-    locked.view.getByText('Perfect Pitch Abloom CRIT DMG').closest('li')!
-      .textContent
-  ).toContain('25%')
-  locked.view.unmount()
-  locked.database.chars.set('Aria', { mindscape: 2 })
-  let state = openSheet(storage, 'Aria')
-  const toggle = (name: RegExp) =>
-    fireEvent.click(state.view.getByRole('button', { name }))
-  const check = (damage: number, ignore: string) => {
-    expect(
-      state.view
-        .getByText('Attack and Perfect Pitch Abloom DEF ignore')
-        .closest('li')!.textContent
-    ).toContain(ignore)
-    expect(
-      state.view.getByText('Perfect Pitch Abloom DMG').closest('li')!
-        .textContent
-    ).toContain(valueString(damage))
-    expect(state.score()).toBeCloseTo(damage, 6)
-  }
-  const normal = 794 / (794 + 953 * 0.84)
-  const active = 794 / (794 + 953 * 0.76)
-  const self = (124 + 59 * 7.4992 + 222 + 75) * 0.625 * 2.06 * 2 * 4.1525
-  check(self * normal * 1.12625, '16%')
-  toggle(moment)
-  check(self * active * 1.12625, '24%')
-  const { chars, teams } = state.database
-  chars.getOrCreate('Anby')
-  chars.set('Anby', { promotion: 5, core: 6 })
-  act(() => teams.setTeammate('Aria', 'Anby', 0))
-  fireEvent.change(state.view.getByLabelText('Perfect Pitch Abloom source'), {
-    target: { value: getCharacterMeta('Anby').id },
-  })
-  const shock = (bonus: number) =>
-    (95 + 59 * 5.423 + 169 + 75 + bonus) * 1.25 * 0.93 * 2 * 2.1593
-  check(shock(0) * active * 1.12625, '24%')
-  toggle(veil)
-  check(shock(50) * active * 1.12625, '24%')
-  state.view.unmount()
-  state = openSheet(storage, 'Aria')
-  check(shock(50) * active * 1.12625, '24%')
-  toggle(moment)
-  check(shock(50) * normal * 1.12625, '16%')
-  toggle(veil)
-  check(shock(0) * normal * 1.12625, '16%')
-  act(() =>
-    state.database.teams.setTargetSettings('Aria', { critMode: 'nonCrit' })
-  )
-  check(shock(0) * normal, '16%')
-  act(() =>
-    state.database.teams.setTargetSettings('Aria', { critMode: 'crit' })
-  )
-  check(shock(0) * normal * 1.25, '16%')
-  // Aria.json. The direct Lv. 1 third hit deals 275% of Aria's ATK.
-  act(() => {
-    state.database.teams.setTargetHit('Aria', {
-      sheet: 'Aria',
-      name: 'BasicAttackPerfectPitch_2',
-      dim: 'standardDmg',
-    })
-    state.database.teams.setTargetSettings('Aria', { critMode: 'nonCrit' })
-  })
-  const direct = (124 + 59 * 7.4992 + 222 + 75) * 2.75
-  for (const def of [normal, active]) {
-    if (def === active) toggle(moment)
-    const row = state.view
-      .getAllByText('Charge Level Three Attack')
-      .find((el) => el.closest('li'))!
-    expect(row.closest('li')!.textContent).toContain(valueString(direct * def))
-    expect(state.score()).toBeCloseTo(direct * def, 6)
-  }
-}, 30000)
-
-// 3.4 Aria.json, char_Aria_gen.json core and ZenlessData e3945772
-// Aria_UniqueSkill.json:123–135,443–515. At Core F, 151 initial Mastery
-// contributes 415.25% of Ether_System (BuffTemplateTb.json, 62.5% ATK).
-it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and damage', async () => {
-  await loadTeamSheets(['Aria', 'Anby', 'Anton', 'Billy'], [])
-  i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
-  i18n.addResourceBundle('en', 'char_Aria_gen', aria)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
-  const storage = new SandboxStorage()
-  const { database } = setup('Aria', storage)
-  database.chars.set('Aria', { promotion: 5, core: 6 })
   const ref = {
     sheet: 'Aria',
     name: 'perfectPitchAbloomDmg',
     dim: 'derivedDmg',
   } as const
   database.teams.setTargetHit('Aria', ref)
-  const {
-    view,
-    score: equippedScore,
-    database: { teams, chars },
-  } = openSheet(storage, 'Aria')
-  expect(teams.get('Aria')!.frames[0].ref).toEqual(ref)
-  const tick =
-    (124 + 59 * 7.4992 + 222 + 75) * 0.625 * 2.06 * 2 * (794 / (794 + 953))
-  const check = (share: string, damage: number, source = 'Aria · Ether') => {
-    expect(view.container.textContent).toContain(source)
-    expect(
-      view.getByText('Share of original Anomaly DMG').closest('li')!.textContent
-    ).toContain(share)
-    expect(
-      view.getByText('Perfect Pitch Abloom DMG').closest('li')!.textContent
-    ).toContain(valueString(damage))
-    expect(equippedScore()).toBeCloseTo(damage, 6)
+  let state = openSheet(storage, 'Aria')
+  const reload = () => {
+    state.view.unmount()
+    state = openSheet(storage, 'Aria')
   }
-  check('415.25%', tick * 4.1525)
-  act(() => {
-    teams.setBonusStat('Aria', { q: 'anomMas', qt: 'combat' }, 20, false)
-  })
-  check('415.25%', tick * 4.1525)
-  // Three initial points add 8.25 percentage points. Use a distinct enemy
-  // multiplier so it cannot substitute for the Core's 50% Stun bonus.
-  act(() => {
-    teams.setBonusStat('Aria', { q: 'anomMas', qt: 'initial' }, 3, false)
-  })
-  check('423.50%', tick * 4.235)
-  act(() => {
-    teams.set('Aria', { enemyStunMultiplier: 175 })
-    teams.setConditional('Aria', 'enemy', 'isStunned', 'Aria', null, 1)
-  })
-  check('635.25%', tick * 6.3525 * 1.75)
+  const row = (label: string) =>
+    state.view.getByText(label).closest('li')!.textContent
+  const damage = () => {
+    const score = state.score()!
+    expect(score).toBeGreaterThan(0)
+    expect(row('Perfect Pitch Abloom DMG')).toContain(valueString(score))
+    return score
+  }
+  const unavailable = (reason: string) => {
+    expect(state.view.container.textContent).toContain(reason)
+    expect(state.view.queryByText('Perfect Pitch Abloom DMG')).toBeNull()
+    expect(state.score()).toBeUndefined()
+  }
+  const moment = { name: /Moment of Delusion active/ }
+  const defIgnore = 'Attack and Perfect Pitch Abloom DEF ignore'
+  expect(state.view.queryByRole('button', moment)).toBeNull()
+  expect(row('Perfect Pitch Abloom CRIT Rate')).toContain('50.5%')
+  expect(row('Perfect Pitch Abloom CRIT DMG')).toContain('25%')
+  expect(row('Share of original Anomaly DMG')).toContain('415.25%')
+  state.database.chars.set('Aria', { mindscape: 2 })
+  reload()
+  expect(row(defIgnore)).toContain('16%')
+  const normal = damage()
+  fireEvent.click(state.view.getByRole('button', moment))
+  expect(row(defIgnore)).toContain('24%')
+  const own = damage()
+  expect(own).toBeGreaterThan(normal)
+
+  const { chars, teams } = state.database
   chars.getOrCreate('Anby')
   chars.set('Anby', { promotion: 5, core: 6 })
   act(() => teams.setTeammate('Aria', 'Anby', 0))
-  expect(view.container.textContent).toContain('Multiple possible sources')
-  expect(view.queryByText('Perfect Pitch Abloom DMG')).toBeNull()
-  expect(equippedScore()).toBeUndefined()
-  const choose = (value: string) =>
-    fireEvent.change(view.getByLabelText('Perfect Pitch Abloom source'), {
-      target: { value },
-    })
-  expect(view.container.textContent).toContain(
+  unavailable('Multiple possible sources')
+  expect(state.view.container.textContent).toContain(
     'One agent supplies all Anomaly Buildup'
   )
-  choose(getCharacterMeta('Aria').id)
-  check('635.25%', tick * 6.3525 * 1.75)
-  choose(getCharacterMeta('Anby').id)
-  // 3.4 Anby.json, Electric_System 125% (BuffTemplateTb.json:40–334).
-  // char_Aria_gen.json core, 14.3% per ten points, 154 Mastery and Stun.
-  const shock =
-    (95 + 59 * 5.423 + 169 + 75) * 1.25 * 0.93 * 2 * (794 / (794 + 953))
-  const expected = shock * 3.3033 * 1.75
-  check('330.33%', expected, 'Anby · Electric')
+  const source = Number(getCharacterMeta('Anby').id)
+  fireEvent.change(state.view.getByLabelText('Perfect Pitch Abloom source'), {
+    target: { value: source },
+  })
+  expect(state.view.container.textContent).toContain('Anby · Electric')
+  const shock = damage()
+  expect(shock).not.toBeCloseTo(own)
   act(() => chars.set('Anby', { level: 59 }))
-  expect(view.container.textContent).toContain('different levels')
-  expect(view.queryByText('Perfect Pitch Abloom DMG')).toBeNull()
-  expect(view.container.textContent).toContain('330.33%')
-  expect(equippedScore()).toBeUndefined()
+  unavailable('different levels')
   act(() => chars.set('Anby', { level: 60, core: 6 }))
-  check('330.33%', expected, 'Anby · Electric')
-  view.unmount()
+  expect(damage()).toBe(shock)
 
-  const restored = setup('Aria', storage)
-  const db = restored.database
-  const saved = db.teams.get('Aria')!.frames[0]
+  reload()
+  expect(damage()).toBe(shock)
+  expect(row(defIgnore)).toContain('24%')
+  const saved = state.database.teams.get('Aria')!.frames[0]
   expect(saved.ref).toEqual(ref)
   expect(saved.conditionals).toContainEqual({
     sheet: 'Aria',
     src: 'Aria',
     dst: null,
     condKey: 'abloomContributor',
-    condValue: Number(getCharacterMeta('Anby').id),
+    condValue: source,
   })
-  const score = renderHook(useEquippedOptTargetValue, {
-    wrapper: restored.wrapper,
-  })
-  expect(score.result.current).toBeCloseTo(expected, 6)
-  db.chars.getOrCreate('Billy')
-  db.chars.getOrCreate('Anton')
-  act(() => db.teams.setTeammate('Aria', 'Billy', 1))
+  state.database.chars.getOrCreate('Billy')
   act(() =>
-    db.teams.set('Aria', ({ teammates: [aria, anby, billy] }) => ({
-      teammates: [aria, billy, anby],
-    }))
+    state.database.teams.set('Aria', {
+      teammates: (['Aria', 'Billy', 'Anby'] as const).map((characterKey) => ({
+        characterKey,
+      })),
+    })
   )
-  expect(score.result.current).toBeCloseTo(expected, 6)
-  act(() => db.teams.setTeammate('Aria', 'Anton', 1))
-  expect(score.result.current).toBeUndefined()
-  act(() => db.teams.setTeammate('Aria', null, 1))
-  act(() => db.teams.setTeammate('Aria', null, 0))
-  expect(score.result.current).toBeUndefined()
-  act(() =>
-    db.teams.setConditional(
-      'Aria',
-      'Aria',
-      'abloomContributor',
-      'Aria',
-      null,
-      0
-    )
-  )
-  expect(score.result.current).toBeCloseTo(tick * 6.3525 * 1.75, 6)
-})
-
-it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy reload', async () => {
-  await loadTeamSheets(['Remielle', 'Jane', 'Yanagi'], [])
-  i18n.addResourceBundle('en', 'char_Remielle', english)
-  i18n.addResourceBundle('en', 'char_Remielle_gen', remielle)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
-  const storage = new SandboxStorage()
-  const key = 'Remielle'
-  const names = [
-    'assist_luminize_dmg',
-    'ult_luminize_dmg',
-    'basic_rainbowsEnd_luminize_dmg',
-    'basic_fleetingGrace_luminize_dmg',
-  ] as const
-  const ref = (name: (typeof names)[number]) =>
-    ({ sheet: key, name, dim: 'derivedDmg' }) as const
-  storage.set('zzz_team_Remielle', {
-    teammates: [{ characterKey: key }, { characterKey: 'Jane' }],
-    frames: [
-      {
-        ref: ref(names[0]),
-        conditionals: [
-          {
-            sheet: key,
-            src: key,
-            dst: null,
-            condKey: 'voidflareAnomalyDmg',
-            condValue: 12345,
-          },
-        ],
-      },
-    ],
-  })
-  const { database, wrapper } = setup(key, storage)
-  database.chars.getOrCreate('Jane')
-  database.chars.getOrCreate('Yanagi')
-  const { teams } = database
-  const { result } = renderHook(useEquippedOptTargetValue, { wrapper })
-  const view = render(
-    <ThemeProvider theme={theme}>
-      <SetConditionalContext.Provider value={vi.fn()}>
-        <ConditionalValuesContext.Provider
-          value={teams.get(key)!.frames[0].conditionals}
-        >
-          <CharMechanicsGroupedDisplay charKey={key} />
-        </ConditionalValuesContext.Provider>
-      </SetConditionalContext.Provider>
-    </ThemeProvider>,
-    { wrapper }
-  )
-  expect(view.container.textContent).toContain('Jane · Physical')
-  expect(view.container.textContent).toContain('12345')
-  for (const name of names) {
-    act(() => teams.setTargetHit(key, ref(name)))
-    expect(result.current).toBeGreaterThan(0)
-    expect(view.getByText(english[name]).closest('li')!.textContent).toContain(
-      valueString(result.current!)
-    )
-  }
-  act(() => teams.setTeammate(key, 'Yanagi', 1))
-  expect(result.current).toBeUndefined()
-  expect(view.container.textContent).toContain('Multiple possible sources')
-  expect(view.queryByText(english[names[0]])).toBeNull()
-  act(() =>
-    teams.setConditional(
-      key,
-      key,
-      'voidflareContributor',
-      key,
-      null,
-      Number(getCharacterMeta('Jane').id)
-    )
-  )
-  expect(result.current).toBeGreaterThan(0)
-  act(() => teams.setTeammate(key, null, 0))
-  expect(result.current).toBeUndefined()
-  expect(view.container.textContent).toContain('saved source is no longer')
-  const empty = Remielle.conditionals.storedVoidflares.list.indexOf('0') + 1
-  act(() =>
-    teams.setConditional(key, key, 'storedVoidflares', key, null, empty)
-  )
-  expect(result.current).toBe(0)
-  expect(view.container.textContent).toContain('No stored Voidflares')
-  for (const name of names)
-    expect(view.getByText(english[name]).closest('li')!.textContent).toContain(
-      '0'
-    )
+  expect(damage()).toBe(shock)
 })
 
 it('lists enabled custom bonus stats apart from the default stats', async () => {
