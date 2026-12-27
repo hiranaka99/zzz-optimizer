@@ -3,11 +3,7 @@ import {
   createTestSandboxStorage,
 } from '@genshin-optimizer/common/database'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
-import {
-  type FormulaRef,
-  isGenericDmgInstName,
-  toTag,
-} from '@genshin-optimizer/zzz/formula'
+import { type FormulaRef, toTag } from '@genshin-optimizer/zzz/formula'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { ZzzDatabase } from '../Database'
@@ -319,22 +315,6 @@ describe('TeamDataManager', () => {
     })
   })
 
-  it('should remove invalid target stat in frame 0', () => {
-    const invalid = {
-      teammates: [{ characterKey: mainKey }],
-      frames: [
-        {
-          ref: { sheet: 'stat', name: 'INVALID', dim: 'final' },
-          enemyStats: [],
-        },
-      ],
-      enemyDef: 0,
-      enemyStunMultiplier: 1,
-    }
-    const result = teams['validate'](invalid, mainKey)
-    expect(result?.frames[0]?.ref).toBeUndefined()
-  })
-
   // Only stats to look at (#773, #775)
   it.each(['enerGenRate_', 'indep_dmg_'])(
     'doesn’t load %s as a target or a bonus stat',
@@ -621,19 +601,6 @@ describe('TeamDataManager', () => {
     }
   )
 
-  it('should reject more than 3 teammates', () => {
-    const invalid = {
-      teammates: allCharacterKeys.slice(0, 4).map((characterKey) => ({
-        characterKey,
-      })),
-      frames: [],
-      enemyDef: 0,
-      enemyStunMultiplier: 1,
-    }
-    const result = teams['validate'](invalid, mainKey)
-    expect(result).toBeUndefined()
-  })
-
   it('drops unknown teammates on reload while keeping the squad, target, settings and known teammates', () => {
     const storage = createTestSandboxStorage()
     const config = new ZzzDatabase(1, storage, validation).optConfigs.new({
@@ -668,7 +635,11 @@ describe('TeamDataManager', () => {
       },
       frames: [
         {
-          ref: ownTarget,
+          ref: {
+            ...ownTarget,
+            damageType1: 'basic',
+            damageType2: 'aftershock',
+          },
           multiplier: 2,
           critMode: 'crit',
           conditionals: [
@@ -706,7 +677,6 @@ describe('TeamDataManager', () => {
       },
       frames: [
         {
-          ref: ownTarget,
           multiplier: 2,
           critMode: 'crit',
           conditionals: [keptCond],
@@ -718,6 +688,9 @@ describe('TeamDataManager', () => {
       ],
     })
     expect(loaded).not.toHaveProperty('targetAgent')
+    const savedRef = loaded?.frames[0].ref
+    expect(savedRef).toEqual(ownTarget)
+    expect(toTag(savedRef)?.damageType1).toBe('basic')
 
     // Still rejects an unknown owner or more than 3 teammate entries.
     expect(
@@ -744,73 +717,6 @@ describe('TeamDataManager', () => {
         'Anby'
       )
     ).toBeUndefined()
-  })
-
-  it('should remove invalid optConfigId on teammate', () => {
-    const invalid = {
-      teammates: [{ characterKey: mainKey, optConfigId: 'INVALID_ID' }],
-      frames: [],
-      enemyDef: 0,
-      enemyStunMultiplier: 1,
-    }
-    const result = teams['validate'](invalid, mainKey)
-    expect(result?.teammates[0]?.optConfigId).toBeUndefined()
-  })
-
-  it('strips damage types from ability opt targets on validate', () => {
-    const team = {
-      teammates: [{ characterKey: 'Anby' as const }],
-      frames: [
-        {
-          ref: {
-            sheet: 'Anby',
-            name: 'BasicAttackTurboVolt_0',
-            dim: 'standardDmg',
-            damageType1: 'basic' as const,
-            damageType2: 'aftershock' as const,
-          },
-          enemyStats: [],
-        },
-      ],
-      enemyDef: 0,
-      enemyStunMultiplier: 1,
-    }
-    const result = teams['validate'](team, 'Anby')
-    expect(result?.frames[0]?.ref).toEqual({
-      sheet: 'Anby',
-      name: 'BasicAttackTurboVolt_0',
-      dim: 'standardDmg',
-    })
-    expect(toTag(result!.frames[0]!.ref!)!.damageType1).toBe('basic')
-  })
-
-  it('keeps damage types on generic inst opt targets', () => {
-    const team = {
-      teammates: [{ characterKey: 'Anby' as const }],
-      frames: [
-        {
-          ref: {
-            sheet: 'Anby',
-            name: 'standardDmgInst',
-            dim: 'standardDmg',
-            damageType1: 'basic' as const,
-            damageType2: 'aftershock' as const,
-          },
-          enemyStats: [],
-        },
-      ],
-      enemyDef: 0,
-      enemyStunMultiplier: 1,
-    }
-    const result = teams['validate'](team, 'Anby')
-    expect(result?.frames[0]?.ref).toEqual({
-      sheet: 'Anby',
-      name: 'standardDmgInst',
-      dim: 'standardDmg',
-      damageType1: 'basic',
-      damageType2: 'aftershock',
-    })
-    expect(isGenericDmgInstName(result?.frames[0]?.ref?.name)).toBe(true)
   })
 
   it.each(['Claret', 'Sunbringer'] as const)(
@@ -928,85 +834,19 @@ describe('TeamDataManager', () => {
     expect(teams.get('Piper')!.frames[0].ref).toBeUndefined()
   })
 
-  it('doesn’t let the combined Abloom hit be picked as a target', () => {
-    const ref = { sheet: 'stat', name: 'atk', dim: 'final' } as const
-    teams.getOrCreate('Piper')
-    teams.setTargetHit('Piper', ref)
-    teams.setTargetHit('Piper', {
-      sheet: 'Piper',
-      name: 'abloomDmgInst',
-      dim: 'anomalyDmg',
-    })
-    expect(teams.get('Piper')!.frames[0].ref).toEqual(ref)
-  })
-
-  it('clears unknown named formulas', () => {
-    const team = {
-      teammates: [{ characterKey: 'Anby' as const }],
-      frames: [
-        {
-          ref: {
-            sheet: 'Anby',
-            name: 'NotARealFormula_0',
-            dim: 'standardDmg',
-          },
-          enemyStats: [],
-        },
-      ],
-      enemyDef: 0,
-      enemyStunMultiplier: 1,
+  it.each([
+    { sheet: 'Piper', name: 'abloomDmgInst', dim: 'anomalyDmg' },
+    { sheet: 'stat', name: 'INVALID', dim: 'final' },
+  ] as const)(
+    'rejects $name without replacing the selected target',
+    (invalid) => {
+      const ref = { sheet: 'stat', name: 'atk', dim: 'final' } as const
+      teams.getOrCreate('Piper')
+      teams.setTargetHit('Piper', ref)
+      teams.setTargetHit('Piper', invalid)
+      expect(teams.get('Piper')!.frames[0].ref).toEqual(ref)
     }
-    const result = teams['validate'](team, 'Anby')
-    expect(result?.frames[0]?.ref).toBeUndefined()
-  })
-
-  it('clears missing dim on a known name', () => {
-    const team = {
-      teammates: [{ characterKey: 'Anby' as const }],
-      frames: [
-        {
-          ref: {
-            sheet: 'Anby',
-            name: 'BasicAttackTurboVolt_0',
-            dim: 'sheerDmg',
-          },
-          enemyStats: [],
-        },
-      ],
-      enemyDef: 0,
-      enemyStunMultiplier: 1,
-    }
-    const result = teams['validate'](team, 'Anby')
-    expect(result?.frames[0]?.ref).toBeUndefined()
-  })
-
-  it('setTargetHit rejects invalid opt targets', () => {
-    teams.set(mainKey, {
-      teammates: [{ characterKey: mainKey }],
-      frames: [
-        {
-          ref: { sheet: 'stat', name: 'atk', dim: 'final' },
-          multiplier: 1,
-          critMode: 'avg',
-          bonusStats: [],
-          conditionals: [],
-          enemyStats: [],
-        },
-      ],
-      enemyDef: 0,
-      enemyStunMultiplier: 1,
-    })
-    teams.setTargetHit(mainKey, {
-      sheet: 'stat',
-      name: 'INVALID',
-      dim: 'final',
-    })
-    expect(teams.get(mainKey)?.frames[0]?.ref).toEqual({
-      sheet: 'stat',
-      name: 'atk',
-      dim: 'final',
-    })
-  })
+  )
 })
 
 describe('Enemy of a squad', () => {

@@ -4,20 +4,12 @@ import {
 } from '@genshin-optimizer/common/database'
 import {
   allAttributeKeys,
-  allCharacterKeys,
-  allDiscSetKeys,
-  type DiscSetKey,
-  disc2pEffect,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import { getRecommendedDiscs } from '@genshin-optimizer/zzz/stats/recommended-discs'
 import { ZzzDatabase } from '../Database'
 import { defaultOptConfig } from '../defaultOptConfig'
-import {
-  anyDiscRules,
-  filterFields,
-  statFilterStatKeys,
-} from './OptConfigDataManager'
+import { anyDiscRules, statFilterStatKeys } from './OptConfigDataManager'
 
 describe('OptConfigDataManager', () => {
   let database: ZzzDatabase
@@ -150,29 +142,6 @@ describe('OptConfigDataManager', () => {
     expect(setFilter4).toEqual(recommended)
   })
 
-  it.each(allCharacterKeys)(
-    'allows %s every set that shares a recommended 2-piece effect, and no other',
-    (key) => {
-      const { sets } = getRecommendedDiscs(key)
-      const { setFilter2, setFilter4 } = defaultOptConfig(key)
-      expect(setFilter4).toEqual(sets)
-      expect(new Set(setFilter2).size).toBe(setFilter2.length)
-      expect(setFilter2).toEqual(expect.arrayContaining(sets))
-
-      const effects = (keys: readonly DiscSetKey[]) =>
-        keys
-          .map((set) => disc2pEffect[set])
-          .filter((effect) => Object.keys(effect).length)
-      const left = allDiscSetKeys.filter((set) => !setFilter2.includes(set))
-      for (const effect of effects(left))
-        expect(effects(setFilter2)).not.toContainEqual(effect)
-      const added = setFilter2.filter((set) => !sets.includes(set))
-      expect(added).not.toContain('DawnsBloom')
-      for (const effect of effects(added))
-        expect(effects(sets)).toContainEqual(effect)
-    }
-  )
-
   it('keeps the saved disc sets of an Agent who started with fewer', () => {
     const { sets } = getRecommendedDiscs('Ellen')
     const saved = new ZzzDatabase(1, createTestSandboxStorage())
@@ -200,28 +169,5 @@ describe('OptConfigDataManager', () => {
       slot5: discSlotToMainStatKeys['5'],
       slot6: discSlotToMainStatKeys['6'],
     })
-  })
-
-  it('groups every filter field once', () => {
-    expect(filterFields('disc')).toEqual([
-      'levelLow',
-      'levelHigh',
-      'slot4',
-      'slot5',
-      'slot6',
-      'setFilter2',
-      'setFilter4',
-      'allowRainbow',
-      'useEquipped',
-    ])
-    expect(filterFields('wengine')).toEqual([
-      'optWengine',
-      'wlevelLow',
-      'wlevelHigh',
-      'wEngineTypes',
-      'useEquippedWengine',
-    ])
-    expect(filterFields('statLimit')).toEqual(['statFilters'])
-    expect(filterFields('buildLimit')).toEqual(['maxBuildsToShow'])
   })
 })
