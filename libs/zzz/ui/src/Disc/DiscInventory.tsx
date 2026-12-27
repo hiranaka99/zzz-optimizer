@@ -87,7 +87,7 @@ export type DiscInventoryProps = {
   /** More buttons for the command bar */
   actions?: ReactNode
   /** Shows a checkbox on each disc */
-  selection?: DiscSelection | undefined
+  selection?: DiscSelection
   /** Stays in view below the command bar's controls */
   selectionBar?: ReactNode
 }

@@ -72,7 +72,6 @@ export class WengineDataManager extends EquipmentDataManager<
           prevWengine?.id ?? ''
         )
     } else if (
-      oldWengine &&
       newWengine.location &&
       wengineStatsChanged(oldWengine, newWengine)
     )

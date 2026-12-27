@@ -55,7 +55,7 @@ export function InventoryActions({
   lock: boolean
   inventoryLocked: boolean
   onLockToggle: () => void
-  onEdit?: (() => void) | undefined
+  onEdit?: () => void
   labels: { locked: string; unlocked: string; edit: string }
   /** Comes before the other controls */
   children?: ReactNode

@@ -11,7 +11,7 @@ export const targetMetricKey = ({
   ref,
 }: {
   several: boolean
-  ref?: { dim: string } | undefined
+  ref?: { dim: string }
 }) => (several ? 'metric.total' : `metric.${ref?.dim}`)
 
 /** The unit of a target's value. Several hits add up to DMG, which has none. */

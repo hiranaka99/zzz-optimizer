@@ -175,11 +175,7 @@ export class DiscDataManager extends EquipmentDataManager<
           slotKey,
           prevDisc?.id ?? ''
         )
-    } else if (
-      oldDisc &&
-      newDisc.location &&
-      discStatsChanged(oldDisc, newDisc)
-    )
+    } else if (newDisc.location && discStatsChanged(oldDisc, newDisc))
       this.database.chars.triggerCharacter(newDisc.location, 'update')
   }
   override deCache(disc: ICachedDisc): IDisc {

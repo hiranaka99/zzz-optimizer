@@ -40,7 +40,7 @@ export type RejectReason =
   | {
       /** `value` is unset if the file has none. */
       field: KnownField
-      value?: string | undefined
+      value?: string
     }
   | { field: 'mainStatSlot'; value: string; slotKey: DiscSlotKey }
   | { field: 'mainStatSubstat'; value: string }
@@ -50,7 +50,7 @@ export type RejectReason =
 function unknownValue(
   field: KnownField,
   value: unknown
-): { field: KnownField; value?: string | undefined }[] {
+): { field: KnownField; value?: string }[] {
   if (getKnownValues()[field].has(value)) return []
   if (value === undefined || value === null) return [{ field }]
   const text = typeof value === 'string' ? value : JSON.stringify(value)

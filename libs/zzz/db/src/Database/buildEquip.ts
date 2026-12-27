@@ -41,7 +41,7 @@ export type BuildEquipPlan = {
   build: BuildGear
   allowEmptySlots: boolean
   items: Equipment[]
-  slots: { incoming: Equipment; displaced?: Equipment | undefined }[]
+  slots: { incoming: Equipment; displaced?: Equipment }[]
   /** The build has nothing for these, so the agent's gear stays. */
   kept: Slot[]
   /** The slots that each affected agent ends up without gear in. */
@@ -125,7 +125,7 @@ export type SwapProgress = {
   planned: Equipment
   /** As it is now, or was last planned if it is gone. */
   incoming: Equipment
-  displaced?: Equipment | undefined
+  displaced?: Equipment
   state: 'left' | 'done' | 'gone'
 }
 

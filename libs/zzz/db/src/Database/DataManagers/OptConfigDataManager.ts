@@ -160,9 +160,7 @@ export const getSecondStat = ({
 }: Pick<OptConfig, 'secondStat'>) => secondStat ?? undefined
 
 export const filterFields = (group: FilterGroup) =>
-  (Object.keys(filterGroups) as FilterField[]).filter(
-    (field) => filterGroups[field] === group
-  )
+  Object.keys(filterGroups).filter((field) => filterGroups[field] === group)
 
 export class OptConfigDataManager extends DataManager<
   string,

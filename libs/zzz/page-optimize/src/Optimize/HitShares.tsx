@@ -234,7 +234,7 @@ export function ResultHits({
   hits: readonly SharedHit[] | undefined
   current: boolean
   /** Who deals them, if it isn't the Agent whose target is used now. */
-  agent?: CharacterKey | undefined
+  agent?: CharacterKey
   /** What they add to the equipped gear, while the results still apply to it. */
   equipped?: readonly number[]
   pinned?: PinnedBuild

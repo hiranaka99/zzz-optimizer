@@ -55,7 +55,7 @@ export function OptSelector({
 }: {
   ref?: Ref<OptTargetHandle>
   /** Whose target the player chose, if not the Agent's own. */
-  agent?: CharacterKey | undefined
+  agent?: CharacterKey
   onEditHits: () => void
   onChooseAgent: () => void
 }) {

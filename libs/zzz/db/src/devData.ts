@@ -19,14 +19,14 @@ const DEV_DISC_RARITY: DiscRarityKey = 'S'
 const DEV_DISC_LEVEL = 15
 
 function pickRandom<T>(items: readonly T[]): T {
-  return items[Math.floor(Math.random() * items.length)]!
+  return items[Math.floor(Math.random() * items.length)]
 }
 
 function shuffle<T>(items: readonly T[]): T[] {
   const copy = [...items]
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
-    ;[copy[i], copy[j]] = [copy[j]!, copy[i]!]
+    ;[copy[i], copy[j]] = [copy[j], copy[i]]
   }
   return copy
 }
@@ -49,15 +49,15 @@ function randomSubstats(
   let remaining = cappedTotal - 4
   while (remaining > 0) {
     const i = Math.floor(Math.random() * upgrades.length)
-    if (upgrades[i]! < 6) {
-      upgrades[i]!++
+    if (upgrades[i] < 6) {
+      upgrades[i]++
       remaining--
     }
   }
 
   return substatKeys.map((key, i) => ({
     key,
-    upgrades: upgrades[i]!,
+    upgrades: upgrades[i],
   }))
 }
 

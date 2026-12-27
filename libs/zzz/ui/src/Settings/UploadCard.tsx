@@ -456,7 +456,7 @@ function CountRow({
   count: number
   /** Only for counts of rows in the file. */
   total?: number
-  color?: 'warning.main' | 'error.main' | undefined
+  color?: 'warning.main' | 'error.main'
 }) {
   const { t } = useTranslation('page_settings')
   return (

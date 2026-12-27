@@ -16,7 +16,7 @@ import { type Evaluator, evaluate } from './evaluation.js'
 import { splitSubwork } from './split.js'
 
 export interface WorkerConfig {
-  setBudget?: SetBudget | undefined
+  setBudget?: SetBudget
   slotLists?: number[][][]
   preserveArithmetic?: boolean
   nodes: NumTagFree[]

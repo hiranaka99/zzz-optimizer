@@ -3,7 +3,7 @@ import { InputBase, styled } from '@mui/material'
 import type { ChangeEvent, KeyboardEvent } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 export type CustomNumberInputProps = Omit<InputProps, 'onChange'> & {
-  value?: number | undefined
+  value?: number
   onChange: (newValue: number | undefined) => void
   disabled?: boolean
   float?: boolean

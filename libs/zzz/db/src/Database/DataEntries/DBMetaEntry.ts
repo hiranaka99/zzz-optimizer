@@ -12,7 +12,7 @@ const characterKeys = new Set<string>(allCharacterKeys)
 export type IDBMeta = {
   name: string
   lastEdit: number
-  optCharKey?: CharacterKey | undefined
+  optCharKey?: CharacterKey
 }
 
 export class DBMetaEntry extends DataEntry<'dbMeta', IDBMeta> {

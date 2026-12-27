@@ -61,12 +61,12 @@ const setupReasons: readonly StopReason[] = [
 
 export type SearchInputs = {
   /** Whose target and setup are used, if not the own ones. */
-  targetAgent?: CharacterKey | undefined
+  targetAgent?: CharacterKey
   /**
    * Decides between equally good builds. Only for the target of another Agent,
    * so that a change of it leaves other searches alone.
    */
-  secondStat?: StatFilterTag | undefined
+  secondStat?: StatFilterTag
   hitMode: critModeKey | undefined
   /** The hits of the target, chosen or recommended. */
   hits: readonly TargetHit[]
@@ -94,7 +94,7 @@ export type SearchInputs = {
   /** One of `target` for each of several `hits`, to save what each adds. */
   hitFrames?: BuildSolverArgs['hitFrames']
   /** What the player calls several `hits`. */
-  targetName?: string | undefined
+  targetName?: string
 }
 
 type InputRule<T> = { reason: StopReason; same: (old: T, next: T) => boolean }

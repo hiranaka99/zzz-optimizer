@@ -220,7 +220,7 @@ export type TargetHit = {
    * Whether the enemy is Stunned for this hit. Missing means as in the shared
    * settings. If the hits of a target differ in it, all of them have it.
    */
-  stunned?: boolean | undefined
+  stunned?: boolean
 }
 
 export const maxTargetHits = 10
@@ -1062,7 +1062,7 @@ export function countedHits<T extends CountedHit>(hits: readonly T[]): T[] {
 }
 
 type CountedHit = Pick<TargetHit, 'count' | 'stunned'> & {
-  ref?: FormulaRef | undefined
+  ref?: FormulaRef
 }
 
 // Has everything of a hit that its share of the total depends on.

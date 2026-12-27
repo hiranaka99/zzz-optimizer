@@ -50,7 +50,7 @@ function union(args: Interval[]): Signs {
 
 const opposite = { lo: 'hi', hi: 'lo' } as const
 type Options = {
-  setBudget?: SetBudget | undefined
+  setBudget?: SetBudget
   table?: (node: NumTagFree) => string
   constant?: (node: Extract<AnyTagFree, { op: 'const' }>) => string
   lookup?: (node: NumTagFree) => number[]

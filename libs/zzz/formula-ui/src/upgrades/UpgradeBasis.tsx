@@ -26,7 +26,7 @@ export function UpgradeBasis({
   bangboo,
 }: {
   /** Whose target it is, if not that of the Agent whose gear is compared */
-  agent?: CharacterKey | undefined
+  agent?: CharacterKey
   target: ResolvedOptTarget
   /** The target's value with the equipped build, once it is known */
   current: number | undefined

@@ -43,12 +43,12 @@ export type CandidateGroup<ID> = readonly (readonly ID[])[] & {
   different?: Different
 }
 export interface Work<ID = Candidate['id']> {
-  different?: Different | undefined
+  different?: Different
   /** Optional graph shared by groups with the same specialization. */
   nodes?: NumTagFree[]
   /** Shared per-bucket ranges before dominance, for choosing affine columns. */
-  originalRanges?: Record<string, Range>[] | undefined
-  upperBound?: number | undefined
+  originalRanges?: Record<string, Range>[]
+  upperBound?: number
   ids: CandidateGroup<ID>
   count: number // # of possible builds
 }

@@ -58,7 +58,7 @@ export type CreateSolverConfigArgs = {
    */
   hitFrames?: readonly (TargetFrame | undefined)[]
   /** Decides between builds that score the same, see `createSecondRequest`. */
-  secondStat?: StatFilterTag | undefined
+  secondStat?: StatFilterTag
   statFilters: Array<Omit<StatFilter, 'disabled'>>
   setFilter2: DiscSetKey[]
   setFilter4: DiscSetKey[]

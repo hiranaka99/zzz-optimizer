@@ -2,7 +2,7 @@ import type { Candidate, NumTagFree } from '@genshin-optimizer/pando/engine'
 import { minKeep, type Work } from './common.js'
 
 /** Graph IDs are local to a search. Omit for the global graph. */
-export type QueuedWork = Omit<Work, 'nodes'> & { graphId?: number | undefined }
+export type QueuedWork = Omit<Work, 'nodes'> & { graphId?: number }
 /** Split or stolen subsets can still travel inline. */
 export type DispatchWork = Omit<QueuedWork, 'ids'> & {
   ids: readonly (number | QueuedWork['ids'][number])[]

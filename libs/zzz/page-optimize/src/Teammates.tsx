@@ -1,9 +1,9 @@
 import { CardThemed, ImgIcon } from '@genshin-optimizer/common/ui'
-import { range } from '@genshin-optimizer/common/util'
 import type { Read } from '@genshin-optimizer/game-opt/engine'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
+  type CondValue,
   DocumentDisplay,
   FieldDisplayList,
   SetConditionalContext,
@@ -57,10 +57,6 @@ import { BangbooSlot } from './Bangboo'
 
 const EXTRA_TEAMMATE_SLOTS = [1, 2] as const
 
-// This file does three things for the squad, whose Bangboo has its own file:
-// - Pick which characters are teammates
-// - Scope sheet UI + conditionals to `src=teammate` → `dst=main`
-// - Render only the teammate buffs that actually affect the main unit
 export function TeammatesSection() {
   const { database } = useDatabaseContext()
   const { key: mainCharacterKey } = useCharacterContext()!
@@ -127,10 +123,7 @@ const TeammateSlotColumn = memo(function TeammateSlotColumn({
       <Box sx={{ display: 'flex', gap: 1 }}>
         <Button
           fullWidth
-          color={
-            (teammateKey && getCharacterMeta(teammateKey).attribute) ||
-            undefined
-          }
+          color={teammateKey && getCharacterMeta(teammateKey).attribute}
           onClick={() => onPick(slot)}
         >
           {(teammateKey && <CharacterName characterKey={teammateKey} />) ||
@@ -157,7 +150,12 @@ const TeammateSlotColumn = memo(function TeammateSlotColumn({
 })
 
 function TeammateProfileCard({ teammateKey }: { teammateKey: CharacterKey }) {
-  const profileIcons = teammateProfileIcons(teammateKey)
+  const { specialty, faction, attribute } = getCharacterMeta(teammateKey)
+  const profileIcons = [
+    characterInterknot[teammateKey],
+    specialtyDefIcon(specialty),
+    factionDefIcon(faction),
+  ]
   return (
     <ZCard bgt="dark">
       <Grid
@@ -166,7 +164,7 @@ function TeammateProfileCard({ teammateKey }: { teammateKey: CharacterKey }) {
         columns={{ xs: 2, lg: 4 }}
         spacing={0.5}
       >
-        {range(0, 2).map((iconIndex) => (
+        {profileIcons.map((src, iconIndex) => (
           <Grid
             key={iconIndex}
             size={1}
@@ -175,14 +173,14 @@ function TeammateProfileCard({ teammateKey }: { teammateKey: CharacterKey }) {
             }}
           >
             <TeammateIconCard>
-              <ImgIcon size={5} src={profileIcons[iconIndex]} />
+              <ImgIcon size={5} src={src} />
             </TeammateIconCard>
           </Grid>
         ))}
         <Grid size={1}>
           <TeammateIconCard>
             <ElementIcon
-              ele={getCharacterMeta(teammateKey)?.attribute}
+              ele={attribute}
               iconProps={{ sx: { width: '2.5em', height: '2.5em' } }}
             />
           </TeammateIconCard>
@@ -206,7 +204,11 @@ function TeammateBuffs({
   const sets = useDiscSets(discs)
   const wengine = useWengine(character?.equippedWengine)
   const tag = useMemo(
-    () => teammateCalcTag(teammateKey, mainCharacterKey),
+    () => ({
+      src: teammateKey,
+      dst: mainCharacterKey,
+      preset: 'preset0' as const,
+    }),
     [teammateKey, mainCharacterKey]
   )
 
@@ -254,12 +256,10 @@ function TeammateBuffsContent({
   })
 
   if (
-    !hasAnyContent(
-      kitDocuments,
-      wengineDocuments,
-      discDisplays,
-      listingOnlyReads
-    )
+    !kitDocuments.length &&
+    !wengineDocuments.length &&
+    !discDisplays.length &&
+    !listingOnlyReads.length
   )
     return null
 
@@ -382,50 +382,14 @@ function TeammateIconCard({ children }: { children?: React.ReactNode }) {
   )
 }
 
-function teammateProfileIcons(charKey: CharacterKey) {
-  const { specialty, faction } = getCharacterMeta(charKey) ?? {}
-  return [
-    characterInterknot[charKey],
-    specialtyDefIcon(specialty),
-    factionDefIcon(faction),
-  ]
-}
-
-function teammateCalcTag(
-  teammateKey: CharacterKey,
-  mainCharacterKey: CharacterKey
-) {
-  // Buff reads and conditionals: teammate applies, main unit receives.
-  return {
-    src: teammateKey,
-    dst: mainCharacterKey,
-    preset: 'preset0' as const,
-  }
-}
-
 function coalesceTeammateConditionals(
-  conditionals: readonly {
-    sheet: string
-    src: string
-    dst: string | null
-    condKey: string
-    condValue: number
-  }[],
+  conditionals: readonly CondValue[],
   teammateKey: CharacterKey,
   mainCharacterKey: CharacterKey
 ) {
   // Include legacy dst=null ("All") so an already-on buff still shows as checked.
   // Prefer an explicit main dst when both exist; always display as main.
-  const byCond = new Map<
-    string,
-    {
-      sheet: string
-      src: string
-      dst: string | null
-      condKey: string
-      condValue: number
-    }
-  >()
+  const byCond = new Map<string, CondValue>()
   for (const conditional of conditionals) {
     if (!conditional.condValue) continue
     const shared = isSharedConditional(conditional.sheet, conditional.condKey)
@@ -443,8 +407,4 @@ function coalesceTeammateConditionals(
     }
   }
   return [...byCond.values()]
-}
-
-function hasAnyContent(...lists: ReadonlyArray<{ length: number }>) {
-  return lists.some(({ length }) => length > 0)
 }

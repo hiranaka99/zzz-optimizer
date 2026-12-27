@@ -60,7 +60,7 @@ const dateSchema = z
 
 /** A hit that no longer exists keeps its place, but has no `ref`. */
 export type SearchedHit = Omit<TargetHit, 'ref'> & {
-  ref?: FormulaRef | undefined
+  ref?: FormulaRef
 }
 
 /** Its `ref` is untrusted until `checkTarget`. */
@@ -149,8 +149,8 @@ export type GeneratedBuildList = Omit<
   z.infer<typeof searchResultsSchema>,
   'target' | 'hits'
 > & {
-  target?: FormulaRef | undefined
-  hits?: SearchedHit[] | undefined
+  target?: FormulaRef
+  hits?: SearchedHit[]
 } & Partial<SavedBuildFields>
 
 export const isSavedBuild = (
@@ -167,7 +167,7 @@ export type SavedBuild = SavedBuildFields & {
   id: string
   gear: BuildGear
   /** Missing for gear that the Agent wore. */
-  search?: BuildSearch | undefined
+  search?: BuildSearch
 }
 
 /** What an equip changes in the Before copies: it adds or renews one. */
@@ -285,8 +285,8 @@ export class GeneratedBuildListDataManager extends DataManager<
     hits: rawHits,
   }: {
     target?: unknown
-    targetLabel?: string | undefined
-    hits?: readonly SavedHit[] | undefined
+    targetLabel?: string
+    hits?: readonly SavedHit[]
   }): Pick<GeneratedBuildList, 'target' | 'targetLabel' | 'hits'> {
     const target = this.database.validateFormulaRef(rawTarget)
     const hits = rawHits?.map(({ ref, count, stunned }) => ({

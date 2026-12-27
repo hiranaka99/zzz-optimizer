@@ -4,7 +4,7 @@ export type Color = {
   r: number
   g: number
   b: number
-  a?: number | undefined
+  a?: number
 }
 
 export function lighterColor(color: Color, value = 10) {

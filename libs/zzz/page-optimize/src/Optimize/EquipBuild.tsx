@@ -93,7 +93,7 @@ export function EquipBuild({
   /** How much better it scores than the gear that it would replace. */
   gain?: string
   /** Whose target that is for, if not the Agent's own. */
-  gainAgent?: CharacterKey | undefined
+  gainAgent?: CharacterKey
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()

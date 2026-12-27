@@ -242,7 +242,7 @@ export function MultiTagFieldDisplay({
   component?: ElementType
   showZero?: boolean
   rowSx?: SxProps<Theme>
-  'data-stat'?: string | undefined
+  'data-stat'?: string
   onMouseEnter?: () => void
   onMouseLeave?: () => void
   /** Resolve a listing `Read` instead of `read(fieldRef)`. */
@@ -403,7 +403,7 @@ export function TagFieldDisplay({
   /** Adjust displayed value; formula tooltip still uses raw `calcRead`. */
   valueAdjust?: (value: number) => number
   rowSx?: SxProps<Theme>
-  'data-stat'?: string | undefined
+  'data-stat'?: string
   onMouseEnter?: () => void
   onMouseLeave?: () => void
 }) {

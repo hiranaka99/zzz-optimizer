@@ -15,9 +15,9 @@ export type SwapListProps = {
   plan: BuildEquipPlan
   /** The build within a sentence, such as "build 1" or its saved name. */
   name: string
-  previous?: PreviousSearch | undefined
+  previous?: PreviousSearch
   /** Whose target the page used then, if not the Agent's own. */
-  targetAgent?: CharacterKey | undefined
+  targetAgent?: CharacterKey
 }
 
 /**

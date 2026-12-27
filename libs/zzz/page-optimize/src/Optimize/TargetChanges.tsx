@@ -79,7 +79,7 @@ export function TargetChanges({
 }: {
   plan: BuildEquipPlan
   /** Whose target the page uses, if not that of the plan's Agent. */
-  targetAgent?: CharacterKey | undefined
+  targetAgent?: CharacterKey
 }) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()

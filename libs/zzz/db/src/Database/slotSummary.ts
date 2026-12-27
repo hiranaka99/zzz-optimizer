@@ -4,7 +4,7 @@ import { isOutdated } from './outdated'
 import { slotBackupKey, slotSummaryKey } from './slotKeys'
 
 export type SlotSummary = {
-  accountId?: string | undefined
+  accountId?: string
   name: string
   lastEdit: number
   numChar: number

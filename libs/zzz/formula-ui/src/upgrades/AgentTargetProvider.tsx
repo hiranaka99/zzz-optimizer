@@ -7,7 +7,7 @@ import { agentTag } from '../agentCalculator'
 import { loadRosterSheets } from '../teamSheets'
 import type { AgentCheck, AgentUpgrades } from './agentChecks'
 
-type TargetHits = { hits: readonly { ref?: FormulaRef | undefined }[] }
+type TargetHits = { hits: readonly { ref?: FormulaRef }[] }
 
 /**
  * Loads the sheets with the names of a target's hits.

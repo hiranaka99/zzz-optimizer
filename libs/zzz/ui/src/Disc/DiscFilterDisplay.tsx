@@ -65,7 +65,7 @@ export function useDiscFilterTotals({
   allDiscs: readonly ICachedDisc[]
   filteredIds: string[]
   slotKeys: DiscSlotKey[]
-  disableSlotFilter?: boolean | undefined
+  disableSlotFilter?: boolean
 }) {
   const swapSlot = disableSlotFilter ? slotKeys[0] : undefined
   const filtered = useMemo(() => new Set(filteredIds), [filteredIds])

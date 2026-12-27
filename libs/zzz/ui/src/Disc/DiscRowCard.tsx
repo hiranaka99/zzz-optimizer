@@ -36,12 +36,12 @@ export const DiscRowCard = memo(function DiscRowCard({
   disc: ICachedDisc
   locked: boolean
   imagePriority?: 'high' | 'auto'
-  onEdit?: ((id: string) => void) | undefined
+  onEdit?: (id: string) => void
   onMove: (discId: string, location: LocationKey) => void
   labels: DiscInventoryLabels
   selected?: boolean
   /** Shows a checkbox to select the disc */
-  onSelect?: ((id: string, selected: boolean) => void) | undefined
+  onSelect?: (id: string, selected: boolean) => void
 }) {
   const { database } = useDatabaseContext()
   const discId = disc.id

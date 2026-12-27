@@ -46,7 +46,7 @@ export type PinnedBuild = {
   /** What each of several hits added to that. */
   hitValues?: number[]
   /** Whose target its search was for, if not the own one. */
-  targetAgent?: CharacterKey | undefined
+  targetAgent?: CharacterKey
 }
 
 export type BuildSummaryProps = BuildEquipment & {

@@ -12,7 +12,7 @@ type Props = {
 }
 // Anything can be thrown, even undefined, so wrap it.
 type State = {
-  failure?: { error: unknown; dialogOpen: boolean } | undefined
+  failure?: { error: unknown; dialogOpen: boolean }
   /** Whether to show the fallback. Set once `recover` has had its say. */
   settled?: boolean
 }

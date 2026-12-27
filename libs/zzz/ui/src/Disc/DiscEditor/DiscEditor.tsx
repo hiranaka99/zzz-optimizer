@@ -75,7 +75,7 @@ import { useHandleScanningQueue } from './useHandleScanningQueue'
 interface DiscReducerState {
   disc: Partial<ICachedDisc>
   matchDisc?: Partial<ICachedDisc>
-  validatedDisc?: IDisc | undefined
+  validatedDisc?: IDisc
   errors?: string[]
 }
 function handleSubstats(

@@ -81,9 +81,9 @@ export function prune<I extends OP, ID>(
   reuse?: {
     cache: PruneCache<ID>
     keepKeys?: boolean
-    preserveSlots?: readonly number[] | undefined
-    ranges?: CndRanges | undefined
-    originalRanges?: CndRanges | undefined
+    preserveSlots?: readonly number[]
+    ranges?: CndRanges
+    originalRanges?: CndRanges
   }
 ): PruneResult<I, ID> {
   // The live cutoff must not turn a varying multiplier into a constant

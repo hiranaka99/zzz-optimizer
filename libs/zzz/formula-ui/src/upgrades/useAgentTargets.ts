@@ -23,9 +23,9 @@ type AgentInput = { key: CharacterKey; setup: AgentSetup }
 export type AgentTargetState = {
   key: CharacterKey
   /** Why their target can't be used. Nothing is calculated then. */
-  issue?: TargetAgentIssue | undefined
+  issue?: TargetAgentIssue
   /** Their target, not always `available`. Missing until it is calculated. */
-  result?: AgentCalculation | undefined
+  result?: AgentCalculation
   failed: boolean
 }
 

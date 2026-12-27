@@ -40,6 +40,6 @@ export interface IBaseNumConditionalData {
   type: 'num' // type discriminator
 
   int_only: boolean // whether the value must be an integer
-  min?: number | undefined // smallest feasible value, if applicable
-  max?: number | undefined // largest feasible value, if applicable
+  min?: number // smallest feasible value, if applicable
+  max?: number // largest feasible value, if applicable
 }

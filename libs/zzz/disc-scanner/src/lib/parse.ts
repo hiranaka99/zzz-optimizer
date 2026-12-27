@@ -2,6 +2,7 @@ import { levenshteinDistance } from '@genshin-optimizer/common/util'
 import type { DiscRarityKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import {
   allDiscMainStatKeys,
+  allDiscRarityKeys,
   allDiscSetKeys,
   allDiscSubStatKeys,
   type DiscSetKey,
@@ -79,9 +80,7 @@ export function parseSet(texts: string[]): DiscSetKey | undefined {
   return undefined
 }
 const findRarity = (maxLvl: number) =>
-  Object.entries(discMaxLevel).find(([, max]) => maxLvl === max)?.[0] as
-    | DiscRarityKey
-    | undefined
+  allDiscRarityKeys.find((rarity) => discMaxLevel[rarity] === maxLvl)
 /** Either value is undefined if it wasn't read. Level 0 is a value. */
 export function parseLvlRarity(texts: string[]): {
   level: number | undefined

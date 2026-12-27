@@ -21,12 +21,12 @@ import { useTranslation } from 'react-i18next'
 
 export type TargetChoice = {
   /** Whose target the player chose. Missing for the Agent's own. */
-  agent?: CharacterKey | undefined
+  agent?: CharacterKey
   /**
    * Why that target can't be used right now. The choice stays saved, and the
    * own target doesn't take its place: that would answer another question.
    */
-  issue?: TargetAgentIssue | undefined
+  issue?: TargetAgentIssue
 }
 
 /** What the player chose, also while it can't be used. See `useTargetAgent`. */

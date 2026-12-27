@@ -87,7 +87,7 @@ export interface TagValRead<PermitOP extends OP = OP>
 }
 export interface BaseRead extends Base<'read', never> {
   /** Accumulator for multiple matches */
-  ex?: (Sum | Prod | Min | Max)['op'] | 'unique' | undefined
+  ex?: (Sum | Prod | Min | Max)['op'] | 'unique'
   tag: Tag
 }
 export interface ReRead {

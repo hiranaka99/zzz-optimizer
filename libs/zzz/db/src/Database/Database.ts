@@ -424,7 +424,7 @@ export class ZzzDatabase extends Database {
     }: {
       active: ZzzDatabase
       copyKey: string
-      copy?: string | undefined
+      copy?: string
       removeOldCopy?: boolean
       deletes?: boolean
     }
@@ -470,9 +470,9 @@ export class ZzzDatabase extends Database {
       copyKey,
       copy,
     }: {
-      backup?: string | undefined
+      backup?: string
       copyKey: string
-      copy?: string | undefined
+      copy?: string
     },
     undo: (() => void)[]
   ) {

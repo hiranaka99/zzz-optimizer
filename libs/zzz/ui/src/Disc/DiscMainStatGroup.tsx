@@ -19,7 +19,7 @@ export function DiscMainStatGroup({
   slotKey,
   setStatKey,
 }: {
-  statKey?: DiscMainStatKey | undefined
+  statKey?: DiscMainStatKey
   slotKey?: DiscSlotKey
   setStatKey: (statKey: DiscMainStatKey) => void
   defText?: ReactNode

@@ -82,9 +82,9 @@ export const isDamageRef = ({
   sheet !== STAT_SHEET && damageDims.includes(dim)
 
 export type OverlayInput = {
-  damageType1?: string | undefined
-  damageType2?: string | undefined
-  attribute?: string | undefined
+  damageType1?: string
+  damageType2?: string
+  attribute?: string
 }
 
 export type CatalogOverlays = {
