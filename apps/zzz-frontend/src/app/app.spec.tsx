@@ -208,6 +208,20 @@ describe('App', () => {
     closeApp(app)
   })
 
+  it('keeps lists and interpolated text in nested translations', () => {
+    i18n.addResourceBundle('en', 'example', {
+      section: {
+        heading: 'Results for {{name}}',
+        items: ['First', '<br/>', 'Second'],
+      },
+    })
+    render(<Translate ns="example" key18="section" values={{ name: 'A' }} />)
+    expect(screen.getByText('Results for A')).toBeTruthy()
+    expect(
+      screen.getAllByRole('listitem').map((item) => item.textContent)
+    ).toEqual(['First', 'Second'])
+  })
+
   it('loads inline tooltip text on keyboard focus without hiding the page', async () => {
     const requests: string[] = []
     let respond!: (response: Response) => void

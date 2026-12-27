@@ -1,82 +1,87 @@
-import type { GeneralAutocompleteOption } from '@genshin-optimizer/common/ui'
-import { GeneralAutocomplete, ImgIcon } from '@genshin-optimizer/common/ui'
+import {
+  GeneralAutocomplete,
+  GeneralAutocompleteMulti,
+  type GeneralAutocompleteProps,
+  ImgIcon,
+} from '@genshin-optimizer/common/ui'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
-import type { AutocompleteProps } from '@mui/material'
-import type { ReactNode } from 'react'
-import { useCallback, useMemo } from 'react'
+import { allDiscSetKeys, type DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DiscSetTooltip } from '../GameTooltip'
 
-type DiscSetAutocompleteProps = {
+function useDiscSetOptions() {
+  const { t } = useTranslation('discNames_gen')
+  return useMemo(
+    () => allDiscSetKeys.map((key) => ({ key, label: t(key) })),
+    [t]
+  )
+}
+
+function wrapOptionContent(key: DiscSetKey | '', content: ReactNode) {
+  if (!key) return content
+  return (
+    <DiscSetTooltip
+      setKey={key}
+      placement="right"
+      sx={{ display: 'flex', alignItems: 'center', flexGrow: 1 }}
+    >
+      {content}
+    </DiscSetTooltip>
+  )
+}
+
+type DiscSetAutocompleteProps = Omit<
+  GeneralAutocompleteProps<DiscSetKey | ''>,
+  'options' | 'valueKey' | 'onChange' | 'toImg' | 'wrapOptionContent'
+> & {
   discSetKey: DiscSetKey | ''
   setDiscSetKey: (key: DiscSetKey | '') => void
-  label?: string
 }
 
 export function DiscSetAutocomplete({
   discSetKey,
   setDiscSetKey,
-  label = '',
+  label,
   ...props
-}: DiscSetAutocompleteProps &
-  Omit<
-    AutocompleteProps<
-      GeneralAutocompleteOption<DiscSetKey | ''>,
-      false,
-      boolean,
-      false
-    >,
-    'options' | 'valueKey' | 'onChange' | 'toImg' | 'renderInput'
-  >) {
-  const { t } = useTranslation(['disc', 'discNames_gen'])
-  label = label ? label : t('disc:autocompleteLabels.set')
-
-  const toImg = useCallback(
-    (key: DiscSetKey | '') =>
-      key ? <ImgIcon src={discDefIcon(key)} size={1.5} /> : undefined,
-    []
-  )
-
-  const options = useMemo(
-    () =>
-      allDiscSetKeys.map((set) => ({
-        key: set,
-        label: t(`discNames_gen:${set}`),
-      })),
-    [t]
-  )
-
-  const wrapOptionContent = useCallback(
-    (key: DiscSetKey | '', content: ReactNode) =>
-      key ? (
-        <DiscSetTooltip
-          setKey={key}
-          placement="right"
-          sx={{ display: 'flex', alignItems: 'center', flexGrow: 1 }}
-        >
-          {content}
-        </DiscSetTooltip>
-      ) : (
-        content
-      ),
-    []
-  )
-
-  const onChange = useCallback(
-    (k: DiscSetKey | '' | null) => setDiscSetKey(k ?? ''),
-    [setDiscSetKey]
-  )
+}: DiscSetAutocompleteProps) {
+  const { t } = useTranslation('disc')
+  const options = useDiscSetOptions()
   return (
     <GeneralAutocomplete
       options={options}
       valueKey={discSetKey}
-      onChange={onChange}
-      toImg={toImg}
+      onChange={(key) => setDiscSetKey(key ?? '')}
+      toImg={(key) =>
+        key ? <ImgIcon src={discDefIcon(key)} size={1.5} /> : undefined
+      }
       wrapOptionContent={wrapOptionContent}
-      label={label}
+      label={label || t('autocompleteLabels.set')}
       {...props}
+    />
+  )
+}
+
+export function DiscSetMultiAutocomplete({
+  discSetKeys,
+  setDiscSetKeys,
+  totals,
+}: {
+  discSetKeys: DiscSetKey[]
+  setDiscSetKeys: (keys: DiscSetKey[]) => void
+  totals: Record<DiscSetKey, string>
+}) {
+  const { t } = useTranslation('disc')
+  const options = useDiscSetOptions()
+  return (
+    <GeneralAutocompleteMulti
+      options={options}
+      valueKeys={discSetKeys}
+      onChange={setDiscSetKeys}
+      totals={totals}
+      label={t('autocompleteLabels.sets')}
+      toImg={(key) => <ImgIcon src={discDefIcon(key)} size={2} />}
+      wrapOptionContent={wrapOptionContent}
     />
   )
 }

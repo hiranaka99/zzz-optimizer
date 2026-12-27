@@ -4,7 +4,7 @@ import {
   CardThemed,
   ImgIcon,
   ModalWrapper,
-  ShowingAndSortOptionSelect,
+  ShowingItem,
   SolidToggleButtonGroup,
   useInfScroll,
 } from '@genshin-optimizer/common/ui'
@@ -167,15 +167,6 @@ function WengineSwapModalBody({
     [wengineIds, numShow]
   )
 
-  // for pagination
-  const totalShowing = `${wengineIds.length}`
-
-  const showingTextProps = {
-    numShowing: wengineIdsToShow.length,
-    total: totalShowing,
-    t: t,
-    namespace: 'page_wengine',
-  }
   const setSwapWengineId = useCallback(
     (swapWengineId: string | '') => {
       // The new piece can suspend the page to load its sheet. A dialog that is
@@ -310,16 +301,12 @@ function WengineSwapModalBody({
                 />
               </Grid>
             </Grid>
-            <Box
-              sx={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-              }}
-            >
-              <ShowingAndSortOptionSelect showingTextProps={showingTextProps} />
-            </Box>
+            <ShowingItem
+              numShowing={wengineIdsToShow.length}
+              total={String(wengineIds.length)}
+              t={t}
+              namespace="page_wengine"
+            />
             <Button
               fullWidth
               onClick={() => setnewWengineModalShow(true)}

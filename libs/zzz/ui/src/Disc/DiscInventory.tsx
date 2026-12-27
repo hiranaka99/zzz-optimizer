@@ -4,6 +4,7 @@ import {
 } from '@genshin-optimizer/common/util'
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import {
+  allDiscMainStatKeys,
   allDiscRarityKeys,
   allDiscSlotKeys,
   allDiscSubStatKeys,
@@ -53,17 +54,16 @@ import {
   InventoryGrid,
 } from '../Components'
 import { DiscFilterPanel, useDiscFilterTotals } from './DiscFilterDisplay'
-import { DiscMainStatMultiAutocomplete } from './DiscMainStatMultiAutocomplete'
 import {
   DISC_ROW_CARD_HEIGHT_PX,
   DiscRowCard,
   DiscRowTooltip,
 } from './DiscRowCard'
-import { DiscSetMultiAutocomplete } from './DiscSetMultiAutocomplete'
+import { DiscSetMultiAutocomplete } from './DiscSetAutocomplete'
 import { DiscSortButton, useDiscSort } from './DiscSort'
 import { DiscSetName, useDiscInventoryLabels } from './DiscTrans'
 import { FilterPopoverButton } from './FilterPopoverButton'
-import { SubstatMultiAutocomplete } from './SubstatMultiAutocomplete'
+import { StatMultiAutocomplete } from './StatMultiAutocomplete'
 import { useDiscMove } from './useDiscMove'
 
 const slotHandler = handleMultiSelect([...allDiscSlotKeys])
@@ -282,10 +282,12 @@ export const DiscInventory = memo(function DiscInventory({
           >
             <FilterTotals {...filterInput}>
               {({ mainStatTotal }) => (
-                <DiscMainStatMultiAutocomplete
+                <StatMultiAutocomplete
+                  label={t('autocompleteLabels.mainStats')}
+                  allKeys={allDiscMainStatKeys}
                   totals={mainStatTotal}
-                  mainStatKeys={mainStatKeys}
-                  setMainStatKeys={(mainStatKeys) =>
+                  valueKeys={mainStatKeys}
+                  onChange={(mainStatKeys) =>
                     filterOptionDispatch({ mainStatKeys })
                   }
                 />
@@ -298,14 +300,13 @@ export const DiscInventory = memo(function DiscInventory({
           >
             <FilterTotals {...filterInput}>
               {({ subStatTotal }) => (
-                <SubstatMultiAutocomplete
+                <StatMultiAutocomplete
+                  label={t('autocompleteLabels.substats')}
                   fullWidth
                   totals={subStatTotal}
-                  substatKeys={substats}
-                  setSubstatKeys={(substats) =>
-                    filterOptionDispatch({ substats })
-                  }
-                  allSubstatKeys={allDiscSubStatKeys}
+                  valueKeys={substats}
+                  onChange={(substats) => filterOptionDispatch({ substats })}
+                  allKeys={allDiscSubStatKeys}
                 />
               )}
             </FilterTotals>

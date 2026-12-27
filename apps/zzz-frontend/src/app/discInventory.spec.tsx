@@ -490,6 +490,33 @@ it('recovers from zero matches and keeps all slots selected in both controls', a
   }
 })
 
+it('orders the owner filter in the app language and still finds original names', async () => {
+  const translations = i18n.cloneInstance({
+    forkResourceStore: true,
+    fallbackLng: 'en',
+  })
+  translations.addResources('sv', 'ui', { moreFilters: 'More filters' })
+  translations.addResourceBundle('sv', 'disc', disc)
+  translations.addResources('sv', 'charNames_gen', {
+    Anby: 'Älg',
+    Nicole: 'Zebra',
+  })
+  await translations.changeLanguage('sv')
+  render(page(inventory(), undefined, translations))
+  fireEvent.click(screen.getByText('More filters'))
+  const drawer = within(await screen.findByRole('dialog'))
+  const owners = drawer.getByRole('combobox', { name: 'Characters' })
+  act(() => owners.focus())
+  fireEvent.mouseDown(owners)
+  const options = await screen.findAllByRole('option')
+  expect(options.map((row) => row.textContent)).toEqual([
+    expect.stringContaining('Zebra'),
+    expect.stringContaining('Älg'),
+  ])
+  fireEvent.change(owners, { target: { value: 'anby' } })
+  expect((await screen.findByRole('option')).textContent).toContain('Älg')
+})
+
 it('switches from all equipped discs to specific owners and describes what is included', async () => {
   const db = inventory()
   const { container } = render(page(db))

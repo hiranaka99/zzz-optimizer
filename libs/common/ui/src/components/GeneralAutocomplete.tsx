@@ -1,10 +1,7 @@
-import FavoriteIcon from '@mui/icons-material/Favorite'
 import type {
   AutocompleteProps,
+  AutocompleteRenderOptionState,
   ChipProps,
-  ChipPropsColorOverrides,
-  Palette,
-  PaletteColor,
   TextFieldProps,
 } from '@mui/material'
 import {
@@ -13,24 +10,18 @@ import {
   ListItem,
   ListItemIcon,
   ListItemText,
-  Skeleton,
   TextField,
-  useTheme,
 } from '@mui/material'
-import type { JSX, ReactNode } from 'react'
-import { Suspense, useMemo } from 'react'
+import type { HTMLAttributes, JSX, Key, ReactNode } from 'react'
+import { useMemo } from 'react'
 import { ColorText } from './ColorText'
-/**
- * NOTE: the rationale behind toImg/toExlabel/toExItemLabel, is because `options` needs to be serializable, and having JSX in there will disrupt seralizability.
- */
+
 export type GeneralAutocompleteOption<T extends string> = {
   key: T
   label: string
-  grouper?: string | number
-  color?: keyof Palette
-  favorite?: boolean
   alternateNames?: string[]
 }
+
 function filterByName<T extends string>(
   options: GeneralAutocompleteOption<T>[],
   { inputValue }: { inputValue: string }
@@ -43,35 +34,57 @@ function filterByName<T extends string>(
   )
 }
 
-type GeneralAutocompletePropsBase<T extends string> = {
-  label?: string
-  toImg: (v: T) => JSX.Element | undefined
-  toExItemLabel?: (v: T) => ReactNode
-  toExLabel?: (v: T) => ReactNode
-  chipProps?: Partial<ChipProps>
-  textFieldProps?: Partial<TextFieldProps>
-  /** Wraps an option's icon and label, e.g. to give each option a tooltip */
-  wrapOptionContent?: (v: T, content: ReactNode) => ReactNode
+type OptionContent<T extends string> = {
+  toImg: (key: T) => JSX.Element | undefined
+  wrapOptionContent?: (key: T, content: ReactNode) => ReactNode
 }
-function wrapContent<T extends string>(
-  wrap: GeneralAutocompletePropsBase<T>['wrapOptionContent'],
-  key: T,
-  content: ReactNode
+
+function optionRenderer<T extends string>(
+  { toImg, wrapOptionContent }: OptionContent<T>,
+  totals?: Record<T, string>
 ) {
-  return wrap ? wrap(key, content) : content
+  return (
+    { key, ...props }: HTMLAttributes<HTMLLIElement> & { key: Key },
+    option: GeneralAutocompleteOption<T>,
+    { selected }: AutocompleteRenderOptionState
+  ) => {
+    const content = (
+      <>
+        <ListItemIcon>{toImg(option.key)}</ListItemIcon>
+        <ListItemText>
+          <ColorText sx={{ display: 'flex', gap: 1 }}>
+            {selected ? (
+              <strong>{option.label}</strong>
+            ) : (
+              <span>{option.label}</span>
+            )}
+            {totals && <Chip size="small" label={totals[option.key]} />}
+          </ColorText>
+        </ListItemText>
+      </>
+    )
+    return (
+      <ListItem sx={{ whiteSpace: 'normal' }} key={key} {...props}>
+        {wrapOptionContent ? wrapOptionContent(option.key, content) : content}
+      </ListItem>
+    )
+  }
 }
-export type GeneralAutocompleteProps<T extends string> =
-  GeneralAutocompletePropsBase<T> & {
-    valueKey: T | null
-    onChange: (v: T | null) => void
-  } & Omit<
-      AutocompleteProps<GeneralAutocompleteOption<T>, false, boolean, false>,
-      | 'renderInput'
-      | 'isOptionEqualToValue'
-      | 'renderOption'
-      | 'onChange'
-      | 'value'
-    >
+
+export type GeneralAutocompleteProps<T extends string> = OptionContent<T> & {
+  label?: string
+  textFieldProps?: TextFieldProps
+  valueKey: T | null
+  onChange: (v: T | null) => void
+} & Omit<
+    AutocompleteProps<GeneralAutocompleteOption<T>, false, boolean, false>,
+    | 'renderInput'
+    | 'isOptionEqualToValue'
+    | 'renderOption'
+    | 'onChange'
+    | 'value'
+  >
+
 export function GeneralAutocomplete<T extends string>({
   'aria-label': ariaLabel,
   options,
@@ -79,198 +92,114 @@ export function GeneralAutocomplete<T extends string>({
   label,
   onChange,
   toImg,
-  toExItemLabel,
-  toExLabel,
   textFieldProps,
   wrapOptionContent,
   ...acProps
 }: GeneralAutocompleteProps<T>) {
   const value = options.find((o) => o.key === valueKey)
-  const theme = useTheme()
   return (
     <Autocomplete
       autoHighlight
       options={options}
       value={value ?? null}
-      onChange={(_event, newValue, _reason) => onChange(newValue?.key ?? null)}
-      isOptionEqualToValue={(option, value) => option.key === value?.key}
-      renderInput={(params) => {
-        const variant = value?.color
-        const color = variant
-          ? (theme.palette[variant] as PaletteColor | undefined)?.main
-          : undefined
-        const valueKey = value?.key
-        return (
-          <TextField
-            {...params}
-            {...(textFieldProps as TextFieldProps)}
-            label={label}
-            color={valueKey ? 'success' : 'primary'}
-            slotProps={{
-              ...params.slotProps,
-              input: {
-                ...params.slotProps.input,
-                startAdornment:
-                  typeof valueKey === 'string' ? toImg(valueKey) : undefined,
-              },
-              htmlInput: {
-                ...params.slotProps.htmlInput,
-                'aria-label': ariaLabel,
-                autoComplete: 'new-password', // disable autocomplete and autofill
-                style: { color },
-              },
-            }}
-          />
-        )
-      }}
-      renderOption={(props, option) => {
-        // https://stackoverflow.com/a/75968316
-        const { key, ...rest } =
-          props as React.HTMLAttributes<HTMLLIElement> & { key: string }
-        return (
-          <ListItem sx={{ whiteSpace: 'normal' }} key={key} {...rest}>
-            {wrapContent(
-              wrapOptionContent,
-              option.key,
-              <>
-                <ListItemIcon>{toImg(option.key)}</ListItemIcon>
-                <ListItemText color={option.color}>
-                  <Suspense fallback={<Skeleton variant="text" width={100} />}>
-                    <ColorText
-                      color={option.color}
-                      sx={{ display: 'flex', gap: 1 }}
-                    >
-                      {option.key === value?.key ? (
-                        <strong>{option.label}</strong>
-                      ) : (
-                        <span>{option.label}</span>
-                      )}
-                      {toExItemLabel?.(option.key)}
-                    </ColorText>
-                  </Suspense>
-                </ListItemText>
-              </>
-            )}
-            {!!option.favorite && <FavoriteIcon />}
-          </ListItem>
-        )
-      }}
+      onChange={(_, next) => onChange(next?.key ?? null)}
+      isOptionEqualToValue={(option, value) => option.key === value.key}
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          {...textFieldProps}
+          label={label}
+          color={value?.key ? 'success' : 'primary'}
+          slotProps={{
+            ...params.slotProps,
+            input: {
+              ...params.slotProps.input,
+              startAdornment: value && toImg(value.key),
+            },
+            htmlInput: {
+              ...params.slotProps.htmlInput,
+              'aria-label': ariaLabel,
+              autoComplete: 'new-password',
+            },
+          }}
+        />
+      )}
+      renderOption={optionRenderer({ toImg, wrapOptionContent })}
       filterOptions={filterByName}
       {...acProps}
     />
   )
 }
-export type GeneralAutocompleteMultiProps<T extends string> =
-  GeneralAutocompletePropsBase<T> & {
-    valueKeys: T[]
-    onChange: (v: T[]) => void
-  } & Omit<
-      AutocompleteProps<GeneralAutocompleteOption<T>, true, true, false>,
-      | 'renderInput'
-      | 'isOptionEqualToValue'
-      | 'renderOption'
-      | 'onChange'
-      | 'value'
-    >
+
+type GeneralAutocompleteMultiProps<T extends string> = OptionContent<T> & {
+  options: GeneralAutocompleteOption<T>[]
+  valueKeys: T[]
+  totals: Record<T, string>
+  label: string
+  onChange: (keys: T[]) => void
+  chipProps?: ChipProps
+  fullWidth?: boolean
+}
+
 export function GeneralAutocompleteMulti<T extends string>({
   options,
-  valueKeys: keys,
+  valueKeys,
   label,
   onChange,
   toImg,
-  toExItemLabel,
-  toExLabel,
+  totals,
   chipProps,
   wrapOptionContent,
-  ...acProps
+  fullWidth,
 }: GeneralAutocompleteMultiProps<T>) {
   const value = useMemo(
     () =>
-      keys
-        .map((k) => options.find((o) => o.key === k))
-        .filter((o) => o) as unknown as GeneralAutocompleteOption<T>[],
-    [options, keys]
+      valueKeys
+        .map((key) => options.find((o) => o.key === key))
+        .filter((o) => o !== undefined),
+    [options, valueKeys]
   )
   return (
     <Autocomplete
       autoHighlight
       options={options}
       multiple
+      fullWidth={fullWidth}
       disableCloseOnSelect
       value={value}
-      onChange={(_event, newValue, reason) => {
-        if (reason === 'clear') return onChange([])
-        return newValue !== null && onChange(newValue.map((v) => v.key))
-      }}
+      onChange={(_, next) => onChange(next.map((v) => v.key))}
       isOptionEqualToValue={(option, value) => option.key === value.key}
       renderInput={(params) => (
         <TextField
           {...params}
           label={label}
-          color={keys.length ? 'success' : 'primary'}
+          color={valueKeys.length ? 'success' : 'primary'}
           slotProps={{
             ...params.slotProps,
-
             htmlInput: {
               ...params.slotProps.htmlInput,
-              autoComplete: 'new-password', // disable autocomplete and autofill
+              autoComplete: 'new-password',
             },
           }}
         />
       )}
-      renderOption={(props, option) => {
-        const { key, ...rest } =
-          props as React.HTMLAttributes<HTMLLIElement> & { key: string }
-        return (
-          <ListItem sx={{ whiteSpace: 'normal' }} key={key} {...rest}>
-            {wrapContent(
-              wrapOptionContent,
-              option.key,
-              <>
-                <ListItemIcon>{toImg(option.key)}</ListItemIcon>
-                <ListItemText>
-                  <Suspense fallback={<Skeleton variant="text" width={100} />}>
-                    <ColorText
-                      color={option.color}
-                      sx={{ display: 'flex', gap: 1 }}
-                    >
-                      {keys.includes(option.key) ? (
-                        <strong>{option.label}</strong>
-                      ) : (
-                        <span>{option.label}</span>
-                      )}
-                      {toExItemLabel?.(option.key)}
-                    </ColorText>
-                  </Suspense>
-                </ListItemText>
-              </>
-            )}
-            {!!option.favorite && <FavoriteIcon />}
-          </ListItem>
-        )
-      }}
+      renderOption={optionRenderer({ toImg, wrapOptionContent }, totals)}
       renderValue={(selected, getItemProps) =>
-        selected.map(({ key, label, color: variant }, index) => (
+        selected.map(({ key, label }, index) => (
           <Chip
             {...chipProps}
             {...getItemProps({ index })}
-            key={`${index}${key}${label}`}
+            key={key}
             icon={toImg(key)}
             label={
-              toExLabel ? (
-                <span>
-                  {label} {toExLabel(key)}
-                </span>
-              ) : (
-                label
-              )
+              <span>
+                {label} <strong>{totals[key]}</strong>
+              </span>
             }
-            color={variant as keyof ChipPropsColorOverrides}
           />
         ))
       }
       filterOptions={filterByName}
-      {...acProps}
     />
   )
 }

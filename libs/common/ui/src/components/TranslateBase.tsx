@@ -1,120 +1,55 @@
 import { Skeleton, Typography } from '@mui/material'
-import type { TFunction } from 'i18next'
-import type { ReactNode, JSX } from 'react'
-import { Suspense } from 'react'
+import { Fragment, type ReactElement, type ReactNode, Suspense } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
-/**
- * Note: Trans.values & Trans.components wont work together...
- */
 export function TranslateBase({
   ns,
   key18,
   values,
-  children,
   components,
 }: {
   ns: string
   key18: string
   values?: Record<string, string | number>
-  children?: ReactNode
-  components?: Record<string, React.ReactElement<any>>
+  components?: Record<string, ReactElement>
 }) {
   const { t } = useTranslation(ns)
   const textKey = `${ns}:${key18}`
-  const textObj = values
-    ? t(textKey, { returnObjects: true, ...values })
-    : t(textKey, { returnObjects: true })
-  return typeof textObj === 'string' ? (
-    <span>
-      <Trans i18nKey={textKey} t={t} components={components} values={values}>
-        {children}
-      </Trans>
-    </span>
-  ) : (
-    <Suspense fallback={<Skeleton>{children}</Skeleton>}>
-      <T
-        key18={textKey}
-        obj={textObj}
-        t={t}
-        values={values}
-        components={components}
-      />
-    </Suspense>
+  const text = t(textKey, { returnObjects: true, ...values })
+  const props = { t, components, values }
+  if (typeof text === 'string')
+    return (
+      <span>
+        <Trans i18nKey={textKey} {...props} />
+      </span>
+    )
+
+  function renderBlock(block: object, path: string): ReactNode {
+    const list = Array.isArray(block)
+    const paragraphs = Object.entries(block).map(([key, value]) => {
+      const i18nKey = `${path}.${key}`
+      if (value && typeof value === 'object')
+        return <Fragment key={key}>{renderBlock(value, i18nKey)}</Fragment>
+      if (typeof value !== 'string' || value === '<br/>') return null
+      const paragraph = (
+        <Trans key={key} i18nKey={i18nKey} parent={Paragraph} {...props} />
+      )
+      return list ? <li key={key}>{paragraph}</li> : paragraph
+    })
+    return list ? (
+      <Typography component="div">
+        <ul>{paragraphs}</ul>
+      </Typography>
+    ) : (
+      paragraphs
+    )
+  }
+
+  return (
+    <Suspense fallback={<Skeleton />}>{renderBlock(text, textKey)}</Suspense>
   )
 }
 
-function Para({ children }: { children?: JSX.Element }) {
+function Paragraph({ children }: { children?: ReactNode }) {
   return <Typography gutterBottom>{children}</Typography>
-}
-
-function T({
-  key18,
-  obj,
-  li,
-  t,
-  values,
-  components,
-}: {
-  key18: string
-  obj: any
-  li?: boolean
-  t: TFunction<string, undefined>
-  values?: any
-  components?: Record<string, React.ReactElement<any>>
-}) {
-  if (typeof obj === 'string')
-    return (
-      <Trans
-        i18nKey={key18}
-        components={components}
-        parent={Para}
-        t={t}
-        values={values}
-      />
-    )
-  if (Array.isArray(obj))
-    return (
-      <Typography component="div">
-        <ul>
-          <T
-            key18={key18}
-            obj={{ ...obj }}
-            li
-            t={t}
-            values={values}
-            components={components}
-          />
-        </ul>
-      </Typography>
-    )
-  return Object.entries(obj).map(([key, val]) => {
-    if (val === '<br/>') return null
-
-    if (typeof val === 'object')
-      return (
-        <T
-          key={key as any}
-          key18={`${key18}.${key as any}`}
-          obj={val}
-          t={t}
-          values={values}
-          components={components}
-        />
-      )
-    if (typeof val === 'string') {
-      const trans = (
-        <Trans
-          key={key as any}
-          i18nKey={`${key18}.${key}`}
-          components={components}
-          parent={Para}
-          t={t}
-          values={values}
-        />
-      )
-      return li ? <li key={key as any}>{trans}</li> : trans
-    }
-    return null
-  }) as any
 }

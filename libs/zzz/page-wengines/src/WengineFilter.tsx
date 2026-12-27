@@ -44,8 +44,8 @@ function useDrawerTotals({ allWengines, wengines }: FilterProps) {
     const catKeys = {
       lockedTotal: ['locked', 'unlocked'],
       equippedTotal: ['equipped', 'unequipped'],
-      locationTotal: [...allLocationKeys, ''],
-      wengineRarityTotals: [...allWengineRarityKeys],
+      locationTotal: allLocationKeys,
+      wengineRarityTotals: allWengineRarityKeys,
     } as const
     return bulkCatTotal(catKeys, (ctMap) =>
       allWengines.forEach((wengine) => {

@@ -2,13 +2,12 @@ import {
   BootstrapTooltip,
   ColorText,
   ImgIcon,
-  SqBadge,
   TranslateBase,
 } from '@genshin-optimizer/common/ui'
 import '@genshin-optimizer/zzz/theme' // import to validate typing for color variants
 import { commonDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import { Divider, Skeleton, Typography } from '@mui/material'
-import { type ReactElement, type ReactNode, Suspense } from 'react'
+import { type ReactElement, Suspense } from 'react'
 
 function LinkedTooltip({
   ns = '',
@@ -19,7 +18,7 @@ function LinkedTooltip({
   ns?: string
   baseKey18?: string
   color?: string
-  children?: ReactElement<any>
+  children?: ReactElement
 }) {
   const tooltipContent = (
     <Suspense fallback={<Skeleton width={160} />}>
@@ -27,7 +26,7 @@ function LinkedTooltip({
         <Translate ns={ns} key18={`${baseKey18}.name`} />
       </Typography>
       <Divider />
-      <Typography variant="body1" component="div">
+      <Typography component="div">
         <Translate ns={ns} key18={`${baseKey18}.desc`} />
       </Typography>
     </Suspense>
@@ -71,39 +70,10 @@ const textComponents = {
   IconSwitch: <ImgIcon src={commonDefIcon('assistFlat')} size={1.5} />,
 }
 
-const badgeComponents = {
-  fire: <SqBadge color="fire" />,
-  ice: <SqBadge color="ice" />,
-  electric: <SqBadge color="electric" />,
-  frost: <SqBadge color="frost" />,
-  physical: <SqBadge color="physical" />,
-  ether: <SqBadge color="ether" />,
-  wind: <SqBadge color="wind" />,
-  lumiflux: <SqBadge color="lumiflux" />,
-  ct: <ColorText />,
-}
-
-export function Translate({
-  ns,
-  key18,
-  values,
-  children,
-  useBadge,
-}: {
+export function Translate(props: {
   ns: string
   key18: string
   values?: Record<string, string | number>
-  children?: ReactNode
-  useBadge?: boolean
 }) {
-  return (
-    <TranslateBase
-      ns={ns}
-      key18={key18}
-      values={values}
-      components={useBadge ? badgeComponents : textComponents}
-    >
-      {children}
-    </TranslateBase>
-  )
+  return <TranslateBase {...props} components={textComponents} />
 }

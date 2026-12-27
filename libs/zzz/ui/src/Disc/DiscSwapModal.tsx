@@ -3,7 +3,7 @@ import { useMediaQueryUp } from '@genshin-optimizer/common/react-util'
 import {
   CardThemed,
   ModalWrapper,
-  ShowingAndSortOptionSelect,
+  ShowingItem,
   useInfScroll,
 } from '@genshin-optimizer/common/ui'
 import { filterFunction } from '@genshin-optimizer/common/util'
@@ -130,12 +130,6 @@ function DiscSwapModalBody({
       ? `${discsIds.length}/${totalDiscNum}`
       : `${totalDiscNum}`
 
-  const showingTextProps = {
-    numShowing: discIdsToShow.length,
-    total: totalShowing,
-    t: t,
-    namespace: 'disc',
-  }
   const setSwapDiscId = useCallback(
     (swapDiscId: string | null) => {
       // The new piece can suspend the page to load its sheet. A dialog that is
@@ -203,7 +197,12 @@ function DiscSwapModalBody({
               flexWrap: 'wrap',
             }}
           >
-            <ShowingAndSortOptionSelect showingTextProps={showingTextProps} />
+            <ShowingItem
+              numShowing={discIdsToShow.length}
+              total={totalShowing}
+              t={t}
+              namespace="disc"
+            />
             <DiscSortButton />
           </Box>
           <Box

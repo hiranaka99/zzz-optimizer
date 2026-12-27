@@ -33,9 +33,8 @@ import { Trans, useTranslation } from 'react-i18next'
 import { LocationFilterMultiAutocomplete } from '../Character/LocationFilterMultiAutocomplete'
 import { LevelRangeSlider } from '../Components/LevelRangeSlider'
 import { DiscSlotToggle } from '../toggles'
-import { DiscMainStatMultiAutocomplete } from './DiscMainStatMultiAutocomplete'
-import { DiscSetMultiAutocomplete } from './DiscSetMultiAutocomplete'
-import { SubstatMultiAutocomplete } from './SubstatMultiAutocomplete'
+import { DiscSetMultiAutocomplete } from './DiscSetAutocomplete'
+import { StatMultiAutocomplete } from './StatMultiAutocomplete'
 
 const lockedValues = ['locked', 'unlocked'] as const
 
@@ -79,7 +78,7 @@ export function useDiscFilterTotals({
       setTotal: allDiscSetKeys,
       mainStatTotal: allDiscMainStatKeys,
       subStatTotal: allDiscSubStatKeys,
-      locationTotal: [...allLocationKeys, ''],
+      locationTotal: allLocationKeys,
     } as const
     return bulkCatTotal(catKeys, (ctMap) =>
       allDiscs.forEach((disc) => {
@@ -290,19 +289,22 @@ export const DiscFilterControls = memo(function DiscFilterControls({
                 filterOptionDispatch({ discSetKeys })
               }
             />
-            <DiscMainStatMultiAutocomplete
+            <StatMultiAutocomplete
+              label={t('autocompleteLabels.mainStats')}
+              allKeys={allDiscMainStatKeys}
               totals={mainStatTotal}
-              mainStatKeys={mainStatKeys}
-              setMainStatKeys={(mainStatKeys) =>
+              valueKeys={mainStatKeys}
+              onChange={(mainStatKeys) =>
                 filterOptionDispatch({ mainStatKeys })
               }
             />
-            <SubstatMultiAutocomplete
+            <StatMultiAutocomplete
+              label={t('autocompleteLabels.substats')}
               fullWidth
               totals={subStatTotal}
-              substatKeys={substats}
-              setSubstatKeys={(substats) => filterOptionDispatch({ substats })}
-              allSubstatKeys={allDiscSubStatKeys}
+              valueKeys={substats}
+              onChange={(substats) => filterOptionDispatch({ substats })}
+              allKeys={allDiscSubStatKeys}
             />
           </Stack>
         </Grid>
