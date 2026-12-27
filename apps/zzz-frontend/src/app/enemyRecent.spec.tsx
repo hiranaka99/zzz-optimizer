@@ -3,9 +3,9 @@ import {
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import {
+  deleteData,
   initialWengine,
   type TeamEnemyStat,
-  deleteData,
 } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -72,7 +72,7 @@ it('assumes what it did before, and loads no table, without a picked enemy', asy
     '0 Setup conditionals on',
   ])
   expect(tableLoaded).not.toHaveBeenCalled()
-}, 30000)
+})
 
 it('offers the picked enemy first for another Agent, also after a reload', async () => {
   const { database } = setupAnby({})
@@ -95,10 +95,9 @@ it('offers the picked enemy first for another Agent, also after a reload', async
   await pickerClosed()
   expect(savedEnemy(database, 'Billy')).toEqual(savedEnemy(database))
   expect(savedEnemy(database, 'Billy').enemyPreset).toEqual(thrallPreset)
-}, 30000)
+})
 
 it('starts at the latest pick for an Agent who has an older enemy', async () => {
-  Element.prototype.scrollIntoView ??= () => {}
   const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
   const { database } = setupAnby({})
   database.chars.getOrCreate('Billy')
@@ -131,7 +130,7 @@ it('starts at the latest pick for an Agent who has an older enemy', async () => 
   fireEvent.keyDown(input, { key: 'Enter' })
   await pickerClosed()
   expect(savedEnemy(database, 'Billy').enemyPreset).toEqual(thrallPreset)
-}, 30000)
+})
 
 it('shows each recent enemy once, newest first, and at most five', async () => {
   const { database } = setupAnby({})
@@ -158,7 +157,7 @@ it('shows each recent enemy once, newest first, and at most five', async () => {
     'Heavy Striker',
     thrall,
   ])
-}, 60000)
+})
 
 it('lists a recent enemy only once in a search', async () => {
   store([{ ...heavyStriker, level: 50 }, heavyStriker])
@@ -172,7 +171,7 @@ it('lists a recent enemy only once in a search', async () => {
       .filter((name) => name!.startsWith('Heavy Striker'))
   ).toEqual(['Heavy Striker · Lv. 50', 'Heavy Striker', 'Heavy Striker MK II'])
   expect(recentOptions()).toHaveLength(1)
-}, 30000)
+})
 
 it('tells the same enemy at two levels apart and fills in the DEF of its level', async () => {
   store([
@@ -200,7 +199,7 @@ it('tells the same enemy at two levels apart and fills in the DEF of its level',
   expect(
     recentOptions().map((option) => option.getAttribute('aria-selected'))
   ).toEqual(['true', 'false'])
-}, 30000)
+})
 
 it.each([
   ['no JSON', '{'],
@@ -225,8 +224,7 @@ it.each([
     await pickEnemy(thrall)
     await openPicker()
     expect(recentOptions().map(nameOf)).toEqual([thrall])
-  },
-  30000
+  }
 )
 
 it('fills in an enemy when the browser refuses the storage', async () => {
@@ -242,7 +240,7 @@ it('fills in an enemy when the browser refuses the storage', async () => {
   await openPicker()
   expect(recentOptions()).toHaveLength(0)
   view.unmount()
-}, 30000)
+})
 
 it('keeps recent picks out of the database, and keeps them when it is deleted', async () => {
   const { database } = setupAnby({})
@@ -254,7 +252,7 @@ it('keeps recent picks out of the database, and keeps them when it is deleted', 
   expect(localStorage.getItem(recentKey)).toContain('31351')
   expect(await deleteData(database)).toBeTruthy()
   expect(localStorage.getItem(recentKey)).toContain('31351')
-}, 30000)
+})
 
 it('keeps an enemy in the recent picks after Undo', async () => {
   const { database } = setupAnby({})
@@ -264,10 +262,9 @@ it('keeps an enemy in the recent picks after Undo', async () => {
   expect(savedEnemy(database).enemyPreset).toBeUndefined()
   await openPicker()
   expect(recentOptions().map(nameOf)).toEqual([thrall])
-}, 30000)
+})
 
 it('names the picked enemy in the assumptions, and opens the enemy section from there', async () => {
-  Element.prototype.scrollIntoView ??= () => {}
   const { database } = setupAnby({})
   await renderOptimize(database)
   const before = assumed().innerHTML
@@ -318,7 +315,7 @@ it('names the picked enemy in the assumptions, and opens the enemy section from 
     database.teams.set('Anby', { enemyPreset: undefined })
   })
   expect(assumed().innerHTML).toBe(before)
-}, 30000)
+})
 
 it('outdates finished results only when a pick changes values', async () => {
   const { database } = setupAnby({ optWengine: true })
@@ -368,9 +365,7 @@ it('outdates finished results only when a pick changes values', async () => {
   )
   await renderOptimize(database)
   fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
-  await waitFor(() => expect(worker?.onmessage).toBeTruthy(), {
-    timeout: 10000,
-  })
+  await waitFor(() => expect(worker?.onmessage).toBeTruthy())
   const ids = [
     database.wengines.keys[0],
     ...allDiscSlotKeys.map(
@@ -412,7 +407,7 @@ it('outdates finished results only when a pick changes values', async () => {
 
   await pickOnSetup('Dead End Butcher')
   expect(outdated()).toBe(true)
-}, 60000)
+})
 
 // Last, as it replaces the modules.
 it('records nothing in an outdated tab, which refuses the pick', async () => {
@@ -425,4 +420,4 @@ it('records nothing in an outdated tab, which refuses the pick', async () => {
   await pickEnemy(thrall)
   expect(database.isCurrent()).toBe(false)
   expect(localStorage.getItem(recentKey)).toBeNull()
-}, 30000)
+})

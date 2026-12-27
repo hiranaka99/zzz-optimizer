@@ -21,7 +21,7 @@ it('repairs saved targets when opening Characters without opening the editor', a
     name: 'sharpDmgInst',
     dim: 'sharpDmg',
   })
-}, 20000)
+})
 
 it('offers only Add Character on first use and after the last agent is removed', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())

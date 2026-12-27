@@ -148,7 +148,7 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
   )
   expect(rings()).toEqual(damage)
   expect(renderRow.mock.calls.length).toBeLessThanOrEqual(1)
-}, 20000)
+})
 
 function trackFields(renderRow: () => void): typeof theme {
   return {
@@ -194,7 +194,7 @@ it('keeps the enemy editor stable across unrelated conditional edits', async () 
     database.teams.set('Anby', { enemyDef: 42 })
   })
   expect(screen.getByLabelText<HTMLInputElement>('Enemy DEF').value).toBe('42')
-}, 20000)
+})
 
 it('keeps teammate slots stable when only the target changes', async () => {
   const { database } = setupAnby({})
@@ -217,7 +217,7 @@ it('keeps teammate slots stable when only the target changes', async () => {
   renderSlot.mockClear()
   act(() => targetTurboVolt(database))
   expect(renderSlot).not.toHaveBeenCalled()
-}, 20000)
+})
 
 it('holds Setup fields and draft notes while conditionals change on Optimize', async () => {
   const { database } = setupAnby({})
@@ -245,7 +245,7 @@ it('holds Setup fields and draft notes while conditionals change on Optimize', a
   expect(notes().value).toBe('draft')
   expect(hit()).not.toEqual(initial)
   expect(renderRow).toHaveBeenCalled()
-}, 20000)
+})
 
 const keys = compileTagMapKeys([{ category: 'q', values: new Set(['atk']) }])
 class SheetCalculator extends Calculator {

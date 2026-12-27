@@ -110,8 +110,7 @@ it.each(['Cancel', 'Escape'])(
     expect(saved.chars.get('OrphieMagus')).toEqual(agent)
     expect(saved.wengines.get(engineId)?.location).toBe('OrphieMagus')
     expect(saved.discs.get(discId)?.location).toBe('OrphieMagus')
-  },
-  70000
+  }
 )
 
 it('focuses Add Character after deleting the last agent and keeps their gear in inventory', async () => {
@@ -133,7 +132,7 @@ it('focuses Add Character after deleting the last agent and keeps their gear in 
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(router.state.location.pathname).toBe('/characters')
   expect(new ZzzDatabase(1, storage).chars.keys).toEqual([])
-}, 70000)
+})
 
 it('updates the roster count and leaves another agent and their equipment unchanged', async () => {
   const storage = createTestSandboxStorage()
@@ -164,4 +163,4 @@ it('updates the roster count and leaves another agent and their equipment unchan
   expect(saved.discs.get(discId)).toEqual(equippedDisc)
   expect(saved.generatedBuildList.savedBuilds('OrphieMagus')).toEqual([])
   expect(saved.generatedBuildList.savedBuilds('Anby')).toHaveLength(1)
-}, 70000)
+})

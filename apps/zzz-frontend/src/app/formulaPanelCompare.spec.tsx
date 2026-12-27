@@ -58,11 +58,9 @@ it('opens the formulas of both the generated and the equipped build', async () =
   fireEvent.click(screen.getByRole('button', { name: 'Expand build 1' }))
   // The build's W-Engine isn't equipped, so its sheet is only imported now.
   fireEvent.click(
-    await screen.findByRole(
-      'button',
-      { name: 'Full calculation sheet for build 1' },
-      { timeout: 10000 }
-    )
+    await screen.findByRole('button', {
+      name: 'Full calculation sheet for build 1',
+    })
   )
   const details = within(
     screen.getByRole('region', { name: 'Build 1 details' })
@@ -108,4 +106,4 @@ it('opens the formulas of both the generated and the equipped build', async () =
   expect(hit.shown().textContent).toBe('This build doesn’t have this value.')
   hit.switchTo('Build 1')
   expect(hit.shown().textContent).toContain('Base DMG')
-}, 30000)
+})

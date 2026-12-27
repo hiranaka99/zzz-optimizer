@@ -128,7 +128,7 @@ it('distinguishes new and owned agents at 320px and opens the existing record', 
   const reloaded = new ZzzDatabase(1, storage)
   expect(reloaded.chars.keys).toEqual(['Soldier0Anby'])
   expect(reloaded.chars.get('Soldier0Anby')).toEqual(saved)
-}, 70000)
+})
 
 it('asks which agent to optimize without adding a catalog entry to an imported roster', async () => {
   const storage = createTestSandboxStorage()
@@ -143,7 +143,7 @@ it('asks which agent to optimize without adding a catalog entry to an imported r
   )
   expect(database.chars.keys).toEqual([owned])
   expect(new ZzzDatabase(1, storage).chars.keys).toEqual([owned])
-}, 70000)
+})
 
 it('excludes the main agent and None from teammate results and tallies even after reset', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
@@ -172,4 +172,4 @@ it('excludes the main agent and None from teammate results and tallies even afte
   expect(
     screen.getByRole('button', { name: 'Add First Teammate' })
   ).toBeTruthy()
-}, 70000)
+})

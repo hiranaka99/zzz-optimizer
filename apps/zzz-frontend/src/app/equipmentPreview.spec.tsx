@@ -43,11 +43,7 @@ async function openPreview(name: RegExp, title: string, showAll: boolean) {
   if (showAll)
     fireEvent.click(dialog.getByRole('button', { name: /^Show all/ }))
   // The sheets of W-Engines that nobody wears load now
-  const heading = await dialog.findByRole(
-    'heading',
-    { name: title, level: 3 },
-    { timeout: 20000 }
-  )
+  const heading = await dialog.findByRole('heading', { name: title, level: 3 })
   const card = heading.closest<HTMLElement>('.MuiCard-root')!
   const rows = () =>
     [...card.querySelectorAll('li')]
@@ -102,7 +98,7 @@ it('previews White Water Ballad in a squad member’s Ether Veil', async () => {
     expect.objectContaining({ sheet: 'Lucia', condValue: 1 })
   )
   expect(rows()).toEqual([])
-}, 40000)
+})
 
 // 3.4, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json phaseDescs,
 // phase 1. Remielle's EX Special Attack takes the Attribute of the next squad
@@ -130,7 +126,7 @@ it('previews Joyau Dore on Remielle next to a Wind Agent who wears it too', asyn
   ])
   act(() => database.teams.setTeammate('Remielle', null, 0))
   expect(rows()).toEqual([passive])
-}, 40000)
+})
 
 it.each([
   ['set effects', /^Set conditionals/, 'White Water Ballad', true],
@@ -150,6 +146,5 @@ it.each([
     fireEvent.click(card.getAllByRole('button', { pressed: false }).at(-1)!)
     await waitFor(() => expect(rows().length).toBeGreaterThan(before))
     expect(renderCard).not.toHaveBeenCalled()
-  },
-  40000
+  }
 )

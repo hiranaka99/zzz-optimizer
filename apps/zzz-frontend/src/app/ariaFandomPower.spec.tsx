@@ -61,4 +61,4 @@ it('updates Perfect Pitch on the Optimize sheet and reloads the saved Fandom Pow
   view.unmount()
   await renderOptimize(new ZzzDatabase(1, storage), false)
   check(2, '1.435')
-}, 30000)
+})

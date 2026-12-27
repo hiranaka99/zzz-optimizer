@@ -4,14 +4,14 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import {
   type ICachedDisc,
+  importZOOD,
   initialWengine,
   type OptConfig,
   type ZzzDatabase,
-  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import { enemyAttributes, getEnemy } from '@genshin-optimizer/zzz/stats/enemies'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { enemyRow, heavyStriker } from './enemyPickerTestUtils'
 import {
   addDisc,
@@ -23,13 +23,6 @@ import {
   upgradeRows,
   upgradesChecked,
 } from './optimizeTestUtils'
-
-// The first render imports the sheets and the Optimize panel. On a busy machine
-// that takes seconds, so keep it out of the first test's time limit.
-beforeAll(async () => {
-  const { unmount } = await renderOptimize(setupAnby({}).database)
-  unmount()
-}, 60000)
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -116,7 +109,7 @@ it('ranks unlevelled, partly levelled and finished discs, and says what the numb
     expect(panel.textContent).toMatch(text)
   expect(panel.textContent).not.toMatch(/denny|material|minutes/i)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
-}, 30000)
+})
 
 /** The first number after a label in a row, such as its best case. */
 const numberAfter = (row: string, label: string) =>
@@ -159,7 +152,7 @@ it('gives the gain that equipping the disc brings, and says what each disc is co
   expect(old).not.toMatch(/counts as it is now|already equipped/i)
   expect(numberAfter(old, 'Average gain')).toBeLessThan(0)
   expect(database.discs.get(worn)?.location).toBe('')
-}, 30000)
+})
 
 // One roll of HP and ATK in ZZZ 3.4: 75 and 13 on A-Rank discs, 37 and 6 on
 // B-Rank ones.
@@ -178,7 +171,7 @@ it('shows the flat HP and ATK of A-Rank and B-Rank discs', async () => {
     upgradeRows().find((row) => row.includes(`${rank}-Rank`))
   expect(row('A')).toMatch(/HP 150 \(\+1\)ATK 13(?!\d)/)
   expect(row('B')).toMatch(/HP 74 \(\+1\)ATK 6(?!\d)/)
-}, 30000)
+})
 
 it('follows the search’s disc filters, except for its level range', async () => {
   const { database, configId, add } = setup({ slot4: ['atk_'] })
@@ -206,7 +199,7 @@ it('follows the search’s disc filters, except for its level range', async () =
   expect(
     screen.queryByRole('list', { name: 'Discs by average gain' })
   ).toBeNull()
-}, 30000)
+})
 
 it('says what is missing without an active target or gear, and leads there', async () => {
   const { database } = setupAnby(anyDisc)
@@ -229,12 +222,8 @@ it('says what is missing without an active target or gear, and leads there', asy
   ).toBeTruthy()
   await act(async () => targetTurboVolt(database))
   expect(panel.queryByRole('button', { name: 'Choose target' })).toBeNull()
-  // jsdom has no scrolling.
-  const scroll = vi.fn()
-  Element.prototype.scrollIntoView = scroll
-  onTestFinished(() => {
-    delete (Element.prototype as Partial<Element>).scrollIntoView
-  })
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+  onTestFinished(() => scroll.mockRestore())
   await act(async () => {
     fireEvent.click(panel.getByRole('button', { name: 'Equip gear' }))
   })
@@ -246,7 +235,7 @@ it('says what is missing without an active target or gear, and leads there', asy
   expect(scroll.mock.contexts[0]).toBe(
     screen.getByRole('region', { name: 'Equip' })
   )
-}, 30000)
+})
 
 it('works through hundreds of discs step by step, and drops old work when the setup changes', async () => {
   const { database, add } = setup()
@@ -286,7 +275,7 @@ it('works through hundreds of discs step by step, and drops old work when the se
   expect(
     screen.queryByRole('list', { name: 'Discs by average gain' })
   ).toBeNull()
-}, 60000)
+})
 
 it('keeps the list when a piece of gear is locked or dated, but not when the gear changes', async () => {
   const { database, add } = setup()
@@ -330,7 +319,7 @@ it('keeps the list when a piece of gear is locked or dated, but not when the gea
   act(() => void database.wengines.set(engine, { level: 50 }))
   expect(screen.getByText('Checking discs…')).toBeTruthy()
   await checked(2)
-}, 30000)
+})
 
 it('gives every reason why there is nothing to compare', async () => {
   const { database, add } = setup()
@@ -341,7 +330,7 @@ it('gives every reason why there is nothing to compare', async () => {
       /^No disc in your inventory passes.*disc filters.*worn by another agent.*already worn by this agent at its maximum level/
     )
   ).toBeTruthy()
-}, 30000)
+})
 
 it('names the picked enemy without comparing the discs again', async () => {
   const { database, add } = setup()
@@ -377,7 +366,7 @@ it('names the picked enemy without comparing the discs again', async () => {
   })
   expect(screen.getByText('Checking discs…')).toBeTruthy()
   expect(enemy()).toMatch(/^Heavy Striker \(values changed\) · DEF 640/)
-}, 30000)
+})
 
 it('works while Live Import locks the inventory', async () => {
   const { database, add } = setup()
@@ -394,4 +383,4 @@ it('works while Live Import locks the inventory', async () => {
   await checked('\\d+')
   expect(upgradeRows().length).toBeGreaterThan(0)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
-}, 60000)
+})

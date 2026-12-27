@@ -296,9 +296,7 @@ export const clickWhatWouldHelp = () =>
 
 /** Waits until **What would help** has every number. */
 export const changesTried = (count: number) =>
-  screen.findByText(new RegExp(`^${count} changes? calculated`), undefined, {
-    timeout: 10000,
-  })
+  screen.findByText(new RegExp(`^${count} changes? calculated`))
 
 /** The texts of the changes in a group of **What would help**, in order. A row can have a list of its own. */
 export const changeRows = (group: string) =>
@@ -330,14 +328,6 @@ export function trackCards(renderCard: () => void): typeof theme {
 
 /** The providers of the app for a page with calculations, and its texts. */
 export async function testApp(testTheme = theme) {
-  if (typeof ResizeObserver === 'undefined')
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      }
-    )
   // The enemy picker asks a host for the current enemies. Without a stub of its
   // own, a spec can't reach it.
   if (!vi.isMockFunction(globalThis.fetch))
@@ -416,11 +406,7 @@ export async function renderOptimize(
   const page = (database: ZzzDatabase) => app(database, <PageOptimize />)
   const view = render(page(database))
   // Cold team sheets can suspend the whole page beyond the default 1s wait.
-  const builds = await screen.findByRole(
-    'tab',
-    { name: 'Optimize & Builds' },
-    { timeout: 10000 }
-  )
+  const builds = await screen.findByRole('tab', { name: 'Optimize & Builds' })
   if (openBuilds) await openBuildsTab(builds)
   return {
     ...view,
@@ -430,17 +416,16 @@ export async function renderOptimize(
 
 /** Picks another Agent on the Optimize page, also behind an open dialog. */
 export async function switchAgent(from: string, to: string) {
-  const wait = { timeout: 10000 }
   const button = { hidden: true, name: from }
-  fireEvent.click(await screen.findByRole('button', button, wait))
+  fireEvent.click(await screen.findByRole('button', button))
   const picker = within(
-    await screen.findByRole('dialog', { name: 'Select Character' }, wait)
+    await screen.findByRole('dialog', { name: 'Select Character' })
   )
-  const agent = await picker.findByRole('heading', { name: to }, wait)
+  const agent = await picker.findByRole('heading', { name: to })
   await act(async () => {
     fireEvent.click(agent.closest('button')!)
   })
-  await screen.findByRole('button', { hidden: true, name: to }, wait)
+  await screen.findByRole('button', { hidden: true, name: to })
 }
 
 /** The one status with a message. Live regions stay mounted while empty. */

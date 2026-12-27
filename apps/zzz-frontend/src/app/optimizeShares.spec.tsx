@@ -6,23 +6,16 @@ import {
 import {
   type BuildGear,
   getTeamTarget,
+  importZOOD,
   initialWengine,
   type TargetHit,
   ZzzDatabase,
-  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { renderOptimize, setupAnby } from './optimizeTestUtils'
-
-// The first render imports Anby's sheets and the Optimize panel. On a busy
-// machine that takes seconds, so keep it out of the first test's time limit.
-beforeAll(async () => {
-  const { unmount } = await renderOptimize(setupAnby({}).database)
-  unmount()
-}, 30000)
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -144,7 +137,7 @@ it('says what each hit adds to every result and the equipped gear, also after th
   const { database } = setup(turboVolt, chain, anomaly)
   const view = await renderOptimize(database)
   click('Optimize')
-  await screen.findByText('3 builds found', undefined, { timeout: 15000 })
+  await screen.findByText('3 builds found')
 
   const [{ builds }] = database.generatedBuildList.values
   for (const { value, hitValues } of builds)
@@ -198,7 +191,7 @@ it('says what each hit adds to every result and the equipped gear, also after th
   expect(shares('Build 1')).toEqual(
     found[0].map(({ label, share }) => ({ label, share, change: undefined }))
   )
-}, 60000)
+})
 
 it('tells the same hit with a Stunned enemy and without apart, in its share and its change', async () => {
   vi.stubGlobal('Worker', SolverWorker)
@@ -212,7 +205,7 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
   save('Crit', crit)
   await renderOptimize(database)
   click('Optimize')
-  await screen.findByText('3 builds found', undefined, { timeout: 15000 })
+  await screen.findByText('3 builds found')
 
   const states = (hits: Share[]) =>
     hits.map(({ label }) => label.replace(/.*×/, '×'))
@@ -237,9 +230,7 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
     database.teams.setTargetHits('Anby', [on, off, chainOff])
   })
   click('Optimize')
-  await waitFor(() => expect(shares('Build 1')).toHaveLength(3), {
-    timeout: 15000,
-  })
+  await waitFor(() => expect(shares('Build 1')).toHaveLength(3))
   const found = shares('Build 1')
   expect(states(found)).toEqual([
     '× 1 (Stunned)',
@@ -267,7 +258,7 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
   )
   expect(shares('Crit').map(({ share }) => share)).toEqual(['50.0%', '50.0%'])
   expect(states(shares('Crit'))).toEqual(['× 1', '× 1'])
-}, 60000)
+})
 
 it('compares each hit of results with a pinned one, without impossible numbers', async () => {
   const { database, crit, prof, worn, setResults } = setup(turboVolt, chain)
@@ -299,7 +290,7 @@ it('compares each hit of results with a pinned one, without impossible numbers',
     [undefined, '-100%'],
   ])
   expect(document.body.textContent).not.toMatch(/NaN|Infinity|∞|undefined/)
-}, 30000)
+})
 
 it('takes the key stats of a result from the hit that adds the most to it', async () => {
   const gone = hit('NotARealFormula_0')
@@ -319,7 +310,7 @@ it('takes the key stats of a result from the hit that adds the most to it', asyn
   // Saved without what its hits added
   expect(shareLists('Build 3')).toEqual([])
   expect(row('Build 3').textContent).toMatch(/CRIT Rate/)
-}, 30000)
+})
 
 it('scores the hits of saved builds for the target of now, against the equipped gear or a pinned build', async () => {
   const { database, crit, prof, setResults, save } = setup(turboVolt, anomaly)
@@ -371,7 +362,7 @@ it('scores the hits of saved builds for the target of now, against the equipped 
     ])
   })
   expect(row('Prof').textContent).toMatch(/Anomaly Proficiency/)
-}, 30000)
+})
 
 it('shows no share of a total of zero, nor of a hit that is unavailable', async () => {
   const { database } = setup(turboVolt, chain, cannon)
@@ -391,7 +382,7 @@ it('shows no share of a total of zero, nor of a hit that is unavailable', async 
   })
   expect(tileShares()).toEqual([undefined, undefined, undefined])
   expect(tile().textContent).not.toMatch(/NaN|∞/)
-}, 30000)
+})
 
 it('marks every hit of the target in the damage formulas', async () => {
   const { database } = setup(turboVolt, anomaly)
@@ -410,7 +401,7 @@ it('marks every hit of the target in the damage formulas', async () => {
   expect(new Set(marked())).toEqual(
     new Set(['Anby:ChainAttackElectroEngine_0'])
   )
-}, 30000)
+})
 
 it('names the target in its row and in older results, without outdating current ones', async () => {
   vi.stubGlobal('Worker', SolverWorker)
@@ -441,7 +432,7 @@ it('names the target in its row and in older results, without outdating current 
   ).toBeTruthy()
 
   click('Optimize')
-  await screen.findByText('3 builds found', undefined, { timeout: 15000 })
+  await screen.findByText('3 builds found')
   const list = () =>
     database.generatedBuildList.get(
       database.optConfigs.get(configId)!.generatedBuildListId!
@@ -493,7 +484,7 @@ it('names the target in its row and in older results, without outdating current 
     restored.generatedBuildList.values.map(({ targetName }) => targetName)
   ).toEqual(['Stun window', 'Stun window'])
   again.unmount()
-}, 60000)
+})
 
 it('suggests a short name for a build of a target without one', async () => {
   const { database, configId, crit, setResults } = setup(turboVolt, chain)
@@ -531,7 +522,7 @@ it('suggests a short name for a build of a target without one', async () => {
   expect(await suggestion()).toMatch(/^x{50,}… \+4 more hits \(2\)$/)
   await relabel('y'.repeat(300))
   expect(await suggestion()).toBe('5 hits')
-}, 30000)
+})
 
 it('shows neither shares nor a name for a single hit', async () => {
   const { database, crit, setResults, save } = setup(turboVolt, chain)
@@ -554,4 +545,4 @@ it('shows neither shares nor a name for a single hit', async () => {
       name: 'Name (optional)',
     }).value
   ).toBe('Stun window')
-}, 30000)
+})

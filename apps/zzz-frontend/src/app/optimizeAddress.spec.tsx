@@ -45,14 +45,13 @@ beforeAll(async () => {
 }, 120000)
 
 beforeEach(() => {
-  for (const observer of ['ResizeObserver', 'IntersectionObserver'])
-    vi.stubGlobal(
-      observer,
-      class {
-        observe() {}
-        disconnect() {}
-      }
-    )
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
   // Missing translations would hide the page for as long as they are retried.
   vi.stubGlobal('fetch', async () => Response.json({}))
 })
@@ -65,8 +64,6 @@ afterEach(() => {
   localStorage.clear()
   sessionStorage.clear()
 })
-
-const slow = { timeout: 10000 }
 
 /** Saves a database as the last session left it. */
 function save(agents: CharacterKey[], lastUsed?: CharacterKey) {
@@ -97,8 +94,7 @@ const settle = () => act(() => vi.dynamicImportSettled())
 const address = () => location.hash.slice(1)
 
 /** Waits for the Optimize page of an Agent. Its button opens the picker. */
-const shows = (agent: string) =>
-  screen.findByRole('button', { name: agent }, slow)
+const shows = (agent: string) => screen.findByRole('button', { name: agent })
 
 it('opens the Agent in the address, whichever was used last', async () => {
   save(['Anby', 'Billy'], 'Anby')
@@ -106,16 +102,16 @@ it('opens the Agent in the address, whichever was used last', async () => {
   await shows('Billy')
   expect(screen.queryByRole('button', { name: 'Anby' })).toBeNull()
   expect(address()).toBe('/optimize/Billy')
-}, 60000)
+})
 
 /** Picks an Agent in the open Agent choice. */
 const pick = async (agent: string) =>
   act(async () => {
-    const dialog = await screen.findByRole('dialog', {}, slow)
+    const dialog = await screen.findByRole('dialog')
     fireEvent.click(
-      (
-        await within(dialog).findByRole('heading', { name: agent }, slow)
-      ).closest('button')!
+      (await within(dialog).findByRole('heading', { name: agent })).closest(
+        'button'
+      )!
     )
   })
 
@@ -155,7 +151,7 @@ it('moves between the Agents with Back and Forward', async () => {
   await shows('Nicole')
   expect(address()).toBe('/optimize/Nicole')
   expect(document.title).toBe('Optimize - Nicole - Zenless Optimizer')
-}, 60000)
+})
 
 it('names the open page in the browser tab, as the header does', async () => {
   const headerName = (path: string, name: string) =>
@@ -177,7 +173,7 @@ it('names the open page in the browser tab, as the header does', async () => {
     await shows('Anby')
     expect(document.title).toBe('Optimize - Anby - Zenless Optimizer')
     await openFromHeader(path)
-    await waitFor(() => headerName(path, name), slow)
+    await waitFor(() => headerName(path, name))
     expect(document.title).toBe(`${name} - Zenless Optimizer`)
   }
   await travel(-1)
@@ -190,7 +186,7 @@ it('names the open page in the browser tab, as the header does', async () => {
   // The editor of an Agent opens on top of the roster.
   await open('/characters/Anby')
   expect(document.title).toBe('Characters - Zenless Optimizer')
-}, 60000)
+})
 
 it('opens the Agent used last from the header, and leaves its own address out of the history', async () => {
   save(['Anby', 'Billy'], 'Anby')
@@ -213,11 +209,11 @@ it('opens the Agent used last from the header, and leaves its own address out of
   expect(history.length).toBe(entries)
   await travel(-1)
   expect(address()).toBe('/characters')
-}, 60000)
+})
 
-const picker = () => screen.findByRole('dialog', {}, slow)
+const picker = () => screen.findByRole('dialog')
 const heading = (name: string) =>
-  screen.findByRole('heading', { name, hidden: true }, slow)
+  screen.findByRole('heading', { name, hidden: true })
 
 it.each<[string, CharacterKey[], CharacterKey | undefined]>([
   ['an empty roster', [], undefined],
@@ -234,8 +230,7 @@ it.each<[string, CharacterKey[], CharacterKey | undefined]>([
     expect(document.title).toBe('Optimize - Zenless Optimizer')
     expect(storedAgents()).toEqual(agents)
     expect(lastUsed()).toBe(last)
-  },
-  60000
+  }
 )
 
 it('adds a new Agent who is picked in the Agent choice', async () => {
@@ -254,7 +249,7 @@ it('adds a new Agent who is picked in the Agent choice', async () => {
   expect(lastUsed()).toBe('Billy')
   await travel(-2)
   expect(address()).toBe('/wengines')
-}, 60000)
+})
 
 it('asks before it adds the Agent in the address', async () => {
   save(['Anby'], 'Anby')
@@ -270,7 +265,7 @@ it('asks before it adds the Agent in the address', async () => {
   expect(address()).toBe('/optimize/Billy')
   expect(storedAgents()).toEqual(['Anby', 'Billy'])
   expect(lastUsed()).toBe('Billy')
-}, 60000)
+})
 
 it('leads to the Agent choice when the player doesn’t add the Agent', async () => {
   save(['Anby'], 'Anby')
@@ -284,7 +279,7 @@ it('leads to the Agent choice when the player doesn’t add the Agent', async ()
   await pick('Anby')
   await shows('Anby')
   expect(address()).toBe('/optimize/Anby')
-}, 60000)
+})
 
 it('goes on to the Agent used last when the player reloads the Agent choice', async () => {
   save(['Anby'], 'Anby')
@@ -298,7 +293,7 @@ it('goes on to the Agent used last when the player reloads the Agent choice', as
   render(<App />)
   await shows('Anby')
   expect(address()).toBe('/optimize/Anby')
-}, 60000)
+})
 
 it('keeps the open Agent in the history when Optimize in the header opens another one', async () => {
   save(['Anby', 'Billy'], 'Anby')
@@ -313,7 +308,7 @@ it('keeps the open Agent in the history when Optimize in the header opens anothe
   await travel(-1)
   await shows('Billy')
   expect(address()).toBe('/optimize/Billy')
-}, 60000)
+})
 
 it.each([
   '/optimize/Unknown',
@@ -328,34 +323,30 @@ it.each([
   '/unknown',
   '/unknown/Anby',
   '/Discs',
-])(
-  'says that there is nothing at %s, and links on',
-  async (unknown) => {
-    const errors = vi.spyOn(console, 'error')
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
-    save(['Anby'], 'Anby')
-    await open(unknown)
-    await heading('Page not found')
-    screen.getByText(
-      /^.(optimize|characters)/.test(unknown)
-        ? 'There is no Agent with the name in this address.'
-        : 'There is nothing at this address.'
-    )
-    expect(errors).not.toHaveBeenCalled()
-    expect(address()).toBe(unknown)
-    expect(document.title).toBe('Zenless Optimizer')
-    expect(storedAgents()).toEqual(['Anby'])
-    expect(lastUsed()).toBe('Anby')
-    expect(
-      screen.getByRole('link', { name: 'Open Characters' }).getAttribute('href')
-    ).toBe('#/characters')
-    await act(async () => {
-      fireEvent.click(screen.getByRole('link', { name: 'Open Optimize' }))
-    })
-    await shows('Anby')
-  },
-  60000
-)
+])('says that there is nothing at %s, and links on', async (unknown) => {
+  const errors = vi.spyOn(console, 'error')
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  save(['Anby'], 'Anby')
+  await open(unknown)
+  await heading('Page not found')
+  screen.getByText(
+    /^.(optimize|characters)/.test(unknown)
+      ? 'There is no Agent with the name in this address.'
+      : 'There is nothing at this address.'
+  )
+  expect(errors).not.toHaveBeenCalled()
+  expect(address()).toBe(unknown)
+  expect(document.title).toBe('Zenless Optimizer')
+  expect(storedAgents()).toEqual(['Anby'])
+  expect(lastUsed()).toBe('Anby')
+  expect(
+    screen.getByRole('link', { name: 'Open Characters' }).getAttribute('href')
+  ).toBe('#/characters')
+  await act(async () => {
+    fireEvent.click(screen.getByRole('link', { name: 'Open Optimize' }))
+  })
+  await shows('Anby')
+})
 
 it('ignores a slash at the end of the address', async () => {
   save(['Anby', 'Billy'], 'Anby')
@@ -366,22 +357,20 @@ it('ignores a slash at the end of the address', async () => {
   await open('/optimize/')
   await shows('Billy')
   expect(address()).toBe('/optimize/Billy')
-}, 60000)
+})
 
 it('still leads from the Characters address of an Agent who isn’t in the roster to the roster', async () => {
   save(['Anby'])
   await open('/characters/Billy')
-  await waitFor(() => expect(address()).toBe('/characters'), slow)
+  await waitFor(() => expect(address()).toBe('/characters'))
   expect(storedAgents()).toEqual(['Anby'])
-}, 60000)
+})
 
 /** The link to the Optimize page of an Agent, which is a real one of its own. */
 async function optimizeLink(agent: string) {
-  const link = await screen.findByRole<HTMLAnchorElement>(
-    'link',
-    { name: `Open ${agent} in Optimize` },
-    slow
-  )
+  const link = await screen.findByRole<HTMLAnchorElement>('link', {
+    name: `Open ${agent} in Optimize`,
+  })
   expect(link.textContent).toBe('Optimize')
   expect(link.parentElement!.closest('a, button, [role=button]')).toBeNull()
   expect(link.tabIndex).toBe(0)
@@ -394,7 +383,7 @@ const follow = async (link: HTMLElement) => {
   await settle()
 }
 const editor = (agent: string) =>
-  screen.findByRole('dialog', { name: `Edit ${agent}` }, slow)
+  screen.findByRole('dialog', { name: `Edit ${agent}` })
 
 it('opens the Optimize page of an Agent from their roster card, which still opens the editor', async () => {
   save(['Anby', 'Billy'], 'Anby')
@@ -407,20 +396,16 @@ it('opens the Optimize page of an Agent from their roster card, which still open
   await travel(-1)
   expect(address()).toBe('/characters')
   await act(async () => {
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Edit Billy' }, slow)
-    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Billy' }))
   })
   await editor('Billy')
   expect(address()).toBe('/characters/Billy')
-}, 60000)
+})
 
 it('opens the Optimize page of a newly added Agent from the editor', async () => {
   save(['Anby'], 'Anby')
   await open('/characters')
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Add Character' }, slow)
-  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Add Character' }))
   await pick('Billy')
   await editor('Billy')
   const link = await optimizeLink('Billy')
@@ -441,7 +426,7 @@ it('opens the Optimize page of a newly added Agent from the editor', async () =>
   await travel(-1)
   await editor('Billy')
   expect(address()).toBe('/characters/Billy')
-}, 60000)
+})
 
 it('opens the Optimize page of a teammate from their card, and goes back to the Agent', async () => {
   save(['Anby', 'Billy'], 'Anby')
@@ -452,9 +437,8 @@ it('opens the Optimize page of a teammate from their card, and goes back to the 
   const link = await optimizeLink('Billy')
   expect(link.getAttribute('href')).toBe('#/optimize/Billy')
   await follow(link)
-  await waitFor(
-    () => expect(screen.queryByRole('button', { name: 'Anby' })).toBeNull(),
-    slow
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Anby' })).toBeNull()
   )
   await shows('Billy')
   expect(address()).toBe('/optimize/Billy')
@@ -462,7 +446,7 @@ it('opens the Optimize page of a teammate from their card, and goes back to the 
   await optimizeLink('Billy')
   await shows('Anby')
   expect(address()).toBe('/optimize/Anby')
-}, 60000)
+})
 
 it('keeps the links while Live Import locks the inventory', async () => {
   save(['Anby', 'Billy'], 'Anby')
@@ -472,7 +456,7 @@ it('keeps the links while Live Import locks the inventory', async () => {
   await linkEmptyInventory(database)
   await open('/characters')
   const button = (name: string) =>
-    screen.findByRole<HTMLButtonElement>('button', { name }, slow)
+    screen.findByRole<HTMLButtonElement>('button', { name })
   expect((await button('Add Character')).disabled).toBe(true)
   await follow(await optimizeLink('Billy'))
   await shows('Billy')
@@ -487,22 +471,18 @@ it('keeps the links while Live Import locks the inventory', async () => {
   expect(address()).toBe('/optimize/Anby')
   await follow(await optimizeLink('Billy'))
   await waitFor(() => expect(address()).toBe('/optimize/Billy'))
-}, 60000)
+})
 
 it('leaves the link out of the editor on the Optimize page', async () => {
   save(['Anby'], 'Anby')
   await open('/optimize/Anby')
   await shows('Anby')
-  const card = await screen.findByRole(
-    'button',
-    { name: /^Anby.*Lv\. 60/ },
-    slow
-  )
+  const card = await screen.findByRole('button', { name: /^Anby.*Lv\. 60/ })
   fireEvent.click(card)
   const dialog = within(await editor('Anby'))
-  await dialog.findByRole('button', { name: 'Delete Character' }, slow)
+  await dialog.findByRole('button', { name: 'Delete Character' })
   expect(dialog.queryByRole('link')).toBeNull()
-}, 60000)
+})
 
 /** Works on the databases in another tab, which this one then hears about. */
 async function inOtherTab(work: (tab: DatabaseContextObj) => void) {
@@ -536,7 +516,7 @@ it('keeps the address when the new database has the Agent', async () => {
   await shows('Billy')
   expect(address()).toBe('/optimize/Billy')
   await waitFor(() => expect(lastUsed()).toBe('Billy'))
-}, 60000)
+})
 
 it('goes to the last Agent of a new database that doesn’t have the Agent', async () => {
   save(['Billy'], 'Billy')
@@ -551,7 +531,7 @@ it('goes to the last Agent of a new database that doesn’t have the Agent', asy
   expect(storedAgents()).toEqual(['Anby', 'Nicole'])
   await travel(-1)
   expect(address()).toBe('/wengines')
-}, 60000)
+})
 
 it('goes to the Agent choice in a new database without the Agent or a last one', async () => {
   save(['Billy'], 'Billy')
@@ -562,7 +542,7 @@ it('goes to the Agent choice in a new database without the Agent or a last one',
   expect(address()).toBe('/optimize')
   expect(document.title).toBe('Optimize - Zenless Optimizer')
   expect(storedAgents()).toEqual([])
-}, 60000)
+})
 
 it('doesn’t add the Agent back after another tab deleted them', async () => {
   save(['Anby', 'Billy'], 'Billy')
@@ -572,7 +552,7 @@ it('doesn’t add the Agent back after another tab deleted them', async () => {
   await heading('Choose an Agent to optimize')
   expect(address()).toBe('/optimize')
   expect(storedAgents()).toEqual(['Anby'])
-}, 60000)
+})
 
 it('keeps asking for the Agent in the address while another tab edits the database', async () => {
   save(['Anby'], 'Anby')
@@ -581,7 +561,7 @@ it('keeps asking for the Agent in the address while another tab edits the databa
   await inOtherTab(({ database }) => database.chars.set('Anby', { level: 60 }))
   await heading('Add Billy to your roster?')
   expect(address()).toBe('/optimize/Billy')
-}, 60000)
+})
 
 it('keeps showing its Agent when another tab uses a different one', async () => {
   save(['Anby', 'Billy'], 'Billy')
@@ -594,7 +574,7 @@ it('keeps showing its Agent when another tab uses a different one', async () => 
   expect(address()).toBe('/optimize/Billy')
   // Saving its own Agent again would make the other tab answer, and so on.
   expect(lastUsed()).toBe('Anby')
-}, 60000)
+})
 
 it('hides the scroll button on phones', async () => {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -610,7 +590,7 @@ it('hides the scroll button on phones', async () => {
   await open('/optimize/Anby')
   await shows('Anby')
   expect(scroll()).toBeNull()
-}, 60000)
+})
 
 it('asks for the Agent in the address while Live Import manages the roster, and can add them for planning', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
@@ -623,7 +603,7 @@ it('asks for the Agent in the address while Live Import manages the roster, and 
   fireEvent.click(screen.getByRole('button', { name: 'Add Billy' }))
   await shows('Billy')
   expect(database.chars.get('Billy')).toBeTruthy()
-}, 60000)
+})
 
 it('keeps the open tab while it checks what another tab saved', async () => {
   save(['Anby', 'Billy'], 'Anby')
@@ -633,7 +613,7 @@ it('keeps the open tab while it checks what another tab saved', async () => {
   teams.setTargetHit('Anby', { sheet: 'stat', name: 'atk', dim: 'final' })
   await open('/optimize/Anby')
   await openBuildsTab(
-    await screen.findByRole('tab', { name: 'Optimize & Builds' }, slow)
+    await screen.findByRole('tab', { name: 'Optimize & Builds' })
   )
   const titles = vi.spyOn(document, 'title', 'set')
   await inOtherTab(({ database }) => database.chars.set('Billy', { level: 60 }))
@@ -646,7 +626,7 @@ it('keeps the open tab while it checks what another tab saved', async () => {
   await switchAgent('Anby', 'Billy')
   const setup = { name: 'Setup', selected: true }
   expect(await screen.findByRole('tab', setup)).toBeTruthy()
-}, 60000)
+})
 
 it('keeps the previous page in the history when Optimize has no Agent to open', async () => {
   await open('/characters')
@@ -654,7 +634,7 @@ it('keeps the previous page in the history when Optimize has no Agent to open', 
   await heading('Choose an Agent to optimize')
   await travel(-1)
   expect(address()).toBe('/characters')
-}, 60000)
+})
 
 it('keeps a running search and Undo when another tab opens a teammate in Optimize, while real edits still reload', async () => {
   save(['Anby', 'Billy'], 'Anby')
@@ -714,23 +694,21 @@ it('keeps a running search and Undo when another tab opens a teammate in Optimiz
   await open('/optimize/Anby')
   await shows('Anby')
   await openBuildsTab(
-    await screen.findByRole('tab', { name: 'Optimize & Builds' }, slow)
+    await screen.findByRole('tab', { name: 'Optimize & Builds' })
   )
 
   // Equip the saved build so Undo is available, then start a search.
   fireEvent.click(
-    await screen.findByRole('button', { name: /Review build 1/i }, slow)
+    await screen.findByRole('button', { name: /Review build 1/i })
   )
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Confirm equip' }, slow)
-  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Confirm equip' }))
   await settle()
   const undoButton = { name: /undo.*build 1.*Anby/i }
-  expect(await screen.findByRole('button', undoButton, slow)).toBeTruthy()
+  expect(await screen.findByRole('button', undoButton)).toBeTruthy()
 
   fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
   await settle()
-  await waitFor(() => expect(workers).toHaveLength(1), slow)
+  await waitFor(() => expect(workers).toHaveLength(1))
   const [worker] = workers
   act(() => {
     worker.onmessage?.(
@@ -766,7 +744,7 @@ it('keeps a running search and Undo when another tab opens a teammate in Optimiz
     </ThemeProvider>,
     { container: otherContainer }
   )
-  await within(otherContainer).findByRole('button', { name: 'Billy' }, slow)
+  await within(otherContainer).findByRole('button', { name: 'Billy' })
   otherTab.unmount()
   otherContainer.remove()
 
@@ -790,7 +768,7 @@ it('keeps a running search and Undo when another tab opens a teammate in Optimiz
   await inOtherTab(({ database }) =>
     database.discs.set(discIds['1'], { lock: true })
   )
-  await waitFor(() => expect(worker.terminate).toHaveBeenCalledOnce(), slow)
+  await waitFor(() => expect(worker.terminate).toHaveBeenCalledOnce())
   expect(screen.queryByRole('button', undoButton)).toBeNull()
 
   // Opening /optimize without an Agent still restores the Agent used last.
@@ -798,4 +776,4 @@ it('keeps a running search and Undo when another tab opens a teammate in Optimiz
   await open('/optimize')
   await shows('Billy')
   expect(address()).toBe('/optimize/Billy')
-}, 60000)
+})

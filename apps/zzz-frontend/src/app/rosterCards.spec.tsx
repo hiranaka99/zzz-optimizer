@@ -146,4 +146,4 @@ it('opens the selected agent for editing when two names are similar', async () =
   const saved = new ZzzDatabase(1, storage)
   expect(saved.chars.get('Soldier0Anby')?.mindscape).toBe(2)
   expect(saved.chars.get('Anby')?.mindscape).toBe(0)
-}, 70000)
+})

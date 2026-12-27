@@ -28,9 +28,7 @@ import statKey_gen from '../../../../libs/zzz/localization/assets/locales/en/sta
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 import { stubReload } from '../../../../tools/testing/stubReload'
 
-vi.setConfig({ testTimeout: 30_000 })
 const i18n = createInstance()
-const wait = { timeout: 10_000 }
 
 // The text on the next scanned card. Its set effect repeats the set's name.
 let setName = ''
@@ -169,13 +167,6 @@ beforeEach(() => {
   cardSlot = '4'
   vi.stubGlobal('Worker', ScanWorker)
   vi.stubGlobal('OffscreenCanvas', class {})
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:scan')
   vi.spyOn(URL, 'revokeObjectURL').mockReturnValue()
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
@@ -222,7 +213,7 @@ async function openEditor(saved?: IDisc) {
   )
   // Inside `act`, React shows the loaded editor without its 300 ms pause.
   await act(() => vi.dynamicImportSettled())
-  await screen.findByText('Disc Editor', {}, wait)
+  await screen.findByText('Disc Editor')
   return database
 }
 
@@ -238,7 +229,7 @@ function upload() {
 }
 async function chooseSet(name: string) {
   fireEvent.mouseDown(setPicker())
-  fireEvent.click(await screen.findByRole('option', { name }, wait))
+  fireEvent.click(await screen.findByRole('option', { name }))
 }
 
 /** Open the editor with a screen to share. Its clock is then a fake one. */
@@ -285,7 +276,7 @@ it('adds a scan without a known set only after the player chooses one', async ()
 
   setName = 'Gilded Lantern Waltz'
   upload()
-  await screen.findByText(/Could not detect set key\. Choose/, {}, wait)
+  await screen.findByText(/Could not detect set key\. Choose/)
   await waitFor(() => expect(setPicker().value).toBe(''))
   expect(errorSounds()).toHaveLength(0)
   const add = button('Add Disc')
@@ -459,7 +450,7 @@ it('lets the player choose the set of a scan made while editing a saved disc', a
   })
   setName = 'Gilded Lantern Waltz'
   upload()
-  await screen.findByText(/Could not detect set key\. Choose/, {}, wait)
+  await screen.findByText(/Could not detect set key\. Choose/)
   await waitFor(() => expect(setPicker().value).toBe(''))
   expect(button('Save Disc').disabled).toBe(true)
 
@@ -535,7 +526,7 @@ it.each<{
     cardLines = card
     const database = await openEditor()
     upload()
-    await waitFor(() => expect(button('Add Disc').disabled).toBe(false), wait)
+    await waitFor(() => expect(button('Add Disc').disabled).toBe(false))
     for (const text of shown)
       expect(screen.queryAllByText(text), text).not.toEqual([])
     fireEvent.click(button('Add Disc'))
@@ -562,7 +553,7 @@ it.each(['loadError', 'coreLoadReject'] as const)(
     expect(screen.queryByRole('alert')).toBeNull()
 
     upload()
-    const alert = await screen.findByRole('alert', {}, wait)
+    const alert = await screen.findByRole('alert')
     expect(alert.textContent).toMatch(/could not be loaded/i)
     expect(screen.queryByText(/Clear file-queue/)).toBeNull()
     expect(reload).not.toHaveBeenCalled()
@@ -572,7 +563,7 @@ it.each(['loadError', 'coreLoadReject'] as const)(
     // Once the worker is available again, a new upload clears the error and succeeds.
     ocrMode = 'ok'
     upload()
-    await waitFor(() => expect(button('Add Disc').disabled).toBe(false), wait)
+    await waitFor(() => expect(button('Add Disc').disabled).toBe(false))
     expect(screen.queryByRole('alert')).toBeNull()
   }
 )
@@ -641,11 +632,7 @@ it('plays the error sound on a manual upload that cannot be read as a disc', asy
   await openEditor()
   cardLines = ['Not a disc']
   upload()
-  await screen.findByText(
-    'Could not detect main stat, substats or set effect.',
-    {},
-    wait
-  )
+  await screen.findByText('Could not detect main stat, substats or set effect.')
   expect(errorSounds()).toHaveLength(1)
 })
 
@@ -656,7 +643,7 @@ it.each(['recognizeError', 'messageError'] as const)(
     await openEditor()
     ocrMode = mode
     upload()
-    const alert = await screen.findByRole('alert', {}, wait)
+    const alert = await screen.findByRole('alert')
     expect(alert.textContent).toMatch(/could not scan/i)
     expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull()
     expect(screen.queryByText(/Clear file-queue/)).toBeNull()
@@ -666,7 +653,7 @@ it.each(['recognizeError', 'messageError'] as const)(
     const before = ocrCreated
     ocrMode = 'ok'
     upload()
-    await waitFor(() => expect(button('Add Disc').disabled).toBe(false), wait)
+    await waitFor(() => expect(button('Add Disc').disabled).toBe(false))
     expect(ocrCreated).toBeGreaterThan(before)
   }
 )

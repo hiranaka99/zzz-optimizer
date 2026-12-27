@@ -9,6 +9,7 @@
     "src/**/*.test.ts",
     "src/**/*.spec.tsx",
     "src/**/*.test.tsx",
+    "src/test-setup.ts",
     "vite.config.mts"
   ],
   "include": ["src/**/*.ts", "src/**/*.tsx"]

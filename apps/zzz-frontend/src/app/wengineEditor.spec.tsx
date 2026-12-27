@@ -15,9 +15,6 @@ import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/pa
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 
 const i18n = createInstance()
-// Whichever test runs first loads the W-Engine page and picker cold, which
-// took just over 5s on a shared CI worker; later tests take about 1.5s.
-vi.setConfig({ testTimeout: 20_000 })
 beforeAll(async () => {
   await i18n.init({
     lng: 'en',
@@ -25,19 +22,7 @@ beforeAll(async () => {
       en: { common, charNames_gen, disc, page_wengine, ui, wengineNames_gen },
     },
   })
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
 })
-afterAll(() => {
-  vi.unstubAllGlobals()
-  vi.resetConfig()
-})
-
 function renderInventory(database: ZzzDatabase) {
   return render(
     <I18nextProvider i18n={i18n}>
@@ -56,11 +41,9 @@ async function startAdd() {
   const add = screen.getByRole('button', { name: 'Add W-Engine' })
   await act(async () => add.focus())
   fireEvent.click(add)
-  const picker = await screen.findByRole(
-    'dialog',
-    { name: page_wengine.selectWengine },
-    { timeout: 5000 }
-  )
+  const picker = await screen.findByRole('dialog', {
+    name: page_wengine.selectWengine,
+  })
   fireEvent.click(within(picker).getByText(wengineNames_gen.TheVault))
   return screen.findByRole('dialog')
 }
@@ -494,11 +477,7 @@ async function startEdit(name: string | RegExp = /^Edit The Vault,/) {
   const edit = screen.getByRole('button', { name })
   await act(async () => edit.focus())
   fireEvent.click(edit)
-  return screen.findByRole(
-    'dialog',
-    { name: 'Edit W-Engine' },
-    { timeout: 5000 }
-  )
+  return screen.findByRole('dialog', { name: 'Edit W-Engine' })
 }
 
 it('keeps the same inventory filters while opening and closing an editor', async () => {
@@ -1063,11 +1042,7 @@ it('returns focus to an edited W-Engine without scrolling to its new place', asy
   await act(async () => edit.focus())
   fireEvent.click(edit)
   const editor = within(
-    await screen.findByRole(
-      'dialog',
-      { name: 'Edit W-Engine' },
-      { timeout: 5000 }
-    )
+    await screen.findByRole('dialog', { name: 'Edit W-Engine' })
   )
   const level = editor.getByRole('spinbutton', { name: 'Level' })
   fireEvent.change(level, { target: { value: '60' } })

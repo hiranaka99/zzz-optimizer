@@ -1,6 +1,6 @@
 import { initialWengine, type ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, screen, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import {
   addDisc,
   changeRow,
@@ -11,13 +11,6 @@ import {
   renderOptimize,
   setupAnby,
 } from './optimizeTestUtils'
-
-// The first render imports the sheets and the Optimize panel. On a busy machine
-// that takes seconds, so keep it out of the first test's time limit.
-beforeAll(async () => {
-  const { unmount } = await renderOptimize(setupAnby({}).database)
-  unmount()
-}, 60000)
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -78,7 +71,7 @@ it('ranks skill levels, Mindscapes and the W-Engine phase, and changes nothing',
   // The W-Engine only adds Impact.
   expect(changeRows(phase)).toEqual(['Phase 2No gain'])
   expect(JSON.stringify(database.storage.entries)).toBe(before)
-}, 30000)
+})
 
 it('lists the new effects of a Mindscape until they are set', async () => {
   const database = setup()
@@ -107,7 +100,7 @@ it('lists the new effects of a Mindscape until they are set', async () => {
   await changesTried(10)
   expect(effects()).toEqual([])
   expect(changeRows(mindscapes)[0]).toMatch(/^Mindscape 6\+/)
-}, 30000)
+})
 
 it('names an effect whose control changes its text', async () => {
   const { database } = setupAnby({})
@@ -123,7 +116,7 @@ it('names an effect whose control changes its text', async () => {
   expect(lists.map(({ textContent }) => textContent)).toEqual(
     Array(3).fill('Skill that builds up bonus Embermark')
   )
-}, 30000)
+})
 
 it('has no rows for what is at its maximum', async () => {
   const database = setup()
@@ -152,7 +145,7 @@ it('has no rows for what is at its maximum', async () => {
   expect(panel.queryByRole('list')).toBeNull()
   expect(panel.queryByText(/calculated/)).toBeNull()
   expect(panel.getByText(/wears no Drive Discs/)).toBeTruthy()
-}, 30000)
+})
 
 it('says which gear is missing and still compares the rest', async () => {
   const database = setup()
@@ -170,7 +163,7 @@ it('says which gear is missing and still compares the rest', async () => {
   await act(async () => void wearEngine(database))
   await changesTried(21)
   expect(panel.queryByRole('button', { name: 'Equip gear' })).toBeNull()
-}, 30000)
+})
 
 it('has the same rows while Live Import locks the inventory', async () => {
   const database = setup()
@@ -185,4 +178,4 @@ it('has the same rows while Live Import locks the inventory', async () => {
   expect(changeRows(mindscapes)).toHaveLength(6)
   expect(changeRows(phase)).toHaveLength(1)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
-}, 30000)
+})

@@ -86,7 +86,7 @@ it('opens the entire catalog with new agents first from a filtered, sorted roste
   filteredRoster()
   expectFreshPicker(1)
   expect(document.activeElement).toBe(await screen.findByRole('textbox'))
-}, 20000)
+})
 
 it('keeps the active filters and sort local to each database', () => {
   const { storage, view } = filteredRoster()
@@ -158,8 +158,7 @@ it.each(['Nicole', 'Anby'] as const)(
     expect(reloaded.displayCharacter.get()).toEqual(saved)
     expect(reloaded.chars.keys).toEqual(keys)
     expectRoster('')
-  },
-  70000
+  }
 )
 
 it('allows changing the Optimize agent and choosing or clearing a teammate other than the main agent', async () => {
@@ -186,4 +185,4 @@ it('allows changing the Optimize agent and choosing or clearing a teammate other
   expect(
     screen.getByRole('button', { name: 'Add First Teammate' })
   ).toBeTruthy()
-}, 70000)
+})

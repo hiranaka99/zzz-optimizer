@@ -5,7 +5,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { type BuildGear, initialWengine } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   renderOptimize,
@@ -13,12 +13,6 @@ import {
   switchAgent,
   targetTurboVolt,
 } from './optimizeTestUtils'
-
-// The first render imports Anby's sheets and the Optimize panel.
-beforeAll(async () => {
-  const { unmount } = await renderOptimize(setupAnby({}).database)
-  unmount()
-}, 30000)
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -133,7 +127,7 @@ it('compares older results and saved builds both ways, with the target of now', 
     })
   })
   expect(check().value).not.toBe(damage.value)
-}, 60000)
+})
 
 it('keeps a saved build as the baseline through a search, and a result only until then', async () => {
   vi.stubGlobal('Worker', SolverWorker)
@@ -145,9 +139,8 @@ it('keeps a saved build as the baseline through a search, and a result only unti
   const search = async () => {
     const run = database.generatedBuildList.get(results)
     click(/^optimize$/i)
-    await waitFor(
-      () => expect(database.generatedBuildList.get(results)).not.toBe(run),
-      { timeout: 10000 }
+    await waitFor(() =>
+      expect(database.generatedBuildList.get(results)).not.toBe(run)
     )
   }
   compareWith('build 1')
@@ -168,7 +161,7 @@ it('keeps a saved build as the baseline through a search, and a result only unti
   await search()
   await waitFor(() => expect(text('Mine')).toMatch(/vs equipped/))
   expect(screen.queryByText(/^Comparing with/)).toBeNull()
-}, 60000)
+})
 
 it('returns to the equipped gear once the baseline is deleted, or by keyboard', async () => {
   const { database, good, best, setResults, save } = setup()
@@ -198,7 +191,7 @@ it('returns to the equipped gear once the baseline is deleted, or by keyboard', 
   })
   expect(screen.queryByText(/^Comparing with/)).toBeNull()
   expect(text('Another')).toMatch(/vs equipped/)
-}, 60000)
+})
 
 it('follows a baseline that is renamed or loses a piece, but not to another Agent', async () => {
   const { database, good, best, setResults, save } = setup()
@@ -247,4 +240,4 @@ it('follows a baseline that is renamed or loses a piece, but not to another Agen
   fireEvent.click(await screen.findByRole('tab', { name: /Optimize & Builds/ }))
   await waitFor(() => expect(text('Build 1')).toMatch(/Changed|slots changed/))
   expect(screen.queryByText(/^Comparing with/)).toBeNull()
-}, 60000)
+})

@@ -34,8 +34,6 @@ import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/pa
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 
 const i18n = createInstance()
-// Leave each test longer than its 10s waits, so a failed wait reports its own error.
-vi.setConfig({ testTimeout: 20_000 })
 beforeAll(async () => {
   await i18n.init({
     lng: 'en',
@@ -100,13 +98,6 @@ it('skips inventory reads and agent filtering while equipment modals are closed'
 
 it('keeps catalog focus and descriptions while delaying and dismissing game tooltips', () => {
   vi.useFakeTimers()
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
   onTestFinished(() => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
@@ -205,11 +196,7 @@ it('waits for a screenshot to open the editor and queues each pasted image once'
   fireEvent.paste(window, { clipboardData: { files } })
   // Inside `act`, React shows the loaded editor without its 300 ms pause.
   await act(() => vi.dynamicImportSettled())
-  const queue = await screen.findByText(
-    /Screenshots in file-queue/,
-    {},
-    { timeout: 10000 }
-  )
+  const queue = await screen.findByText(/Screenshots in file-queue/)
   expect(queue.textContent).toContain('file-queue: 2')
   fireEvent.paste(window, { clipboardData: { files } })
   expect(queue.textContent).toContain('file-queue: 3')
@@ -255,11 +242,7 @@ async function openDiscEditor(mode: 'empty' | 'spare' | 'equipped') {
     )
   )
   await act(() => vi.dynamicImportSettled())
-  const dialog = await screen.findByRole(
-    'dialog',
-    { name: 'Disc Editor' },
-    { timeout: 10000 }
-  )
+  const dialog = await screen.findByRole('dialog', { name: 'Disc Editor' })
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
   onTestFinished(() => {
     confirm.mockRestore()
@@ -381,13 +364,6 @@ it('keeps the editor open when a saved copy no longer exists', async () => {
 
 it('keeps idle agent cards still and shows updated mindscapes before opening the editor', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
   onTestFinished(() => {
     vi.unstubAllGlobals()
   })
@@ -420,7 +396,7 @@ it('keeps idle agent cards still and shows updated mindscapes before opening the
   expect(
     await screen.findByText('Delete Character', {}, { timeout: 60000 })
   ).toBeTruthy()
-}, 70000)
+})
 
 it('selects the exact disc ID even when it matches a slot number', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
@@ -713,13 +689,6 @@ it('retains the W-Engine swap search across closes and still permits unequipping
 
 /** Opens the editor of Anby, who has gear that Billy's can replace. */
 async function openAgentEditor() {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
   onTestFinished(() => {
     vi.unstubAllGlobals()
   })
@@ -811,7 +780,7 @@ it('names who loses gear swapped in the Agent editor, and gives it back from wit
   expect(document.activeElement).toBe(
     screen.getByRole('button', { name: 'Choose a W-Engine' })
   )
-}, 70000)
+})
 
 it('keeps one message within the topmost dialog for gear moved from the W-Engine dialogs', async () => {
   const db = await openAgentEditor()
@@ -850,7 +819,7 @@ it('keeps one message within the topmost dialog for gear moved from the W-Engine
   undoFromKeyboard(notice)
   expect(db.chars.get('Nicole')?.equippedWengine).toBe('engine')
   expect(editor.contains(document.activeElement)).toBe(true)
-}, 70000)
+})
 
 it('shares the message of the Agent editor with its disc editor, and refuses an outdated Undo', async () => {
   const db = await openAgentEditor()
@@ -879,4 +848,4 @@ it('shares the message of the Agent editor with its disc editor, and refuses an 
   expect(db.discs.get('own')?.location).toBe('Billy')
   expect(db.discs.get('theirs')?.location).toBe('')
   expect(agentEditor().contains(document.activeElement)).toBe(true)
-}, 70000)
+})

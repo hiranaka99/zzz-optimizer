@@ -5,7 +5,7 @@ import {
 import { initialWengine } from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { stubReload } from '../../../../tools/testing/stubReload'
 import {
@@ -15,13 +15,6 @@ import {
   switchAgent,
   targetTurboVolt,
 } from './optimizeTestUtils'
-
-// The first render imports Anby's sheets and the Optimize panel. On a busy
-// machine that takes seconds, so keep it out of the first test's time limit.
-beforeAll(async () => {
-  const { unmount } = await renderOptimize(setupAnby({}).database)
-  unmount()
-}, 30000)
 
 afterEach(() => {
   vi.useRealTimers()
@@ -259,7 +252,7 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
   expect(first.textContent).toContain('DMG 12345')
   expect(run()).toContain('Turbo Volt')
   expect(first.textContent).not.toMatch(/PEN|vs equipped/)
-}, 30000)
+})
 
 it('keeps the collapsed build score without a percentage when equipped PEN is zero', async () => {
   const { database, discIds } = await openSearch(1)
@@ -293,7 +286,7 @@ it('keeps the collapsed build score without a percentage when equipped PEN is ze
   expect(screen.getByText(/previous search: PEN · Final/)).toBeTruthy()
   expect(row.textContent).toContain('PEN 42')
   expect(row.textContent).not.toMatch(/Turbo Volt|DMG|vs equipped/)
-}, 30000)
+})
 
 it('defers search controls until first visit and keeps a running search across Setup visits', async () => {
   const { database } = await openSearch(1, false)
@@ -338,7 +331,7 @@ it('defers search controls until first visit and keeps a running search across S
   expect(screen.getByRole('alert').textContent).toMatch(
     /stopped because the setup changed/
   )
-}, 30000)
+})
 
 it('ends a running search but keeps the open tab when the player switches Agents', async () => {
   const { database } = await openSearch(1)
@@ -357,7 +350,7 @@ it('ends a running search but keeps the open tab when the player switches Agents
   expect(screen.getByRole('tab', { selected: true }).textContent).toMatch(
     /Optimize & Builds/
   )
-}, 30000)
+})
 
 it('starts from Setup with the keyboard, keeps focus and says why an edit stopped the search', async () => {
   const { database, configId, unmount } = await openSearch(1, false)
@@ -389,7 +382,7 @@ it('starts from Setup with the keyboard, keeps focus and says why an edit stoppe
   expect(screen.queryByRole('alert')).toBeNull()
   unmount()
   expect(Worker.mock.instances[1].terminate).toHaveBeenCalledOnce()
-}, 30000)
+})
 
 it('keeps searching while newly equipped gear loads its sheet, and says that a new teammate stopped it', async () => {
   const { database } = await openSearch(1)
@@ -423,7 +416,7 @@ it('keeps searching while newly equipped gear loads its sheet, and says that a n
   expect(screen.getByRole('alert').textContent).toMatch(
     /stopped because the setup changed/
   )
-}, 30000)
+})
 
 it('starts from a number field with the value that is on screen', async () => {
   const { database, configId } = await openSearch(1)
@@ -459,7 +452,7 @@ it('starts from a number field with the value that is on screen', async () => {
   expect(Worker).toHaveBeenCalledOnce()
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
   expect(field.matches(':focus')).toBe(true)
-}, 30000)
+})
 
 it('stops a search early with its best builds and says that better ones may exist', async () => {
   const { database, buildIds } = await openSearch(1)
@@ -517,7 +510,7 @@ it('stops a search early with its best builds and says that better ones may exis
   click(/^optimize$/i)
   await afterPaint()
   expect(run()).not.toMatch(/Optimize again/)
-}, 30000)
+})
 
 it('marks results as from a previous search once the enemy’s DEF changes', async () => {
   const { buildIds } = await openSearch(1)
@@ -537,7 +530,7 @@ it('marks results as from a previous search once the enemy’s DEF changes', asy
   fireEvent.blur(def)
   fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   expect(screen.getByText(/previous search/i)).toBeTruthy()
-}, 30000)
+})
 
 it('keeps results current after equipping one, and compares builds with a pinned one', async () => {
   const { database, discIds, buildIds } = await openSearch(1)
@@ -575,7 +568,7 @@ it('keeps results current after equipping one, and compares builds with a pinned
   expect(database.chars.get('Anby')?.equippedWengine).toBe('')
   expect(screen.queryByText(/previous search/i)).toBeNull()
   expect(screen.getAllByText(/vs equipped/)).toHaveLength(2)
-}, 30000)
+})
 
 it('updates progress without rendering the W-Engine filter again', async () => {
   // Use the theme's render callback to observe the real filter control.
@@ -687,7 +680,7 @@ it('shows the details of a search that ruled out every build', async () => {
   click(/^optimize$/i)
   await afterPaint()
   vi.useRealTimers()
-  await screen.findByText('0 builds found', {}, { timeout: 10000 })
+  await screen.findByText('0 builds found')
   expect(screen.queryByRole('progressbar')).toBeNull()
   const details = screen.getByRole('button', {
     name: 'Search details',
@@ -700,7 +693,7 @@ it('shows the details of a search that ruled out every build', async () => {
   expect(screen.getByText(/^Skipped:/).textContent).toBe('Skipped: 64')
   fireEvent.click(details)
   expect(screen.queryByText(/^Computed:/)).toBeNull()
-}, 30000)
+})
 
 it('reloads once when the search worker cannot load, then shows a reload message if it still fails', async () => {
   const { buildIds: ids } = await openSearch(1)
@@ -746,7 +739,7 @@ it('reloads once when the search worker cannot load, then shows a reload message
   )
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByText('1 build found')).toBeTruthy()
-}, 30000)
+})
 
 it('shows the load error without reloading when offline', async () => {
   await openSearch(1)
@@ -764,4 +757,4 @@ it('shows the load error without reloading when offline', async () => {
   expect(screen.getByRole('alert').textContent).toMatch(/could not be loaded/i)
   expect(screen.queryByRole('progressbar')).toBeNull()
   expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
-}, 30000)
+})

@@ -94,7 +94,7 @@ it('opens the formula in a dialog, closes it by keyboard and returns focus', asy
   act(() => help.blur())
   act(() => help.focus())
   expect(await tooltipText()).toBe(tooltip)
-}, 20000)
+})
 
 it('shows the enemy’s DEF and the Agent’s Level Factor', async () => {
   await openAnby()
@@ -102,7 +102,7 @@ it('shows the enemy’s DEF and the Agent’s Level Factor', async () => {
   expect(panelFormula()).toMatch(
     /Level Factor 794 \/ \(\s*Level Factor 794 \+ max\(Enemy DEF 953, 0\)\)/
   )
-}, 20000)
+})
 
 it('opens on a tap without showing the tooltip first', async () => {
   await openAnby()
@@ -116,7 +116,7 @@ it('opens on a tap without showing the tooltip first', async () => {
   expect(help.getAttribute('aria-describedby')).toBeNull()
   fireEvent.click(help)
   expect(panel()).toBeTruthy()
-}, 20000)
+})
 
 it('opens the clicked value of a row with several values', async () => {
   await openAnby()
@@ -135,7 +135,7 @@ it('opens the clicked value of a row with several values', async () => {
     expect(document.activeElement).toBe(help)
   }
   expect(seen.size).toBe(icons.length)
-}, 20000)
+})
 
 it('reaches the debug view from the panel only with developer tools on', async () => {
   dev.tools = true
@@ -157,7 +157,7 @@ it('reaches the debug view from the panel only with developer tools on', async (
   dev.tools = false
   press(helpIcons(hitRow())[0]!)
   expect(panel().textContent).not.toMatch(/debug/i)
-}, 20000)
+})
 
 const keys = compileTagMapKeys([{ category: 'q', values: new Set(['atk']) }])
 const calc = new Calculator(

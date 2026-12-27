@@ -7,9 +7,9 @@ import {
   useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
 import {
+  importZOOD,
   initialWengine,
   ZzzDatabase,
-  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import { act, renderHook } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'

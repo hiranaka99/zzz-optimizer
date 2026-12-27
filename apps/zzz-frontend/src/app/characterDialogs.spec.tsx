@@ -54,7 +54,7 @@ it('announces roster loading while waiting for character names', async () => {
     await screen.findByRole('button', { name: /Anby/ }, { timeout: 60000 })
   ).toBeTruthy()
   expect(screen.queryByText('Loading characters…')).toBeNull()
-}, 70000)
+})
 
 it('keeps focus in Add Character until Close and focuses search on reopening', async () => {
   await renderCharacters()
@@ -111,7 +111,7 @@ it('can close a loading editor without reopening when it finishes', async () => 
   await act(async () => vi.dynamicImportSettled())
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(document.activeElement).toBe(card)
-}, 70000)
+})
 
 it('returns to Add if the original card is removed while editing', async () => {
   const database = await renderCharacters()
@@ -155,4 +155,4 @@ it('keeps focus in the editor after selection and returns to Add on close', asyn
   expect(document.activeElement).toBe(
     screen.getByRole('button', { name: 'Add Character' })
   )
-}, 70000)
+})

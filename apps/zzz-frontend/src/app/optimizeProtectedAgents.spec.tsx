@@ -11,17 +11,10 @@ import {
 } from '@genshin-optimizer/zzz/db'
 import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { renderRoster } from './characterTestUtils'
 import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
-
-// The first render imports the sheets and the Optimize panel. On a busy machine
-// that takes seconds, so keep it out of the first test's time limit.
-beforeAll(async () => {
-  const { unmount } = await renderOptimize(setupAnby({}).database)
-  unmount()
-}, 60000)
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -117,7 +110,7 @@ it('changes who is protected from the active filter, also Agents who wear nothin
   press(activeFilters()[1])
   expect(agentsOn()).toEqual(['Billy: on', 'Nicole: off'])
   await pressEscape()
-}, 60000)
+})
 
 it('keeps the list open and then moves focus to the filters when the last protected Agent goes', async () => {
   const { protect } = await openPage()
@@ -141,7 +134,7 @@ it('keeps the list open and then moves focus to the filters when the last protec
     expect(document.activeElement).toBe(screen.getByRole('button', { name }))
     protect('Billy')
   }
-}, 60000)
+})
 
 it('protects the first Agent from either filter dialog, and updates its counts right away', async () => {
   const { keepsGear } = await openPage()
@@ -161,11 +154,9 @@ it('protects the first Agent from either filter dialog, and updates its counts r
             .textContent
     }
     expect(eligible()).toMatch(/2$/)
-    const change = await within(dialog).findByRole(
-      'button',
-      { name: 'Protected agents' },
-      { timeout: 20000 }
-    )
+    const change = await within(dialog).findByRole('button', {
+      name: 'Protected agents',
+    })
     press(change)
     toggle(agent)
     expect(eligible()).toMatch(/1$/)
@@ -181,7 +172,7 @@ it('protects the first Agent from either filter dialog, and updates its counts r
   expect(activeFilters()[0].textContent).toBe(
     '2 protected agents · Billy, Nicole'
   )
-}, 60000)
+})
 
 const protectSquad = () =>
   fireEvent.click(
@@ -223,7 +214,7 @@ it('protects each member of the current squad once, without a link to the squad'
     'Billy: off',
     'Nicole: off',
   ])
-}, 60000)
+})
 
 it('marks the results as previous, or says why a running search stopped', async () => {
   const { database } = await openPage()
@@ -236,7 +227,7 @@ it('marks the results as previous, or says why a running search stopped', async 
     press(screen.getByRole('button', { name: 'Protected agents' }))
   }
   optimize()
-  await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
+  await screen.findByText(/Build 1:/)
   const previous = () => screen.queryByText(/previous search/i)
   await openList()
   // Ben wears nothing, so the search loses nothing.
@@ -264,7 +255,7 @@ it('marks the results as previous, or says why a running search stopped', async 
   expect(screen.getByText(/^Search stopped/).textContent).toBe(
     'Search stopped because the protected agents changed.'
   )
-}, 60000)
+})
 
 it('can protect the squad while nobody wears gear', async () => {
   const { keepsGear } = await openPage(({ discs, wengines }) => {
@@ -279,7 +270,7 @@ it('can protect the squad while nobody wears gear', async () => {
   protectSquad()
   expect(agentsOn()).toEqual(['Anby: on'])
   expect(keepsGear()).toEqual(['Anby'])
-}, 60000)
+})
 
 it('says that the squad is protected when a member isn’t in the roster', async () => {
   const { database } = await openPage((database) => {
@@ -294,7 +285,7 @@ it('says that the squad is protected when a member isn’t in the roster', async
   protectSquad()
   expect(database.charMeta.get('Ben').keepGear).toBe(true)
   expect(squadMessage()).toBe('Every member of this squad is protected.')
-}, 60000)
+})
 
 it('works while Live Import locks the inventory, and shows in the Agent editor', async () => {
   vi.stubGlobal('origin', 'http://localhost:4200')

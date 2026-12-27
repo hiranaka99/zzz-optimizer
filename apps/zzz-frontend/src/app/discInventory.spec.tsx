@@ -72,13 +72,6 @@ beforeAll(async () => {
       },
     },
   })
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
 })
 afterAll(() => vi.unstubAllGlobals())
 
@@ -199,11 +192,7 @@ it('keeps focus in the Disc Editor when dismissing and selecting a substat', asy
   )
   // Inside `act`, React shows the loaded editor without its 300 ms pause.
   await act(() => vi.dynamicImportSettled())
-  const picker = await screen.findByRole(
-    'button',
-    { name: 'Substat 4' },
-    { timeout: 10000 }
-  )
+  const picker = await screen.findByRole('button', { name: 'Substat 4' })
   expect(screen.queryByRole('menu')).toBeNull()
   await act(async () => {
     fireEvent.click(picker)
@@ -223,7 +212,7 @@ it('keeps focus in the Disc Editor when dismissing and selecting a substat', asy
   expect(picker.textContent).toContain('PEN')
   expect(document.activeElement).toBe(picker)
   expect(close).not.toHaveBeenCalled()
-}, 20000)
+})
 
 it('delays set details, shows localized bonuses and dismisses on click or Escape', async () => {
   const translations = i18n.cloneInstance({ forkResourceStore: true })
@@ -844,7 +833,7 @@ describe('W-Engine specialty filters', () => {
     fireEvent.click(
       screen.getByRole('button', { name: page_wengine.addWengine })
     )
-    await screen.findByText(wengineNames_gen.TheVault, {}, { timeout: 5000 })
+    await screen.findByText(wengineNames_gen.TheVault)
     const filters = within(screen.getByRole('group', { name: 'Specialty' }))
     const all = filters.getByRole('button', {
       name: 'All specialties',
@@ -2017,9 +2006,7 @@ describe('Disc order', () => {
     act(() => edit.focus())
     fireEvent.click(edit)
     await act(() => vi.dynamicImportSettled())
-    const editor = within(
-      await screen.findByRole('dialog', {}, { timeout: 10000 })
-    )
+    const editor = within(await screen.findByRole('dialog'))
     act(() => {
       db.discs.set('zzz_disc_0', { level: 15 })
     })
@@ -2031,5 +2018,5 @@ describe('Disc order', () => {
     expect(shown()[1]).toBe('Swing Jazz 4 Lv15')
     expect(document.activeElement).toBe(edit)
     expect(focus.mock.calls).toEqual([[{ preventScroll: true }]])
-  }, 20000)
+  })
 })

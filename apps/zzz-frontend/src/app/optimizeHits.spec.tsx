@@ -2,14 +2,14 @@ import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import {
   getTeamTarget,
+  importZOOD,
   initialWengine,
   type TargetHit,
   ZzzDatabase,
-  importZOOD,
 } from '@genshin-optimizer/zzz/db'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   addDisc,
@@ -18,13 +18,6 @@ import {
   setupAnby,
   setupRemielle,
 } from './optimizeTestUtils'
-
-// The first render imports Anby's sheets and the Optimize panel. On a busy
-// machine that takes seconds, so keep it out of the first test's time limit.
-beforeAll(async () => {
-  const { unmount } = await renderOptimize(setupAnby({}).database)
-  unmount()
-}, 30000)
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -135,7 +128,7 @@ it('starts a list with the recommended target or a chosen hit, and keeps the sha
     ['BasicAttackTurboVolt_0', 12.5],
   ])
   expect(target(database).settings).toEqual(settings)
-}, 20000)
+})
 
 it('edits counts and order, and keeps the focus on the control that was used', async () => {
   const { database } = setup(turboVolt, chain, anomaly)
@@ -186,7 +179,7 @@ it('edits counts and order, and keeps the focus on the control that was used', a
   expect(list.queryByRole('textbox')).toBeNull()
   expect(list.queryByRole('button', { name: /^(Move|Remove)/ })).toBeNull()
   expect(saved(database)).toEqual([['BasicAttackTurboVolt_0', 20]])
-}, 20000)
+})
 
 it('says why an eleventh hit, or one that isn’t DMG, can’t be added', async () => {
   const { database } = setup(...Array(9).fill(turboVolt))
@@ -222,7 +215,7 @@ it('says why an eleventh hit, or one that isn’t DMG, can’t be added', async 
   const reason = document.getElementById(full.getAttribute('aria-describedby')!)
   expect(reason!.textContent).toMatch(/up to 10 hits/)
   expect(reason!.getAttribute('aria-live')).toBe('polite')
-}, 20000)
+})
 
 it('has the same total in the tile, results and saved builds before and after equipping, a reload and a backup', async () => {
   vi.stubGlobal('Worker', SolverWorker)
@@ -246,7 +239,7 @@ it('has the same total in the tile, results and saved builds before and after eq
   const view = await renderOptimize(database)
   expect(screen.getByText(/can take longer to search than one/)).toBeTruthy()
   click('Optimize')
-  await screen.findByText('3 builds found', undefined, { timeout: 15000 })
+  await screen.findByText('3 builds found')
 
   const list = database.generatedBuildList.values[0]
   expect(list.hits).toEqual([turboVolt, chain, anomaly])
@@ -309,7 +302,7 @@ it('has the same total in the tile, results and saved builds before and after eq
       other.generatedBuildList.values.filter(({ hits }) => hits)
     ).toMatchObject([{ hits: list.hits }, { hits: list.hits }])
   }
-}, 30000)
+})
 
 it('names the hits that add nothing, and searches while any other is available', async () => {
   const { database } = setup(turboVolt, cannon)
@@ -330,7 +323,7 @@ it('names the hits that add nothing, and searches while any other is available',
   })
   expect(screen.getByText(/This target is unavailable/)).toBeTruthy()
   expect(button('Optimize').disabled).toBe(true)
-}, 20000)
+})
 
 it('says how many saved hits no longer exist, until they are removed', async () => {
   const { database } = setup(turboVolt, chain, anomaly)
@@ -347,7 +340,7 @@ it('says how many saved hits no longer exist, until they are removed', async () 
     ['anomalyDmgInst', 3],
   ])
   expect(target(reloaded).settings).toEqual(settings)
-}, 20000)
+})
 
 it('counts an old combined Abloom hit without an equivalent as missing', async () => {
   const { database } = setup(turboVolt, chain, anomaly)
@@ -367,7 +360,7 @@ it('counts an old combined Abloom hit without an equivalent as missing', async (
     ['anomalyDmgInst', 4],
   ])
   expect(screen.queryByText(/no longer exists/)).toBeNull()
-}, 20000)
+})
 
 it('corrects an old combined Abloom hit without losing one that no longer exists', async () => {
   const { database } = setup(turboVolt, chain, anomaly)
@@ -396,7 +389,7 @@ it('corrects an old combined Abloom hit without losing one that no longer exists
     ['BasicAttackTurboVolt_0', 12],
     ['basicAbloomDmg', 3],
   ])
-}, 20000)
+})
 
 it('shows the source of an unavailable Perfect Pitch Abloom once', async () => {
   const { database } = setup()
@@ -424,7 +417,7 @@ it('shows the source of an unavailable Perfect Pitch Abloom once', async () => {
   fireEvent.change(source, { target: { value: aria.value } })
   expect(screen.queryByText(/^This hit is unavailable/)).toBeNull()
   expect(sources()).toHaveLength(1)
-}, 20000)
+})
 
 it('shows the source of an unavailable ordinary Luminize once, also while a search needs more', async () => {
   const { database } = setupRemielle()
@@ -445,7 +438,7 @@ it('shows the source of an unavailable ordinary Luminize once, also while a sear
   })
   expect(button('Optimize').disabled).toBe(true)
   expect(sources()).toHaveLength(1)
-}, 20000)
+})
 
 it('shows one hit as before, whatever count it has', async () => {
   const { database } = setup({ ...turboVolt, count: 1 })
@@ -457,7 +450,7 @@ it('shows one hit as before, whatever count it has', async () => {
   })
   expect(html()).toBe(before)
   expect(screen.queryByText(/×/)).toBeNull()
-}, 20000)
+})
 
 it('edits the list at phone width, from the target and its options', async () => {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -487,7 +480,7 @@ it('edits the list at phone width, from the target and its options', async () =>
   expect(
     await screen.findByRole('dialog', { name: 'Target hits' })
   ).toBeTruthy()
-}, 20000)
+})
 
 describe('hits with a Stunned enemy and without', () => {
   const stunned = (list: List, number: number) =>
@@ -559,7 +552,7 @@ describe('hits with a Stunned enemy and without', () => {
     expect(shared(database)).toBe(true)
     expect(list.queryByRole('checkbox')).toBeNull()
     expect(total()).toBe(on)
-  }, 20000)
+  })
 
   it('says for how many a search assumes it, and names their states in older results', async () => {
     vi.stubGlobal('Worker', SolverWorker)
@@ -598,7 +591,7 @@ describe('hits with a Stunned enemy and without', () => {
     click('Upgrade candidates')
 
     click('Optimize')
-    await screen.findByText('1 build found', undefined, { timeout: 15000 })
+    await screen.findByText('1 build found')
     const [found] = database.generatedBuildList.values
     expect(found.hits?.map(({ stunned }) => stunned)).toEqual([
       true,
@@ -630,5 +623,5 @@ describe('hits with a Stunned enemy and without', () => {
     expect(screen.getByText(/From a previous search/).textContent).toContain(
       'Enemy stunned for 1 of 3 hits'
     )
-  }, 30000)
+  })
 })

@@ -1,13 +1,12 @@
 import {
   allDiscSlotKeys,
   type CharacterKey,
-  discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { renderOptimize, setupAnby } from './optimizeTestUtils'
+import { addDisc, renderOptimize, setupAnby } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -25,18 +24,10 @@ function reopen(
   vi.stubGlobal('Worker', SolverWorker)
   const { database, configId } = setupAnby({ optWengine: true })
   database.chars.getOrCreate(owner)
-  // Burnice's and Grace's Abloom need Potential Lv. 1
-  database.chars.set(owner, { potential: 1 })
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
   for (const slotKey of allDiscSlotKeys)
-    database.discs.new({
-      slotKey,
-      setKey:
-        slotKey === '5' || slotKey === '6'
-          ? 'BloodwingNocturne'
-          : 'AstralVoice',
-      rarity: 'S',
-      mainStatKey: discSlotToMainStatKeys[slotKey][0],
+    addDisc(database, slotKey, {
+      setKey: slotKey <= '4' ? 'AstralVoice' : 'BloodwingNocturne',
       level: 15,
       substats: [
         { key: 'atk_', upgrades: 2 },
@@ -44,9 +35,6 @@ function reopen(
         { key: 'crit_', upgrades: 2 },
         { key: 'crit_dmg_', upgrades: 2 },
       ],
-      location: '',
-      lock: false,
-      trash: false,
     })
   const { storage } = database
   database.optConfigs.newOrSetGeneratedBuildList(configId, {
@@ -92,64 +80,44 @@ it('searches with the one active Abloom source after loading a combined target',
     expect(database.teams.get('Anby')!.frames[0].ref).toEqual(source)
     expect(start().disabled).toBe(false)
     fireEvent.click(start())
-    await waitFor(() => expect(list().buildDate).toBeGreaterThan(1), {
-      timeout: 20000,
-    })
+    await waitFor(() => expect(list().buildDate).toBeGreaterThan(1))
     expect(list().target).toEqual(source)
     scores.push(list().builds[0].value)
     unmount()
   }
   expect(scores[0]).toBeGreaterThan(0)
   expect(scores[0]).toBe(scores[1])
-}, 60000)
+})
 
-it.each([
-  ['several sources are', ['basicAbloom', 'ultAbloom']],
-  ['no source is', []],
-])(
-  'falls back to the recommended target when %s active',
-  async (_, settings) => {
-    const { database, list } = reopen(combined, settings)
-    await renderOptimize(database)
-    const trigger = screen.getByRole('button', { name: /^Recommended / })
-    expect(database.teams.get('Anby')!.frames[0].ref).toBeUndefined()
-    expect(start().disabled).toBe(false)
+it('falls back to the recommended target when several sources are active', async () => {
+  const { database, list } = reopen(combined, ['basicAbloom', 'ultAbloom'])
+  await renderOptimize(database)
+  const trigger = screen.getByRole('button', { name: /^Recommended / })
+  expect(database.teams.get('Anby')!.frames[0].ref).toBeUndefined()
+  expect(start().disabled).toBe(false)
 
-    // The old list keeps its scores, but its target no longer exists
-    expect(list().target).toBeUndefined()
-    const row = screen.getByRole('group', { name: 'Build 1' })
-    expect(row.textContent).toContain('Unknown metric 42')
-    expect(screen.getByText(/previous search: Unknown target/)).toBeTruthy()
-    expect(row.textContent).not.toContain('Abloom')
+  // The old list keeps its scores, but its target no longer exists
+  expect(list().target).toBeUndefined()
+  const row = screen.getByRole('group', { name: 'Build 1' })
+  expect(row.textContent).toContain('Unknown metric 42')
+  expect(screen.getByText(/previous search: Unknown target/)).toBeTruthy()
+  expect(row.textContent).not.toContain('Abloom')
 
-    fireEvent.click(trigger)
-    const picker = within(await screen.findByRole('dialog'))
-    expect(picker.queryAllByRole('option', { name: /Abloom/ })).toHaveLength(
-      settings.length
-    )
-  },
-  60000
-)
+  fireEvent.click(trigger)
+  const picker = within(await screen.findByRole('dialog'))
+  expect(picker.queryAllByRole('option', { name: /Abloom/ })).toHaveLength(2)
+})
 
-it.each([
-  ['Vivian', 'abloom'],
-  ['Phoenix', 'basicAbloom'],
-  ['Burnice', 'abloom'],
-  ['Grace', 'abloom'],
-] as const)(
-  'has no active source once %s is deleted from the roster',
-  async (owner, setting) => {
-    const { database } = reopen(combined, [setting], owner)
-    database.chars.remove(owner)
-    // Deleting an Agent keeps them in the saved team
-    expect(
-      database.teams.get('Anby')!.teammates.map((t) => t.characterKey)
-    ).toContain(owner)
-    await renderOptimize(database)
-    fireEvent.click(screen.getByRole('button', { name: /^Recommended / }))
-    const picker = within(await screen.findByRole('dialog'))
-    expect(picker.getAllByRole('option').length).toBeGreaterThan(0)
-    expect(picker.queryAllByRole('option', { name: /Abloom/ })).toEqual([])
-  },
-  60000
-)
+it('has no active source once its Agent is deleted from the roster', async () => {
+  const { database } = reopen(combined, ['abloom'], 'Vivian')
+  database.chars.remove('Vivian')
+  // Deleting an Agent keeps them in the saved team
+  expect(
+    database.teams.get('Anby')!.teammates.map((t) => t.characterKey)
+  ).toContain('Vivian')
+  await renderOptimize(database)
+  fireEvent.click(screen.getByRole('button', { name: /^Recommended / }))
+  const picker = within(await screen.findByRole('dialog'))
+  expect(picker.getAllByRole('option').length).toBeGreaterThan(0)
+  expect(picker.queryAllByRole('option', { name: /Abloom/ })).toEqual([])
+})

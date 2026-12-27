@@ -115,18 +115,7 @@ async function downloadFrom(message: HTMLElement) {
 }
 
 describe('App', () => {
-  beforeEach(() => {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      }
-    )
-    onTestFinished(() => {
-      vi.unstubAllGlobals()
-    })
-  })
+  afterEach(() => vi.unstubAllGlobals())
 
   it.each(['agent', 'W-Engine'])(
     'reserves space and defers images in the %s picker',
@@ -1002,7 +991,6 @@ describe('App', () => {
 
     // Load the page and its lazy parts before looking for anything, so that a
     // slow import can't pass for a blank page.
-    const slow = { timeout: 5000 }
     const settleImports = () => act(() => vi.dynamicImportSettled())
     const openOptimize = async () => {
       await import('@genshin-optimizer/zzz/page-optimize')
@@ -1011,24 +999,20 @@ describe('App', () => {
       })
       const tab = { name: 'Optimize & Builds' }
       await settleImports()
-      fireEvent.click(await screen.findByRole('tab', tab, slow))
+      fireEvent.click(await screen.findByRole('tab', tab))
       await settleImports()
-      await screen.findByRole('button', { name: 'Disc filters' }, slow)
+      await screen.findByRole('button', { name: 'Disc filters' })
     }
     // Picking an Agent would add them to the roster of this tab only.
     const openChoice = async () => {
       await import('@genshin-optimizer/zzz/page-optimize')
       openPage('optimize')
       await settleImports()
-      const dialog = await screen.findByRole('dialog', {}, slow)
+      const dialog = await screen.findByRole('dialog')
       const agent = { name: 'Anby' }
-      fireEvent.click(await within(dialog).findByRole('heading', agent, slow))
+      fireEvent.click(await within(dialog).findByRole('heading', agent))
       const add = { name: 'Add Anby' }
-      const button = await screen.findByRole<HTMLButtonElement>(
-        'button',
-        add,
-        slow
-      )
+      const button = await screen.findByRole<HTMLButtonElement>('button', add)
       expect(button.disabled).toBe(true)
     }
     const openEditor = async () => {
@@ -1037,8 +1021,8 @@ describe('App', () => {
         location.hash = '#/characters/Anby'
       })
       await settleImports()
-      const dialog = await screen.findByRole('dialog', {}, slow)
-      await within(dialog).findByText('Done', {}, slow)
+      const dialog = await screen.findByRole('dialog')
+      await within(dialog).findByText('Done')
     }
     const target = { sheet: 'stat', name: 'atk', dim: 'final' } as const
     it.each<[string, () => Promise<void>, (db: ZzzDatabase) => unknown]>([
@@ -1081,25 +1065,19 @@ describe('App', () => {
         openEditor,
         (db) => db.chars.getOrCreate('Anby'),
       ],
-    ])(
-      'still opens %s, and saves nothing',
-      {
-        timeout: 60000,
-      },
-      async (_, open, setup) => {
-        // Missing translations would hide the page for as long as they are retried.
-        vi.stubGlobal('fetch', async () => Response.json({}))
-        setup(new ZzzDatabase(1, new DBLocalStorage(localStorage)))
-        const app = await openApp('discs', (name) => () => `The ${name} page`)
-        await screen.findByText('The discs page')
-        await hearOfUpdate()
-        const before = { ...localStorage }
-        await open()
-        expectMessage()
-        closeApp(app)
-        expect({ ...localStorage }).toEqual(before)
-      }
-    )
+    ])('still opens %s, and saves nothing', async (_, open, setup) => {
+      // Missing translations would hide the page for as long as they are retried.
+      vi.stubGlobal('fetch', async () => Response.json({}))
+      setup(new ZzzDatabase(1, new DBLocalStorage(localStorage)))
+      const app = await openApp('discs', (name) => () => `The ${name} page`)
+      await screen.findByText('The discs page')
+      await hearOfUpdate()
+      const before = { ...localStorage }
+      await open()
+      expectMessage()
+      closeApp(app)
+      expect({ ...localStorage }).toEqual(before)
+    })
 
     it.each(['before', 'after'])(
       'stays above a dialog that opened %s the update',

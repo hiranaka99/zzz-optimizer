@@ -93,14 +93,13 @@ function renderPage(
     addEventListener() {},
     removeEventListener() {},
   }))
-  for (const observer of ['ResizeObserver', 'IntersectionObserver'])
-    vi.stubGlobal(
-      observer,
-      class {
-        observe() {}
-        disconnect() {}
-      }
-    )
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
   onTestFinished(() => {
     vi.unstubAllGlobals()
   })

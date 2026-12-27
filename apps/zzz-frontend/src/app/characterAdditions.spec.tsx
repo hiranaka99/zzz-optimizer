@@ -39,7 +39,7 @@ it('announces an addition hidden by search and keeps the saved agent when the no
     screen.getByRole('button', { name: 'Edit Orphie & Magus' })
   ).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
-}, 70000)
+})
 
 it('offers one Clear all for a hidden addition, revealing the saved agent in the original sort order', async () => {
   const storage = createTestSandboxStorage()
@@ -81,7 +81,7 @@ it('offers one Clear all for a hidden addition, revealing the saved agent in the
     screen.getByRole('button', { name: 'Edit Nicole' }),
   ])
   expect(new ZzzDatabase(1, storage).chars.get('Nicole')).toEqual(saved)
-}, 70000)
+})
 
 it('does not repeat a previous addition after canceling Add or opening the now owned agent', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
@@ -104,7 +104,7 @@ it('does not repeat a previous addition after canceling Add or opening the now o
   await closeEditor()
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByRole('status').textContent).toBe('1 of 2 agents')
-}, 70000)
+})
 
 it('never announces an already visible addition when the player later changes the search', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
@@ -120,7 +120,7 @@ it('never announces an already visible addition when the player later changes th
   expect(screen.queryByRole('alert')).toBeNull()
   fireEvent.change(search, { target: { value: 'Anb' } })
   expect(screen.queryByRole('alert')).toBeNull()
-}, 70000)
+})
 
 it('dismisses the notice without clearing a no-match query or removing its recovery action', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
@@ -139,7 +139,7 @@ it('dismisses the notice without clearing a no-match query or removing its recov
   expect(search).toHaveProperty('value', 'no matches')
   expect(screen.getByRole('status').textContent).toBe('0 of 2 agents')
   expect(screen.getByRole('button', { name: 'Clear all' })).toBeTruthy()
-}, 70000)
+})
 
 it('clears the notice when a filter changes even if search still hides the agent', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
@@ -161,7 +161,7 @@ it('clears the notice when a filter changes even if search still hides the agent
   expect(screen.getByRole('status').textContent).toBe('1 of 2 agents')
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByRole('button', { name: 'Clear all' })).toBeTruthy()
-}, 70000)
+})
 
 it('does not announce an addition deleted before leaving the editor', async () => {
   const storage = createTestSandboxStorage()
@@ -185,4 +185,4 @@ it('does not announce an addition deleted before leaving the editor', async () =
   expect(screen.getByRole('status').textContent).toBe('1 agent')
   expect(screen.queryByRole('alert')).toBeNull()
   expect(new ZzzDatabase(1, storage).chars.keys).toEqual(['Anby'])
-}, 70000)
+})

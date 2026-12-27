@@ -25,7 +25,6 @@ import {
   otherTabEvent,
   savedSlot,
   settings,
-  slowWait,
   stubLiveImport,
 } from './settingsTestUtils'
 
@@ -73,9 +72,7 @@ it('measures UTF-8 storage after render without allocating blobs or encoded copi
   expect(encode.mock.calls.length).toBe(0)
 })
 
-it('confirms an upload without rewriting unchanged equipment or repeating its backup', {
-  timeout: 30000,
-}, async () => {
+it('confirms an upload without rewriting unchanged equipment or repeating its backup', async () => {
   const storage = new DBLocalStorage(localStorage)
   const db = new ZzzDatabase(1, storage)
   const id = db.discs.new({
@@ -110,11 +107,10 @@ it('confirms an upload without rewriting unchanged equipment or repeating its ba
     expect(button.disabled).toBe(false)
     fireEvent.click(button)
     writtenByClick = writes.mock.calls.map(([key]) => key)
-  }, slowWait)
+  })
   expect(writtenByClick).not.toContain('zzz_extraDatabase_1')
-  await waitFor(
-    () => expect(storage.get('zzz_dbMeta').name).toBe('Updated slot'),
-    slowWait
+  await waitFor(() =>
+    expect(storage.get('zzz_dbMeta').name).toBe('Updated slot')
   )
   window.dispatchEvent(new Event('pagehide'))
   view.unmount()
@@ -176,9 +172,7 @@ it('previews large file uploads without placing the file in the paste box', asyn
   expect(screen.queryByText('large.json')).toBeNull()
 })
 
-it('downloads a multi-megabyte JSON Blob and restores every disc', {
-  timeout: 20000,
-}, async () => {
+it('downloads a multi-megabyte JSON Blob and restores every disc', async () => {
   const source = new ZzzDatabase(2, new SandboxStorage())
   source.dbMeta.set({ name: 'Music 🎵' })
   // Long IDs exercise large files without needing thousands of records.
@@ -397,7 +391,7 @@ async function previewUpload(data: object) {
       value: JSON.stringify({ format: 'ZOOD', source: 'Scan', ...data }),
     },
   })
-  await screen.findByText('Scan', undefined, slowWait)
+  await screen.findByText('Scan')
 }
 
 const listItems = (label: string) =>
@@ -496,9 +490,7 @@ function previewSection(heading: string) {
   )
 }
 
-it('previews new, updated and unchanged Agents as they are stored after confirming', {
-  timeout: 30000,
-}, async () => {
+it('previews new, updated and unchanged Agents as they are stored after confirming', async () => {
   const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
   for (const key of ['Anby', 'Billy', 'Nicole', 'Koleda'] as const)
     db.chars.getOrCreate(key)
@@ -535,7 +527,7 @@ it('previews new, updated and unchanged Agents as they are stored after confirmi
   fireEvent.click(screen.getByText('Delete items not in import'))
 
   fireEvent.click(screen.getByText('Update Database'))
-  await waitFor(() => expect(savedSlot(1).chars.size).toBe(6), slowWait)
+  await waitFor(() => expect(savedSlot(1).chars.size).toBe(6))
   const { chars } = savedSlot(1)
   expect([...chars.keys].sort()).toEqual([
     'Anby',
@@ -554,9 +546,7 @@ it('previews new, updated and unchanged Agents as they are stored after confirmi
   })
 })
 
-it('previews what an upload does to W-Engines and stores exactly that', {
-  timeout: 30000,
-}, async () => {
+it('previews what an upload does to W-Engines and stores exactly that', async () => {
   const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
   const engine = {
     key: 'SteamOven',
@@ -606,15 +596,13 @@ it('previews what an upload does to W-Engines and stores exactly that', {
     'Invalid: 1 / 4',
   ])
   fireEvent.click(screen.getByText('Update Database'))
-  await waitFor(
-    () =>
-      expect(savedSlot(1).wengines.values).toEqual([
-        { ...engine, phase: 2, location: 'Anby', id: 'zzz_wengine_0' },
-        { ...engine, key: 'TheVault', id: 'zzz_wengine_1' },
-        { ...engine, key: 'HellfireGears', id: 'zzz_wengine_2' },
-        { ...engine, key: 'DeepSeaVisitor', id: 'zzz_wengine_3' },
-      ]),
-    slowWait
+  await waitFor(() =>
+    expect(savedSlot(1).wengines.values).toEqual([
+      { ...engine, phase: 2, location: 'Anby', id: 'zzz_wengine_0' },
+      { ...engine, key: 'TheVault', id: 'zzz_wengine_1' },
+      { ...engine, key: 'HellfireGears', id: 'zzz_wengine_2' },
+      { ...engine, key: 'DeepSeaVisitor', id: 'zzz_wengine_3' },
+    ])
   )
 })
 
@@ -637,9 +625,7 @@ function addSquad(db: ZzzDatabase, key: 'Anby' | 'Billy' | 'JuFufu', n = 0) {
   db.teams.set(key, { teammates: [{ characterKey: key, optConfigId }] })
 }
 
-it('explains each combination of the options, and does that', {
-  timeout: 30000,
-}, async () => {
+it('explains each combination of the options, and does that', async () => {
   const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
   const engine = { key: 'SteamOven', level: 60, modification: 5 } as const
   db.discs.new({ ...disc, setKey: 'SwingJazz' })
@@ -694,9 +680,6 @@ it('explains each combination of the options, and does that', {
 
 it.each([true, false])(
   'previews which squads and notes an upload replaces, and stores exactly that (Delete items not in import: %s)',
-  {
-    timeout: 30000,
-  },
   async (replace) => {
     const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
     addSquad(db, 'Billy')
@@ -730,7 +713,7 @@ it.each([true, false])(
           ]),
     ])
     fireEvent.click(screen.getByText('Update Database'))
-    await waitFor(() => expect(savedSlot(1).teams.size).toBe(3), slowWait)
+    await waitFor(() => expect(savedSlot(1).teams.size).toBe(3))
     const saved = savedSlot(1)
     const levelLow = (key: 'Anby' | 'Billy' | 'JuFufu') =>
       saved.optConfigs.get(saved.teams.get(key)?.teammates[0].optConfigId)
@@ -750,9 +733,6 @@ it.each([true, false])(
 
 it.each([true, false])(
   'previews whose gear protection an upload turns on or off, and stores that (Delete items not in import: %s)',
-  {
-    timeout: 30000,
-  },
   async (replace) => {
     const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
     db.charMeta.set('Anby', { description: 'Mine' })
@@ -781,9 +761,8 @@ it.each([true, false])(
         : ['The import turns on "Keep this Agent\'s gear" for: Anby']),
     ])
     fireEvent.click(screen.getByText('Update Database'))
-    await waitFor(
-      () => expect(savedSlot(1).charMeta.get('Anby').keepGear).toBe(true),
-      slowWait
+    await waitFor(() =>
+      expect(savedSlot(1).charMeta.get('Anby').keepGear).toBe(true)
     )
     const saved = savedSlot(1)
     expect(saved.charMeta.get('Billy').keepGear).toBe(!replace)
@@ -816,9 +795,6 @@ it('names unknown Agents and W-Engines as invalid', async () => {
 
 it.each([true, false])(
   'previews squads imported without unknown teammates and stores them cleanly (Delete items not in import: %s)',
-  {
-    timeout: 30000,
-  },
   async (replace) => {
     const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
     addSquad(db, 'JuFufu', 1)
@@ -891,7 +867,7 @@ it.each([true, false])(
     ])
 
     fireEvent.click(screen.getByText('Update Database'))
-    await waitFor(() => expect(savedSlot(1).teams.size).toBe(3), slowWait)
+    await waitFor(() => expect(savedSlot(1).teams.size).toBe(3))
     const saved = savedSlot(1)
     expect(saved.teams.get('NewAgent' as never)).toBeUndefined()
     expect(
@@ -964,7 +940,7 @@ async function refuseUpload(target: 1 | 2, changed: 1 | 2, event: boolean) {
   if (changed === 1) editAsOtherTab(savedSlot(1))
   else editInactive()
   changeRevision(event)
-  await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+  await waitFor(() => expect(alert).toHaveBeenCalled())
   expect(alert.mock.calls).toEqual([[databaseChanged]])
   expect(savedSlot(changed).dbMeta.get().name).toBe('Other tab')
   expect(savedDiscs(changed)).toEqual(['2'])
@@ -976,9 +952,8 @@ async function expectRetrySaves(button: HTMLButtonElement, target: 1 | 2) {
   expect(screen.getByText('import.json')).toBeTruthy()
   expect(button.disabled).toBe(false)
   fireEvent.click(button)
-  await waitFor(
-    () => expect(savedSlot(target).dbMeta.get().name).toBe('Uploaded'),
-    slowWait
+  await waitFor(() =>
+    expect(savedSlot(target).dbMeta.get().name).toBe('Uploaded')
   )
   expect(savedDiscs(target)).toEqual(['1'])
   await waitFor(() => expect(screen.queryByText('import.json')).toBeNull())
@@ -986,9 +961,6 @@ async function expectRetrySaves(button: HTMLButtonElement, target: 1 | 2) {
 
 it.each(refusals)(
   'reports an upload refused because another tab changed the $state slot, when the page reloads it $when the save notices',
-  {
-    timeout: 30000,
-  },
   async ({ slot, event }) => {
     const { alert, button } = await refuseUpload(slot, slot, event)
     // The upload would now delete the other tab's new disc.
@@ -1000,9 +972,6 @@ it.each(refusals)(
 
 it.each(refusals)(
   'reports an upload to the $state slot refused because another tab changed a different slot, when the page reloads it $when the save notices',
-  {
-    timeout: 30000,
-  },
   async ({ slot, event }) => {
     const changed = slot === 1 ? 2 : 1
     const { alert, button } = await refuseUpload(slot, changed, event)
@@ -1018,9 +987,7 @@ it.each(refusals)(
 )
 
 // Live Import also edits the active slot in this tab, which reloads nothing.
-it('reports an upload to the inactive slot refused because this tab changed the active slot', {
-  timeout: 30000,
-}, async () => {
+it('reports an upload to the inactive slot refused because this tab changed the active slot', async () => {
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
   settings()
   const button = await openUpload(2)
@@ -1028,7 +995,7 @@ it('reports an upload to the inactive slot refused because this tab changed the 
   const name = screen.getByDisplayValue('Database 1')
   fireEvent.change(name, { target: { value: 'This tab' } })
   fireEvent.blur(name)
-  await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+  await waitFor(() => expect(alert).toHaveBeenCalled())
   expect(alert.mock.calls).toEqual([[databaseChanged]])
   expect(savedSlot(2).dbMeta.get().name).toBe('Database 2')
   expect(savedDiscs(2)).toEqual([])
@@ -1037,9 +1004,7 @@ it('reports an upload to the inactive slot refused because this tab changed the 
   expect(alert).toHaveBeenCalledOnce()
 })
 
-it('keeps the refused file loaded when another tab swaps the slots', {
-  timeout: 30000,
-}, async () => {
+it('keeps the refused file loaded when another tab swaps the slots', async () => {
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
   settings()
   const button = await openUpload(1)
@@ -1047,7 +1012,7 @@ it('keeps the refused file loaded when another tab swaps the slots', {
   const other = savedSlot(2)
   expect(other.swapStorage(savedSlot(1))).toBe(true)
   changeRevision()
-  await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+  await waitFor(() => expect(alert).toHaveBeenCalled())
   expect(alert.mock.calls).toEqual([[databaseChanged]])
   expect(screen.getByText('import.json')).toBeTruthy()
   expect(screen.getByText('Update Database').closest('button')!.disabled).toBe(
@@ -1062,7 +1027,7 @@ async function expectLiveImportRefusal(
   alert: { mock: { calls: unknown[][] } },
   slot: 1 | 2
 ) {
-  await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+  await waitFor(() => expect(alert).toHaveBeenCalled())
   await waitFor(() => expect(screen.queryByText('import.json')).toBeNull())
   expect(alert.mock.calls).toEqual([[liveImportTookOver]])
   expect(savedSlot(slot).dbMeta.get().name).toBe('Linked')
@@ -1071,9 +1036,6 @@ async function expectLiveImportRefusal(
 
 it.each(refusals)(
   'reports an upload refused because Live Import was turned on for the $state slot, when the page hears of it $when the save notices',
-  {
-    timeout: 30000,
-  },
   async ({ slot, event }) => {
     stubLiveImport({ enabled: false })
     // Link the live slot, or store a linked backup for the inactive one.
@@ -1097,9 +1059,6 @@ it.each([
   ['after', false],
 ] as const)(
   'reports an upload refused because another tab linked the slot to Live Import, when the page reloads it %s the save notices',
-  {
-    timeout: 30000,
-  },
   async (_when, event) => {
     stubLiveImport({ enabled: true })
     savedSlot(1).dbMeta.set({ name: 'Linked' })
@@ -1112,9 +1071,7 @@ it.each([
   }
 )
 
-it('closes the dialog as Live Import locks the slot, before the upload can be confirmed', {
-  timeout: 30000,
-}, async () => {
+it('closes the dialog as Live Import locks the slot, before the upload can be confirmed', async () => {
   stubLiveImport({ enabled: false })
   localStorage.setItem('zzz_liveImport', linked(1))
   settings()
@@ -1131,7 +1088,7 @@ it('closes the dialog as Live Import locks the slot, before the upload can be co
       )
     screen.getByText(lockText)
     clickable ??= button.isConnected
-  }, slowWait)
+  })
   expect(clickable).toBe(false)
 })
 
@@ -1154,9 +1111,6 @@ it.each([
   ],
 ] as const)(
   'says nothing when the user %s during an upload',
-  {
-    timeout: 30000,
-  },
   async (_action, cancel) => {
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
     settings()
@@ -1165,7 +1119,7 @@ it.each([
     fireEvent.click(button)
     cancel()
     // Encoding is the last step before the save checks whether it may commit.
-    await waitFor(() => expect(encode).toHaveBeenCalled(), slowWait)
+    await waitFor(() => expect(encode).toHaveBeenCalled())
     await act(() => new Promise((resolve) => setTimeout(resolve)))
     expect(alert).not.toHaveBeenCalled()
     expect(savedSlot(1).dbMeta.get().name).toBe('Database 1')
@@ -1177,9 +1131,7 @@ function paste() {
   return screen.getByRole('textbox')
 }
 
-it('reports a full browser storage instead of a changed database', {
-  timeout: 30000,
-}, async () => {
+it('reports a full browser storage instead of a changed database', async () => {
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
   settings()
   const button = await openUpload(1)
@@ -1193,7 +1145,7 @@ it('reports a full browser storage instead of a changed database', {
     write.call(this, key, value)
   })
   fireEvent.click(button)
-  await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+  await waitFor(() => expect(alert).toHaveBeenCalled())
   expect(alert.mock.calls).toEqual([
     ['Could not save this inventory. Check browser storage, then try again.'],
   ])
@@ -1354,7 +1306,7 @@ describe('in a tab that is older than the saved data', () => {
       })
     fireEvent.click(button)
     expect(await screen.findByText('This tab is outdated')).toBeTruthy()
-    await waitFor(() => expect(button.disabled).toBe(false), slowWait)
+    await waitFor(() => expect(button.disabled).toBe(false))
     expect(alert).not.toHaveBeenCalled()
   })
 
@@ -1363,12 +1315,12 @@ describe('in a tab that is older than the saved data', () => {
     const update = await openOlderTab()
     await openUpload(1)
     const button = screen.getByText('Update Database').closest('button')!
-    await waitFor(() => expect(button.disabled).toBe(false), slowWait)
+    await waitFor(() => expect(button.disabled).toBe(false))
     update()
     const before = { ...localStorage }
     fireEvent.click(button)
     expect(await screen.findByText('This tab is outdated')).toBeTruthy()
-    await waitFor(() => expect(button.disabled).toBe(false), slowWait)
+    await waitFor(() => expect(button.disabled).toBe(false))
     expect(alert).not.toHaveBeenCalled()
     expect({ ...localStorage }).toEqual(before)
   })

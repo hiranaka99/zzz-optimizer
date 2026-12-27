@@ -98,7 +98,7 @@ it('checks the selected discs against every Agent, and ranks all rows together',
     Number(row.match(/(?:Gain|Average gain)\+([\d.]+)%/)![1])
   )
   expect(gains).toEqual([...gains].sort((a, b) => b - a))
-}, 30000)
+})
 
 const saved = (database: ZzzDatabase) =>
   JSON.stringify(database.storage.entries)
@@ -181,7 +181,7 @@ it('shows the same numbers as each Agent’s Optimize page, and writes nothing',
   }
   expect(there.sort()).toEqual([...here].sort())
   expect(there.length).toBeGreaterThan(6)
-}, 60000)
+})
 
 it('names the Agents that it leaves out, and what they are missing', async () => {
   const { database, add } = setup('Miyabi', 'Billy', 'Yanagi')
@@ -206,7 +206,7 @@ it('names the Agents that it leaves out, and what they are missing', async () =>
   expect(note()).toContain('No gear to compare with: Nicole')
   expect(note()).toContain('No active optimization target: Billy')
   expect(note()).toContain(`${nothingToCompare}Yanagi`)
-}, 30000)
+})
 
 it('doesn’t blame only the filters for a finished disc that the Agent wears', async () => {
   const { database, add } = setup('Miyabi', 'Billy')
@@ -216,7 +216,7 @@ it('doesn’t blame only the filters for a finished disc that the Agent wears', 
   await upgradesChecked(/^1 disc checked for 0 agents\./)
   // The disc passes the filters of both, but neither can gain from it.
   expect(note()).toContain(`${nothingToCompare}Miyabi, Billy`)
-}, 30000)
+})
 
 it('follows the disc filters of each Agent, and the default ones without a search', async () => {
   const { database, add } = setup('Miyabi', 'Billy', 'Yanagi')
@@ -251,7 +251,7 @@ it('follows the disc filters of each Agent, and the default ones without a searc
     /2 more comparisons aren’t listed.*full search may/
   )
   expect(saved(database)).toBe(before)
-}, 30000)
+})
 
 it('shows the target of each row, looks up the squad and enemy, and opens Optimize', async () => {
   const { database, add } = setup('Anby', 'Billy')
@@ -293,7 +293,7 @@ it('shows the target of each row, looks up the squad and enemy, and opens Optimi
     await screen.findByRole('tab', { name: 'Setup' }, waitOptions)
   ).toBeTruthy()
   expect(screen.queryByRole('dialog')).toBeNull()
-}, 60000)
+})
 
 it('drops only the work that an edit outdates, and all of it for another selection', async () => {
   const { database, add } = setup('Miyabi', 'Billy')
@@ -342,7 +342,7 @@ it('drops only the work that an edit outdates, and all of it for another selecti
   expect(
     screen.queryByRole('list', { name: 'Discs by average gain' })
   ).toBeNull()
-}, 30000)
+})
 
 it('works while Live Import locks the inventory', async () => {
   const { database, add } = setup()
@@ -367,7 +367,7 @@ it('works while Live Import locks the inventory', async () => {
   await upgradesChecked(/^2 discs checked for 1 agent/)
   expect(row('Miyabi, Slot 2')).toBeTruthy()
   expect(saved(database)).toBe(before)
-}, 60000)
+})
 
 const selection = () =>
   screen
@@ -403,7 +403,7 @@ it('drops a deleted disc from the selection, also if a new disc gets its ID', as
       .checked
   ).toBe(false)
   expect(selection()).toBe('1 disc selected.')
-}, 30000)
+})
 
 it('selects discs with a checkbox each, and leaves none selected afterwards', async () => {
   const { database, add } = setup('Anby')
@@ -443,4 +443,4 @@ it('selects discs with a checkbox each, and leaves none selected afterwards', as
   expect(
     screen.getByRole<HTMLInputElement>('checkbox', { name: /Slot 1/ }).checked
   ).toBe(false)
-}, 30000)
+})

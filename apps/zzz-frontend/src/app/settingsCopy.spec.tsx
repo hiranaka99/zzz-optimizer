@@ -10,7 +10,7 @@ import {
   allDiscSetKeys,
   allDiscSubStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { ZzzDatabase, isUntouched } from '@genshin-optimizer/zzz/db'
+import { isUntouched, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { renderOptimize } from './optimizeTestUtils'
@@ -22,7 +22,6 @@ import {
   otherTabEvent,
   savedSlot,
   settings,
-  slowWait,
   stubLiveImport,
 } from './settingsTestUtils'
 
@@ -132,34 +131,21 @@ async function upload(slot: Slot, numDiscs?: number) {
       numDiscs ? (db) => addDiscs(db, numDiscs) : undefined
     )
   )
-  await waitFor(
-    () => expect(savedSlot(slot).discs.size).toBe(numDiscs ?? 1),
-    slowWait
-  )
-  await waitFor(
-    () => expect(screen.queryByText('Update Database')).toBeNull(),
-    slowWait
-  )
+  await waitFor(() => expect(savedSlot(slot).discs.size).toBe(numDiscs ?? 1))
+  await waitFor(() => expect(screen.queryByText('Update Database')).toBeNull())
 }
 
 async function deleteSlot(slot: Slot) {
   fireEvent.click(button(slot, 'Delete'))
-  await waitFor(
-    () => expect(card(slot).getByDisplayValue(`Database ${slot}`)).toBeTruthy(),
-    slowWait
+  await waitFor(() =>
+    expect(card(slot).getByDisplayValue(`Database ${slot}`)).toBeTruthy()
   )
 }
 
 async function restore(slot: Slot, name = 'Mine') {
   fireEvent.click(button(slot, 'Restore'))
-  await waitFor(
-    () => expect(savedSlot(slot).dbMeta.get().name).toBe(name),
-    slowWait
-  )
-  await waitFor(
-    () => expect(button(slot, 'Restore').disabled).toBe(false),
-    slowWait
-  )
+  await waitFor(() => expect(savedSlot(slot).dbMeta.get().name).toBe(name))
+  await waitFor(() => expect(button(slot, 'Restore').disabled).toBe(false))
 }
 
 it.each([
@@ -167,9 +153,6 @@ it.each([
   ['inactive', 2],
 ] as const)(
   'undoes an upload to the %s slot with Restore after a reload',
-  {
-    timeout: 30000,
-  },
   async (_state, slot) => {
     await fillSlot(slot)
     const before = content(slot)
@@ -194,9 +177,7 @@ it.each([
 
 const liveImportCopy = 'zzzLiveImportBackup_1'
 
-it('asks before a restore, and a second restore returns to the start', {
-  timeout: 30000,
-}, async () => {
+it('asks before a restore, and a second restore returns to the start', async () => {
   await fillSlot(1)
   localStorage.setItem(liveImportCopy, '"original"')
   const before = content(1)
@@ -226,9 +207,7 @@ it('asks before a restore, and a second restore returns to the start', {
   expect(localStorage.getItem(liveImportCopy)).toBe('"original"')
 })
 
-it('keeps the copy from before the last of two uploads', {
-  timeout: 30000,
-}, async () => {
+it('keeps the copy from before the last of two uploads', async () => {
   await fillSlot(1)
   localStorage.setItem(liveImportCopy, '"original"')
   vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -249,9 +228,7 @@ it('keeps the copy from before the last of two uploads', {
   expect(localStorage.getItem(liveImportCopy)).toBe('"original"')
 })
 
-it('keeps each copy on the card of its own database when slots are swapped', {
-  timeout: 30000,
-}, async () => {
+it('keeps each copy on the card of its own database when slots are swapped', async () => {
   await fillSlot(1)
   const inactive = new ZzzDatabase(2, new SandboxStorage())
   inactive.dbMeta.set({ name: 'Other' })
@@ -279,9 +256,7 @@ it('keeps each copy on the card of its own database when slots are swapped', {
   expect(savedSlot(2).discs.size).toBe(0)
 })
 
-it('deletes only the copy with Delete copy', {
-  timeout: 30000,
-}, async () => {
+it('deletes only the copy with Delete copy', async () => {
   await fillSlot(1)
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
   const view = settings()
@@ -351,9 +326,6 @@ it.each([
   ['inactive', 'it is being saved', 2],
 ] as const)(
   'disables Restore for the %s slot while Live Import manages it, and refuses one if that starts while %s',
-  {
-    timeout: 30000,
-  },
   async (_state, when, slot) => {
     stubLiveImport({ enabled: false })
     await linkUploadedSlot(slot)
@@ -371,7 +343,7 @@ it.each([
     const before = content(slot)
     const copy = localStorage.getItem(`zzz_extraDatabaseCopy_${slot}`)
     fireEvent.click(button(slot, 'Restore'))
-    await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+    await waitFor(() => expect(alert).toHaveBeenCalled())
     expect(alert.mock.calls).toEqual([[text.liveImport]])
     expect(content(slot)).toEqual(before)
     expect(localStorage.getItem(`zzz_extraDatabaseCopy_${slot}`)).toBe(copy)
@@ -385,9 +357,7 @@ it.each([
   }
 )
 
-it('says that a restore unlinks the slot, and does so', {
-  timeout: 30000,
-}, async () => {
+it('says that a restore unlinks the slot, and does so', async () => {
   stubLiveImport({ enabled: false })
   await linkUploadedSlot(1)
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -413,9 +383,6 @@ const otherTabChanges = [
 
 it.each(otherTabChanges)(
   'refuses a restore if another tab changes the slot %s, when the page hears of it %s the save notices',
-  {
-    timeout: 30000,
-  },
   async (start, when) => {
     await fillSlot(1)
     settings()
@@ -429,7 +396,7 @@ it.each(otherTabChanges)(
     if (start === 'while it compresses') duringCompression(change)
     fireEvent.click(button(1, 'Restore'))
     if (start === 'before it compresses') change()
-    await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+    await waitFor(() => expect(alert).toHaveBeenCalled())
     expect(alert.mock.calls).toEqual([[text.changed]])
     expect(savedSlot(1).dbMeta.get().name).toBe('Other tab')
     expect(savedSlot(1).discs.size).toBe(1)
@@ -441,9 +408,6 @@ it.each(otherTabChanges)(
 
 it.each(['Restore', 'Delete copy'])(
   '%s leaves a copy alone that the card did not show yet',
-  {
-    timeout: 30000,
-  },
   async (label) => {
     await fillSlot(1)
     settings()
@@ -456,7 +420,7 @@ it.each(['Restore', 'Delete copy'])(
     localStorage.setItem(key, `${other}\n${content}`)
     const stored = { ...localStorage }
     fireEvent.click(button(1, label))
-    await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+    await waitFor(() => expect(alert).toHaveBeenCalled())
     expect(alert.mock.calls).toEqual([[text.changed]])
     expect({ ...localStorage }).toEqual(stored)
     expect(copyText(1)).toContain('Discs: 42')
@@ -519,9 +483,6 @@ it.each([
   ['inactive', 2],
 ] as const)(
   'uploads to the %s slot without a copy only after the player agrees',
-  {
-    timeout: 30000,
-  },
   async (_state, slot) => {
     await fillSlot(slot)
     settings()
@@ -538,7 +499,7 @@ it.each([
     const stored = { ...localStorage }
     rejectWrites(`zzz_extraDatabaseCopy_${slot}`)
     fireEvent.click(confirmUpload)
-    await waitFor(() => expect(confirm).toHaveBeenCalled(), slowWait)
+    await waitFor(() => expect(confirm).toHaveBeenCalled())
     expect(confirm.mock.calls).toEqual([[withoutCopy('Second')]])
     expect({ ...localStorage }).toEqual(stored)
     // The file is still loaded.
@@ -547,18 +508,15 @@ it.each([
 
     confirm.mockReturnValue(true)
     fireEvent.click(confirmUpload)
-    await waitFor(
-      () => expect(savedSlot(slot).dbMeta.get().name).toBe('Uploaded'),
-      slowWait
+    await waitFor(() =>
+      expect(savedSlot(slot).dbMeta.get().name).toBe('Uploaded')
     )
     await waitFor(() => expect(copyText(slot)).toBeUndefined())
     expect(alert).not.toHaveBeenCalled()
   }
 )
 
-it('restores without a new copy only after the player agrees', {
-  timeout: 30000,
-}, async () => {
+it('restores without a new copy only after the player agrees', async () => {
   await fillSlot(1)
   const before = content(1)
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -568,19 +526,17 @@ it('restores without a new copy only after the player agrees', {
   rejectWrites('zzz_extraDatabaseCopy_1')
   confirm.mockReturnValueOnce(true).mockReturnValueOnce(false)
   fireEvent.click(button(1, 'Restore'))
-  await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2), slowWait)
+  await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2))
   expect(confirm).toHaveBeenLastCalledWith(withoutCopy('Uploaded'))
   await waitFor(() => expect(button(1, 'Restore').disabled).toBe(false))
   expect({ ...localStorage }).toEqual(stored)
 
   fireEvent.click(button(1, 'Restore'))
-  await waitFor(() => expect(content(1)).toEqual(before), slowWait)
+  await waitFor(() => expect(content(1)).toEqual(before))
   await waitFor(() => expect(copyText(1)).toBeUndefined())
 })
 
-it('offers to continue without a copy if only both together do not fit', {
-  timeout: 30000,
-}, async () => {
+it('offers to continue without a copy if only both together do not fit', async () => {
   await fillSlot(2)
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
   settings()
@@ -589,12 +545,9 @@ it('offers to continue without a copy if only both together do not fit', {
   // The upload is larger than what it replaces, but smaller than with a copy.
   const limit = limitStorage(200)
   fireEvent.click(confirmUpload)
-  await waitFor(() => expect(confirm).toHaveBeenCalledOnce(), slowWait)
+  await waitFor(() => expect(confirm).toHaveBeenCalledOnce())
   expect(confirm).toHaveBeenCalledWith(withoutCopy('Mine'))
-  await waitFor(
-    () => expect(savedSlot(2).dbMeta.get().name).toBe('Uploaded'),
-    slowWait
-  )
+  await waitFor(() => expect(savedSlot(2).dbMeta.get().name).toBe('Uploaded'))
   limit.mockRestore()
   expect(Object.keys(localStorage)).toEqual(
     expect.arrayContaining(Object.keys(stored))
@@ -616,9 +569,7 @@ const storedInOrder = (slot: Slot) => ({
   content: content(slot),
 })
 
-it('offers to upload to the active slot without a copy if there is no room for one', {
-  timeout: 30000,
-}, async () => {
+it('offers to upload to the active slot without a copy if there is no room for one', async () => {
   addDiscs(savedSlot(1), 300)
   await savedSlot(1).toExtraLocalDB()
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
@@ -629,9 +580,8 @@ it('offers to upload to the active slot without a copy if there is no room for o
   // Not even enough for the order of the records that are put back.
   limitStorage(4000)
   fireEvent.click(confirmUpload)
-  await waitFor(
-    () => expect(alert.mock.calls.concat(confirm.mock.calls)).toHaveLength(1),
-    slowWait
+  await waitFor(() =>
+    expect(alert.mock.calls.concat(confirm.mock.calls)).toHaveLength(1)
   )
   expect(alert).not.toHaveBeenCalled()
   expect(confirm.mock.calls).toEqual([[withoutCopy('Database 1')]])
@@ -640,7 +590,7 @@ it('offers to upload to the active slot without a copy if there is no room for o
   await waitFor(() => expect(confirmUpload.disabled).toBe(false))
   confirm.mockReturnValue(true)
   fireEvent.click(confirmUpload)
-  await waitFor(() => expect(savedSlot(1).discs.size).toBe(290), slowWait)
+  await waitFor(() => expect(savedSlot(1).discs.size).toBe(290))
   expect(copyText(1)).toBeUndefined()
   expect(alert).not.toHaveBeenCalled()
 })
@@ -648,30 +598,22 @@ it('offers to upload to the active slot without a copy if there is no room for o
 it.each([
   ['the copy is not the cause', 'zzz_extraDatabase_1'],
   ['the gear does not fit', 'zzz_disc_1'],
-])(
-  'does not offer to continue without a copy if %s',
-  {
-    timeout: 30000,
-  },
-  async (_cause, key) => {
-    await fillSlot(1)
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
-    settings()
-    await upload(1)
-    const stored = { ...localStorage }
-    rejectWrites(key)
-    fireEvent.click(button(1, 'Restore'))
-    await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
-    expect(alert.mock.calls).toEqual([[text.notSaved]])
-    expect(confirm).toHaveBeenCalledOnce()
-    expect({ ...localStorage }).toEqual(stored)
-  }
-)
+])('does not offer to continue without a copy if %s', async (_cause, key) => {
+  await fillSlot(1)
+  const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  settings()
+  await upload(1)
+  const stored = { ...localStorage }
+  rejectWrites(key)
+  fireEvent.click(button(1, 'Restore'))
+  await waitFor(() => expect(alert).toHaveBeenCalled())
+  expect(alert.mock.calls).toEqual([[text.notSaved]])
+  expect(confirm).toHaveBeenCalledOnce()
+  expect({ ...localStorage }).toEqual(stored)
+})
 
-it('keeps the copy when something is uploaded or restored to an empty slot', {
-  timeout: 30000,
-}, async () => {
+it('keeps the copy when something is uploaded or restored to an empty slot', async () => {
   await fillSlot(1)
   const before = content(1)
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -695,9 +637,6 @@ it('keeps the copy when something is uploaded or restored to an empty slot', {
 
 it.each(['Upload', 'Delete'])(
   'keeps the copy of a deleted database when the player opens Optimize before %s',
-  {
-    timeout: 30000,
-  },
   async (label) => {
     await fillSlot(1)
     const before = content(1)
@@ -724,7 +663,7 @@ it.each(['Upload', 'Delete'])(
       expect(confirm).toHaveBeenLastCalledWith(
         'Are you sure you want to delete "Database 1"? It only has default entries, so no new copy is saved. A copy on this card stays as it is.'
       )
-      await waitFor(() => expect(savedSlot(1).chars.size).toBe(0), slowWait)
+      await waitFor(() => expect(savedSlot(1).chars.size).toBe(0))
     }
     expect(localStorage.getItem('zzz_extraDatabaseCopy_1')).toBe(copy)
     await restore(1)
@@ -752,42 +691,33 @@ it.each([
       return `${header}\n${compressToB64Gzip(data)}`
     },
   ],
-])(
-  'changes nothing and says so if the copy %s',
-  {
-    timeout: 30000,
-  },
-  async (_problem, change) => {
-    await fillSlot(1)
-    const view = settings()
-    await upload(1)
-    view.unmount()
-    const key = 'zzz_extraDatabaseCopy_1'
-    localStorage.setItem(key, change(localStorage.getItem(key)!))
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
-    settings()
-    const stored = { ...localStorage }
-    fireEvent.click(button(1, 'Restore'))
-    await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
-    expect(alert.mock.calls).toEqual([[text.unreadable]])
-    expect({ ...localStorage }).toEqual(stored)
-    await waitFor(() => expect(button(1, 'Delete copy').disabled).toBe(false))
-    fireEvent.click(button(1, 'Delete copy'))
-    expect(copyText(1)).toBeUndefined()
-    expect(localStorage.getItem(key)).toBeNull()
-    expect(savedSlot(1).discs.size).toBe(1)
-  }
-)
+])('changes nothing and says so if the copy %s', async (_problem, change) => {
+  await fillSlot(1)
+  const view = settings()
+  await upload(1)
+  view.unmount()
+  const key = 'zzz_extraDatabaseCopy_1'
+  localStorage.setItem(key, change(localStorage.getItem(key)!))
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+  settings()
+  const stored = { ...localStorage }
+  fireEvent.click(button(1, 'Restore'))
+  await waitFor(() => expect(alert).toHaveBeenCalled())
+  expect(alert.mock.calls).toEqual([[text.unreadable]])
+  expect({ ...localStorage }).toEqual(stored)
+  await waitFor(() => expect(button(1, 'Delete copy').disabled).toBe(false))
+  fireEvent.click(button(1, 'Delete copy'))
+  expect(copyText(1)).toBeUndefined()
+  expect(localStorage.getItem(key)).toBeNull()
+  expect(savedSlot(1).discs.size).toBe(1)
+})
 
 it.each([
   ['active', 1],
   ['inactive', 2],
 ] as const)(
   'undoes deleting the %s database with Restore after a reload',
-  {
-    timeout: 30000,
-  },
   async (_state, slot) => {
     await fillSlot(slot)
     const before = content(slot)
@@ -823,9 +753,6 @@ it.each([
   ['inactive', 2],
 ] as const)(
   'leaves only the copy of a deleted %s database that Live Import manages, and nothing after Delete copy',
-  {
-    timeout: 30000,
-  },
   async (_state, slot) => {
     stubLiveImport({ enabled: true })
     await fillSlot(slot)
@@ -847,7 +774,7 @@ it.each([
 
     fireEvent.click(button(slot, 'Delete copy'))
     // The card doesn't always change within the click.
-    await waitFor(() => expect(copyText(slot)).toBeUndefined(), slowWait)
+    await waitFor(() => expect(copyText(slot)).toBeUndefined())
     const stored = storedEntries()
     // Everything else is named here, so that nothing new goes unnoticed.
     const active = [
@@ -884,9 +811,6 @@ it.each([
   ['inactive', 2],
 ] as const)(
   'replaces the copy from an upload when the %s database is deleted, and says so before',
-  {
-    timeout: 30000,
-  },
   async (_state, slot) => {
     await fillSlot(slot)
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
@@ -915,9 +839,6 @@ it.each([
   ['inactive', 2],
 ] as const)(
   'deletes the %s database without a copy only after the player agrees',
-  {
-    timeout: 30000,
-  },
   async (_state, slot) => {
     await fillSlot(slot)
     const view = settings()
@@ -931,7 +852,7 @@ it.each([
     rejectWrites(`zzz_extraDatabaseCopy_${slot}`)
     confirm.mockReturnValueOnce(true).mockReturnValueOnce(false)
     fireEvent.click(button(slot, 'Delete'))
-    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2), slowWait)
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2))
     expect(confirm).toHaveBeenLastCalledWith(deleteWithoutCopy('Uploaded'))
     await waitFor(() => expect(button(slot, 'Delete').disabled).toBe(false))
     expect(storedInOrder(slot)).toEqual(stored)
@@ -948,9 +869,7 @@ it.each([
   }
 )
 
-it('offers to delete the active database without a copy if there is no room for one', {
-  timeout: 30000,
-}, async () => {
+it('offers to delete the active database without a copy if there is no room for one', async () => {
   // Small enough that the copy needs more room than the delete frees.
   const db = savedSlot(1)
   db.chars.getOrCreate('Anby')
@@ -964,7 +883,7 @@ it('offers to delete the active database without a copy if there is no room for 
   const stored = storedExceptOrder()
   limitStorage(30)
   fireEvent.click(button(1, 'Delete'))
-  await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2), slowWait)
+  await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2))
   expect(alert).not.toHaveBeenCalled()
   expect(confirm).toHaveBeenLastCalledWith(deleteWithoutCopy('Database 1'))
   await waitFor(() => expect(button(1, 'Delete').disabled).toBe(false))
@@ -972,7 +891,7 @@ it('offers to delete the active database without a copy if there is no room for 
 
   confirm.mockReturnValue(true)
   fireEvent.click(button(1, 'Delete'))
-  await waitFor(() => expect(isUntouched(savedSlot(1))).toBe(true), slowWait)
+  await waitFor(() => expect(isUntouched(savedSlot(1))).toBe(true))
   expect(copyText(1)).toBeUndefined()
   expect(alert).not.toHaveBeenCalled()
 })
@@ -982,9 +901,6 @@ it.each([
   ['inactive', 2],
 ] as const)(
   'changes nothing if deleting the %s database cannot be saved',
-  {
-    timeout: 30000,
-  },
   async (_state, slot) => {
     await fillSlot(slot)
     const view = settings()
@@ -999,7 +915,7 @@ it.each([
     const before = content(slot)
     const writes = rejectWrites(`zzz_extraDatabase_${slot}`)
     fireEvent.click(button(slot, 'Delete'))
-    await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+    await waitFor(() => expect(alert).toHaveBeenCalled())
     expect(alert.mock.calls).toEqual([[text.notSaved]])
     expect(confirm).toHaveBeenCalledOnce()
     expect(storedInOrder(slot)).toEqual(stored)
@@ -1014,9 +930,7 @@ it.each([
   }
 )
 
-it('replaces an inactive database with a copy although the browser storage is almost full', {
-  timeout: 30000,
-}, async () => {
+it('replaces an inactive database with a copy although the browser storage is almost full', async () => {
   await fillSlot(2)
   const db = savedSlot(2)
   addDiscs(db, 300)
@@ -1039,9 +953,7 @@ it('replaces an inactive database with a copy although the browser storage is al
   expect(alert).not.toHaveBeenCalled()
 })
 
-it('deletes a database with a copy although the browser storage is full', {
-  timeout: 30000,
-}, async () => {
+it('deletes a database with a copy although the browser storage is full', async () => {
   await fillSlot(2)
   const db = savedSlot(2)
   addDiscs(db, 300)
@@ -1071,9 +983,6 @@ function rename(slot: Slot, from: string, to: string) {
 
 it.each(['Delete', 'Restore'])(
   '%s waits for a new name of an inactive database that is still being saved',
-  {
-    timeout: 30000,
-  },
   async (label) => {
     await fillSlot(2)
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
@@ -1083,12 +992,10 @@ it.each(['Delete', 'Restore'])(
     // Leaving the text box and the click on the button are one action.
     rename(2, 'Uploaded', 'Renamed')
     fireEvent.click(button(2, label))
-    await waitFor(
-      () =>
-        expect(savedSlot(2).dbMeta.get().name).toBe(
-          label === 'Delete' ? 'Database 2' : 'Mine'
-        ),
-      slowWait
+    await waitFor(() =>
+      expect(savedSlot(2).dbMeta.get().name).toBe(
+        label === 'Delete' ? 'Database 2' : 'Mine'
+      )
     )
     await waitFor(() => expect(button(2, 'Restore').disabled).toBe(false))
     expect(confirm.mock.calls[0][0]).toContain('"Renamed"')
@@ -1098,9 +1005,7 @@ it.each(['Delete', 'Restore'])(
   }
 )
 
-it('deletes a database while a new name of another one is still being saved', {
-  timeout: 30000,
-}, async () => {
+it('deletes a database while a new name of another one is still being saved', async () => {
   await fillSlot(1)
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
   vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -1113,9 +1018,7 @@ it('deletes a database while a new name of another one is still being saved', {
   expect(savedSlot(2).dbMeta.get().name).toBe('Renamed')
 })
 
-it('deletes nothing if the edit before it could not be saved', {
-  timeout: 30000,
-}, async () => {
+it('deletes nothing if the edit before it could not be saved', async () => {
   await fillSlot(2)
   const before = content(2)
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
@@ -1142,9 +1045,6 @@ it.each([
   ['inactive', 2],
 ] as const)(
   'deletes the %s database only once, and takes no edits until that is saved',
-  {
-    timeout: 30000,
-  },
   async (_state, slot) => {
     stubLiveImport({ enabled: false })
     await fillSlot(slot)
@@ -1170,10 +1070,8 @@ it.each([
           .closest('[role=button]')!
           .getAttribute('aria-disabled')
       ).toBe('true')
-    await waitFor(
-      () =>
-        expect(card(slot).getByDisplayValue(`Database ${slot}`)).toBeTruthy(),
-      slowWait
+    await waitFor(() =>
+      expect(card(slot).getByDisplayValue(`Database ${slot}`)).toBeTruthy()
     )
     fireEvent.click(button(slot, 'Delete'))
     expect(confirm).toHaveBeenCalledOnce()
@@ -1207,9 +1105,6 @@ it.each(
   )
 )(
   'refuses to delete the %s database if another tab changes it %s, when the page hears of it %s the save notices',
-  {
-    timeout: 30000,
-  },
   async (_state, start, when, slot) => {
     await fillSlot(slot)
     const original = { ...localStorage }
@@ -1230,7 +1125,7 @@ it.each(
     if (start === 'while it compresses') duringCompression(change)
     fireEvent.click(button(slot, 'Delete'))
     if (start === 'before it compresses') change()
-    await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+    await waitFor(() => expect(alert).toHaveBeenCalled())
     expect(alert.mock.calls).toEqual([[deleteChanged]])
     expect(savedSlot(slot).discs.size).toBe(4)
     expect(card(slot).getByDisplayValue('Other tab')).toBeTruthy()
@@ -1244,9 +1139,7 @@ it.each(
   }
 )
 
-it('deletes nothing in a tab that has not heard of a change by another tab yet', {
-  timeout: 30000,
-}, async () => {
+it('deletes nothing in a tab that has not heard of a change by another tab yet', async () => {
   await fillSlot(1)
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
   vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -1254,7 +1147,7 @@ it('deletes nothing in a tab that has not heard of a change by another tab yet',
   await editInOtherTab(1)
   changeRevision(false)
   fireEvent.click(button(1, 'Delete'))
-  await waitFor(() => expect(alert).toHaveBeenCalled(), slowWait)
+  await waitFor(() => expect(alert).toHaveBeenCalled())
   expect(alert.mock.calls).toEqual([[deleteChanged]])
   expect(savedSlot(1).discs.size).toBe(4)
   expect(card(1).getByDisplayValue('Other tab')).toBeTruthy()

@@ -91,7 +91,7 @@ it('keeps a result under the suggested name through another search and a reload'
   const optimize = () =>
     fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
   optimize()
-  await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
+  await screen.findByText(/Build 1:/)
   const results = database.optConfigs.values[0].generatedBuildListId!
   click('Save build 1')
   await save()
@@ -109,9 +109,8 @@ it('keeps a result under the suggested name through another search and a reload'
     })
   })
   optimize()
-  await waitFor(
-    () => expect(database.generatedBuildList.get(results)).not.toBe(run),
-    { timeout: 10000 }
+  await waitFor(() =>
+    expect(database.generatedBuildList.get(results)).not.toBe(run)
   )
   expect(names()).toEqual([name])
   view.unmount()
@@ -120,7 +119,7 @@ it('keeps a result under the suggested name through another search and a reload'
   expect(names()).toEqual([name])
   const [saved] = reopened.generatedBuildList.savedBuilds('Anby')
   expect(saved.gear).toMatchObject({ discIds: better, wengineId })
-}, 60000)
+})
 
 it('recalculates with the target, enemy, squad and gear of now', async () => {
   const { database, better } = setup()
@@ -139,7 +138,7 @@ it('recalculates with the target, enemy, squad and gear of now', async () => {
   const change = async (edit: () => void) => {
     act(edit)
     // The sheet of a new teammate hides the page while it loads.
-    await waitFor(() => expect(seen).not.toContain(value()), { timeout: 10000 })
+    await waitFor(() => expect(seen).not.toContain(value()))
     seen.push(value())
   }
   await change(() => database.teams.set('Anby', { enemyDef: 2000 }))
@@ -177,7 +176,7 @@ it('recalculates with the target, enemy, squad and gear of now', async () => {
     })
   })
   expect(score('Mine')).toMatch(/Daze [\d.]+/)
-}, 60000)
+})
 
 it('saves the equipped gear with empty slots, and shows it without a value if the target is inactive', async () => {
   const { database, worn, wengineId } = setup()
@@ -207,7 +206,7 @@ it('saves the equipped gear with empty slots, and shows it without a value if th
       wengineId,
     })
   expect(score('Equipped gear')).toMatch(/No slot changes/)
-}, 60000)
+})
 
 it('shows the value of builds that enable a target the equipped gear lacks', async () => {
   const { database, worn, better, wengineId } = setup()
@@ -261,7 +260,7 @@ it('shows the value of builds that enable a target the equipped gear lacks', asy
   await waitFor(() => expect(score('Strong')).toMatch(/vs equipped/))
   expect(value('Strong')).toBe(strong)
   expect(value('Weak')).toBe(weak)
-}, 60000)
+})
 
 it('shows key stats when a saved build enables a target, and marks builds that lack an equipped target as unavailable', async () => {
   const { database, worn, better, wengineId } = setup()
@@ -354,7 +353,7 @@ it('shows key stats when a saved build enables a target, and marks builds that l
       { name: /Share of each hit/ }
     )
   ).toBeNull()
-}, 60000)
+})
 
 it('still shows DMG 0 and key stats when an available target genuinely deals 0 DMG', async () => {
   const { database, better, wengineId } = setup()
@@ -372,7 +371,7 @@ it('still shows DMG 0 and key stats when an available target genuinely deals 0 D
   expect(score('Zero')).toContain('vs equipped (0)')
   expect(score('Zero')).toMatch(/CRIT Rate/)
   expect(score('Zero')).not.toMatch(/unavailable/i)
-}, 60000)
+})
 
 it('renames and deletes one build, and empties the slot of a deleted disc', async () => {
   const { database, better, wengineId } = setup()
@@ -418,7 +417,7 @@ it('renames and deletes one build, and empties the slot of a deleted disc', asyn
   expect(
     await screen.findByRole('region', { name: 'First details' })
   ).toBeTruthy()
-}, 60000)
+})
 
 it('says so if the browser storage is full, and keeps the dialog open', async () => {
   const { database } = setup()
@@ -434,7 +433,7 @@ it('says so if the browser storage is full, and keeps the dialog open', async ()
   vi.restoreAllMocks()
   await save()
   expect(names()).toEqual(['Equipped gear'])
-}, 60000)
+})
 
 it('saves, renames and deletes while Live Import locks the inventory', async () => {
   vi.stubGlobal('origin', 'http://localhost:4200')
@@ -472,7 +471,7 @@ it('saves, renames and deletes while Live Import locks the inventory', async () 
   )
   await waitFor(() => expect(names()).toEqual([]))
   view.unmount()
-}, 60000)
+})
 
 const wears = (database: ZzzDatabase, agent: 'Anby' | 'Billy' = 'Anby') => {
   const { equippedDiscs, equippedWengine } = database.chars.get(agent)!
@@ -512,7 +511,7 @@ it('equips a build by name, marks the one worn now, and undoes it', async () => 
     database.discs.set(worn[4], { location: '' })
   })
   expect(list().getByRole('button', { name: 'Equip Old' })).toBeTruthy()
-}, 60000)
+})
 
 it('names the slots that stay empty apart from those that keep their gear', async () => {
   const { database, worn, better } = setup()
@@ -533,7 +532,7 @@ it('names the slots that stay empty apart from those that keep their gear', asyn
   expect(
     dialog.getByText(/keep their current gear: Disc 4, W-Engine$/)
   ).toBeTruthy()
-}, 60000)
+})
 
 it('reviews pieces of others and the empty slots that keep their gear', async () => {
   const { database, worn, better, wengineId } = setup()
@@ -570,7 +569,7 @@ it('reviews pieces of others and the empty slots that keep their gear', async ()
   click('Undo Part on Anby')
   expect(wears(database)).toEqual({ discIds: worn, wengineId })
   expect(wears(database, 'Billy').discIds[1]).toBe(better[1])
-}, 60000)
+})
 
 it('compares the target with the gear that a build keeps in its empty slots', async () => {
   const { database, better } = setup()
@@ -587,7 +586,7 @@ it('compares the target with the gear that a build keeps in its empty slots', as
     within(screen.getByRole('dialog'))
       .getByRole('group', { name: 'Anby' })
       .textContent!.match(/Before([\d.]+)After([\d.]+)Change\+[\d.]+%$/)
-  await waitFor(() => expect(values()).toBeTruthy(), { timeout: 10000 })
+  await waitFor(() => expect(values()).toBeTruthy())
   const [, before, after] = values()!
   expect(database.storage.entries).toEqual(saved)
   click('Confirm equip')
@@ -598,7 +597,7 @@ it('compares the target with the gear that a build keeps in its empty slots', as
   })
   expect(within(tile).getByText(after)).toBeTruthy()
   expect(within(tile).queryByText(before)).toBeNull()
-}, 60000)
+})
 
 it('lists the swaps of a saved build while Live Import is on, also after its row changes', async () => {
   const { database, better, worn } = setup()
@@ -650,7 +649,7 @@ it('lists the swaps of a saved build while Live Import is on, also after its row
   expect(
     within(screen.getByRole('dialog')).getAllByRole('listitem')
   ).toHaveLength(1)
-}, 60000)
+})
 
 it('moves nothing if a piece disappears during the review, and says when none is left', async () => {
   const { database, worn, better, wengineId } = setup()
@@ -677,7 +676,7 @@ it('moves nothing if a piece disappears during the review, and says when none is
   expect(score('Mine')).toMatch(/no pieces left.*can’t be equipped/)
   expect(list().queryByRole('button', { name: /^Equip/ })).toBeNull()
   expect(screen.queryByRole('alert')).toBeNull()
-}, 60000)
+})
 
 it('saves the gear that a result replaces, to equip again after leaving the page', async () => {
   const { database, worn, better, wengineId } = setup()
@@ -722,7 +721,7 @@ it('saves the gear that a result replaces, to equip again after leaving the page
   expect(wears(reopened)).toEqual({ discIds: worn, wengineId })
   expect(await list().findByText(`Equipped ${before} on Anby.`)).toBeTruthy()
   expect(names()).toHaveLength(2)
-}, 60000)
+})
 
 it('keeps a copy for good once its suggested name is confirmed', async () => {
   const { database, better, wengineId } = setup()
@@ -739,4 +738,4 @@ it('keeps a copy for good once its suggested name is confirmed', async () => {
   expect(names().sort()).toEqual([before, 'New'])
   expect(score(before)).toMatch(/Saved: /)
   expect(list().queryByText(/last 5/)).toBeNull()
-}, 60000)
+})

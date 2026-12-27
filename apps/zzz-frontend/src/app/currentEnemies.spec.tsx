@@ -242,7 +242,7 @@ it('lists the current enemies first, with their mode, dates, fight and level', a
   await openPicker()
   expect(optionsOf(/^Deadly Assault/)).toHaveLength(2)
   expect(fetch).toHaveBeenCalledTimes(5)
-}, 20000)
+})
 
 it('shows the next period once it began, in the same tab', async () => {
   const { fetch } = await open()
@@ -258,7 +258,7 @@ it('shows the next period once it began, in the same tab', async () => {
   // The stubbed list of Shiyu Defense ends before that.
   expect(screen.queryByRole('group', { name: /^Shiyu Defense/ })).toBeNull()
   expect(missing()!.textContent).toContain('Shiyu Defense')
-}, 20000)
+})
 
 it('picks the example boss with the same values as from the full list', async () => {
   const { database } = await open()
@@ -273,7 +273,7 @@ it('picks the example boss with the same values as from the full list', async ()
   fireEvent.click(optionIn(/^Bosses/, new RegExp(thrall)))
   const { enemyPreset: _, ...full } = savedEnemy(database)
   expect(full).toEqual(current)
-}, 20000)
+})
 
 it('shows the hardest Shiyu Defense fights, and the others on request or by search', async () => {
   const { database } = await open()
@@ -325,7 +325,7 @@ it('shows the hardest Shiyu Defense fights, and the others on request or by sear
     enemyPreset: { ...heavyStriker, level: 50 },
     enemyDef: 639,
   })
-}, 20000)
+})
 
 const endless = () =>
   new Response(
@@ -366,8 +366,7 @@ it.each<[string, Record<string, unknown>, RegExp]>([
       )
     fireEvent.click(optionIn(/^Bosses/, new RegExp(thrall)))
     expect(savedEnemy(database).enemyStunMultiplier).toBe(200)
-  },
-  20000
+  }
 )
 
 it('keeps the full list while the host is slow, and stops waiting when the picker closes', async () => {
@@ -392,7 +391,7 @@ it('keeps the full list while the host is slow, and stops waiting when the picke
   fireEvent.click(optionIn(/^Bosses/, new RegExp(thrall)))
   expect(savedEnemy(database).enemyStunMultiplier).toBe(200)
   await waitFor(() => expect(signals[0].aborted).toBe(true))
-}, 20000)
+})
 
 it('names an enemy that the table doesn’t know, but can’t pick it', async () => {
   const name = 'Boss of <b onclick="alert(1)">3.5</b>'
@@ -423,7 +422,7 @@ it('names an enemy that the table doesn’t know, but can’t pick it', async ()
   fireEvent.keyDown(searchField(), { key: 'Enter' })
   expect(savedEnemy(database)).toEqual(before)
   expect(screen.getByRole('dialog')).toBeTruthy()
-}, 20000)
+})
 
 it('shows the extra buffs as plain text and says that they aren’t calculated', async () => {
   await open()
@@ -450,4 +449,4 @@ it('shows the extra buffs as plain text and says that they aren’t calculated',
   expect(buffs.queryByText(/_Title/)).toBeNull()
   // This stub has no buffs for it.
   expect(buffs.queryByRole('heading', { name: 'Shiyu Defense' })).toBeNull()
-}, 20000)
+})

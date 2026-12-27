@@ -6,15 +6,7 @@ import {
 } from '@genshin-optimizer/zzz/db'
 import * as upgrades from '@genshin-optimizer/zzz/formula-ui/upgrades'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  expect,
-  it,
-  onTestFinished,
-  vi,
-} from 'vitest'
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import {
   addDisc,
   changeRow,
@@ -33,13 +25,6 @@ vi.mock('@genshin-optimizer/zzz/formula-ui/upgrades', async (original) => {
   const module = await original<typeof upgrades>()
   return { ...module, tryChanges: vi.fn(module.tryChanges) }
 })
-
-// The first render imports the sheets and the Optimize panel. On a busy machine
-// that takes seconds, so keep it out of the first test's time limit.
-beforeAll(async () => {
-  const { unmount } = await renderOptimize(setupAnby({}).database)
-  unmount()
-}, 60000)
 
 beforeEach(() => void vi.mocked(upgrades.tryChanges).mockClear())
 afterEach(() => vi.unstubAllGlobals())
@@ -124,7 +109,7 @@ it('ranks each substat roll and other main stat, and says what the numbers mean'
     expect(panel.textContent).toMatch(text)
   expect(panel.textContent).not.toMatch(/NaN|Infinity|denny|material/i)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
-}, 30000)
+})
 
 const crit = { key: 'crit_', upgrades: 1 } as const
 
@@ -158,7 +143,7 @@ it('gives the gain that making the change brings, and follows every edit', async
   }
   // Every hit is critical now, so more CRIT Rate is worth nothing.
   expect(changeRow(rolls, 'CRIT Rate')).toMatch(/No gain$/)
-}, 30000)
+})
 
 it('says which substat no equipped disc can have', async () => {
   const { database, wear } = setup()
@@ -174,7 +159,7 @@ it('says which substat no equipped disc can have', async () => {
   await changesTried(24)
   expect(changeRow(rolls, 'ATK%')).toBeTruthy()
   expect(panel.textContent).not.toContain('main stat of every equipped disc')
-}, 30000)
+})
 
 it('drops old numbers at once when the setup changes', async () => {
   const { database, wear } = setup()
@@ -193,7 +178,7 @@ it('drops old numbers at once when the setup changes', async () => {
   vi.useRealTimers()
   await changesTried(9)
   expect(screen.queryByRole('progressbar', progress)).toBeNull()
-}, 30000)
+})
 
 it('calculates nothing while it is closed, or when only a lock changes', async () => {
   const { database, wear } = setup()
@@ -213,7 +198,7 @@ it('calculates nothing while it is closed, or when only a lock changes', async (
   await edit(200)
   expect(tryChanges).toHaveBeenCalledTimes(1)
   expect(screen.queryByText(/changes calculated/)).toBeNull()
-}, 30000)
+})
 
 it('works for a stat, also one that is 0', async () => {
   const { database, wear } = setup()
@@ -241,7 +226,7 @@ it('works for a stat, also one that is 0', async () => {
   )
   expect(changeRows(rolls).every((row) => row.endsWith('No gain'))).toBe(true)
   expect(panel.textContent).not.toMatch(/NaN|Infinity|∞/)
-}, 30000)
+})
 
 it('says what is missing without an active target or discs, and leads there', async () => {
   const { database, wear } = setup()
@@ -269,7 +254,7 @@ it('says what is missing without an active target or discs, and leads there', as
   await act(async () => void wear('2'))
   await changesTried(9)
   expect(panel.queryByText(/wears no Drive Discs/)).toBeNull()
-}, 30000)
+})
 
 it('works while Live Import locks the inventory', async () => {
   const { database, wear } = setup()
@@ -282,4 +267,4 @@ it('works while Live Import locks the inventory', async () => {
   await changesTried(9)
   expect(gain(changeRow(rolls, 'CRIT Rate'))).toBeGreaterThan(0)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
-}, 30000)
+})

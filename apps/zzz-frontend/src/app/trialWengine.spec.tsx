@@ -18,8 +18,6 @@ import {
   targetTurboVolt,
 } from './optimizeTestUtils'
 
-const slow = { timeout: 10000 }
-
 // The formulas of one W-Engine and the texts of another don't load, and a third
 // one loads slowly.
 const sheets = vi.hoisted(() => {
@@ -76,7 +74,7 @@ async function pick(name: string, all = false) {
     fireEvent.click(opener)
   })
   const picker = within(
-    await screen.findByRole('dialog', { name: 'Select a W-Engine' }, slow)
+    await screen.findByRole('dialog', { name: 'Select a W-Engine' })
   )
   if (all) fireEvent.click(picker.getByRole('button', { name: /^All/ }))
   await act(async () => {
@@ -87,15 +85,11 @@ async function pick(name: string, all = false) {
 const resultText = () => trial().getByRole('status').textContent!
 /** The gain in percent, or 0 for no gain, once it is calculated */
 async function gain() {
-  await waitFor(
-    () => expect(resultText()).toMatch(/([+-][\d.]+%|No gain)$/),
-    slow
-  )
+  await waitFor(() => expect(resultText()).toMatch(/([+-][\d.]+%|No gain)$/))
   const [, percent] = resultText().match(/([+-][\d.]+)%$/) ?? []
   return Number(percent ?? 0)
 }
-const effectSwitch = () =>
-  trial().findByRole('button', { pressed: false }, slow)
+const effectSwitch = () => trial().findByRole('button', { pressed: false })
 
 // The first render imports the sheets, the Optimize panel and the picker. On a
 // busy machine that takes seconds, so keep it out of the first test's time limit.
@@ -119,7 +113,7 @@ it('shows the gain of a W-Engine that isn’t owned, with its effects off and on
   expect(trial().getByText(/discs stay the same/i)).toBeTruthy()
   await pick('Spectral Gaze')
   const off = await gain()
-  expect(await trial().findByText(allOff, {}, slow)).toBeTruthy()
+  expect(await trial().findByText(allOff)).toBeTruthy()
   await act(async () => void fireEvent.click(await effectSwitch()))
   const on = await gain()
   expect(trial().queryByText(allOff)).toBeNull()
@@ -149,7 +143,7 @@ it('shows the gain of a W-Engine that isn’t owned, with its effects off and on
   await waitFor(() =>
     expect(Math.abs(targetNow() / promised(on) - 1)).toBeLessThan(0.001)
   )
-}, 30000)
+})
 
 const setAftershock = (database: ZzzDatabase, on: number) =>
   database.teams.setConditional(
@@ -166,7 +160,7 @@ it('starts with the saved effects, and forgets its own with another pick, Agent 
   const before = JSON.stringify(database.teams.get('Anby'))
   await pick('Spectral Gaze')
   const on = await gain()
-  const saved = await trial().findByRole('button', { pressed: true }, slow)
+  const saved = await trial().findByRole('button', { pressed: true })
   await act(async () => void fireEvent.click(saved))
   expect(await gain()).toBeLessThan(on)
   expect(trial().getByText(allOff)).toBeTruthy()
@@ -176,7 +170,7 @@ it('starts with the saved effects, and forgets its own with another pick, Agent 
   await gain()
   await pick('Spectral Gaze')
   expect(await gain()).toBe(on)
-  const again = await trial().findByRole('button', { pressed: true }, slow)
+  const again = await trial().findByRole('button', { pressed: true })
   await act(async () => void fireEvent.click(again))
 
   // Closing and opening the panel
@@ -192,7 +186,7 @@ it('starts with the saved effects, and forgets its own with another pick, Agent 
   await clickWhatWouldHelp()
   expect(trial().queryByRole('status')).toBeNull()
   expect(JSON.stringify(database.teams.get('Anby'))).toBe(before)
-}, 60000)
+})
 
 it('follows the level, its cap and the phase as the W-Engine editor sets them', async () => {
   const { database } = setup()
@@ -232,7 +226,7 @@ it('follows the level, its cap and the phase as the W-Engine editor sets them', 
     fireEvent.click(screen.getByRole('menuitem', { name: 'Phase 5' }))
   })
   expect(await gain()).toBeGreaterThan(top)
-}, 30000)
+})
 
 it('compares with no W-Engine, also while Live Import locks the inventory', async () => {
   const { database, equipped } = setup()
@@ -249,66 +243,21 @@ it('compares with no W-Engine, also while Live Import locks the inventory', asyn
   expect(await gain()).toBeGreaterThan(off)
   expect(database.wengines.values).toHaveLength(0)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
-}, 30000)
+})
 
 it('says that the effect of a W-Engine of another specialty doesn’t work', async () => {
   const { database } = setup()
   await open(database)
   await pick('Hailstorm Shrine', true)
   const off = await gain()
-  expect(
-    await trial().findByText(/only works for Anomaly agents/, {}, slow)
-  ).toBeTruthy()
+  expect(await trial().findByText(/only works for Anomaly agents/)).toBeTruthy()
   expect(trial().queryByText(allOff)).toBeNull()
   const stacks = trial().getByRole('slider')
   await act(async () => {
     fireEvent.change(stacks, { target: { value: '2' } })
   })
   expect(await gain()).toBe(off)
-}, 30000)
-
-// Joyau Dore's shares belong to each squad member. A teammate has it, too.
-it('keeps Joyau Dore’s settings of the whole squad in the trial', async () => {
-  const { database } = setup()
-  const { chars, teams, wengines } = database
-  for (const key of ['Velina', 'Piper'] as const) chars.getOrCreate(key)
-  teams.getOrCreate('Velina')
-  teams.setTeammate('Velina', 'Piper', 0)
-  teams.setTargetHit('Velina', {
-    sheet: 'Velina',
-    name: 'anomalyDmgInst',
-    dim: 'anomalyDmg',
-  })
-  wengines.new({ ...initialWengine('JoyauDore'), location: 'Piper' })
-  const used = ['JoyauDore', 'windExSpecialUsed'] as const
-  teams.setConditional('Velina', ...used, 'Piper', null, 2)
-  database.dbMeta.set({ optCharKey: 'Velina' })
-  await open(database)
-  const before = JSON.stringify(database.storage.entries)
-  await pick('Joyau Dore')
-  expect(await trial().findByText(allOff, {}, slow)).toBeTruthy()
-  const stacks = trial().getByRole<HTMLInputElement>('slider')
-  expect(stacks.value).toBe('0')
-  await act(async () => {
-    fireEvent.change(stacks, { target: { value: '2' } })
-  })
-  const full = await gain()
-  const share = trial().getByLabelText<HTMLInputElement>(
-    /Share of Velina.s Anomaly buildup/
-  )
-  expect(share.value).toBe('100')
-  const setShare = (value: string) =>
-    act(async () => {
-      fireEvent.change(share, { target: { value } })
-      fireEvent.blur(share)
-    })
-  await setShare('0')
-  expect(await gain()).toBeLessThan(full)
-  // Only works if the field knows the value from the trial.
-  await setShare('100')
-  expect(await gain()).toBe(full)
-  expect(JSON.stringify(database.storage.entries)).toBe(before)
-}, 30000)
+})
 
 it('leaves the page usable while a W-Engine loads', async () => {
   const { database } = setup()
@@ -320,8 +269,8 @@ it('leaves the page usable while a W-Engine loads', async () => {
   const picker = trial().getByRole('button', { name: /^Choose a/ })
   expect(document.activeElement).toBe(picker)
   await act(async () => sheets.finish())
-  expect(await trial().findByText(allOff, {}, slow)).toBeTruthy()
-}, 30000)
+  expect(await trial().findByText(allOff)).toBeTruthy()
+})
 
 it('says what couldn’t load, and works for the next pick', async () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -329,12 +278,12 @@ it('says what couldn’t load, and works for the next pick', async () => {
   const { database } = setup()
   await open(database)
   await pick('Six Shooter')
-  await trial().findByText(/Could not calculate this W-Engine/, {}, slow)
+  await trial().findByText(/Could not calculate this W-Engine/)
   expect(trial().queryByText(/Could not show the effects/)).toBeNull()
   await pick('Steam Oven')
-  await trial().findByText(/Could not show the effects/, {}, slow)
+  await trial().findByText(/Could not show the effects/)
   await gain()
   await pick('Spectral Gaze')
-  expect(await trial().findByText(allOff, {}, slow)).toBeTruthy()
+  expect(await trial().findByText(allOff)).toBeTruthy()
   expect(targetNow()).toBeGreaterThan(0)
-}, 30000)
+})

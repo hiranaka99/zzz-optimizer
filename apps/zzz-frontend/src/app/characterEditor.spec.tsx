@@ -42,7 +42,7 @@ it('saves skill changes locally before Done and retains them on reopening', asyn
   renderRoster(new ZzzDatabase(1, storage))
   await openEditor()
   expect(screen.getByRole('button', { name: 'Basic Lv. 2' })).toBeTruthy()
-}, 70000)
+})
 
 it('protects an Agent’s gear while Live Import locks the inventory', async () => {
   vi.stubGlobal('origin', 'http://localhost:4200')
@@ -94,7 +94,7 @@ it('protects an Agent’s gear while Live Import locks the inventory', async () 
   expect(keepGear().checked).toBe(false)
   expect(saved()).toBe(false)
   view.unmount()
-}, 70000)
+})
 
 it('keeps Escape inside a skill menu with only the current level', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
@@ -113,7 +113,7 @@ it('keeps Escape inside a skill menu with only the current level', async () => {
   })
   expect(document.activeElement).toBe(skill)
   expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
-}, 70000)
+})
 
 it('lets the keyboard enter a skill menu and dismiss just that menu', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
@@ -132,7 +132,7 @@ it('lets the keyboard enter a skill menu and dismiss just that menu', async () =
   })
   expect(document.activeElement).toBe(skill)
   expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
-}, 70000)
+})
 
 it('opens W-Engine selection from the labeled empty slot and equips the chosen item', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
@@ -146,7 +146,7 @@ it('opens W-Engine selection from the labeled empty slot and equips the chosen i
   await screen.findByRole('dialog', { name: 'Swap W-Engine' })
   fireEvent.click(await screen.findByText(wengineNames_gen.LunarPleniluna))
   expect(database.chars.get('Soldier0Anby')?.equippedWengine).toBe(id)
-}, 70000)
+})
 
 it('names every empty Drive Disc slot and offers only discs for the chosen slot', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
@@ -205,7 +205,7 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
   expect(
     screen.getByRole('button', { name: 'Choose a Drive Disc for slot 4' })
   ).toBeTruthy()
-}, 70000)
+})
 
 it('groups all skill controls with their current levels for a long agent name', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
@@ -223,4 +223,4 @@ it('groups all skill controls with their current levels for a long agent name', 
   ]) {
     expect(skills.getByRole('button', { name })).toBeTruthy()
   }
-}, 70000)
+})

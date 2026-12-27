@@ -26,10 +26,6 @@ beforeAll(async () => {
   })
 })
 
-// On a busy CI worker the upload can outlast the default 1s wait. Keep the test
-// timeout longer, so a failed wait reports its own error.
-export const slowWait = { timeout: 10000 }
-
 export function settings() {
   return render(
     <I18nextProvider i18n={i18n}>
@@ -72,7 +68,7 @@ export async function openUpload(
     },
   })
   const button = screen.getByText('Update Database').closest('button')!
-  await waitFor(() => expect(button.disabled).toBe(false), slowWait)
+  await waitFor(() => expect(button.disabled).toBe(false))
   return button
 }
 

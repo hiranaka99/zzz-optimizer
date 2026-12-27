@@ -26,15 +26,7 @@ beforeAll(async () => {
       },
     },
   })
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
 })
-afterAll(() => vi.unstubAllGlobals())
 
 // Same fixture as the inventory tests, including its equipped copy.
 const base: IDisc = {
