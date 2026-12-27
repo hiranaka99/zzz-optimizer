@@ -263,18 +263,21 @@ test.runIf(process.env['ZZZ_WASM'] === '1')(
   }
 )
 
+const fiveHits = () =>
+  frames({
+    basic: 3.25,
+    chain: 0.1,
+    ultimate: 1,
+    anomaly: 2,
+    disorder: 1.5,
+  })
+
 test.runIf(process.env['ZZZ_WASM'] === '1')(
   'Rust WASM matches every ranked result after splitting a seeded five-hit Search',
   async () => {
     const { expectWasmParity } = await import('./wasmParityTestUtils.js')
     const { inventory } = await import('../benchmarkInventory.js')
-    const target = frames({
-      basic: 3.25,
-      chain: 0.1,
-      ultimate: 1,
-      anomaly: 2,
-      disorder: 1.5,
-    })
+    const target = fiveHits()
     await expectWasmParity({
       characterKey: key,
       calc: sheet([]),
@@ -290,4 +293,42 @@ test.runIf(process.env['ZZZ_WASM'] === '1')(
       numOfBuilds: 8,
     })
   }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM matches every grouped five-hit score, hit value, tie and legal count',
+  async () => {
+    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
+    const target = fiveHits()
+    for (const allowRainbow of [false, true]) {
+      await expectWasmParity({
+        ...query,
+        target,
+        hitFrames: target,
+        allowRainbow,
+        setFilter4: allowRainbow ? ['ThunderMetal', 'WoodpeckerElectro'] : [],
+        numWorkers: 1,
+        numOfBuilds: 729,
+      })
+    }
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM matches the seeded grouped Search across specialized graphs and shared buckets',
+  async () => {
+    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
+    const { inventory } = await import('../benchmarkInventory.js')
+    const target = fiveHits()
+    await expectWasmParity({
+      ...query,
+      target,
+      hitFrames: target,
+      allowRainbow: false,
+      discsBySlot: inventory(500),
+      numWorkers: 1,
+      numOfBuilds: 8,
+    })
+  },
+  60000
 )

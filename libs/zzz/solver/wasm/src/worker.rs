@@ -1,14 +1,17 @@
 use crate::{
-    Build, Search, Update, Work,
+    Assignment, Build, Search, Update, Work, WorkerInit,
     bounds::{Range, SlotRanges},
     budget::Budgets,
     cursor::Cursor,
+    grouped::{Different, GroupWorker},
     score::Scorer,
 };
 
 pub struct WorkerState {
     search: Search,
+    groups: Option<GroupWorker>,
     pending: Vec<Work>,
+    different: Option<Different>,
     current: Option<Cursor>,
     ids: [Vec<usize>; 4],
     scorer: Scorer,
@@ -20,10 +23,33 @@ pub struct WorkerState {
 }
 
 const LEAF: u64 = 131_072;
+// Match Game-opt's split threshold after grouping. Specialized graphs and
+// compact reads make prefix checks cheaper than repeated subdivision.
+const GROUP_LEAF: u64 = 2_000_000;
 const PRIORITIZE: u64 = 4_096;
 
 impl WorkerState {
-    pub fn init(search: Search) -> Self {
+    pub fn init(input: impl Into<WorkerInit>) -> Self {
+        let init = input.into();
+        let (search, groups) = if init.tables.lists.is_empty() {
+            (init.search, None)
+        } else {
+            let search = Search {
+                candidates: vec![vec![]; 7],
+                graph: init.search.graph.clone(),
+                minimum: init.search.minimum.clone(),
+                top_n: init.search.top_n,
+                set_keys: vec![],
+            };
+            (
+                search,
+                Some(GroupWorker {
+                    init,
+                    pending: vec![],
+                    ranks: [0; 7],
+                }),
+            )
+        };
         Self {
             ids: std::array::from_fn(|_| vec![0; search.candidates.len()]),
             scorer: Scorer::new(&search.graph),
@@ -31,15 +57,23 @@ impl WorkerState {
             budgets: Budgets::new(&search),
             cutoff: search.minimum[0],
             search,
+            groups,
             pending: vec![],
             current: None,
+            different: None,
             best: vec![],
             best_changed: false,
         }
     }
 
-    pub fn add_work(&mut self, work: Work) {
-        if work.count() > 0 {
+    pub fn add_work(&mut self, assignment: impl Into<Assignment>) {
+        let assignment = assignment.into();
+        if let Some(groups) = &mut self.groups {
+            groups.pending.extend(assignment.groups)
+        }
+        if let Some(work) = assignment.work
+            && work.legal_count(self.different.as_ref()) > 0
+        {
             self.pending.push(work)
         }
     }
@@ -60,7 +94,7 @@ impl WorkerState {
         let search = &self.search;
         let mut order = Vec::new();
         let mut probes = 0;
-        let old = work.count();
+        let old = work.legal_count(self.different.as_ref());
         let objective = search.graph.roots[0];
         let mut scratch = Vec::new();
         for (i, ids) in work.slots.iter_mut().enumerate() {
@@ -68,6 +102,7 @@ impl WorkerState {
                 order.push((i, 0.));
                 continue;
             }
+            let optimistic = self.bounds[objective].hi;
             let mut mean = 0.;
             let mut spread = 0.;
             scratch.clear();
@@ -98,17 +133,36 @@ impl WorkerState {
             for (id, &(rank, _)) in ids.iter_mut().zip(&scratch) {
                 *id = rank
             }
-            order.push((i, (spread / ids.len() as f64).max(0.)));
+            if self.groups.is_some() {
+                // In a set bucket the best stats can belong to different
+                // discs. Fixing that slot can tighten the bound even if
+                // all its candidate scores have very little variance.
+                search
+                    .graph
+                    .bounds(&ranges, &mut self.bounds, &self.budgets);
+                order.push((i, (optimistic - mean).max(0.)));
+            } else {
+                order.push((i, (spread / ids.len() as f64).max(0.)));
+            }
         }
-        let count = work.count();
+        let count = work.legal_count(self.different.as_ref());
         update.skipped += old - count;
+        if count == 0 {
+            return probes;
+        }
         order.sort_unstable_by(|&(a, x), &(b, y)| {
             y.total_cmp(&x)
                 .then(work.slots[b].len().cmp(&work.slots[a].len()))
         });
-        if count <= LEAF {
+        let leaf = if self.groups.is_some() {
+            GROUP_LEAF
+        } else {
+            LEAF
+        };
+        if count <= leaf {
             order.sort_by_key(|&(i, _)| work.slots[i].len() > 1);
             self.current = Some(Cursor::new(
+                self.different.clone(),
                 work,
                 ranges,
                 order.into_iter().map(|(i, _)| i).collect(),
@@ -133,8 +187,8 @@ impl WorkerState {
         self.search
             .graph
             .bounds(&ranges, &mut self.bounds, &self.budgets);
-        let count = work.count();
-        if !self.search.feasible(&self.bounds, self.cutoff) {
+        let count = work.legal_count(self.different.as_ref());
+        if count == 0 || !self.search.feasible(&self.bounds, self.cutoff) {
             update.skipped += count;
             return 1;
         }
@@ -142,6 +196,7 @@ impl WorkerState {
         // sort. Keep lexicographic enumeration when the score may be NaN.
         if self.bounds[self.search.graph.roots[0]].hi.is_nan() {
             self.current = Some(Cursor::new(
+                self.different.clone(),
                 work,
                 ranges,
                 (0..self.search.candidates.len()).collect(),
@@ -151,16 +206,23 @@ impl WorkerState {
             ));
             return 1;
         }
-        if count >= PRIORITIZE && self.search.prune_dominated(&mut work, &self.bounds) {
-            update.skipped += count - work.count();
+        if count >= PRIORITIZE
+            && self.search.prune_dominated(
+                &mut work,
+                &self.bounds,
+                self.different.as_ref().map(|p| p.slots),
+            )
+        {
+            update.skipped += count - work.legal_count(self.different.as_ref());
             ranges = self.search.ranges(&work);
         }
-        if work.count() >= PRIORITIZE {
+        if work.legal_count(self.different.as_ref()) >= PRIORITIZE {
             return self.split(work, ranges, update);
         }
         let mut order: Vec<_> = (0..work.slots.len()).collect();
         order.sort_by_key(|&i| work.slots[i].len() > 1);
         self.current = Some(Cursor::new(
+            self.different.clone(),
             work,
             ranges,
             order,
@@ -213,7 +275,30 @@ impl WorkerState {
         let mut changed = std::mem::take(&mut self.best_changed);
         while budget > 0 {
             if self.current.is_none() {
-                let Some(work) = self.pending.pop() else {
+                let work = if let Some(work) = self.pending.pop() {
+                    work
+                } else if let Some(groups) = &mut self.groups
+                    && let Some(group) = groups.pending.pop()
+                {
+                    if group.upper < self.cutoff {
+                        update.skipped += group.count;
+                        budget -= 1;
+                        continue;
+                    }
+                    let count = group.count;
+                    let (work, different) = groups.activate(group, &mut self.search);
+                    self.different = different;
+                    let remaining = work.legal_count(self.different.as_ref());
+                    update.skipped += count - remaining;
+                    if remaining == 0 {
+                        budget -= 1;
+                        continue;
+                    }
+                    self.bounds
+                        .resize(self.search.graph.nodes.len(), Range::UNKNOWN);
+                    self.scorer = Scorer::new(&self.search.graph);
+                    work
+                } else {
                     break;
                 };
                 let cost = self.open(work, &mut update);
@@ -247,20 +332,30 @@ impl WorkerState {
             if size == 0 {
                 continue;
             }
-            // Unused lanes contain valid previous IDs. Never rank or charge
-            // them, even at a slice boundary smaller than a full batch.
+            // Group-local rows can change between batches. The unused lanes
+            // must also refer to valid rows of the current group.
+            if self.groups.is_some() {
+                for lane in &mut self.ids[size..] {
+                    lane.fill(0)
+                }
+            }
             let results = self.scorer.evaluate(&self.search, &self.ids);
 
             update.computed += size as u64;
             for (lane, result) in results.into_iter().take(size).enumerate() {
                 if let Some(value) = result {
+                    if let Some(groups) = &self.groups {
+                        groups.restore(&mut self.ids[lane]);
+                    }
                     changed |= self.record(lane, value)
                 } else {
                     update.failed += 1
                 }
             }
         }
-        update.idle = self.current.is_none() && self.pending.is_empty();
+        update.idle = self.current.is_none()
+            && self.pending.is_empty()
+            && self.groups.as_ref().is_none_or(|g| g.pending.is_empty());
         update.builds = changed.then(|| self.best.clone());
         update
     }

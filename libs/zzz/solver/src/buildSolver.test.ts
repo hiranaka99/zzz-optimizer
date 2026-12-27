@@ -683,3 +683,40 @@ test.runIf(process.env['ZZZ_WASM'] === '1')(
     }
   }
 )
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM ranks all 4+2, distinct 4+1+1, five-piece and six-piece ties exactly once',
+  async () => {
+    const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+    vi.stubGlobal('Worker', SolverWorker)
+    solver = createBuildSolver({ experimentalBackend: rustWasm })
+    const ts = createBuildSolver()
+    try {
+      const query = args({
+        setFilter4: ['AstralVoice', 'AstralVoice'],
+        discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+          disc(slot, 'BloodwingNocturne'),
+          disc(slot, 'AstralVoice'),
+          disc(slot, 'ChaoticMetal'),
+        ]),
+        numOfBuilds: 100,
+      })
+      for (const allowRainbow of [true, false]) {
+        const request = { ...query, allowRainbow }
+        const expected = await ts.findBuilds(request, () => {})
+        const updates: Progress[] = []
+        const builds = await solver.findBuilds(request, (p) => updates.push(p))
+        expect(builds).toStrictEqual(expected)
+        // 15 choices of off-slots. Each allows two matched pairs or
+        // four rainbow choices. A fifth match leaves one of six slots.
+        const total = allowRainbow ? 15 * 4 + 6 * 2 + 1 : 15 * 2
+        expect(builds).toHaveLength(total)
+        expect(updates.at(-1)).toMatchObject({ total, remaining: 0 })
+        for (const p of updates)
+          expect(p.computed + p.skipped + p.remaining).toBe(total)
+      }
+    } finally {
+      ts.cancel()
+    }
+  }
+)

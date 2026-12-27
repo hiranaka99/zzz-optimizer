@@ -264,3 +264,26 @@ test.runIf(process.env['ZZZ_WASM'] === '1')(
     })
   }
 )
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM matches grouped mixed Stunned states and active limits with explicit set filters',
+  async () => {
+    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
+    const target = frames(mix)
+    for (const allowRainbow of [true, false])
+      await expectWasmParity({
+        characterKey: key,
+        calc: sheet([], true, true),
+        target,
+        hitFrames: target,
+        statFilters: [limit],
+        setFilter2: ['BranchBladeSong', 'WoodpeckerElectro'],
+        setFilter4: ['InfernoMetal'],
+        allowRainbow,
+        wengines: [engine],
+        discsBySlot,
+        numWorkers: 1,
+        numOfBuilds: 8,
+      })
+  }
+)

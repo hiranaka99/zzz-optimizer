@@ -87,6 +87,35 @@ impl Node {
 }
 
 impl Graph {
+    /// Grouped preparation may remove identities, but cannot move constants
+    /// or flatten operations across the chosen arithmetic boundaries.
+    pub(crate) fn specialize(&mut self, slots: &crate::bounds::SlotRanges) {
+        self.fold(slots);
+        let mut ids = Vec::with_capacity(self.nodes.len());
+        for mut node in std::mem::take(&mut self.nodes) {
+            for arg in node.inputs_mut() {
+                *arg = ids[*arg]
+            }
+            let unit = if matches!(node, Node::Sum(_)) { 0. } else { 1. };
+            if let Node::Sum(args) | Node::Prod(args) = &mut node {
+                args.retain(|&id| !matches!(self.nodes[id], Node::Const(x) if x == unit));
+                if args.len() == 1 {
+                    ids.push(args[0]);
+                    continue;
+                }
+                if args.is_empty() {
+                    node = Node::Const(unit)
+                }
+            }
+            ids.push(self.nodes.len());
+            self.nodes.push(node);
+        }
+        for root in &mut self.roots {
+            *root = ids[*root]
+        }
+        self.compact();
+    }
+
     /// Pando simplifies again after projection. Flatten like operations first,
     /// then combine constants at the front. Keep identities separating a lone
     /// product from a surrounding sum (and vice versa) to protect its grouping.

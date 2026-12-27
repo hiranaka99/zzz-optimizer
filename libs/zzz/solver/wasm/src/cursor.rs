@@ -2,6 +2,7 @@ use crate::{
     Search, Work,
     bounds::{Range, SlotRanges},
     budget::Budgets,
+    grouped::Different,
 };
 
 /// Resumable depth-first traversal of one product. Traversal order is
@@ -10,6 +11,9 @@ pub(crate) struct Cursor {
     work: Work,
     order: Vec<usize>,
     suffix: Vec<u64>,
+    different: Option<Different>,
+    partners: Vec<u64>,
+    pair_depths: [usize; 2],
     steps: Vec<usize>,
     check_bounds: bool,
     ranges: SlotRanges,
@@ -22,6 +26,7 @@ pub(crate) struct Cursor {
 
 impl Cursor {
     pub fn new(
+        mut different: Option<Different>,
         work: Work,
         ranges: SlotRanges,
         order: Vec<usize>,
@@ -29,11 +34,31 @@ impl Cursor {
         values: &mut [Range],
         budgets: &Budgets,
     ) -> Self {
+        // A prefix before either off-slot contains every legal pair. In
+        // between them, multiply only by the partners of the chosen item.
+        // Neither the priority order nor a singleton changes this rule.
+        let mut pair_depths = [usize::MAX; 2];
+        let mut partners = vec![];
+        if let Some(pair) = &mut different {
+            pair_depths = pair
+                .slots
+                .map(|slot| order.iter().position(|&s| s == slot).unwrap());
+            if pair_depths[0] > pair_depths[1] {
+                pair_depths.swap(0, 1);
+                pair.slots.swap(0, 1);
+                pair.sets.swap(0, 1);
+            }
+            partners = pair.partners(&work).collect();
+        }
         let mut suffix = vec![0; order.len()];
         let mut remaining = 1;
         for (i, &slot) in order.iter().enumerate().rev() {
             suffix[i] = remaining;
-            remaining *= work.slots[slot].len() as u64;
+            if i == pair_depths[0] {
+                remaining *= partners.iter().sum::<u64>();
+            } else if i != pair_depths[1] {
+                remaining *= work.slots[slot].len() as u64;
+            }
         }
         // The worker keeps one cursor live. Invariant values remain in its
         // scratch buffer until this cursor finishes, even across slices.
@@ -61,6 +86,9 @@ impl Cursor {
             work,
             order,
             suffix,
+            partners,
+            pair_depths,
+            different,
             steps,
             check_bounds,
             original: ranges.clone(),
@@ -94,12 +122,26 @@ impl Cursor {
             let id = slot[self.positions[d]];
             self.positions[d] += 1;
             self.ids[i] = id;
+            let mut count = self.suffix[d];
+            if let Some(pair) = &self.different {
+                let [a, b] = pair.slots;
+                if i == b && pair.sets[0][self.ids[a]] == pair.sets[1][id] {
+                    continue;
+                }
+                let [first, second] = self.pair_depths;
+                if first <= d && d < second {
+                    count *= self.partners[self.positions[first] - 1];
+                    if count == 0 {
+                        continue;
+                    }
+                }
+            }
             if d + 1 == self.order.len() {
                 ids.copy_from_slice(&self.ids);
                 self.remaining -= 1;
                 return 0;
             }
-            if self.suffix[d] > 2 && slot.len() > 1 && self.check_bounds {
+            if count > 2 && slot.len() > 1 && self.check_bounds {
                 for (value, &stat) in self.ranges[i].iter_mut().zip(&search.candidates[i][id]) {
                     *value = Range::point(stat)
                 }
@@ -110,8 +152,8 @@ impl Cursor {
                     self.steps.iter().copied(),
                 );
                 if !search.feasible(values, cutoff) {
-                    self.remaining -= self.suffix[d];
-                    return self.suffix[d];
+                    self.remaining -= count;
+                    return count;
                 }
             }
             self.depth += 1;

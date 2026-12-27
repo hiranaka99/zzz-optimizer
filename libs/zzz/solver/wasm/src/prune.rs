@@ -89,7 +89,7 @@ impl Search {
             let mut values = vec![Range::UNKNOWN; self.graph.nodes.len()];
             self.graph
                 .bounds(&self.ranges(work), &mut values, &Default::default());
-            let dominated = self.prune_dominated(work, &values);
+            let dominated = self.prune_dominated(work, &values, None);
             if !folded && !filtered && !projected && !dominated {
                 break;
             }

@@ -6,6 +6,8 @@ mod coordinator;
 mod cursor;
 mod dominance;
 mod graph;
+mod grouped;
+pub use grouped::{Assignment, SetRules, WorkerInit};
 mod prune;
 mod score;
 mod worker;

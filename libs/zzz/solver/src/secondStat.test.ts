@@ -474,3 +474,23 @@ test.runIf(process.env['ZZZ_WASM'] === '1')(
     })
   }
 )
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM matches grouped teammate hits and the Second stat under both set rules',
+  async () => {
+    const { expectWasmParity } = await import('./wasmParityTestUtils.js')
+    for (const allowRainbow of [true, false])
+      await expectWasmParity({
+        ...searchArgs(),
+        allowRainbow,
+        setFilter4: ['AstralVoice'],
+        wengines: allowRainbow
+          ? [engine]
+          : [engine, otherEngine, { ...engine, id: 'copy' }],
+        numWorkers: 1,
+        numOfBuilds: 5,
+        secondStat: enerRegen,
+        hitFrames: severalHits,
+      })
+  }
+)

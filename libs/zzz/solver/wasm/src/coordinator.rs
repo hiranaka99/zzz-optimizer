@@ -1,8 +1,8 @@
-use crate::{Build, Search, Update, Work};
+use crate::{Assignment, Build, Search, SetRules, Update, Work, WorkerInit};
 
 pub struct CoordinatorState {
-    init: Search,
-    pending: Option<Work>,
+    init: WorkerInit,
+    pending: Option<Assignment>,
     progress: Progress,
     best: Vec<Build>,
 }
@@ -21,7 +21,7 @@ impl CoordinatorState {
         Self::prepare_with_basis(search, false)
     }
 
-    pub fn prepare_with_basis(mut search: Search, shared: bool) -> Result<Self, &'static str> {
+    fn validate(search: &Search) -> Result<(), &'static str> {
         if search.top_n == 0
             || search.candidates.is_empty()
             || search.minimum.is_empty()
@@ -29,6 +29,32 @@ impl CoordinatorState {
         {
             return Err("Invalid Search dimensions");
         }
+        Ok(())
+    }
+
+    pub fn prepare_grouped(
+        search: Search,
+        rules: SetRules,
+        shared: bool,
+    ) -> Result<Self, &'static str> {
+        Self::validate(&search)?;
+        let (init, assignment, total) = rules.prepare(search, shared)?;
+        let remaining = assignment.groups.iter().map(|g| g.count).sum();
+        Ok(Self {
+            init,
+            pending: (remaining > 0).then_some(assignment),
+            best: vec![],
+            progress: Progress {
+                remaining,
+                skipped: total - remaining,
+                total,
+                ..Default::default()
+            },
+        })
+    }
+
+    pub fn prepare_with_basis(mut search: Search, shared: bool) -> Result<Self, &'static str> {
+        Self::validate(&search)?;
         let total = search
             .candidates
             .iter()
@@ -70,8 +96,8 @@ impl CoordinatorState {
         }
         let remaining = pending.as_ref().map_or(0, Work::count);
         Ok(Self {
-            init: search,
-            pending,
+            init: search.into(),
+            pending: pending.map(Into::into),
             best: vec![],
             progress: Progress {
                 remaining,
@@ -82,11 +108,11 @@ impl CoordinatorState {
         })
     }
 
-    pub fn init_payload(&self) -> &Search {
+    pub fn init_payload(&self) -> &WorkerInit {
         &self.init
     }
 
-    pub fn next_assignment(&mut self, _worker: usize) -> Option<Work> {
+    pub fn next_assignment(&mut self, _worker: usize) -> Option<Assignment> {
         self.pending.take()
     }
 

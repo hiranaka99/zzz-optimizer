@@ -99,8 +99,9 @@ import { rustWasm } from '@genshin-optimizer/zzz/solver/wasm'
 const solver = createBuildSolver({ experimentalBackend: rustWasm })
 ```
 
-The Rust backend handles one worker with rainbow enabled and no four-piece
-filter. A two-piece filter remains a formula constraint. The worker supports
+The Rust backend handles one worker with grouped, rainbow and unrestricted
+Searches. Without a four-piece filter, rainbow uses the unrestricted product
+and a two-piece filter remains a formula constraint. The worker supports
 numeric reads, constants, sums, products, min, max, sumfrac, threshold, match,
 lookup and subscript. Interned strings and missing table entries retain their
 types through comparisons. ZZZ registers no JavaScript custom operations.
@@ -112,14 +113,24 @@ configurations share a basis chosen before filtering. The worker splits
 large products and bounds prefixes of smaller ones, including one-hot set
 bonuses. It evaluates four builds at a time with two WebAssembly f64x2
 vectors. Traversal can change, while addition and tie-breaking keep the
-original slot order. Grouped preparation and multi-worker dispatch are pending.
+original slot order.
+
+For grouped Searches the coordinator constructs legal products from numeric
+set IDs. Each assignment references shared slot lists and graphs specialized
+by set counts. Stat limits filter the union once. Dominance decisions are
+cached per list and direction signature, excluding distinct off-slots.
+Ordinary 4+2 groups choose affine columns using their original ranges before
+pruning. Rainbow partitions and multiple W-Engine configurations share a
+basis chosen across the eligible union. Workers count only compatible partners
+when skipping a prefix, regardless of traversal order. Deferred W-Engine
+expansion, product bounds and multi-worker dispatch are pending.
 
 The coordinator converts gear with the same stat helpers as TypeScript. It
 keeps string IDs in inventory order and sends numeric columns and a detached
-graph to `CoordinatorState::prepare`. The Postcard encoding in `src/wasm/codec.ts`
+graph to the Rust coordinator. The Postcard encoding in `src/wasm/codec.ts`
 follows the Rust field and variant order and preserves f64 bits. Keep both
-ends in sync when changing `Search`, `Node`, `Progress` or `Build`. Worker
-initialization, assignments and updates travel as opaque transferable buffers
+ends in sync when changing `Search`, `SetRules`, `Node`, `Progress` or `Build`.
+Worker initialization, assignments and updates travel as transferable buffers
 between Rust instances. The coordinator shares the compiled module by
 structured clone. No shared memory or special hosting headers are required.
 

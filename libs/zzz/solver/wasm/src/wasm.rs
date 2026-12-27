@@ -42,8 +42,12 @@ fn coordinator<R>(f: impl FnOnce(&mut CoordinatorState) -> R) -> R {
 
 #[unsafe(no_mangle)]
 pub fn prepare() -> bool {
-    let (search, shared) = receive();
-    match CoordinatorState::prepare_with_basis(search, shared) {
+    let (search, shared, rules) = receive();
+    let result = match rules {
+        Some(rules) => CoordinatorState::prepare_grouped(search, rules, shared),
+        None => CoordinatorState::prepare_with_basis(search, shared),
+    };
+    match result {
         Ok(state) => {
             send(state.init_payload());
             COORDINATOR.set(Some(state));
@@ -78,12 +82,17 @@ pub fn snapshot() {
 
 #[unsafe(no_mangle)]
 pub fn init() {
-    WORKER.set(Some(WorkerState::init(receive())));
+    WORKER.set(Some(WorkerState::init(receive::<crate::WorkerInit>())));
 }
 
 #[unsafe(no_mangle)]
 pub fn add_work() {
-    WORKER.with_borrow_mut(|state| state.as_mut().unwrap().add_work(receive()));
+    WORKER.with_borrow_mut(|state| {
+        state
+            .as_mut()
+            .unwrap()
+            .add_work(receive::<crate::Assignment>())
+    });
 }
 
 #[unsafe(no_mangle)]

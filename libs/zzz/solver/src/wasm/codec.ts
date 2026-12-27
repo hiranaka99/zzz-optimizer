@@ -1,8 +1,12 @@
 import { type AnyTagFree, traverse } from '@genshin-optimizer/pando/engine'
-import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
+import {
+  allDiscSetKeys,
+  allDiscSlotKeys,
+  type DiscSetKey,
+} from '@genshin-optimizer/zzz/consts'
 import { candidateConfig, type OptimizeRequest, readStats } from '../request'
 
-// The JS side only encodes (Search, shared basis) and decodes (Progress, Build[]).
+// The JS side only encodes (Search, shared basis, SetRules?) and decodes (Progress, Build[]).
 // Postcard uses unsigned varints for lengths/indices and little-endian f64
 // for every stat, constant, minimum and score, including infinities.
 class Writer {
@@ -50,8 +54,6 @@ const operations = {
 }
 
 export function encode(request: OptimizeRequest) {
-  if (!request.allowRainbow || request.setFilter4.length)
-    throw new Error('Rust WASM currently supports unrestricted Search only')
   if (request.numWorkers !== 1)
     throw new Error('Rust WASM currently supports one worker')
   const { nodes, minimum, topN, candidates } = candidateConfig(
@@ -153,6 +155,20 @@ export function encode(request: OptimizeRequest) {
     )
   )
   out.uint(Number(configs.size > 1))
+  const grouped = !request.allowRainbow || !!request.setFilter4.length
+  out.uint(Number(grouped))
+  if (grouped) {
+    const setIds = (sets: DiscSetKey[]) => {
+      out.uint(sets.length)
+      for (const set of sets) out.uint(allDiscSetKeys.indexOf(set))
+    }
+    out.uint(allDiscSlotKeys.length)
+    for (const slot of allDiscSlotKeys)
+      setIds(request.discsBySlot[slot].map((disc) => disc.setKey))
+    setIds(request.setFilter4)
+    setIds(request.setFilter2)
+    out.uint(Number(request.allowRainbow))
+  }
   return {
     bytes: new Uint8Array(out.view.buffer, 0, out.offset),
     names: candidates.map((slot) => slot.map((c) => c.id)),

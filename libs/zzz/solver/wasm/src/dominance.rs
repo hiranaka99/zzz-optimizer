@@ -137,7 +137,12 @@ impl Dominance {
 }
 
 impl Search {
-    pub(crate) fn prune_dominated(&self, work: &mut Work, values: &[Range]) -> bool {
+    pub(crate) fn prune_dominated(
+        &self,
+        work: &mut Work,
+        values: &[Range],
+        different: Option<[usize; 2]>,
+    ) -> bool {
         if !values[self.graph.roots[0]].lo.is_finite()
             || work.slots.iter().all(|s| s.len() <= self.top_n)
         {
@@ -146,6 +151,9 @@ impl Search {
         let proof = self.graph.dominance(values, self.candidates[0][0].len());
         let mut changed = false;
         for (i, slot) in work.slots.iter_mut().enumerate() {
+            if different.is_some_and(|pair| pair.contains(&i)) {
+                continue;
+            }
             changed |= proof.prune(slot, &self.candidates[i], self.top_n);
         }
         changed
