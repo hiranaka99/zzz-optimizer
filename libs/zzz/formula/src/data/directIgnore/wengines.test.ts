@@ -23,6 +23,24 @@ const cond = (
 
 // Values: HakushinData weapon/<id>.json (3.4), phase 1. Hooks: #378
 testDirectIgnores([
+  // 14130
+  {
+    source: 'Bellicose Blaze',
+    listed: ['Billy', 'cond_fire_aftershock_defIgn_', 2 * 0.15],
+    squad: () =>
+      anomalySquad({ key: 'Billy', stats: wengine('BellicoseBlaze') }),
+    extra: (on) => [
+      windswept,
+      cond('BellicoseBlaze', 'Billy', 'fire_aftershocks', on ? 2 : 0),
+    ],
+    // Neither Fire nor an Aftershock
+    direct: [
+      ['Billy', 'standardDmgInst', defGain(0.3)],
+      ['Billy', 'BasicAttackFullFirepower_0', defGain(0.3)],
+      ['Phoenix', 'standardDmgInst', 1],
+    ],
+    anomaly: anomalySquadHits('Billy', 'physical'),
+  },
   // 14163
   {
     source: 'Incarcerating Grip',

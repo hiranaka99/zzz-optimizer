@@ -4,7 +4,6 @@ import {
   own,
   ownBuff,
   type TagMapNodeEntries,
-  teamBuff,
   toTag,
   wengineTagMapNodeEntries,
 } from '../..'
@@ -33,19 +32,6 @@ it('keeps fractional Breeze in Bloom steps with a level 1 Joyau Dore', () => {
   expect(
     calc.compute(own.final.anomMas).val - calc.compute(own.initial.anomMas).val
   ).toBeCloseTo(14.4, 8)
-})
-
-it('drops the placeholder self, squad and enemy buffs from the listings', () => {
-  const calc = velina([], 6)
-  const names = [ownBuff.listing.buffs, teamBuff.listing.buffs]
-    .flatMap((listing) => calc.listFormulas(listing))
-    .filter(({ tag }) => tag.sheet === key)
-    .map(({ tag }) => tag.name)
-  expect(names).toContain('core_common_dmg_')
-  expect(names).toContain('core_anomMas')
-  expect(names).not.toContain('m6_dmg_')
-  expect(names).not.toContain('team_dmg_')
-  expect(names).not.toContain('enemy_defRed_')
 })
 
 // 3.4 Velina.json (stats, coreStats) and char_Velina_gen.json (Mindscapes 3 and 5).

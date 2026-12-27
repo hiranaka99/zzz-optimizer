@@ -44,26 +44,18 @@ function sheerForce(key: CharacterKey) {
 }
 
 describe('Rupture Sheer Force', () => {
-  it.each(rupture)('%s: initial ATK and HP feed initial Sheer Force', (key) => {
-    const s = sheerForce(key)
-    expect(s.initial).toBeCloseTo(0.3 * s.initialAtk + 0.1 * s.initialHp)
-  })
-
   it.each(rupture)(
-    '%s: in-combat ATK and HP feed combat Sheer Force',
+    'converts %s’s initial and in-combat ATK and HP to Sheer Force',
     (key) => {
       const s = sheerForce(key)
+      expect(s.initial).toBeCloseTo(0.3 * s.initialAtk + 0.1 * s.initialHp)
       expect(s.combat).toBeCloseTo(
         0.3 * (s.finalAtk - s.initialAtk) + 0.1 * (s.finalHp - s.initialHp),
         10
       )
+      expect(s.final).toBeCloseTo(0.3 * s.finalAtk + 0.1 * s.finalHp, 10)
     }
   )
-
-  it.each(rupture)('%s: final Sheer Force is 30% ATK + 10% HP', (key) => {
-    const s = sheerForce(key)
-    expect(s.final).toBeCloseTo(0.3 * s.finalAtk + 0.1 * s.finalHp, 10)
-  })
 
   it('gives other specialties no Sheer Force', () => {
     const s = sheerForce('Jane')

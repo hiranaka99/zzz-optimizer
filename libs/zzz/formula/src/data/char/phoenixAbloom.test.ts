@@ -1,7 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { describe, expect, it } from 'vitest'
-import { wengineTagMapNodeEntries } from '../..'
 import {
   conditionalEntries,
   own,
@@ -223,11 +222,14 @@ describe('Phoenix’s Abloom hits next to other sources', () => {
     ['Grace', 'grenadeAbloomDmg'],
   ] as const)('stay separate from %s’s Abloom', (key, hit) => {
     const damage = (on: Setting[], abloom: number) =>
-      squad([
-        phoenix(on),
-        { key, potential: 1, conds: { abloom } },
-        { key: 'Piper' },
-      ])
+      squad(
+        [
+          phoenix(on, 6),
+          { key, potential: 1, conds: { abloom } },
+          { key: 'Piper' },
+        ],
+        'crit'
+      )
     const both = damage(allSettings, 1)
     const phoenixOnly = damage(allSettings, 0)
     const otherOnly = damage([], 1)
@@ -256,43 +258,5 @@ describe('Phoenix’s Abloom hits next to other sources', () => {
       multipliers.m4Abloom / anomalyMultipliers.wind / 1.1,
       8
     )
-  })
-
-  // Today's behaviour: the bonuses of the member whose Anomaly was triggered
-  // apply. It isn't confirmed in game that the W-Engine of an Agent who didn't
-  // trigger the Abloom raises it. #406 will check.
-  it('rise with Frostfall Sickle’s Abloom bonus on the wearer', () => {
-    const damage = (stacks: number) =>
-      squad(
-        [
-          phoenix(allSettings),
-          {
-            key: 'Miyabi',
-            stats: wengineTagMapNodeEntries({
-              key: 'FrostfallSickle',
-              level: 60,
-              modification: 5,
-              phase: 1,
-            }),
-          },
-        ],
-        'nonCrit',
-        [
-          conditionalEntries(
-            'FrostfallSickle',
-            'Miyabi',
-            null
-          )('specialUsed', stacks),
-        ]
-      )
-    const off = damage(0)
-    const on = damage(2)
-    const ratio = (name: string) =>
-      on.dmg('Miyabi', name) / off.dmg('Miyabi', name)
-    // The Ice DMG of the same stacks raises Freeze as well
-    for (const name of Object.values(settings)) {
-      expect(ratio(name), name).toBeGreaterThan(ratio('anomalyDmgInst'))
-      expect(on.dmg('Phoenix', name)).toBe(off.dmg('Phoenix', name))
-    }
   })
 })

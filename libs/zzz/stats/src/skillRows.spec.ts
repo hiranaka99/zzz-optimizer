@@ -4,82 +4,25 @@ import {
   getCharactersDetailedJSONData,
   hakushinSkillMap,
 } from '@genshin-optimizer/zzz/dm'
-import type { SkillHit, SkillParam } from './char'
+import type { SkillHit } from './char'
 import { getCharactersData } from './executors/gen-stats/src/characterData'
 import jane from './mappedStats/char/maps/Jane'
 import soldier0Anby from './mappedStats/char/maps/Soldier0Anby'
 
 const characters = getCharactersData()
-const { Lucy, Piper, Soukaku, Trigger, YeShunguang, Zhao } = characters
 
-/** [DMG Lv. 1, DMG growth, Daze Lv. 1, Daze growth, Anomaly Buildup] */
-type Values = [number, number, number, number, number]
-const values = (hit: SkillHit): Values => [
-  hit.DamagePercentage,
-  hit.DamagePercentageGrowth,
-  hit.StunRatio,
-  hit.StunRatioGrowth,
-  hit.AttributeInfliction,
-]
+const fields = [
+  'DamagePercentage',
+  'DamagePercentageGrowth',
+  'StunRatio',
+  'StunRatioGrowth',
+  'AttributeInfliction',
+] as const
+const values = (hit: SkillHit) => fields.map((field) => hit[field])
 
-// Rows and raw values from 3.4 HakushinData c89ce79, character/<id>.json. The
-// game shows no Anomaly Buildup: it is assumed to follow the row's expression.
-it.each<[string, SkillParam[], Values[]]>([
-  [
-    'half of 1281010 for one Engine Spin',
-    Piper.skillParams.special['EXSpecialAttackEngineSpin'],
-    [[0.9355, 0.0855, 0.548, 0.025, 80.625]],
-  ],
-  [
-    'half of 1131011 for one Fanning Mosquitoes attack',
-    Soukaku.skillParams.special['EXSpecialAttackFanningMosquitoes'],
-    [
-      [1.312, 0.1195, 1.129, 0.0515, 122.035],
-      [1.021, 0.093, 0.879, 0.04, 94.91],
-    ],
-  ],
-  [
-    'two shots for Harmonizing Shot',
-    Trigger.skillParams.basic['BasicAttackHarmonizingShot'],
-    [[0.958, 0.088, 0.718, 0.034, 21.72]],
-  ],
-  [
-    'three shots for Harmonizing Shot - Tartarus',
-    Trigger.skillParams.basic['BasicAttackHarmonizingShotTartarus'],
-    [
-      [0.678, 0.063, 0.51, 0.024, 61.47],
-      [0.452, 0.042, 0.34, 0.016, 40.98],
-    ],
-  ],
-  [
-    'one and six Sword Force for Soaring Light',
-    YeShunguang.skillParams.special[
-      'EXSpecialAttackEnlightenedMindSoaringLight'
-    ],
-    [
-      [
-        1.76333333333, 0.160333333333, 0.180333333333, 0.00833333333333,
-        32.7766666667,
-      ],
-      [10.58, 0.962, 1.082, 0.05, 196.66],
-    ],
-  ],
-  [
-    'one of seven blades for Cloudstream Sword Will',
-    YeShunguang.skillParams.basic['BasicAttackCloudstreamSwordWill'],
-    [[0.166714285714, 0.0152857142857, 0.0524285714286, 0.00242857142857, 0]],
-  ],
-  [
-    'the full skill when a row divides and multiplies by the same number',
-    Lucy.skillParams.chain['ChainAttackGrandSlam'],
-    [[4.924, 0.448, 0.934, 0.043, 292.8]],
-  ],
-])('takes %s', (_, hits, expected) => {
-  expect(hits.map(values)).toEqual(expected)
-})
-
+// 3.4 HakushinData c89ce79, character/1341.json, rows 1341014 and 1341023.
 it('sums the skills of a combined row and keeps each part', () => {
-  const [ultimate] = Zhao.skillParams.chain['UltimateBunnyBarrage']
+  const [ultimate] = characters.Zhao.skillParams.chain['UltimateBunnyBarrage']
   expect(values(ultimate)).toEqual([21.873, 1.989, 2.017, 0.093, 183.36])
   expect(ultimate.parts?.map(values)).toEqual([
     [17.498, 1.591, 1.614, 0.074, 146.66],
@@ -172,39 +115,41 @@ function evaluate(
   return new Function(`return ${arithmetic}`)() as number
 }
 
+// Check each expression against a matching hit. This does not check the
+// exact number or order of hits, or the Potential Lv. 0 replacements tested above.
+// The game shows only DMG and Daze. As in characterData.ts, we assume
+// Anomaly Buildup follows the same expression.
 it.each(allCharacterKeys)(
-  'matches every DMG and Daze row on the in-game skill screen of %s',
+  'matches DMG, Daze and Anomaly Buildup for every skill row of %s',
   (key) => {
     const { skills } = getCharactersDetailedJSONData()[key]
     const missing: string[] = []
     for (const [skill, { Description }] of Object.entries(skills))
       for (const { Name, Param, Potential } of Description) {
-        if (Potential.includes(0)) continue
+        if (Potential.includes(0) || !Param?.length) continue
         // Left out of the generated stats on purpose
         if (key === 'Nicole' && Name === 'Dash Attack: Do As I Please') continue
         const hits =
           characters[key].skillParams[
             hakushinSkillMap[skill as keyof typeof skills]
           ][nameToKey(Name)]
-        for (const { Name: row, Desc, Param: data, Potential } of Param ?? []) {
+        // DMG and Daze can describe the same hit. Within either list, two
+        // equal rows (e.g. Interlude) must still match two distinct hits.
+        const dmg = hits.slice()
+        const daze = hits.slice()
+        for (const { Name: row, Desc, Param: data, Potential } of Param) {
           if (Potential.includes(0) || !Object.keys(data ?? {}).length) continue
-          const daze = Desc.includes('Prop:1002')
-          const [base, growth] = (
-            daze
-              ? (['StunRatio', 'StunRatioGrowth'] as const)
-              : (['DamagePercentage', 'DamagePercentageGrowth'] as const)
-          ).map((field) => [
-            field,
-            evaluate(Desc, (skillId) => data![skillId][field]),
-          ]) as [keyof SkillHit, number][]
-          if (
-            !hits.some((hit) =>
-              [base, growth].every(
-                ([field, value]) => Math.abs(hit[field] - value) < 1e-10
-              )
+          const candidates = /Prop:\s*1002/.test(Desc) ? daze : dmg
+          const expected = fields.map((field) =>
+            evaluate(Desc, (skillId) => data![skillId][field])
+          )
+          const index = candidates.findIndex((hit) =>
+            fields.every(
+              (field, i) => Math.abs(hit[field] - expected[i]) < 1e-10
             )
           )
-            missing.push(`${Name} / ${row}`)
+          if (index < 0) missing.push(`${Name} / ${row}`)
+          else candidates.splice(index, 1)
         }
       }
     expect(missing).toEqual([])

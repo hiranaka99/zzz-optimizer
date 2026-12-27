@@ -100,7 +100,7 @@ it('adds the Windbite multiplier from Velina’s Core to both Fire Vortex listin
   }
 })
 
-// #141 full-duration examples. Level 1 ATK × AP/100 from the 3.4 generated
+// #141 full-duration examples. Level 1, no DEF. ATK × AP/100 from the 3.4 generated
 // stats/Data/Characters files, with Tea Party separate from the multiplier.
 // https://upload-os-bbs.hoyolab.com/upload/2026/06/16/306023932/bdb5237a85e11276d30e601dcc5f420f_2862057778100771986.png
 it.each([
@@ -109,52 +109,31 @@ it.each([
   ['Nicole', 'ether', 93 * 0.93, 1, 19, 20.5],
   ['Piper', 'physical', 109 * 1.18, 1.1, 8.75, 10.25],
   ['Soukaku', 'ice', 96 * 0.96, 1, 13.75, 15.25],
+  // Run D supports 15× for fresh Frost. Aged Frost was not measured.
+  // https://github.com/hiranaka99/zzz-optimizer/issues/285#issuecomment-7867770969
+  // #273: Miyabi triggered Frost Vortex while Velina was off field.
+  // Spending two Windbite raised the displayed hit from 452,515 to 497,767.
+  // https://github.com/hiranaka99/zzz-optimizer/issues/273#issuecomment-7890698770
   ['Miyabi', 'frost', 127 * 1.48, 1.1, 15, 16.5],
 ] as const)(
   'uses %s’s buildup and Velina’s Tea Party on both %s listings in either order',
   (contributor, attr, factor, tea, ordinary, spent) => {
+    const target = `vortexDmgInst_${attr}`
     for (const windFirst of [true, false]) {
       for (const spend of [true, false]) {
         const damage = squad(contributor, { spend, windFirst })
+        const expected = factor * tea * (spend ? spent : ordinary)
+        if (contributor === 'Miyabi' && spend && windFirst)
+          expect(damage.optimized(contributor, target)).toBeCloseTo(expected, 6)
         for (const key of ['Velina', contributor] as const) {
-          expect(damage(key, `vortexDmgInst_${attr}`)).toBeCloseTo(
-            factor * tea * (spend ? spent : ordinary),
-            8
-          )
+          expect(damage(key, target)).toBeCloseTo(expected, 8)
         }
       }
     }
   }
 )
 
-// 3.4 capture in #273: Velina applied Windswept, then stayed off field while
-// Miyabi landed every triggering Frost Anomaly. The Vortex that spent two
-// Windbite rose from 452,515 to 497,767 and the next returned to 452,515.
-// Compared with the same run's ordinary Vortex, the ratio matches Core F's
-// additive 1.5 (15 to 16.5). A Velina-only trigger would have left 452,515.
-// https://github.com/hiranaka99/zzz-optimizer/issues/273#issuecomment-7890698770
-it('adds the Windbite multiplier when Miyabi triggers Vortex on Velina’s Wind', () => {
-  const ordinaryShown = 452515
-  const spentShown = 497767
-  const ordinary = squad('Miyabi', { windFirst: true })
-  const spent = squad('Miyabi', { windFirst: true, spend: true })
-  for (const key of ['Velina', 'Miyabi'] as const) {
-    const before = ordinary(key, 'vortexDmgInst_frost')
-    const after = spent(key, 'vortexDmgInst_frost')
-    expect(after / before).toBeCloseTo(16.5 / 15, 8)
-    // 452,515 × 1.1 = 497,766.5, shown as 497,767. Both shown numbers are
-    // rounded, so allow one point.
-    expect(
-      Math.abs((ordinaryShown * after) / before - spentShown)
-    ).toBeLessThanOrEqual(1)
-    expect(ordinary.optimized(key, 'vortexDmgInst_frost')).toBeCloseTo(
-      before,
-      6
-    )
-    expect(spent.optimized(key, 'vortexDmgInst_frost')).toBeCloseTo(after, 6)
-  }
-})
-
+// Five seconds left vs fresh Burn: https://www.hoyolab.com/article/45484490
 // 3.4 Velina_Talent_01, Velina_MathSkill and Velina_Talent_02. Synthetic
 // 30% Fire RES isolates the 20-point ignore from the Anomaly DMG bonus.
 it.each([

@@ -125,7 +125,10 @@ it('changes only Velina’s Windswept, even if Roxy marked the enemy or both did
   const both = squad(6, members, 16, team)
   const roxy = squad(6, ['Roxy'], 16, team)
   const hit = 'anomalyDmgInst'
-  expect(both('Velina', hit)).toBeGreaterThan(base('Velina', hit))
+  // M2 Tea Party and M6's stored bonus add together. Excluding Disorder
+  // is inferred from the Wind check. No M6 store was measured.
+  // https://github.com/hiranaka99/zzz-optimizer/issues/276#issuecomment-7885215317
+  expect(both('Velina', hit) / base('Velina', hit)).toBeCloseTo(1.65 / 1.25, 6)
   expect(roxy('Velina', hit)).toEqual(both('Velina', hit))
   for (const [key, name] of [
     ['Roxy', hit],

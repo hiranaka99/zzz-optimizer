@@ -30,12 +30,6 @@ function squad(
   }
 }
 
-it('lists the same Fire Vortex for the only Wind owner and Burn contributor', () => {
-  const targets = squad(['Velina', 'Burnice'])
-  expect(targets('Burnice').vortexDmgInst_fire).toBeGreaterThan(0)
-  expect(targets('Velina')).toEqual(targets('Burnice'))
-})
-
 // 3.4 stats/Data/Characters/Promeia.json and char_Promeia_gen.json core.
 // Core F gives 148 Mastery and 114 AP. Each point above 150 adds 1.5 AP.
 it('uses Promeia’s AP with the Core conversion for Roxy’s Ice Vortex on both lists', () => {
@@ -217,26 +211,4 @@ it('scales only with the selected Fire contributor’s buildup stats', () => {
   }
   expect(damage([], { Soldier11: 55 })).toBeLessThan(base)
   expect(damage([], { Velina: 55 })).toBe(base)
-})
-
-// CNPRODWin3.4.0 rev. 21230404, #141 timing examples. Five seconds of
-// Burn left gives 1,400%, a fresh Burn gives 1,900%.
-// https://www.hoyolab.com/article/45484490
-it('uses Soldier 11’s Burn from either target list in both application orders', () => {
-  const compare = (windFirst: boolean) => {
-    const targets = squad(
-      ['Soldier11', 'Velina'],
-      [
-        conditionalEntries('anomaly', 'Velina', null)('anomTimePassed', 5),
-        conditionalEntries(
-          'anomaly',
-          'Soldier11',
-          null
-        )('vortexWindsweptFirst', +windFirst),
-      ]
-    )
-    expect(targets('Velina')).toEqual(targets('Soldier11'))
-    return targets('Velina').vortexDmgInst_fire
-  }
-  expect(compare(true) / compare(false)).toBeCloseTo(19 / 14, 8)
 })

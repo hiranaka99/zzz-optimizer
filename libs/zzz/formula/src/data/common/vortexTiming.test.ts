@@ -74,23 +74,6 @@ function timingCalculator(
   ).withTag({ src: key, dst: key })
 }
 
-// ZZZ 3.4, #141 multiplier table. At level 1 with neutral factors and no DEF,
-// final DMG is the listed multiple of each contributor's ATK × AP / 100.
-// ATK and AP from libs/zzz/stats/Data/Characters/<key>.json.
-// Run D confirms Miyabi can trigger Vortex and supports 15× for fresh
-// Frost, distinct from Ice. It does not measure aged Frost.
-// https://github.com/hiranaka99/zzz-optimizer/issues/285#issuecomment-7867770969
-it.each([
-  ['Soldier11', 'fire', 128 * 0.93 * 19],
-  ['Anby', 'electric', 95 * 0.93 * 19],
-  ['Nicole', 'ether', 93 * 0.93 * 19],
-  ['Piper', 'physical', 109 * 1.18 * 8.75],
-  ['Soukaku', 'ice', 96 * 0.96 * 13.75],
-  ['Miyabi', 'frost', 127 * 1.48 * 15],
-] as const)('uses the full duration for %s’s %s Vortex', (key, attr, dmg) => {
-  expect(squad(key)(`vortexDmgInst_${attr}`)).toBeCloseTo(dmg, 8)
-})
-
 // ZZZ 3.4, Burnice.json (level 1 ATK and AP, 3 s extension). Use times
 // within the observed tick intervals, counting the application as tick 1.
 // https://github.com/hiranaka99/zzz-optimizer/issues/285#issuecomment-7867443041

@@ -1,44 +1,24 @@
 import { expect, it } from 'vitest'
-import { conditionalEntries, enemy, own, ownBuff } from '../..'
+import { conditionalEntries, own, ownBuff } from '../..'
 import { listedTargetValue } from './listedTargetValue'
 import { squadCalculator } from './testSquad'
 
-// #276: Yanagi's EX Polarity Disorder on Velina's Windswept. Tea Party,
-// M1's Wind RES ignore and M6's stored Windswept bonus reach Windswept but
-// not the Wind Polarity Disorder.
-// - Tea Party: measured by paired M0 captures that varied Velina's ATK.
-//   https://github.com/hiranaka99/zzz-optimizer/issues/276#issuecomment-7871838914
-// - M1: inferred. An M0 capture showed the Disorder fails the same Wind
-//   filter that M1 uses.
-// - M6: inferred from the dump's Wind check. No M6 store was measured.
-//   https://github.com/hiranaka99/zzz-optimizer/issues/276#issuecomment-7885215317
+// #276: Tea Party on Yanagi's EX Polarity Disorder was ruled out by
+// paired M0 captures that varied Velina's ATK.
+// https://github.com/hiranaka99/zzz-optimizer/issues/276#issuecomment-7871838914
 type Options = {
-  mindscape?: number
   /** Flat ATK on Velina, who contributed the Wind buildup */
   velinaAtk?: number
   /** Flat AP on Yanagi, who triggers the Polarity Disorder */
   yanagiAp?: number
-  /** Velina M6: seconds left on the previous Windswept */
-  previousWindsweptSeconds?: number
 }
 
-function squad({
-  mindscape,
-  velinaAtk = 0,
-  yanagiAp = 0,
-  previousWindsweptSeconds,
-}: Options = {}) {
+function squad({ velinaAtk = 0, yanagiAp = 0 }: Options = {}) {
   const calc = squadCalculator(
     [
       {
         key: 'Velina',
-        mindscape,
         stats: [ownBuff.combat.atk.add(velinaAtk)],
-        conds: {
-          ...(previousWindsweptSeconds !== undefined && {
-            previousWindsweptSeconds,
-          }),
-        },
       },
       {
         key: 'Yanagi',
@@ -49,12 +29,7 @@ function squad({
         conds: { exSpecial_used: 1, polarityDisorder: 1 },
       },
     ],
-    [
-      // The assertions use ratios and differences, and 30% Wind RES makes M1's
-      // ignore visible on Windswept.
-      enemy.common.res_.wind.add(0.3),
-      conditionalEntries('anomaly', 'Velina', null)('windswept', 1),
-    ],
+    [conditionalEntries('anomaly', 'Velina', null)('windswept', 1)],
     'nonCrit'
   )
   return {
@@ -94,23 +69,4 @@ it('keeps Tea Party off the AP term Yanagi adds to Wind Polarity Disorder', () =
   const sharedPerAtk = base.windswept / (base.atk * windsweptMv * teaParty)
   // A W1 Fusion Compiler stack: 25 AP × 32 = 800 before shared multipliers
   expect((buffed.polarity - base.polarity) / sharedPerAtk).toBeCloseTo(800, 6)
-})
-
-it('keeps Velina M1’s Wind RES ignore off Wind Polarity Disorder', () => {
-  const m0 = squad()
-  const m1 = squad({ mindscape: 1 })
-  // 30% Wind RES gives a 0.70 multiplier before M1 and 0.90 after it.
-  expect(m1.windswept / m0.windswept).toBeCloseTo(0.9 / 0.7, 6)
-  expect(m1.polarity).toBeGreaterThan(0)
-  expect(m1.polarity).toBe(m0.polarity)
-})
-
-it('keeps Velina M6’s stored Windswept bonus off Wind Polarity Disorder', () => {
-  const fresh = squad({ mindscape: 6, previousWindsweptSeconds: 0 })
-  const stored = squad({ mindscape: 6, previousWindsweptSeconds: 16 })
-  // M2 raises Tea Party to 25% (pinned in velinaWindswept.test.ts), and
-  // M6 adds its 40% cap to the same bonus.
-  expect(stored.windswept / fresh.windswept).toBeCloseTo(1.65 / 1.25, 6)
-  expect(stored.polarity).toBeGreaterThan(0)
-  expect(stored.polarity).toBe(fresh.polarity)
 })

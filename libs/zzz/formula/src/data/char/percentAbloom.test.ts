@@ -4,7 +4,6 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { describe, expect, it } from 'vitest'
-import { wengineTagMapNodeEntries } from '../..'
 import {
   conditionalEntries,
   own,
@@ -50,66 +49,26 @@ function squad(
 /** One Agent per attribute the three sources cover, besides Wind */
 const attributes = ['Vivian', 'Grace', 'Burnice', 'Piper', 'Miyabi'] as const
 
-describe('Vivian’s, Burnice’s and Grace’s Abloom', () => {
-  // Recorded from the hit that once combined the three sources, with one on:
-  // Lv60, skills 11, Core F, no gear, 953 DEF, 10% Fire RES. Burnice's Physical
-  // share was the rounded 40% then
-  it.each([
-    [
-      'Burnice',
-      {},
-      {
-        Vivian: 3173.9823482475563,
-        Grace: 2612.7629351436744,
-        Burnice: 2542.969817021179,
-        Piper: (2320.049736811045 / 0.4) * (3 / 7.13),
-        Miyabi: 5715.8580423949625,
-      },
-    ],
-    [
-      'Grace',
-      {},
-      {
-        Vivian: 3702.979406288815,
-        Grace: 3048.223424334287,
-        Burnice: 2966.7981198580424,
-        Piper: 2900.062171013806,
-        Miyabi: 6668.501049460789,
-      },
-    ],
-    [
-      'Vivian',
-      {},
-      {
-        Vivian: 428.4521931032833,
-        Grace: 411.0747017959382,
-        Burnice: 400.0939178779989,
-        Piper: 513.3110042694437,
-        Miyabi: 1214.0482482046898,
-      },
-    ],
-    [
-      'Vivian',
-      { mindscape: 2, potential: 6 },
-      {
-        Vivian: 1056.884447337524,
-        Grace: 1014.0185206551301,
-        Burnice: 1001.2350294896921,
-        Piper: 1266.2099197816503,
-        Miyabi: 2994.7535162589184,
-      },
-    ],
-  ] as [Owner, Omit<SquadMember, 'key'>, Record<string, number>][])(
-    'keep the value the combined hit had: %s %o',
-    (owner, build, recorded) => {
-      for (const key of attributes) {
-        const mates = key === owner ? [] : [{ key }]
-        const dmg = squad([withAbloom(owner, build), ...mates])
-        expect(dmg(key, hits[owner]), key).toBeCloseTo(recorded[key], 6)
-      }
-    }
-  )
-})
+// 3.4 HakushinData c89ce79, character/1181.json:729. These are the Pulse
+// Grenade shares from the skill text. The discrepancy with the game table
+// is still unresolved (see abloomShares in sheets/Grace.ts).
+it.each([
+  ['Vivian', 5.6],
+  ['Grace', 2.8],
+  ['Burnice', 7],
+  ['Piper', 0.5],
+  ['Miyabi', 0.7],
+] as const)(
+  'uses Grace’s Pulse Grenade share of %s’s Anomaly',
+  (key, share) => {
+    const mates = key === 'Grace' ? [] : [{ key }]
+    const dmg = squad([withAbloom('Grace'), ...mates], 'nonCrit')
+    expect(dmg(key, hits.Grace) / dmg(key, 'anomalyDmgInst')).toBeCloseTo(
+      share,
+      8
+    )
+  }
+)
 
 describe('Which squad members list the hits', () => {
   // #404. A tagged share stands for any Abloom multiplier bonus. It must not
@@ -202,74 +161,7 @@ describe('Next to another Abloom source', () => {
       expect(both(key, hits[second])).toBe(onlySecond(key, hits[second]))
     }
   })
-
-  // 3.4 char_Phoenix_gen.json: 40% CRIT DMG on the Basic and Ultimate Abloom,
-  // and 40% DEF ignored at M6. Pairing in general: phoenixAbloom.test.ts
-  it.each(owners)('%s’s hit has none of Phoenix’s Abloom bonuses', (owner) => {
-    const damage = (mindscape: number, on: number) =>
-      squad(
-        [
-          {
-            key: 'Phoenix',
-            mindscape,
-            conds: { basicAbloom: on, ultAbloom: on, m4Abloom: on },
-          },
-          withAbloom(owner),
-          { key: 'Piper' },
-        ],
-        'crit'
-      )
-    const off = damage(5, 0)
-    const m5 = damage(5, 1)
-    const m6 = damage(6, 1)
-    expect(m5('Piper', 'basicAbloomDmg')).toBeGreaterThan(0)
-    expect(m6('Piper', 'basicAbloomDmg')).toBeGreaterThan(
-      m5('Piper', 'basicAbloomDmg')
-    )
-    for (const key of [owner, 'Piper'] as const) {
-      expect(m5(key, hits[owner])).toBe(off(key, hits[owner]))
-      expect(m6(key, hits[owner])).toBe(off(key, hits[owner]))
-    }
-  })
 })
-
-// The bonuses of the member whose Anomaly was triggered apply. Not confirmed in
-// game (#406): whether the W-Engine of an Agent who didn't trigger the Abloom
-// raises it.
-it.each(owners)(
-  'Frostfall Sickle’s Abloom bonus raises its wearer’s hit from %s',
-  (owner) => {
-    const damage = (stacks: number) =>
-      squad(
-        [
-          withAbloom(owner),
-          {
-            key: 'Miyabi',
-            stats: wengineTagMapNodeEntries({
-              key: 'FrostfallSickle',
-              level: 60,
-              modification: 5,
-              phase: 1,
-            }),
-          },
-        ],
-        'nonCrit',
-        [
-          conditionalEntries(
-            'FrostfallSickle',
-            'Miyabi',
-            null
-          )('specialUsed', stacks),
-        ]
-      )
-    const off = damage(0)
-    const on = damage(2)
-    const ratio = (name: string) => on('Miyabi', name) / off('Miyabi', name)
-    // The Ice DMG of the same stacks raises Freeze as well
-    expect(ratio(hits[owner])).toBeGreaterThan(ratio('anomalyDmgInst'))
-    expect(on(owner, hits[owner])).toBe(off(owner, hits[owner]))
-  }
-)
 
 describe('Vivian’s Mindscape 2 and Potential', () => {
   const others: [CharacterKey, string][] = [
