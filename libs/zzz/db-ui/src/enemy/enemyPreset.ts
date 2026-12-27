@@ -13,7 +13,7 @@ export const resKeys = [
   'dazeRes_',
   'anomBuildupRes_',
 ] as const satisfies EnemyResKey[]
-const isResKey = (q: string): q is EnemyResKey =>
+export const isResKey = (q: string): q is EnemyResKey =>
   resKeys.includes(q as EnemyResKey)
 
 /** What a preset gives for an Attribute. It has no RES for Lumiflux. */

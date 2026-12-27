@@ -1,7 +1,11 @@
 import { useBoolState } from '@genshin-optimizer/common/react-util'
 import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import { objKeyMap } from '@genshin-optimizer/common/util'
-import { type CharacterKey, isWengineKey } from '@genshin-optimizer/zzz/consts'
+import {
+  type CharacterKey,
+  isDiscSetKey,
+  isWengineKey,
+} from '@genshin-optimizer/zzz/consts'
 import {
   defaultOptConfig,
   type FilterField,
@@ -41,7 +45,6 @@ import {
   useRef,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { isDiscSheet } from '../assumptions'
 import { useTargetAgent } from '../targetChoice'
 
 const focusRing = { outline: '2px solid white', outlineOffset: -3 }
@@ -77,7 +80,7 @@ export function useRestoreDefaults(kind: FilterKind) {
 /** Whether a conditional is on for this agent, on the sheets a dialog shows. */
 export function isActiveFor(agent: CharacterKey, kind: FilterKind) {
   const isSheet: (sheet: string) => boolean =
-    kind === 'disc' ? isDiscSheet : isWengineKey
+    kind === 'disc' ? isDiscSetKey : isWengineKey
   return ({ sheet, src, condValue }: TeamConditional) =>
     !!condValue && src === agent && isSheet(sheet)
 }

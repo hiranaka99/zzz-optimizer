@@ -1,3 +1,4 @@
+import { useStableValue } from '@genshin-optimizer/common/react-util'
 import { notEmpty, objKeyMap } from '@genshin-optimizer/common/util'
 import type {
   CalcMeta,
@@ -258,12 +259,6 @@ const wengineStats = ({ key, level, modification, phase }: IWengine) => ({
   modification,
   phase,
 })
-
-function useStableValue<Value>(value: Value) {
-  const key = JSON.stringify(value)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the serialized value defines equality across records.
-  return useMemo(() => value, [key])
-}
 
 // A disc shared by several builds can move or be locked without changing
 // any of the stats its calculator sees. Always subscribe to the current IDs.

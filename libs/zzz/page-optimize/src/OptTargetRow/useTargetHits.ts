@@ -21,7 +21,7 @@ function useMissingHits() {
   const key = useSetupOwner()!
   const { list, recommended } = useResolvedOptTarget()
   const saved = useTeamSlice(key, savedCount)
-  if (!saved || saved.hits + saved.missing <= 1) return 0
+  if (saved.hits + saved.missing <= 1) return 0
   return saved.missing + saved.hits - (recommended ? 0 : list.length)
 }
 const savedCount = (team: Team) => ({

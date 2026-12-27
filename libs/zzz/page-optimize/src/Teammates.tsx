@@ -16,6 +16,7 @@ import {
   specialtyDefIcon,
 } from '@genshin-optimizer/zzz/assets/common'
 import type { CharacterKey, DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import { teamCharacterKeys } from '@genshin-optimizer/zzz/db'
 import {
   useCharacter,
   useCharacterContext,
@@ -63,16 +64,8 @@ const EXTRA_TEAMMATE_SLOTS = [1, 2] as const
 export function TeammatesSection() {
   const { database } = useDatabaseContext()
   const { key: mainCharacterKey } = useCharacterContext()!
-  const teammates = useTeamSlice(mainCharacterKey, (team) =>
-    team.teammates.map((mate) => mate.characterKey)
-  )!
+  const teammates = useTeamSlice(mainCharacterKey, teamCharacterKeys)
   const [pickingSlot, setPickingSlot] = useState<1 | 2>()
-  const setTeammate = useCallback(
-    (teammateKey: CharacterKey | null, slot: 1 | 2) => {
-      database.teams.setTeammate(mainCharacterKey, teammateKey, slot - 1)
-    },
-    [mainCharacterKey, database.teams]
-  )
 
   return (
     <Box
@@ -91,7 +84,7 @@ export function TeammatesSection() {
             if (pickingSlot) {
               // An outdated tab would add them to its roster in memory only.
               if (ck && database.isCurrent()) database.chars.getOrCreate(ck)
-              setTeammate(ck, pickingSlot)
+              database.teams.setTeammate(mainCharacterKey, ck, pickingSlot - 1)
             }
             setPickingSlot(undefined)
           }}

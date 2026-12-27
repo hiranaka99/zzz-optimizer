@@ -108,7 +108,7 @@ function BangbooLevels({ bangboo, teamKey }: SlotProps) {
 function BangbooMissing({ bangboo, teamKey }: SlotProps) {
   const { t } = useTranslation(['page_optimize', 'page_wengine'])
   const { names } = useCharacterNames()
-  const members = useTeamSlice(teamKey, teamCharacterKeys)!
+  const members = useTeamSlice(teamKey, teamCharacterKeys)
   const { missing } = bangbooReach(bangboo, members)
   if (!missing) return null
   const reason =
@@ -133,7 +133,7 @@ function BangbooMissing({ bangboo, teamKey }: SlotProps) {
 
 function BangbooEffects({ bangboo, teamKey }: SlotProps) {
   const { teams } = useDatabaseContext().database
-  const members = useTeamSlice(teamKey, teamCharacterKeys)!
+  const members = useTeamSlice(teamKey, teamCharacterKeys)
   return (
     <BangbooSheetDisplay
       bangboo={bangboo}

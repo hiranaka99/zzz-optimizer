@@ -5,7 +5,7 @@ import {
   elementalData,
 } from '@genshin-optimizer/zzz/consts'
 import type { EnemyStatsTag, TeamEnemyStat } from '@genshin-optimizer/zzz/db'
-import { resKeys } from '@genshin-optimizer/zzz/db-ui'
+import { isResKey, resKeys } from '@genshin-optimizer/zzz/db-ui'
 import type { EnemyResKey } from '@genshin-optimizer/zzz/stats/enemies'
 import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
@@ -28,9 +28,6 @@ export type IndexedEnemyStat = {
   index: number
   stat: TeamEnemyStat
 }
-
-const isResKey = (q: string): q is EnemyResKey =>
-  (resKeys as readonly string[]).includes(q)
 
 /**
  * Splits `enemyStats` into per-Attribute RES rows for the compact table and

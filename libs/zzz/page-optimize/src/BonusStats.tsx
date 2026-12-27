@@ -36,7 +36,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { useCallback, useId } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AfterShockToggleButton } from './AfterShockToggleButton'
 import { DmgTypeDropdown } from './DmgTypeDropdown'
@@ -50,24 +50,14 @@ export function BonusStatsSection() {
     database.charMeta,
     characterKey
   )?.description
-  const setStat = useCallback(
-    (
-      tag: BonusStatTag,
-      value: number | null,
-      isEnabled: boolean,
-      index?: number
-    ) =>
-      database.teams.setBonusStat(characterKey, tag, value, isEnabled, index),
-    [database.teams, characterKey]
-  )
-  const newTarget = (q: BonusStatKey) =>
-    database.teams.setBonusStat(characterKey, { q, qt: 'combat' }, 0, false)
-  const setDescription = useCallback(
-    (description: string | undefined) => {
-      database.charMeta.set(characterKey, { description })
-    },
-    [database.charMeta, characterKey]
-  )
+  function setStat(
+    tag: BonusStatTag,
+    value: number | null,
+    disabled: boolean,
+    index?: number
+  ) {
+    database.teams.setBonusStat(characterKey, tag, value, disabled, index)
+  }
 
   return (
     <Stack spacing={1}>
@@ -83,14 +73,18 @@ export function BonusStatsSection() {
           toggleDisabled={() => setStat(tag, value, !disabled, i)}
         />
       ))}
-      <InitialStatDropdown onSelect={newTarget} />
+      <InitialStatDropdown
+        onSelect={(q) => setStat({ q, qt: 'combat' }, 0, false)}
+      />
       <TextFieldLazy
         label={t('bonusStatsNotesLabel')}
         placeholder={t('bonusStatsNotes')}
         slotProps={{ inputLabel: { shrink: true } }}
         value={charMetaDesc}
         disabled={!characterKey}
-        onChange={(value) => setDescription(value)}
+        onChange={(description) =>
+          database.charMeta.set(characterKey, { description })
+        }
         multiline
         minRows={3}
         fullWidth

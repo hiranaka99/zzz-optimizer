@@ -889,18 +889,13 @@ export class TeamDataManager extends DataManager<
   }
 }
 
-/** What a target is calculated with until the player changes it */
-export const defaultTargetSettings: Readonly<TargetSettings> = {
+const emptyFrame = (): OptFrame => ({
+  ref: undefined,
+  multiplier: 1,
   critMode: 'avg',
   bonusStats: [],
   conditionals: [],
   enemyStats: [],
-}
-
-const emptyFrame = (): OptFrame => ({
-  ref: undefined,
-  multiplier: 1,
-  ...structuredClone(defaultTargetSettings),
 })
 
 /** Holds the shared settings, also while no target is chosen. */

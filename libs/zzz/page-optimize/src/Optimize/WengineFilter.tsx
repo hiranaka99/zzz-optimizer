@@ -1,4 +1,5 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
+import { useStableValue } from '@genshin-optimizer/common/react-util'
 import { CardThemed, SqBadge } from '@genshin-optimizer/common/ui'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
@@ -46,7 +47,6 @@ import {
   EquipmentFilterToggle,
 } from './EquipmentFilterControls'
 import { ProtectedAgentsButton } from './ProtectedAgents'
-import { useFilterValue } from './useFilterValue'
 import { WengineLevelFilter } from './WengineLevelFilter'
 export const WengineFilter = memo(function WengineFilter({
   wengines,
@@ -192,14 +192,14 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
   const owned = useDataManagerValues(database.wengines)
   const [showAll, setShowAll] = useState(false)
   const { optConfig } = useContext(OptConfigContext)
-  const wEngineTypes = useFilterValue(optConfig.wEngineTypes)
+  const wEngineTypes = useStableValue(optConfig.wEngineTypes)
   const counts = useMemo(() => {
     const counts = objKeyMap(allWengineKeys, () => 0)
     for (const { key } of wengines) counts[key]++
     return counts
   }, [wengines])
   // Counts reflect eligibility, but keep owned sheets editable even at zero.
-  const wengineKeys = useFilterValue(
+  const wengineKeys = useStableValue(
     useMemo(() => {
       const relevant = new Set<string>(owned.map(({ key }) => key))
       for (const { sheet } of conditionals) relevant.add(sheet)

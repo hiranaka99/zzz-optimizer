@@ -1,3 +1,4 @@
+import { useStableValue } from '@genshin-optimizer/common/react-util'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { OptConfig } from '@genshin-optimizer/zzz/db'
 import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
@@ -11,7 +12,6 @@ import { Alert, Box, Button, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSecondStat, useSecondStatLabel } from './SecondStat'
-import { useFilterValue } from './useFilterValue'
 
 type SearchedGear = Pick<BuildSolverArgs, 'target' | 'wengines' | 'discsBySlot'>
 
@@ -78,7 +78,7 @@ function useGearHasNoEffect({
 }: SearchedGear & { filters: OptConfig }) {
   const characterKey = useCharacterContext()!.key
   const calc = useZzzCalcContext()
-  const rules = useFilterValue({ setFilter2, setFilter4, allowRainbow })
+  const rules = useStableValue({ setFilter2, setFilter4, allowRainbow })
   const [noEffect, setNoEffect] = useState(false)
   useEffect(() => {
     if (!calc) return

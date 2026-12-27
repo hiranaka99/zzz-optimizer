@@ -34,7 +34,6 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EnemyPresetField } from './Enemy/EnemyPresetField'
 import { EnemyResTable, partitionEnemyStats } from './Enemy/EnemyResTable'
@@ -48,35 +47,25 @@ export function EnemyStatsSection() {
   const { enemyDef, enemyStunMultiplier, enemyStats } = useTeamSlice(
     characterKey,
     getTeamEnemy
-  )!
+  )
 
   const several = useTeamSlice(characterKey, hasSeveralHits)
 
-  const setStat = useCallback(
-    (tag: EnemyStatsTag, value: number | null, index?: number) =>
-      database.teams.setEnemyStat(characterKey, tag, value, index),
-    [database, characterKey]
-  )
-  const removeStats = useCallback(
-    (indices: ReadonlySet<number>) => {
-      const team = database.teams.get(characterKey)
-      if (!team) return
-      const current = getTeamEnemy(team)
-      const nextStats = current.enemyStats.filter((_, i) => !indices.has(i))
-      if (nextStats.length === current.enemyStats.length) return
-      database.teams.setEnemy(characterKey, {
-        ...current,
-        enemyStats: nextStats,
-      })
-    },
-    [database, characterKey]
-  )
-  const newTarget = (q: EnemyStatKey) =>
-    database.teams.setEnemyStat(characterKey, { q }, 0)
-  const { resRows, otherStats } = useMemo(
-    () => partitionEnemyStats(enemyStats),
-    [enemyStats]
-  )
+  function setStat(tag: EnemyStatsTag, value: number | null, index?: number) {
+    database.teams.setEnemyStat(characterKey, tag, value, index)
+  }
+  function removeStats(indices: ReadonlySet<number>) {
+    const team = database.teams.get(characterKey)
+    if (!team) return
+    const current = getTeamEnemy(team)
+    const nextStats = current.enemyStats.filter((_, i) => !indices.has(i))
+    if (nextStats.length === current.enemyStats.length) return
+    database.teams.setEnemy(characterKey, {
+      ...current,
+      enemyStats: nextStats,
+    })
+  }
+  const { resRows, otherStats } = partitionEnemyStats(enemyStats)
 
   return (
     <Stack spacing={1}>
@@ -125,7 +114,7 @@ export function EnemyStatsSection() {
           setTag={(tag) => setStat(tag, value, index)}
         />
       ))}
-      <InitialStatDropdown onSelect={newTarget} />
+      <InitialStatDropdown onSelect={(q) => setStat({ q }, 0)} />
     </Stack>
   )
 }

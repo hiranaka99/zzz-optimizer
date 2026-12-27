@@ -1,5 +1,5 @@
 import type { TeamEnemy } from '@genshin-optimizer/zzz/db'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isEnemyChanged } from './enemyPreset'
 
 type Enemies = typeof import('@genshin-optimizer/zzz/stats/enemies')
@@ -33,7 +33,7 @@ export function useEnemies(needed: boolean): {
   return {
     enemies: needed ? loaded : undefined,
     failed,
-    retry: useCallback(() => setFailed(false), []),
+    retry: () => setFailed(false),
   }
 }
 
@@ -42,8 +42,8 @@ export function useEnemies(needed: boolean): {
  * changed since. Nothing without one, until its name is loaded, or if the
  * table doesn't have it.
  */
-export function usePickedEnemy(enemy: TeamEnemy | undefined) {
-  const preset = enemy?.enemyPreset
+export function usePickedEnemy(enemy: TeamEnemy) {
+  const preset = enemy.enemyPreset
   const { enemies } = useEnemies(!!preset)
   const choice = preset && enemies?.getEnemy(preset, preset.level)
   if (!choice) return undefined

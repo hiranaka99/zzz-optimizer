@@ -3,6 +3,7 @@ import {
   allDiscSlotKeys,
   type CharacterKey,
   type DiscSetKey,
+  isDiscSetKey,
   isWengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
@@ -29,9 +30,6 @@ export function activeConditionals(team: Team): TeamConditional[] {
   )
 }
 
-export const isDiscSheet = (sheet: string) =>
-  (allDiscSetKeys as readonly string[]).includes(sheet)
-
 /**
  * What a search takes for granted, grouped by where the player sets it. A
  * teammate's gear counts as Setup, since only the main Agent's gear varies.
@@ -44,7 +42,7 @@ export function countConditionals(
   for (const conditional of conditionals) {
     const { sheet, src } = conditional
     if (isStunnedConditional(conditional)) counts.stunned = true
-    else if (src === agent && isDiscSheet(sheet)) counts.disc++
+    else if (src === agent && isDiscSetKey(sheet)) counts.disc++
     else if (src === agent && isWengineKey(sheet)) counts.wengine++
     else counts.setup++
   }

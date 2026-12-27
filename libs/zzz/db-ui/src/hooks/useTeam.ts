@@ -1,7 +1,7 @@
 import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
+import { useStableValue } from '@genshin-optimizer/common/react-util'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
-  defaultTargetSettings,
   defaultTeam,
   getTeamTarget,
   type TargetSettings,
@@ -27,20 +27,17 @@ export function useTeamSlice<Value>(
     database: { teams },
   } = useDatabaseContext()
   const snapshot = useMemo(() => {
-    let previous: Team | undefined
-    let value: Value | undefined
-    let signature: string | undefined
+    let previous:
+      | { team: Team; signature: string | undefined; value: Value }
+      | undefined
     return () => {
       const team = teams.get(key) ?? defaultTeam(key)
-      if (previous !== team) {
-        const next = select(team)
-        const serialized = JSON.stringify(next)
-        if (serialized !== signature) {
-          value = next
-          signature = serialized
-        }
-        previous = team
-      }
+      if (previous?.team === team) return previous.value
+      const next = select(team)
+      const signature = JSON.stringify(next)
+      const value =
+        previous && previous.signature === signature ? previous.value : next
+      previous = { team, signature, value }
       return value
     }
   }, [teams, key, select])
@@ -59,17 +56,14 @@ export function useTargetSetting<Field extends keyof TargetSettings>(
     (team: Team) => getTeamTarget(team).settings[field],
     [field]
   )
-  return useTeamSlice(key, select) ?? defaultTargetSettings[field]
+  return useTeamSlice(key, select)
 }
 
 /** Validation recreates nested arrays on every team edit. Compare only the
  * selected persisted fields, keeping their references stable for providers. */
-export function useStableTeamSlice<T extends Team | undefined, Value>(
-  team: T,
-  select: (team: T) => Value
+export function useStableTeamSlice<Value>(
+  team: Team,
+  select: (team: Team) => Value
 ) {
-  const value = useMemo(() => select(team), [team, select])
-  const key = useMemo(() => JSON.stringify(value), [value])
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the serialized slice defines equality across validated snapshots.
-  return useMemo(() => value, [key])
+  return useStableValue(useMemo(() => select(team), [team, select]))
 }

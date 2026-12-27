@@ -1,4 +1,5 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
+import { useStableValue } from '@genshin-optimizer/common/react-util'
 import type { Unit } from '@genshin-optimizer/common/util'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
@@ -44,7 +45,6 @@ import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetAgent } from '../targetChoice'
 import { ExpandablePanel, MissingInput, MissingTarget } from './ExpandablePanel'
 import { useBangbooEffect } from './useBangbooEffect'
-import { useFilterValue } from './useFilterValue'
 
 type Props = {
   targetRef: RefObject<OptTargetHandle | null>
@@ -143,7 +143,7 @@ function useUpgradeDiscs() {
   const { optConfig } = useContext(OptConfigContext)
   const { useEquipped, slot4, slot5, slot6 } = optConfig
   const { setFilter2, setFilter4, allowRainbow } = optConfig
-  const filters = useFilterValue({
+  const filters = useStableValue({
     useEquipped,
     slot4,
     slot5,

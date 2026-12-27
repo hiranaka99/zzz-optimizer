@@ -1,3 +1,4 @@
+import { useStableValue } from '@genshin-optimizer/common/react-util'
 import type { Preset } from '@genshin-optimizer/game-opt/engine'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
@@ -36,11 +37,7 @@ type UseTeammateBuffDisplayDataArgs = {
 }
 
 // Document filtering depends on the discovered keys, regardless of order.
-function useStableKeys(keys: Set<string>) {
-  const signature = useMemo(() => [...keys].sort().join('\0'), [keys])
-  // biome-ignore lint/correctness/useExhaustiveDependencies: sheet and conditional identifiers cannot contain NUL.
-  return useMemo(() => keys, [signature])
-}
+const keySignature = (keys: Set<string>) => JSON.stringify([...keys].sort())
 
 export function useTeammateBuffDisplayData({
   teammateKey,
@@ -62,7 +59,7 @@ export function useTeammateBuffDisplayData({
     [calc, teammateKey, mindscape]
   )
   const mainKey = tag.dst as CharacterKey | null | undefined
-  const usedConditionalKeys = useStableKeys(
+  const usedConditionalKeys = useStableValue(
     useMemo(
       // Keep conditionals that gate displayed buffs, even without a direct field
       // row, or that change a stat of the teammate that the main unit scales with.
@@ -81,13 +78,15 @@ export function useTeammateBuffDisplayData({
           ]
         ),
       [calc, teamBuffReads, preset, teammateKey, mainKey]
-    )
+    ),
+    keySignature
   )
-  const teamBuffListingKeys = useStableKeys(
+  const teamBuffListingKeys = useStableValue(
     useMemo(
       () => listingKeysFromTags(teamBuffReads.map(({ tag }) => tag)),
       [teamBuffReads]
-    )
+    ),
+    keySignature
   )
   const inRoster = useMemo(
     () =>

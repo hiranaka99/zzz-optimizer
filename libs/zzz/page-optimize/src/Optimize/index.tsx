@@ -2,10 +2,11 @@ import {
   useDataManagerBase,
   useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
+import { useStableValue } from '@genshin-optimizer/common/react-util'
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { valueString } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { createOptConfig, type Team } from '@genshin-optimizer/zzz/db'
+import { createOptConfig } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
@@ -13,9 +14,7 @@ import {
   useDatabaseContext,
   useOutdated,
   useProtectedAgents,
-  useStableTeamSlice,
   useTargetSetting,
-  useTeam,
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import { hasConditionals } from '@genshin-optimizer/zzz/formula'
@@ -93,7 +92,6 @@ import { SecondStatCard, useSecondStat } from './SecondStat'
 import { StatFilterCard } from './StatFilterCard'
 import { UpgradeCandidates } from './UpgradeCandidates'
 import { useBangbooEffect } from './useBangbooEffect'
-import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
 import { WhatWouldHelp } from './WhatWouldHelp'
 
@@ -110,8 +108,7 @@ export function Optimize(props: OptimizeProps) {
   const running = useSearchState((state) => state.status === 'running')
   const optConfigId = useTeamSlice(
     characterKey,
-    (team) =>
-      team.teammates.find((t) => t.characterKey === characterKey)?.optConfigId
+    (team) => team.teammates[0].optConfigId
   )
 
   useEffect(() => {
@@ -134,9 +131,6 @@ export function Optimize(props: OptimizeProps) {
     </OptConfigProvider>
   )
 }
-
-const assumedConditionals = (team?: Team) =>
-  team ? activeConditionals(team) : []
 
 const hitDims = new Set([
   'standardDmg',
@@ -173,7 +167,7 @@ function OptimizeWrapper({
   const missingInput = useSearchState((state) => state.ready === false)
   const hitMode = useTargetSetting(owner, 'critMode')
   const targetName = useTargetName()
-  const conditionals = useStableTeamSlice(useTeam(owner), assumedConditionals)
+  const conditionals = useTeamSlice(owner, activeConditionals)
   const bangboo = useBangbooEffect()
   const luminizeNotices = useLuminizeTargetNotices()
   const perfectPitch = hits.filter(
@@ -193,7 +187,7 @@ function OptimizeWrapper({
   )
   // Validation clones arrays on every config edit. Set rules and stat limits
   // don't change which pieces are available, or their counts in the modals.
-  const equipmentFilters = useFilterValue(getEquipmentFilters(optConfig))
+  const equipmentFilters = useStableValue(getEquipmentFilters(optConfig))
   const { discsBySlot, wengines: filteredWengines } = useMemo(
     () =>
       getEligibleEquipment(

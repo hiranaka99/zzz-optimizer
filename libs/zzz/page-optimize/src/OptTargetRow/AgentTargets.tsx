@@ -96,8 +96,6 @@ export function AgentTargets({
   )
 }
 
-const noMembers: CharacterKey[] = []
-
 /** Mounted only while the dialog is open, as it calculates every target. */
 function SquadTargets({
   onChoose,
@@ -106,7 +104,7 @@ function SquadTargets({
 }) {
   const { t } = useTranslation('page_optimize')
   const { key } = useCharacterContext()!
-  const members = useTeamSlice(key, teamCharacterKeys) ?? noMembers
+  const members = useTeamSlice(key, teamCharacterKeys)
   const targets = useAgentTargets(key, members)
   const { agent: chosen } = useContext(TargetChoiceContext)
   const used = useTargetAgent() ?? chosen ?? key
