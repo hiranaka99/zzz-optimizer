@@ -41,15 +41,14 @@ const { char } = own
 const { malicious_complaint, overwhelmingly_positive } =
   allBoolConditionals(key)
 
-const ability_check = (a: NumNode | number, b?: NumNode | number) =>
+const ability_check = (value: NumNode | number) =>
   cmpGE(
     sum(
       team.common.count.withSpecialty('attack'),
       team.common.count.withSpecialty('rupture')
     ),
     1,
-    a,
-    b
+    value
   )
 
 // The game picks the previous member in squad order, wrapping around, and reads

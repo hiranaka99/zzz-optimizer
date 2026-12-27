@@ -12,7 +12,7 @@ import { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 
-export const wengineSortKeys = ['level', 'rarity', 'name'] as const
+const wengineSortKeys = ['level', 'rarity', 'name'] as const
 export type WengineSortKey = (typeof wengineSortKeys)[number]
 
 const displayWengineSchema = z.object({

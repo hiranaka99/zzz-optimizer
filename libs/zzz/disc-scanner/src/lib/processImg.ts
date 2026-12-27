@@ -17,14 +17,14 @@ import {
 import type { CaptureFrame } from './prepareImage'
 import type { Preprocessor } from './preprocessor'
 
-export type OcrBox = {
+type OcrBox = {
   x: number
   y: number
   width: number
   height: number
 }
 
-export type OcrWordBox = OcrBox & {
+type OcrWordBox = OcrBox & {
   text: string
 }
 
@@ -37,7 +37,7 @@ export type OcrTextLine = OcrBox & {
  * A disc as read from a screenshot. The set is always present but undefined when
  * it wasn't recognised, so that it also clears a set chosen before the scan.
  */
-export type ScannedDisc = Omit<IDisc, 'setKey'> & {
+type ScannedDisc = Omit<IDisc, 'setKey'> & {
   setKey: DiscSetKey | undefined
 }
 

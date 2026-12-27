@@ -13,8 +13,6 @@ import {
 } from './discMatching'
 import { prioritizeLocation } from './prioritizeLocation'
 
-export { discGroup } from './discMatching'
-
 export function discStatsChanged(old: IDisc, disc: IDisc) {
   return (
     !sameGroup(old, disc) ||

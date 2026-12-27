@@ -99,7 +99,7 @@ class StagingStorage extends SandboxStorage {
   override set() {}
 }
 
-export type SkippedUnknownCounts = {
+type SkippedUnknownCounts = {
   discs: number
   wengines: number
   characters: number

@@ -102,10 +102,7 @@ export const enemyStatKeys: Array<keyof typeof enemy.common> = [
 
 export type EnemyStatKey = (typeof enemyStatKeys)[number]
 
-export type BonusStatDamageType = Exclude<
-  DamageType,
-  'elemental' | 'aftershock'
->
+type BonusStatDamageType = Exclude<DamageType, 'elemental' | 'aftershock'>
 export const bonusStatDamageTypes: BonusStatDamageType[] = [
   'basic',
   'dash',
@@ -165,7 +162,7 @@ const bonusStatSchema = z.object({
   disabled: zodBoolean(),
 })
 
-export type TeamBonusStat = z.infer<typeof bonusStatSchema>
+type TeamBonusStat = z.infer<typeof bonusStatSchema>
 
 export type EnemyStatsTag = {
   q: EnemyStatKey
@@ -204,7 +201,7 @@ const optFrameSchema = z.object({
 type ParsedOptFrame = z.infer<typeof optFrameSchema>
 
 /** An entry of the saved target list. Read the list with `getTeamTarget`. */
-export type OptFrame = Omit<ParsedOptFrame, 'ref'> & {
+type OptFrame = Omit<ParsedOptFrame, 'ref'> & {
   ref: FormulaRef | undefined
 }
 
@@ -238,7 +235,7 @@ const teammateDatumSchema = z.object({
   optConfigId: z.string().optional().catch(undefined),
 })
 
-export type TeammateDatum = z.infer<typeof teammateDatumSchema>
+type TeammateDatum = z.infer<typeof teammateDatumSchema>
 
 export const enemyPresetSchema = z.object({
   monsterId: z.number().int().positive(),
@@ -1109,7 +1106,7 @@ function withStunnedStates(
 }
 
 /** The target of a squad, as it is saved. Everything reads it from here. */
-export type TeamTarget = {
+type TeamTarget = {
   /**
    * Whose target is used instead of this one: always their own, whatever they
    * use themselves. Missing for the squad's own target.
@@ -1241,18 +1238,12 @@ export function getMainCharacterKey(team: Team): CharacterKey {
   return team.teammates[0].characterKey
 }
 
-export function findTeammate(
-  team: Pick<Team, 'teammates'>,
-  characterKey: CharacterKey
-): TeammateDatum | undefined {
-  return team.teammates.find((t) => t.characterKey === characterKey)
-}
-
 export function getTeamOptConfigId(
   team: Team,
   characterKey: CharacterKey
 ): string | undefined {
-  return findTeammate(team, characterKey)?.optConfigId
+  return team.teammates.find((t) => t.characterKey === characterKey)
+    ?.optConfigId
 }
 
 export function teamCharacterKeys(team: Team): CharacterKey[] {

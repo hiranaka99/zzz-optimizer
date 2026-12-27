@@ -31,10 +31,10 @@ const sheet = registerWengine(
     'passive_hp_',
     teamBuff.combat.hp_.addOnce(key, gate(percent(subscript(phase, dm.hp_))))
   ),
-  // Unconfirmed whether two wearers stack this (#684). "Only one instance" comes
-  // before it in the text, and only ATK and Max HP are `GlobalUnique` in the game
-  // data. But its `Refresh` stacking is also what Dreamlit Hearth's squad buff has,
-  // which doesn't stack (ZenlessData 3.4):
+  // Whether two wearers' CRIT DMG bonuses stack is unconfirmed (#908).
+  // "Only one instance" precedes the CRIT DMG clause, and only ATK and Max HP
+  // are `GlobalUnique` in the game data. The CRIT DMG buff uses `Refresh`, as
+  // does Dreamlit Hearth's non-stacking squad buff (ZenlessData 3.4):
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Weapon_Ability_14134.json#L33-L41
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Weapon_Ability_14134_1.json#L38-L45
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Weapon_Ability_14145_1.json#L31-L40

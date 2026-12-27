@@ -168,20 +168,6 @@ export function cmpLT<P extends OP = never>(
 ): Threshold<AnyNode<P>, P | 'thres'> {
   return thres(v1, v2, ge, lt)
 }
-export function cmpLE<P extends OP = never>(
-  v1: Num<P>,
-  v2: Num<P>,
-  le: Str<P>,
-  gt: Str<P>
-): Threshold<StrNode<P>, P | 'thres'>
-export function cmpLE<P extends OP = never>(
-  v1: Num<P>,
-  v2: Num<P>,
-  le: Val<P>,
-  gt: Val<P> = 0
-): Threshold<AnyNode<P>, P | 'thres'> {
-  return thres(v2, v1, le, gt)
-}
 /** v1 > v2 ? gt : le */
 export function cmpGT<P extends OP = never>(
   v1: Num<P>,

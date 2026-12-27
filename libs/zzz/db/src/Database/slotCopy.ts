@@ -16,9 +16,9 @@ import { importZOOD } from './upload'
 // database keeps its slot when it is swapped with the active one, and so does
 // its copy.
 const prefix = 'zzz_extraDatabaseCopy_'
-export const slotCopyKey = (slot: number) => `${prefix}${slot}`
+const slotCopyKey = (slot: number) => `${prefix}${slot}`
 
-export type SlotCopySummary = {
+type SlotCopySummary = {
   date: number
   numChar: number
   numDiscs: number
@@ -65,7 +65,7 @@ export function parseSlotCopyHeader(
   return undefined
 }
 
-export async function encodeSlotCopy(db: ZzzDatabase) {
+async function encodeSlotCopy(db: ZzzDatabase) {
   const summary: SlotCopySummary = {
     date: Date.now(),
     numChar: db.chars.size,
@@ -77,7 +77,7 @@ export async function encodeSlotCopy(db: ZzzDatabase) {
 }
 
 /** The exported database, or undefined if another copy has taken its place. */
-export async function readSlotCopy(slot: number, header: string) {
+async function readSlotCopy(slot: number, header: string) {
   await loadBackupCodec()
   if (slotCopyHeader(slot) !== header) return undefined
   const raw = localStorage.getItem(slotCopyKey(slot))!

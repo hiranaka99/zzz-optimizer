@@ -3,9 +3,9 @@ import { Preprocessor } from './preprocessor'
 import type { Outstanding, Processed, Recognize } from './processImg'
 import { processEntry } from './processImg'
 
-export type { OcrBox, OcrTextLine, OcrWordBox, Processed } from './processImg'
+export type { OcrTextLine, Processed } from './processImg'
 
-export type ScanningData = {
+type ScanningData = {
   processedNum: number
   outstandingNum: number
   scanningNum: number

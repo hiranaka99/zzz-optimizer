@@ -27,7 +27,7 @@ import { DataManager } from '../DataManager'
 import type { GeneratedBuildList } from './GeneratedBuildListDataManager'
 
 export const maxBuildsToShowList = [1, 2, 3, 5, 10] as const
-export const maxBuildsToShowDefault = 5
+const maxBuildsToShowDefault = 5
 
 export const statFilterStatKeys = [
   'hp',

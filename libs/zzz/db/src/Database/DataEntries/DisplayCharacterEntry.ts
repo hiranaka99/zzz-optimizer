@@ -25,7 +25,7 @@ const displayCharacterSchema = z.object({
   attribute: zodFilteredArray(allAttributeKeys),
   rarity: zodFilteredArray(allCharacterRarityKeys),
 })
-export type IDisplayCharacterEntry = z.infer<typeof displayCharacterSchema>
+type IDisplayCharacterEntry = z.infer<typeof displayCharacterSchema>
 
 export class DisplayCharacterEntry extends DataEntry<
   'display_character',

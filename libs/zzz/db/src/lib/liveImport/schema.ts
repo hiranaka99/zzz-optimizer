@@ -36,7 +36,7 @@ const enginePattern = /^wengine:[1-9][0-9]*$/
 export const discId = z.string().regex(discPattern)
 export const wengineId = z.string().regex(enginePattern)
 
-export type LiveSubstat = {
+type LiveSubstat = {
   key: (typeof allDiscSubStatKeys)[number]
   upgrades: number
 }
@@ -61,7 +61,7 @@ export type LiveWengine = {
   location: string
   lock?: boolean | undefined
 }
-export type LiveAgent = Record<(typeof skillKeys)[number], number> & {
+type LiveAgent = Record<(typeof skillKeys)[number], number> & {
   id: string
   key: string
   specialty: (typeof allSpecialtyKeys)[number]
@@ -269,7 +269,7 @@ export function uniqueEquipment({
     ) && unique(wengines.filter((w) => w.location).map((w) => w.location))
   )
 }
-export function validInventory(snapshot: LiveItems) {
+function validInventory(snapshot: LiveItems) {
   const agents = new Set(snapshot.agents.map((a) => a.key))
   return (
     agents.size === snapshot.agents.length &&
