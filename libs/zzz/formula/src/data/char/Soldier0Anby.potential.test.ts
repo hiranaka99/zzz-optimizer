@@ -1,4 +1,5 @@
-import { own, ownBuff } from '../util'
+import { ownBuff } from '../util'
+import { listedTargets } from './listedTargetValue'
 import {
   expectEnhancedFlatDmg,
   expectExistingResultsUnchanged,
@@ -49,9 +50,7 @@ it.each([
 
 /** The dimensions listed for each of `hits` that is listed at all */
 function listed(result: ReturnType<typeof anby>, hits: string[]) {
-  const reads = result.calc
-    .withTag({ src: key, dst: key })
-    .listFormulas(own.listing.formulas)
+  const reads = listedTargets(result.calc, key)
   return Object.fromEntries(
     hits.flatMap((hit) => {
       const dims = reads.flatMap(({ tag }) => (tag.name === hit ? tag.q! : []))

@@ -2,6 +2,7 @@ import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { expect, it } from 'vitest'
 import { anomalyMeta } from '../../meta'
+import { windswept } from '../directIgnore/testIgnoreTable'
 import {
   conditionalEntries,
   enemyDebuff,
@@ -22,7 +23,17 @@ import {
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L159854
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L437505
 
-const windswept = conditionalEntries('anomaly', 'Velina', null)('windswept', 1)
+function hits(members: SquadMember[], extra: TagMapNodeEntries = []) {
+  const calc = squadCalculator(members, extra)
+  return (key: CharacterKey, name = 'standardDmgInst') =>
+    listedTargetValue(calc, key, name)
+}
+
+const roxyTeam: SquadMember[] = [
+  { key: 'Velina' },
+  { key: 'Roxy' },
+  { key: 'Billy' },
+]
 
 function windSquad({ on = true, direct = 0 } = {}) {
   const bonus = direct ? [ownBuff.combat.direct_dmg_.add(direct)] : []
@@ -39,8 +50,7 @@ function windSquad({ on = true, direct = 0 } = {}) {
     { key: 'Piper', stats: bonus },
     { key: 'Burnice', stats: bonus },
   ]
-  const calc = squadCalculator(members, on ? [windswept] : [])
-  return (key: CharacterKey, name: string) => listedTargetValue(calc, key, name)
+  return hits(members, on ? [windswept] : [])
 }
 
 const anomalyHits = [
@@ -57,17 +67,12 @@ it('keeps Windswept’s direct DMG bonus off Burn, Assault, Disorder and Windswe
     expect(off(key, name), `${key} ${name}`).toBeGreaterThan(0)
     expect(on(key, name) / off(key, name), `${key} ${name}`).toBeCloseTo(1, 8)
   }
-  // Velina's direct Wind hit keeps the 10% bonus
-  const direct =
-    on('Velina', 'standardDmgInst') / off('Velina', 'standardDmgInst')
-  expect(direct).toBeCloseTo(1.1, 8)
 })
 
 it('gives Windswept’s direct DMG bonus to direct Wind hits only', () => {
   const on = windSquad()
   const off = windSquad({ on: false })
-  const ratio = (key: CharacterKey) =>
-    on(key, 'standardDmgInst') / off(key, 'standardDmgInst')
+  const ratio = (key: CharacterKey) => on(key) / off(key)
   expect(ratio('Velina')).toBeCloseTo(1.1, 8)
   expect(ratio('Piper')).toBeCloseTo(1, 8) // Physical
   expect(ratio('Burnice')).toBeCloseTo(1, 8) // Fire
@@ -76,16 +81,8 @@ it('gives Windswept’s direct DMG bonus to direct Wind hits only', () => {
 // Roxy's Additional Ability raises direct Wind DMG under Windswept by 8%
 // (HakushinData character/1621.json). Billy (Attack) unlocks it.
 it('gives Roxy’s Additional Ability bonus to the same direct Wind hits only', () => {
-  const roxySquad = (on: boolean) => {
-    const calc = squadCalculator(
-      [{ key: 'Velina' }, { key: 'Roxy' }, { key: 'Billy' }],
-      on ? [windswept] : []
-    )
-    return (key: CharacterKey) =>
-      listedTargetValue(calc, key, 'standardDmgInst')
-  }
-  const on = roxySquad(true)
-  const off = roxySquad(false)
+  const on = hits(roxyTeam, [windswept])
+  const off = hits(roxyTeam)
   expect(on('Velina') / off('Velina')).toBeCloseTo(1.18, 8)
   expect(on('Roxy') / off('Roxy')).toBeCloseTo(1.18, 8)
   expect(on('Billy') / off('Billy')).toBeCloseTo(1, 8) // Physical
@@ -95,10 +92,10 @@ it('gives Roxy’s Additional Ability bonus to the same direct Wind hits only', 
 // It shows each bonus to the members whose direct hits get it.
 it('shows both bonuses by their tags to the members they boost', () => {
   const bonuses = (member: CharacterKey, extra: TagMapNodeEntries) => {
-    const view = squadCalculator(
-      [{ key: 'Velina' }, { key: 'Roxy' }, { key: 'Billy' }],
-      extra
-    ).withTag({ src: member, dst: member })
+    const view = squadCalculator(roxyTeam, extra).withTag({
+      src: member,
+      dst: member,
+    })
     const [roxy, ...rest] = view
       .listFormulas(own.listing.buffs)
       .filter(({ tag }) => tag.name === 'ability_direct_dmg_')
@@ -140,18 +137,12 @@ it('keeps direct DMG bonuses on standard, sheer and sharp hits', () => {
   const base = windSquad({ on: false })
   const boosted = windSquad({ on: false, direct: 0.5 })
   for (const key of ['Velina', 'Piper', 'Burnice'] as const)
-    expect(
-      boosted(key, 'standardDmgInst') / base(key, 'standardDmgInst'),
-      key
-    ).toBeCloseTo(1.5, 8)
-  const hit = (direct: number) => {
-    const calc = squadCalculator([
+    expect(boosted(key) / base(key), key).toBeCloseTo(1.5, 8)
+  const hit = (direct: number) =>
+    hits([
       { key: 'Yixuan', stats: [ownBuff.combat.direct_dmg_.add(direct)] },
       { key: 'Sunbringer', stats: [ownBuff.combat.direct_dmg_.add(direct)] },
     ])
-    return (key: CharacterKey, name: string) =>
-      listedTargetValue(calc, key, name)
-  }
   for (const [key, name] of [
     ['Yixuan', 'sheerDmgInst'],
     ['Sunbringer', 'sharpDmgInst'],
@@ -188,43 +179,32 @@ it('keeps a direct DMG bonus off Aria’s Abloom but on her direct hits', () => 
 // that triggered it (HakushinData noun.json 3000010, TextMap
 // Wind_System_Debuff_Des).
 it('extends Windswept’s bonus to direct hits of the Contaminated attribute', () => {
-  const physical = squadCalculator(
+  const physical = hits(
     [{ key: 'Velina' }, { key: 'Piper' }, { key: 'Burnice' }],
     [windswept, contaminated('physical')]
   )
   const off = windSquad({ on: false })
-  const ratio = (key: CharacterKey, name: string) =>
-    listedTargetValue(physical, key, name) / off(key, name)
-  expect(ratio('Piper', 'standardDmgInst')).toBeCloseTo(1.1, 8)
-  expect(ratio('Velina', 'standardDmgInst')).toBeCloseTo(1.1, 8)
-  expect(ratio('Burnice', 'standardDmgInst')).toBeCloseTo(1, 8) // Fire
+  const ratio = (key: CharacterKey, name?: string) =>
+    physical(key, name) / off(key, name)
+  expect(ratio('Piper')).toBeCloseTo(1.1, 8)
+  expect(ratio('Velina')).toBeCloseTo(1.1, 8)
+  expect(ratio('Burnice')).toBeCloseTo(1, 8) // Fire
   expect(ratio('Piper', 'anomalyDmgInst')).toBeCloseTo(1, 8) // Assault
   expect(ratio('Piper', 'disorderDmgInst_physical')).toBeCloseTo(1, 8)
 })
 
 it('ignores the Contaminated attribute while Windswept is off', () => {
-  const physical = squadCalculator(
+  const physical = hits(
     [{ key: 'Velina' }, { key: 'Piper' }, { key: 'Burnice' }],
     [contaminated('physical')]
   )
   const off = windSquad({ on: false })
   for (const key of ['Velina', 'Piper', 'Burnice'] as const)
-    expect(
-      listedTargetValue(physical, key, 'standardDmgInst') /
-        off(key, 'standardDmgInst'),
-      key
-    ).toBeCloseTo(1, 8)
+    expect(physical(key) / off(key), key).toBeCloseTo(1, 8)
 })
 
 it('gives Roxy’s Additional Ability bonus to the Contaminated attribute too', () => {
-  const squad = (extra: TagMapNodeEntries) => {
-    const calc = squadCalculator(
-      [{ key: 'Velina' }, { key: 'Roxy' }, { key: 'Billy' }],
-      extra
-    )
-    return (key: CharacterKey) =>
-      listedTargetValue(calc, key, 'standardDmgInst')
-  }
+  const squad = (extra: TagMapNodeEntries) => hits(roxyTeam, extra)
   const off = squad([contaminated('physical')])
   const physical = squad([windswept, contaminated('physical')])
   const ether = squad([windswept, contaminated('ether')])
@@ -239,11 +219,7 @@ it('gives Roxy’s Additional Ability bonus to the Contaminated attribute too', 
 // https://github.com/hiranaka99/zzz-optimizer/issues/283#issuecomment-7868145776
 it('covers a Frost agent’s direct Ice hits with Ice Contamination', () => {
   const squad = (extra: TagMapNodeEntries) =>
-    listedTargetValue(
-      squadCalculator([{ key: 'Velina' }, { key: 'Miyabi' }], extra),
-      'Miyabi',
-      'standardDmgInst'
-    )
+    hits([{ key: 'Velina' }, { key: 'Miyabi' }], extra)('Miyabi')
   const off = squad([])
   expect(squad([windswept]) / off).toBeCloseTo(1, 8)
   expect(squad([windswept, contaminated('ice')]) / off).toBeCloseTo(1.1, 8)
@@ -258,11 +234,7 @@ it('covers a Frost agent’s direct Ice hits with Ice Contamination', () => {
 it('multiplies Windswept’s bonus with the enemy’s generic DMG taken', () => {
   const dmgTaken = enemyDebuff.common.dmgInc_.add(0.2)
   const hit = (extra: TagMapNodeEntries) =>
-    listedTargetValue(
-      squadCalculator([{ key: 'Velina' }, { key: 'Piper' }], extra),
-      'Velina',
-      'standardDmgInst'
-    )
+    hits([{ key: 'Velina' }, { key: 'Piper' }], extra)('Velina')
   const neither = hit([])
   expect(neither).toBeGreaterThan(0)
   expect(hit([windswept]) / neither).toBeCloseTo(1.1, 8)
@@ -275,11 +247,8 @@ it('multiplies Windswept’s bonus with the enemy’s generic DMG taken', () => 
 // or Armorer squad member, and Piper is Anomaly.
 it('provisionally gives the same 10% whichever Wind agent triggered Windswept', () => {
   for (const trigger of ['Velina', 'Roxy', 'Severian'] as const) {
-    const squad = (extra: TagMapNodeEntries) => {
-      const calc = squadCalculator([{ key: trigger }, { key: 'Piper' }], extra)
-      return (key: CharacterKey) =>
-        listedTargetValue(calc, key, 'standardDmgInst')
-    }
+    const squad = (extra: TagMapNodeEntries) =>
+      hits([{ key: trigger }, { key: 'Piper' }], extra)
     const off = squad([contaminated('physical', trigger)])
     const on = squad([
       conditionalEntries('anomaly', trigger, null)('windswept', 1),

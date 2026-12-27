@@ -1,5 +1,5 @@
 import { conditionalEntries, ownBuff } from '../util'
-import { squad } from './testSquad'
+import { initialStat, squad } from './testSquad'
 
 // 3.4 Legion of the Skies and Long, Long Ago
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1591.json#L1601-L1627
@@ -52,8 +52,7 @@ describe('Sigrid’s Legion of the Skies', () => {
   })
 
   it('applies M1 to initial ATK alongside other combat percentages, before flat ATK', () => {
-    const base = squad([{ key }]).initial(key, 'atk')
-    const initialAtk = ownBuff.initial.atk.add(2000 - base)
+    const initialAtk = initialStat(key, 'atk', 2000)
     for (const [mindscape, expected] of [
       [0, 2840],
       [1, 3340],

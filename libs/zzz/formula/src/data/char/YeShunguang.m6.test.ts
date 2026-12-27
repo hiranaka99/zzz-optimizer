@@ -1,4 +1,3 @@
-import { formulas } from '../testFormulas'
 import {
   conditionalEntries,
   enemy,
@@ -6,10 +5,10 @@ import {
   ownBuff,
   type TagMapNodeEntries,
 } from '../util'
+import { expectOtherFormulasUnchanged } from './testEnhancedAttacks'
 import { squad } from './testSquad'
 
 const key = 'YeShunguang' as const
-type Formula = keyof (typeof formulas)[typeof key] & string
 
 /**
  * The hit rows that Mindscape 6 raises. Each has a single skill, so neither is a
@@ -73,7 +72,7 @@ const build = (
   )
 
 /** A hit's DMG as a share of Ye Shunguang's in-combat ATK */
-const dmg = (hit: Formula, ...setup: Parameters<typeof build>) => {
+const dmg = (hit: string, ...setup: Parameters<typeof build>) => {
   const view = build(...setup)
   const atk = view.final(key, 'atk')
   expect(atk).toBeCloseTo(view.initial(key, 'atk') + 200, 6)
@@ -82,7 +81,7 @@ const dmg = (hit: Formula, ...setup: Parameters<typeof build>) => {
 
 /** What Mindscape 6 adds to a hit, as a share of in-combat ATK */
 const added = (
-  hit: Formula,
+  hit: string,
   stats?: TagMapNodeEntries,
   extra?: TagMapNodeEntries
 ) => dmg(hit, 6, stats, extra) - dmg(hit, 5, stats, extra)
@@ -140,21 +139,13 @@ describe("Ye Shunguang M6's additional DMG", () => {
   it('changes no other hit, Daze or Anomaly Buildup', () => {
     const [m5, m6] = [build(5), build(6)]
     const raised = raisedRows.map(({ hit }): string => hit)
-    const others = (Object.keys(formulas[key]) as Formula[]).filter(
-      (name) => !raised.includes(name)
-    )
-    for (const name of [
+    expectOtherFormulasUnchanged(key, m5, m6, raised, [
       'EXSpecialAttackEnlightenedMindSoaringLight_0:standardDmg',
       'EXSpecialAttackEnlightenedMindSoaringLight_1:standardDmg',
       'UltimateChasingStorms_0:standardDmg',
       'UltimateCleavingHeavens_0:dazeBuildup',
       'UltimateCleavingHeavens_0:anomBuildup',
-    ] satisfies Formula[]) {
-      expect(others).toContain(name)
-      expect(m5.formula(key, name), name).toBeGreaterThan(0)
-    }
-    for (const name of others)
-      expect(m6.formula(key, name), name).toBeCloseTo(m5.formula(key, name), 6)
+    ])
   })
 
   // Skill level 11, without the DMG Bonus of Mindscape 1

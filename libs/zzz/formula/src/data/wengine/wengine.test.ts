@@ -163,7 +163,7 @@ describe('W-Engine sheets', () => {
       'basic_dash_electric_dmg_',
     ])
     expect(
-      val(read(DrillRigRedAxis.buffs.basic_dash_electric_dmg_.tag, undefined))
+      val(read(DrillRigRedAxis.buffs.basic_dash_electric_dmg_.tag))
     ).toBeCloseTo(0.8)
   })
 
@@ -434,9 +434,7 @@ describe('W-Engine sheets', () => {
       'basic_dash_dodgeCounter_dmg_',
     ])
     expect(
-      val(
-        read(LunarPleniluna.buffs.basic_dash_dodgeCounter_dmg_.tag, undefined)
-      )
+      val(read(LunarPleniluna.buffs.basic_dash_dodgeCounter_dmg_.tag))
     ).toBeCloseTo(0.2)
   })
 

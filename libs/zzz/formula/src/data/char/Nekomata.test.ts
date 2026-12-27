@@ -2,10 +2,10 @@ import {
   conditionalEntries,
   enemy,
   enemyDebuff,
-  own,
   ownBuff,
   type TagMapNodeEntries,
 } from '../util'
+import { listedTargets } from './listedTargetValue'
 import {
   expectEnhancedFlatDmg,
   expectExistingResultsUnchanged,
@@ -24,10 +24,9 @@ describe('Nekomata Dodge Counters', () => {
     'lists each unlocked counter once per dimension and no movement at Potential Lv. %i',
     (potential) => {
       const { calc } = squad([{ key, potential }])
-      const listed = calc
-        .withTag({ src: key, dst: key })
-        .listFormulas(own.listing.formulas)
-        .filter(({ tag }) => tag.name?.startsWith('Dodge'))
+      const listed = listedTargets(calc, key).filter(({ tag }) =>
+        tag.name?.startsWith('Dodge')
+      )
       for (const { tag } of listed) {
         expect(tag.attribute).toBe('physical')
         expect(tag.damageType1).toBe('dodgeCounter')

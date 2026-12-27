@@ -275,7 +275,7 @@ export const targetNow = () =>
   Number(
     screen
       .getByLabelText('What the numbers use')
-      .textContent!.match(/now ([\d.]+)/)![1]
+      .textContent.match(/now ([\d.]+)/)![1]
   )
 
 /** The upgrade candidates are done. A busy machine can need more than the default second. */
@@ -286,7 +286,7 @@ export const upgradesChecked = (text: RegExp) =>
 export const upgradeRows = () =>
   within(screen.getByRole('list', { name: 'Discs by average gain' }))
     .getAllByRole('listitem')
-    .map((row) => row.textContent!)
+    .map((row) => row.textContent)
 
 /** Opens or closes the **What would help** panel */
 export const clickWhatWouldHelp = () =>
@@ -301,7 +301,7 @@ export const changesTried = (count: number) =>
 /** The texts of the changes in a group of **What would help**, in order. A row can have a list of its own. */
 export const changeRows = (group: string) =>
   [...screen.getByRole('list', { name: group }).children].map((row) =>
-    row.textContent!.trim()
+    row.textContent.trim()
   )
 
 /** The one that starts with a label, if there is one */

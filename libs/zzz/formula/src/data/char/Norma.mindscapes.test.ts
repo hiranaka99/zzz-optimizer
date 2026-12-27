@@ -1,9 +1,7 @@
-import type { formulas } from '../testFormulas'
 import { enemy, ownBuff, type TagMapNodeEntries } from '../util'
 import { squad } from './testSquad'
 
 const key = 'Norma'
-type Hit = keyof (typeof formulas)[typeof key] & string
 
 // 3.4 char_Norma_gen.json mindscapes.1 and stats/Data/Characters/Norma.json
 // (M1: All-Attribute DMG RES −15%), from HakushinData c89ce79 character/1571.json.
@@ -53,7 +51,7 @@ describe('Norma — M6 warheads', () => {
   // M5 has the same skill levels as M6 (M3 and M5 each add 2)
   const m5 = build(5)
   const m6 = build(6)
-  const ratio = (name: Hit) => m6.formula(key, name) / m5.formula(key, name)
+  const ratio = (name: string) => m6.formula(key, name) / m5.formula(key, name)
 
   const armorPiercing = [
     'EXSpecialAttackEnNahBarrage_1',
@@ -103,7 +101,7 @@ describe('Norma — M6 warheads', () => {
   it.each([...armorPiercing, ...highExplosive])(
     '%s stays a Fire, EX Special Attack hit',
     (hit) => {
-      const name: Hit = `${hit}:standardDmg`
+      const name = `${hit}:standardDmg`
       const base = m5.formula(key, name)
       const { dmg_ } = ownBuff.combat
       expect(build(5, [dmg_.fire.add(0.5)]).formula(key, name)).toBeCloseTo(

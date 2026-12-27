@@ -2,12 +2,11 @@ import { formulas } from '../testFormulas'
 import { squad } from './testSquad'
 
 const key = 'StarlightBilly' as const
-type Hit = keyof (typeof formulas)[typeof key] & string
 type Conds = Record<string, number>
 
 const hits = Object.keys(formulas[key]).filter((name) =>
   name.endsWith(':sheerDmg')
-) as Hit[]
+)
 const teammateHit = 'BasicAttackThunderbolt_0:standardDmg'
 
 /** Starlight - Billy and Anby, with every hit a CRIT */

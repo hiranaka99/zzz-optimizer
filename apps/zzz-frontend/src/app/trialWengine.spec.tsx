@@ -82,7 +82,7 @@ async function pick(name: string, all = false) {
   })
 }
 
-const resultText = () => trial().getByRole('status').textContent!
+const resultText = () => trial().getByRole('status').textContent
 /** The gain in percent, or 0 for no gain, once it is calculated */
 async function gain() {
   await waitFor(() => expect(resultText()).toMatch(/([+-][\d.]+%|No gain)$/))

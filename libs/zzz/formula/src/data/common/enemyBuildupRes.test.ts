@@ -103,7 +103,7 @@ it.each([
       squad(
         [{ key: 'Velina', mindscape: 2, conds: { chromaticTint } }],
         extra.map((row) => resRow('anomBuildupRes_', row))
-      ).formula('Velina', tint as never)
+      ).formula('Velina', tint)
     expect(velina()).toBeGreaterThan(0)
     expect(velina([0.2, attribute]) / velina()).toBeCloseTo(0.8, 8)
     expect(velina([0.2, other])).toBe(velina())

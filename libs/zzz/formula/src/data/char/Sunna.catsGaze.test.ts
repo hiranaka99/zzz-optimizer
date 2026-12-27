@@ -1,6 +1,6 @@
 import { ownBuff } from '../util'
 import { listedTargetNames, listedTargetValue } from './listedTargetValue'
-import { squad } from './testSquad'
+import { initialStat, squad } from './testSquad'
 
 // ZZZ 3.4, HakushinData c89ce79 character/1491.json:1569–1653,1679.
 // Soldier11.json, Core 0. Normalize ATK to 1,000 and add 10 flat DMG
@@ -263,7 +263,7 @@ it.each([
 ] as const)(
   'adds Focused Creation! to all three Cat’s Gaze triggers only (%s)',
   (mode, crit) => {
-    const sunnaAtk = squad([{ key: 'Sunna' }]).initial('Sunna', 'atk')
+    const sunnaAtk = initialStat('Sunna', 'atk', 2000)
     const build = (mindscape: number, focusedCreation: number) =>
       squad(
         [
@@ -272,10 +272,7 @@ it.each([
             key: 'Sunna',
             mindscape,
             conds: { afterUltimate: 1, focusedCreation },
-            stats: [
-              ownBuff.initial.atk.add(2000 - sunnaAtk),
-              ownBuff.combat.atk.add(100),
-            ],
+            stats: [sunnaAtk, ownBuff.combat.atk.add(100)],
           },
           { key: 'Piper', ...levelOne },
         ],

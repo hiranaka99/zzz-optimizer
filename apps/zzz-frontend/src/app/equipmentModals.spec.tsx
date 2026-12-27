@@ -472,7 +472,7 @@ it('sorts the discs to swap in the order of the Discs page, after the equipped o
   )
   await screen.findAllByAltText('Disc Piece Image')
   const sets = () =>
-    screen.getAllByText(/^\[4\]/).map((name) => name.textContent!.slice(4))
+    screen.getAllByText(/^\[4\]/).map((name) => name.textContent.slice(4))
   expect(sets()).toEqual([
     'Chaos Jazz',
     'Astral Voice',

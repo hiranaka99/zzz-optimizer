@@ -1,9 +1,8 @@
-import { formulas } from '../testFormulas'
 import { enemy, ownBuff, type TagMapNodeEntries } from '../util'
+import { expectOtherFormulasUnchanged } from './testEnhancedAttacks'
 import { type CritMode, type SquadMember, squad } from './testSquad'
 
 const key = 'Ben' as const
-type Formula = keyof (typeof formulas)[typeof key] & string
 
 const special = 'SpecialAttackFiscalFist_1:standardDmg'
 const exSpecial = 'EXSpecialAttackCashflowCounter_2:standardDmg'
@@ -132,13 +131,16 @@ describe("Ben M2's Block Counter DMG", () => {
 
   it('changes no other hit, Daze or Anomaly Buildup', () => {
     const [m1, m2] = [build(1), build(2)]
-    const others = (Object.keys(formulas[key]) as Formula[]).filter(
-      (name) => name !== special && name !== exSpecial
+    expectOtherFormulasUnchanged(
+      key,
+      m1,
+      m2,
+      [special, exSpecial],
+      [
+        'EXSpecialAttackCashflowCounter_2:dazeBuildup',
+        'EXSpecialAttackCashflowCounter_3:standardDmg',
+      ]
     )
-    expect(others).toContain('EXSpecialAttackCashflowCounter_2:dazeBuildup')
-    expect(others).toContain('EXSpecialAttackCashflowCounter_3:standardDmg')
-    for (const name of others)
-      expect(m2.formula(key, name), name).toBeCloseTo(m1.formula(key, name), 6)
   })
 })
 
@@ -147,7 +149,7 @@ describe("Ben M2's Block Counter DMG", () => {
 it.each([0, 1, 2, 3])(
   'treats EX Special Attack: Cashflow Counter hit %i as EX Special only',
   (index) => {
-    const hit = `EXSpecialAttackCashflowCounter_${index}:standardDmg` as Formula
+    const hit = `EXSpecialAttackCashflowCounter_${index}:standardDmg`
     const dmg = (stats?: TagMapNodeEntries) => build(0, stats).formula(key, hit)
     expect(dmg(dmg_.addWithDmgType('exSpecial', 0.5)) / dmg()).toBeCloseTo(
       1.5,

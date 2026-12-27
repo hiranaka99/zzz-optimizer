@@ -1,9 +1,7 @@
-import type { formulas } from '../testFormulas'
 import { ownBuff } from '../util'
-import { type SquadMember, squad } from './testSquad'
+import { initialStat, type SquadMember, squad } from './testSquad'
 
 const key = 'NangongYu' as const
-type FormulaName = keyof (typeof formulas)[typeof key] & string
 
 const impactHit = 'BasicAttackAdorableExplosiveImpact_0'
 const teammateHit = 'BasicAttackThunderbolt_0'
@@ -13,12 +11,11 @@ function nangongYu(
   anomMas: number,
   member: Omit<SquadMember, 'key'> = {}
 ): SquadMember {
-  const base = squad([{ key, core: member.core }]).initial(key, 'anomMas')
   return {
     ...member,
     key,
     stats: [
-      ownBuff.initial.anomMas.add(anomMas - base),
+      initialStat(key, 'anomMas', anomMas, member.core),
       ...(member.stats ?? []),
     ],
   }
@@ -55,10 +52,7 @@ describe('Nangong Yu — Core Passive: Prodigious Idol', () => {
 
     it('raises Daze with it', () => {
       const daze = (anomMas: number) =>
-        squad([nangongYu(anomMas)]).formula(
-          key,
-          `${impactHit}:dazeBuildup` as FormulaName
-        )
+        squad([nangongYu(anomMas)]).formula(key, `${impactHit}:dazeBuildup`)
       expect(daze(110)).toBeGreaterThan(0)
       expect(daze(90)).toBeCloseTo(daze(110))
       expect(daze(170) / daze(110)).toBeCloseTo(180 / 120)
@@ -84,10 +78,7 @@ describe('Nangong Yu — Core Passive: Prodigious Idol', () => {
         squad([{ key, core, conds: { coreBuff } }, { key: 'Anby' }])
       const on = build(1)
       const off = build(0)
-      const ratios = <K extends typeof key | 'Anby'>(
-        member: K,
-        ...names: (keyof (typeof formulas)[K] & string)[]
-      ) =>
+      const ratios = (member: typeof key | 'Anby', ...names: string[]) =>
         names.map((name) => {
           expect(off.formula(member, name)).toBeGreaterThan(0)
           return on.formula(member, name) / off.formula(member, name)
@@ -95,15 +86,15 @@ describe('Nangong Yu — Core Passive: Prodigious Idol', () => {
       return {
         nangongYu: ratios(
           key,
-          `${impactHit}:standardDmg` as FormulaName,
-          `${impactHit}:anomBuildup` as FormulaName,
-          `${impactHit}:dazeBuildup` as FormulaName
+          `${impactHit}:standardDmg`,
+          `${impactHit}:anomBuildup`,
+          `${impactHit}:dazeBuildup`
         ),
         anby: ratios(
           'Anby',
-          `${teammateHit}:standardDmg` as never,
-          `${teammateHit}:anomBuildup` as never,
-          `${teammateHit}:dazeBuildup` as never
+          `${teammateHit}:standardDmg`,
+          `${teammateHit}:anomBuildup`,
+          `${teammateHit}:dazeBuildup`
         ),
       }
     }

@@ -47,8 +47,7 @@ function squad(...args: Parameters<typeof calculator>) {
       name === 'basicAbloomDmg'
         ? Phoenix.formulas[name]
         : { Velina, Roxy }[key].formulas[name]
-    return calc.withTag({ src: key, dst: key }).compute(read(tag, undefined))
-      .val
+    return calc.withTag({ src: key, dst: key }).compute(read(tag)).val
   }
 }
 

@@ -12,7 +12,7 @@ import {
   enemy,
   enemyDebuff,
   own,
-  type Tag,
+  ownBuff,
   type TagMapNodeEntries,
 } from '../util'
 
@@ -42,6 +42,17 @@ export type SquadMember = {
   stats?: TagMapNodeEntries
   /** Conditionals owned by this member, by name */
   conds?: Record<string, number>
+}
+
+/** Set the unequipped member's initial stat before applying any other buffs. */
+export function initialStat(
+  key: CharacterKey,
+  stat: 'atk' | 'crit_' | 'enerRegen' | 'anomMas',
+  value: number,
+  core?: number
+) {
+  const base = squad([{ key, core }]).initial(key, stat)
+  return ownBuff.initial[stat].add(value - base)
 }
 
 /** The enemy's Contaminated attribute, set by `src`. Leave it out for None */
@@ -136,15 +147,10 @@ export function squad(
       view(key).compute(own.initial[stat]).val,
     final: (key: CharacterKey, stat: keyof typeof own.final) =>
       view(key).compute(own.final[stat]).val,
-    formula: <K extends CharacterKey>(
-      key: K,
-      name: keyof (typeof formulas)[K] & string
-    ) =>
-      view(key).compute(
-        read(
-          (formulas[key] as Record<string, { tag: Tag }>)[name].tag,
-          undefined
-        )
-      ).val,
+    formula: (key: CharacterKey, name: string) => {
+      const formula = formulas[key][name]
+      if (!formula) throw new Error(`Missing formula ${key} / ${name}`)
+      return view(key).compute(read(formula.tag)).val
+    },
   }
 }

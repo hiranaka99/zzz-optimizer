@@ -4,11 +4,10 @@ import { ownBuff, type TagMapNodeEntries } from '../util'
 import { type CritMode, squad } from './testSquad'
 
 const key = 'StarlightBilly' as const
-type Hit = keyof (typeof formulas)[typeof key] & string
 
 const hits = Object.keys(formulas[key]).filter((name) =>
   name.endsWith(':sheerDmg')
-) as Hit[]
+)
 const teammateHit = 'BasicAttackThunderbolt_0:standardDmg'
 
 const fullThrottle = 'BasicAttackFullThrottleStarlight_0:sheerDmg'
@@ -17,7 +16,7 @@ const highTraction = 'EXSpecialAttackHighTractionWheels_0:sheerDmg'
 const rockingFootwork = 'EXSpecialAttackRockingFootwork_0:sheerDmg'
 const chain = 'ChainAttackKnightsSwagger_0:sheerDmg'
 const ultimate = 'UltimateStarlightKnightFlyingKick_0:sheerDmg'
-const starlightHits: Hit[] = [
+const starlightHits = [
   fullThrottle,
   coolWheelie,
   highTraction,
@@ -47,7 +46,7 @@ type Build = ReturnType<typeof build>
  * The named hits deal `ratio` times as much DMG, and no other hit of Billy's
  * changes. Those include Knight's Technique and both Dodge Counters.
  */
-function expectRaised(on: Build, off: Build, raised: Hit[], ratio: number) {
+function expectRaised(on: Build, off: Build, raised: string[], ratio: number) {
   let unchanged = 0
   for (const hit of hits) {
     const plain = off.formula(key, hit)
@@ -110,7 +109,7 @@ describe('Starlight - Billy: Starlight stacks', () => {
 })
 
 describe('Starlight - Billy: Mindscape 2', () => {
-  const m2Hits: Hit[] = [fullThrottle, coolWheelie, ultimate]
+  const m2Hits = [fullThrottle, coolWheelie, ultimate]
 
   it('raises only the three named skills by 50% DMG', () => {
     expectRaised(build({}, { mindscape: 2 }), build(), m2Hits, 1.5)

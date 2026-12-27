@@ -57,7 +57,7 @@ function tooltip(key: CharacterKey, name: string, setup: Setup = {}) {
   const result = calc(key, setup).compute(
     read(hitTag(setup.sheet ?? key, name), undefined)
   )
-  const fText: FormulaText = formulaText(result as never)
+  const fText: FormulaText = formulaText(result)
   return {
     value: result.val,
     headline: text(fText.formula),
@@ -596,13 +596,13 @@ describe('damage values', () => {
 describe('names in formulas', () => {
   it('labels a constant named with a tag', () => {
     const named = tag(constant(794), { qt: 'dmg', q: 'def_mult_' })
-    const fText = formulaText(calc('Anby', {}).compute(named) as never)
+    const fText = formulaText(calc('Anby', {}).compute(named))
     expect(text(fText.name)).toBe('DEF Multiplier 794.000')
   })
 
   it('keeps the named zero terms of a sum that is 1 up to rounding', () => {
     const almostOne = sum(constant(1 + 1e-7), own.final.resIgn_)
-    const fText = formulaText(calc('Anby', {}).compute(almostOne) as never)
+    const fText = formulaText(calc('Anby', {}).compute(almostOne))
     expect(text(fText.formula)).toBe('1.000 + RES Ignore 0%')
   })
 })
@@ -738,7 +738,7 @@ describe('Base DMG for hand-built hits', () => {
     const bonus = calc('Corin', setup).compute(
       read(CorinBuffs.m6_detonation_addlMult_.tag, undefined)
     )
-    expect(text(formulaText(bonus as never).formula)).toBe(
+    expect(text(formulaText(bonus).formula)).toBe(
       'DMG Multiplier 3% × Charge Count 3'
     )
   })

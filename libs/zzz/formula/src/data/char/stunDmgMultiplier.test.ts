@@ -61,7 +61,7 @@ it.each<[string, number, SquadMember, Factors]>([
       disorder: formula('Yanagi', 'disorderDmgInst_electric'),
       vortex: formula('Yanagi', 'vortexDmgInst_electric'),
     }
-    for (const kind of Object.keys(recorded) as (keyof typeof recorded)[])
+    for (const kind of Object.keys(recorded))
       expect(dmg[kind], kind).toBeCloseTo(recorded[kind] * factors[kind], 6)
   }
 )

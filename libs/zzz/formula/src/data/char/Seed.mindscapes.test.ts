@@ -1,9 +1,7 @@
-import type { formulas } from '../testFormulas'
 import { ownBuff } from '../util'
 import { squad } from './testSquad'
 
 const key = 'Seed'
-type Hit = keyof (typeof formulas)[typeof key] & string
 
 /** Seed alone, without the Additional Ability */
 const seed = (mindscape: number, energy_consumed = 0) =>
@@ -57,7 +55,7 @@ describe('Seed — M2 Energy consumed', () => {
     'UltimateClockworkGardenBloom_0:standardDmg',
     'BasicAttackFallingPetalsSlaughter_0:dazeBuildup',
     'BasicAttackFallingPetalsSlaughter_0:anomBuildup',
-  ] satisfies Hit[])('leaves %s unchanged', (hit) => {
+  ])('leaves %s unchanged', (hit) => {
     const base = none.formula(key, hit)
     expect(base).toBeGreaterThan(0)
     expect(full.formula(key, hit)).toBeCloseTo(base, 6)

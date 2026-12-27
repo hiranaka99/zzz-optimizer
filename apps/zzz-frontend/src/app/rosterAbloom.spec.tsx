@@ -36,7 +36,7 @@ it('names the Agent and trigger of teammates’ Abloom hits in a fresh session',
   )
   const ablooms = screen
     .getAllByRole('listitem')
-    .map(({ textContent }) => textContent!)
+    .map(({ textContent }) => textContent)
     .filter((text) => /abloom|anomalyDmg/i.test(text))
     .map((text) => text.replace(/[\d,.]+$/, ''))
   expect(ablooms.sort()).toEqual([

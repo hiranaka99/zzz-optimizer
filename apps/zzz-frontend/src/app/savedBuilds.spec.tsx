@@ -81,7 +81,7 @@ async function save(name?: string) {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 }
 /** The row's value for the current target, and its change from equipped gear. */
-const score = (name: string) => row(name).textContent!
+const score = (name: string) => row(name).textContent
 
 it('keeps a result under the suggested name through another search and a reload', async () => {
   vi.stubGlobal('Worker', SolverWorker)
@@ -585,7 +585,7 @@ it('compares the target with the gear that a build keeps in its empty slots', as
   const values = () =>
     within(screen.getByRole('dialog'))
       .getByRole('group', { name: 'Anby' })
-      .textContent!.match(/Before([\d.]+)After([\d.]+)Change\+[\d.]+%$/)
+      .textContent.match(/Before([\d.]+)After([\d.]+)Change\+[\d.]+%$/)
   await waitFor(() => expect(values()).toBeTruthy())
   const [, before, after] = values()!
   expect(database.storage.entries).toEqual(saved)

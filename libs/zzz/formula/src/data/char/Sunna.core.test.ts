@@ -1,5 +1,5 @@
 import { ownBuff } from '../util'
-import { squad } from './testSquad'
+import { initialStat, squad } from './testSquad'
 
 const key = 'Sunna'
 
@@ -15,7 +15,7 @@ it.each([
 ])(
   'at Core %i and %i initial ATK, Angelic Chord-ination grants the squad %f ATK',
   (core, atk, grant) => {
-    const base = squad([{ key, core }]).initial(key, 'atk')
+    const initialAtk = initialStat(key, 'atk', atk, core)
     const build = (conds?: Record<string, number>) =>
       squad([
         { key: 'Anby' },
@@ -23,10 +23,7 @@ it.each([
           key,
           core,
           conds,
-          stats: [
-            ownBuff.initial.atk.add(atk - base),
-            ownBuff.combat.atk.add(200),
-          ],
+          stats: [initialAtk, ownBuff.combat.atk.add(200)],
         },
         { key: 'Ellen' },
       ])

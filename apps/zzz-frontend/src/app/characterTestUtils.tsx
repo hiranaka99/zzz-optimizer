@@ -3,7 +3,7 @@ import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageCharacter from '@genshin-optimizer/zzz/page-characters'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
-import { act, render } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -65,6 +65,11 @@ export async function renderOptimize(database: ZzzDatabase) {
   const view = renderPage(database, <PageOptimize />, '/optimize')
   await settleSheets()
   return view
+}
+
+export function openPicker() {
+  fireEvent.click(screen.getByRole('button', { name: 'Add Character' }))
+  return screen.getByRole('textbox')
 }
 
 export function renderRoster(

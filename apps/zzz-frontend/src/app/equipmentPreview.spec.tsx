@@ -47,7 +47,7 @@ async function openPreview(name: RegExp, title: string, showAll: boolean) {
   const card = heading.closest<HTMLElement>('.MuiCard-root')!
   const rows = () =>
     [...card.querySelectorAll('li')]
-      .map((row) => row.textContent!.replace(/\s+/g, ' ').trim())
+      .map((row) => row.textContent.replace(/\s+/g, ' ').trim())
       .filter(Boolean)
   return { card: within(card), rows }
 }

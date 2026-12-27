@@ -39,7 +39,7 @@ const dmg = (
     [{ key, ...build }, ...teammates.map((key) => ({ key }))],
     [],
     critMode
-  ).formula(key, `${hit}:standardDmg` as keyof (typeof formulas)[typeof key])
+  ).formula(key, `${hit}:standardDmg`)
 
 /** A hit's CRIT DMG above the 50% every Agent has */
 const extraCritDmg = (build: Build, hit: string) =>

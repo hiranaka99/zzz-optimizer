@@ -4,7 +4,6 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { effectiveConditionals } from '@genshin-optimizer/zzz/formula'
 import { render } from '@testing-library/react'
-import type { ReactNode } from 'react'
 import { expect, it } from 'vitest'
 import { loadTeamSheets } from '../teamSheets'
 import { unsetMindscapeEffects } from './mindscapeEffects'
@@ -27,7 +26,7 @@ async function unset(
   ).map((label) => {
     // None of these names depends on the calculator.
     const text = typeof label === 'function' ? label(undefined!, 0) : label
-    const { container, unmount } = render(text as ReactNode)
+    const { container, unmount } = render(text)
     const name = container.textContent
     unmount()
     return name

@@ -19,9 +19,9 @@ const harumasa = (potential: number, focus: number) =>
     [enemy.common.res_.electric.add(0.2)]
   )
 
-const damageNames = (
-  Object.keys(formulas[key]) as (keyof (typeof formulas)[typeof key])[]
-).filter((name) => /Dmg$/.test(formulas[key][name].tag.q!))
+const damageNames = Object.keys(formulas[key]).filter((name) =>
+  /Dmg$/.test(formulas[key][name].tag.q!)
+)
 /** The game tags these hits `FinishingSlash` */
 const finishingSlash = [
   'DashAttackHitenNoTsuruSlash_0:standardDmg',

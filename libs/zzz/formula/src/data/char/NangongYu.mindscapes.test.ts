@@ -2,7 +2,6 @@ import { formulas } from '../testFormulas'
 import { squad } from './testSquad'
 
 const key = 'NangongYu' as const
-type Hit = keyof (typeof formulas)[typeof key] & string
 
 const isImpactHit = (hit: string) =>
   hit.startsWith('BasicAttackAdorableExplosiveImpact_')
@@ -25,7 +24,7 @@ type Build = ReturnType<typeof build>
  */
 function gains(on: Build, off: Build, hit: string) {
   const values = (dim: 'standardDmg' | 'anomBuildup' | 'dazeBuildup') => {
-    const name = `${hit}:${dim}` as Hit
+    const name = `${hit}:${dim}`
     return [on.formula(key, name), off.formula(key, name)] as const
   }
   const ratio = ([onValue, offValue]: readonly [number, number]) => {
@@ -58,7 +57,7 @@ function expectGains(
 
 function expectTeammateUnchanged(on: Build, off: Build) {
   for (const dim of ['standardDmg', 'anomBuildup', 'dazeBuildup']) {
-    const name = `${teammateHit}:${dim}` as never
+    const name = `${teammateHit}:${dim}`
     expect(off.formula('Anby', name)).toBeGreaterThan(0)
     expect(on.formula('Anby', name)).toBeCloseTo(off.formula('Anby', name))
   }
@@ -100,7 +99,7 @@ describe('Nangong Yu — M1 enemy RES reduction', () => {
       [{ key, mindscape, conds }, { key: member === key ? 'Anby' : member }],
       [],
       'nonCrit'
-    ).formula(member, 'standardDmgInst' as never)
+    ).formula(member, 'standardDmgInst')
   // The squad helper gives the enemy 10% Fire RES and 0 to the rest
   const teammates = [
     ['Ellen', 1.18],

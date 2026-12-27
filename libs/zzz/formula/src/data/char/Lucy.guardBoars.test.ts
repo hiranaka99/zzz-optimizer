@@ -1,34 +1,30 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { describe, expect, it } from 'vitest'
-import type { formulas } from '../testFormulas'
 import {
   conditionalEntries,
   enemyDebuff,
-  own,
   ownBuff,
   type TagMapNodeEntries,
   teamBuff,
 } from '../util'
-import { listedTargetValue } from './listedTargetValue'
+import { listedTargets, listedTargetValue } from './listedTargetValue'
 import { type CritMode, type SquadMember, squad } from './testSquad'
 
 const key = 'Lucy'
 
-type Hit = keyof (typeof formulas)[typeof key] & string
-
-const toArms: Hit[] = [
+const toArms = [
   'GuardBoarsToArms_0:standardDmg',
   'GuardBoarsToArms_1:standardDmg',
   'GuardBoarsToArms_2:standardDmg',
 ]
-const spinningSwing: Hit = 'GuardBoarsSpinningSwing_0:standardDmg'
-const explosion: Hit = 'm6_dmg'
+const spinningSwing = 'GuardBoarsSpinningSwing_0:standardDmg'
+const explosion = 'm6_dmg'
 const basicBoarHits = [...toArms, spinningSwing]
 const boarHits = [...basicBoarHits, explosion]
 
-const ladysBat: Hit = 'BasicAttackLadysBat_0:standardDmg' // Physical
-const fireBat: Hit = 'BasicAttackLadysBat_2:standardDmg' // Fire
-const exSpecial: Hit = 'EXSpecialAttackHomeRun_0:standardDmg' // Fire
+const ladysBat = 'BasicAttackLadysBat_0:standardDmg' // Physical
+const fireBat = 'BasicAttackLadysBat_2:standardDmg' // Fire
+const exSpecial = 'EXSpecialAttackHomeRun_0:standardDmg' // Fire
 
 type Setup = Omit<SquadMember, 'key'> & {
   /** Teammates. Billy (Attack, Physical) doesn't unlock her Additional Ability */
@@ -44,10 +40,10 @@ const lucy = ({ mates = ['Billy'], extra, critMode, ...build }: Setup = {}) =>
     critMode
   )
 
-const dmg = (hit: Hit, setup?: Setup) => lucy(setup).formula(key, hit)
+const dmg = (hit: string, setup?: Setup) => lucy(setup).formula(key, hit)
 
 /** How much `setup` multiplies a hit, compared to `base` */
-const gain = (hit: Hit, setup: Setup, base: Setup = {}) =>
+const gain = (hit: string, setup: Setup, base: Setup = {}) =>
   dmg(hit, { ...base, ...setup }) / dmg(hit, base)
 
 // "Another character shares the same Attribute or Faction or is a Rupture
@@ -61,10 +57,9 @@ const withAbility = { mates: ['Soldier11'] } as const satisfies Setup
 
 describe("Lucy's Mindscape 6 explosion", () => {
   const listed = (mindscape: number) =>
-    lucy({ mindscape })
-      .calc.withTag({ src: key, dst: key })
-      .listFormulas(own.listing.formulas)
-      .filter(({ tag }) => tag.name === 'm6_dmg')
+    listedTargets(lucy({ mindscape }).calc, key).filter(
+      ({ tag }) => tag.name === 'm6_dmg'
+    )
 
   it.each([0, 1, 2, 3, 4, 5])('deals nothing and is unlisted at M%i', (m) => {
     expect(dmg(explosion, { mindscape: m })).toBe(0)
@@ -164,7 +159,7 @@ describe("Lucy's guard boars", () => {
   })
 
   it('take RES reduction of their own attribute only', () => {
-    const resRed = (hit: Hit, attribute: 'fire' | 'physical') =>
+    const resRed = (hit: string, attribute: 'fire' | 'physical') =>
       gain(hit, { extra: [enemyDebuff.common.resRed_[attribute].add(0.2)] })
     for (const hit of basicBoarHits) {
       expect(resRed(hit, 'physical'), hit).toBeCloseTo(1.2)
@@ -236,7 +231,7 @@ describe("Lucy's guard boars", () => {
       ownBuff.combat.crit_dmg_.add(0.3),
     ]
     /** CRIT Multiplier of a hit: its DMG over the DMG of the same hit without a CRIT */
-    const critMult = (hit: Hit, critMode: CritMode, setup: Setup) =>
+    const critMult = (hit: string, critMode: CritMode, setup: Setup) =>
       dmg(hit, { ...setup, critMode }) /
       dmg(hit, { ...setup, critMode: 'nonCrit' })
 

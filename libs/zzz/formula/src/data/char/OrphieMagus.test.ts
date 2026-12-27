@@ -6,20 +6,18 @@ import { type SquadMember, squad } from './testSquad'
 
 const key = 'OrphieMagus'
 
-type Hit = keyof (typeof formulas)[typeof key] & string
-
 // Hit 0 is the main hit, hit 1 the "Extended Duration Total" (skill 1301016)
-const ultimate: Hit[] = [
+const ultimate = [
   'UltimateDanceWithFire_0:standardDmg',
   'UltimateDanceWithFire_1:standardDmg',
 ]
-const chain: Hit = 'ChainAttackOverheatedBarrel_0:standardDmg'
-const heatCharge: Hit = 'EXSpecialAttackHeatCharge_0:standardDmg'
-const special: Hit = 'SpecialAttackBlazingChamber_0:standardDmg'
+const chain = 'ChainAttackOverheatedBarrel_0:standardDmg'
+const heatCharge = 'EXSpecialAttackHeatCharge_0:standardDmg'
+const special = 'SpecialAttackBlazingChamber_0:standardDmg'
 
 /** Hits are never a CRIT, so squad CRIT buffs don't show up in the ratios */
 const hit = (
-  name: Hit,
+  name: string,
   build: Omit<SquadMember, 'key'> = {},
   mates: SquadMember[] = [],
   extra: Parameters<typeof squad>[1] = []
@@ -95,7 +93,7 @@ describe('Orphie & Magus hit attributes', () => {
     ['BasicAttackHighPressureFlamethrower_1', 'fire', 'physical'],
     ['DashAttackRushCommand_0', 'physical', 'fire'],
   ] as const)('deals %s as %s DMG', (name, attribute, other) => {
-    const dmg: Hit = `${name}:standardDmg`
+    const dmg = `${name}:standardDmg`
     const base = hit(dmg)
     const withBonus = (attr: 'physical' | 'fire') =>
       hit(dmg, { stats: [ownBuff.combat.dmg_[attr].add(0.5)] })

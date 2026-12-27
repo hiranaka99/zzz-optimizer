@@ -1348,7 +1348,7 @@ it.each(['Agent', 'database slot', 'lock'] as const)(
 /** Everything the open review says about an Agent's own target */
 const targetChange = (agent: string) =>
   within(screen.getByRole('dialog')).getByRole('group', { name: agent })
-    .textContent!
+    .textContent
 /** The values in it, once they are there */
 async function targetValues(agent: string) {
   const values = /Before([\d.]+)After([\d.]+)Change(.*)$/
@@ -1367,7 +1367,7 @@ async function ownPage(key: CharacterKey) {
     expect(screen.getByRole('button', { name: key })).toBeTruthy()
     return within(
       screen.getByRole('group', { name: 'Target with equipped gear' })
-    ).getByText(/^[\d.]+$/, { selector: 'strong' }).textContent!
+    ).getByText(/^[\d.]+$/, { selector: 'strong' }).textContent
   })
   if (key !== 'Anby') await testUtils.switchAgent(key, 'Anby')
   fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
@@ -1548,8 +1548,14 @@ it('includes the changes of everyone in the same squad', async () => {
     hit('standardDmgInst', 'standardDmg', 3),
     hit('anomalyDmgInst', 'anomalyDmg', 2),
   ])
-  const buff = ['UnfetteredGameBall', 'anomaly_counter', 'Nicole', null, 1]
-  teams.setConditional('Billy', ...(buff as [never, string, never, null, 1]))
+  teams.setConditional(
+    'Billy',
+    'UnfetteredGameBall',
+    'anomaly_counter',
+    'Nicole',
+    null,
+    1
+  )
   teams.getOrCreate('Nicole')
   teams.setTeammate('Nicole', 'Billy', 0)
   teams.setTargetHit('Nicole', statTarget('atk'))

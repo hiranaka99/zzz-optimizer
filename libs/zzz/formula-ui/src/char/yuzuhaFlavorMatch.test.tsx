@@ -193,7 +193,7 @@ it('gives no other hit a Flavor Match attribute', () => {
   render(<Yuzuha initial={2} />)
   const titled = screen
     .getAllByRole('listitem')
-    .map((row) => row.textContent!)
+    .map((row) => row.textContent)
     .filter((title) => title.startsWith('Fire · '))
   expect(titled).toHaveLength(2)
 })

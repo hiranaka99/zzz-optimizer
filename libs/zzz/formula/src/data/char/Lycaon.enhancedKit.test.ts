@@ -5,13 +5,11 @@ import {
   resGain,
   windswept,
 } from '../directIgnore/testIgnoreTable'
-import type { formulas } from '../testFormulas'
 import { conditionalEntries, enemyDebuff, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import { characterId, squad, squadCalculator } from './testSquad'
 
 const key = 'Lycaon'
-type Hit = keyof (typeof formulas)[typeof key] & string
 
 // Core Passive: HakushinData c89ce79, character/1141.json:2049 (Potential Lv. 0)
 // and :2147 (Lv. 1+)
@@ -123,11 +121,11 @@ describe('Lycaon’s Core Passive debuff', () => {
 })
 
 describe('Lycaon’s enhanced kit', () => {
-  const daze = (potential: number, hit: Hit, conds = {}) =>
+  const daze = (potential: number, hit: string, conds = {}) =>
     squad([{ key, potential, conds }]).formula(key, hit)
 
   // Core F raises Daze by 80%: character/1141.json:2147
-  it.each<[Hit, number]>([
+  it.each<[string, number]>([
     ['BasicAttackMoonHunter_1:dazeBuildup', 1], // Charged
     ['DodgeCounterEtiquetteManual_0:dazeBuildup', 1.8],
     ['DashAttackKeepItClean_0:dazeBuildup', 1.8],

@@ -68,7 +68,7 @@ const pressEscape = () =>
 
 it('opens the formula in a dialog, closes it by keyboard and returns focus', async () => {
   await openAnby()
-  const help = helpIcons(hitRow())[0]!
+  const help = helpIcons(hitRow())[0]
   act(() => help.focus())
   const tooltip = await tooltipText()
   expect(tooltip).toContain('Base DMG')
@@ -98,7 +98,7 @@ it('opens the formula in a dialog, closes it by keyboard and returns focus', asy
 
 it('shows the enemy’s DEF and the Agent’s Level Factor', async () => {
   await openAnby()
-  press(helpIcons(hitRow())[0]!)
+  press(helpIcons(hitRow())[0])
   expect(panelFormula()).toMatch(
     /Level Factor 794 \/ \(\s*Level Factor 794 \+ max\(Enemy DEF 953, 0\)\)/
   )
@@ -106,7 +106,7 @@ it('shows the enemy’s DEF and the Agent’s Level Factor', async () => {
 
 it('opens on a tap without showing the tooltip first', async () => {
   await openAnby()
-  const help = helpIcons(hitRow())[0]!
+  const help = helpIcons(hitRow())[0]
   // Browsers drop the click when the touched element is replaced on the way,
   // so the touch has to land on the button rather than on its icon.
   expect(getComputedStyle(help.firstElementChild!).pointerEvents).toBe('none')
@@ -140,7 +140,7 @@ it('opens the clicked value of a row with several values', async () => {
 it('reaches the debug view from the panel only with developer tools on', async () => {
   dev.tools = true
   await openAnby()
-  const help = helpIcons(hitRow())[0]!
+  const help = helpIcons(hitRow())[0]
   press(help)
   const debug = screen.getByRole('button', { name: 'Open debug view' })
   expect(screen.queryByText(/^Debug formula for/)).toBeNull()
@@ -155,7 +155,7 @@ it('reaches the debug view from the panel only with developer tools on', async (
   expect(document.activeElement).toBe(help)
 
   dev.tools = false
-  press(helpIcons(hitRow())[0]!)
+  press(helpIcons(hitRow())[0])
   expect(panel().textContent).not.toMatch(/debug/i)
 })
 

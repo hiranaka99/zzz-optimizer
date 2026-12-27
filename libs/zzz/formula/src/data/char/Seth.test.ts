@@ -1,9 +1,8 @@
-import { formulas } from '../testFormulas'
 import { enemy, enemyDebuff, ownBuff, type TagMapNodeEntries } from '../util'
+import { expectOtherFormulasUnchanged } from './testEnhancedAttacks'
 import { type CritMode, squad } from './testSquad'
 
 const key = 'Seth' as const
-type Formula = keyof (typeof formulas)[typeof key] & string
 
 // Core Passive text, HakushinData c89ce79, character/1271.json:1565: 80% of
 // Seth's initial ATK at Core F, up to 3,000 points. Mindscape 1 (line 1585)
@@ -158,23 +157,18 @@ describe("Seth M6's Finishing Move", () => {
     'is the only %s value that Mindscape 6 changes',
     (critMode) => {
       const [m5, m6] = [build(5, [], [], critMode), build(6, [], [], critMode)]
-      const others = (Object.keys(formulas[key]) as Formula[]).filter(
-        (name) => name !== finishingMove
+      expectOtherFormulasUnchanged(
+        key,
+        m5,
+        m6,
+        [finishingMove],
+        [
+          'BasicAttackLightningStrikeElectrified_0:standardDmg',
+          'BasicAttackLightningStrikeElectrified_1:dazeBuildup',
+          'BasicAttackLightningStrikeElectrified_1:anomBuildup',
+          'UltimateJusticePrevails_0:standardDmg',
+        ]
       )
-      for (const name of [
-        'BasicAttackLightningStrikeElectrified_0:standardDmg',
-        'BasicAttackLightningStrikeElectrified_1:dazeBuildup',
-        'BasicAttackLightningStrikeElectrified_1:anomBuildup',
-        'UltimateJusticePrevails_0:standardDmg',
-      ] satisfies Formula[]) {
-        expect(others).toContain(name)
-        expect(m5.formula(key, name), name).toBeGreaterThan(0)
-      }
-      for (const name of others)
-        expect(m6.formula(key, name), name).toBeCloseTo(
-          m5.formula(key, name),
-          6
-        )
     }
   )
 })

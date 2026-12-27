@@ -4,6 +4,7 @@ import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { fireEvent, screen, within } from '@testing-library/react'
 import {
+  openPicker,
   preloadOptimize,
   renderOptimize,
   renderRoster,
@@ -42,11 +43,6 @@ function filteredRoster() {
   sortAscendingBy('Name')
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Anb' } })
   return { database, storage, view }
-}
-
-function openPicker() {
-  fireEvent.click(screen.getByRole('button', { name: 'Add Character' }))
-  return screen.getByRole('textbox')
 }
 
 function expectFreshPicker(ownedCount: number) {

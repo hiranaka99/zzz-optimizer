@@ -1,15 +1,15 @@
 import { formulas } from '../testFormulas'
 import { enemy, ownBuff, type TagMapNodeEntries } from '../util'
+import { expectOtherFormulasUnchanged } from './testEnhancedAttacks'
 import { type CritMode, squad } from './testSquad'
 
 const key = 'StarlightBilly' as const
-type Formula = keyof (typeof formulas)[typeof key] & string
 
 // Every listed formula, so also Daze and Anomaly Buildup
-const all = Object.keys(formulas[key]) as Formula[]
+const all = Object.keys(formulas[key])
 const fullThrottle = 'BasicAttackFullThrottleStarlight_0:sheerDmg'
 const ultimate = 'UltimateStarlightKnightFlyingKick_0:sheerDmg'
-const m6Hits: Formula[] = [fullThrottle, ultimate]
+const m6Hits = [fullThrottle, ultimate]
 
 type Options = {
   mindscape?: number
@@ -25,8 +25,7 @@ type Build = ReturnType<typeof build>
 
 /** Nothing but the two M6 hits changes */
 function expectOthersUnchanged(on: Build, off: Build) {
-  const others = all.filter((name) => !m6Hits.includes(name))
-  for (const name of [
+  expectOtherFormulasUnchanged(key, off, on, m6Hits, [
     'BasicAttackKnightsTechnique_3:sheerDmg',
     'EXSpecialAttackCoolWheelie_0:sheerDmg',
     'ChainAttackKnightsSwagger_0:sheerDmg',
@@ -35,12 +34,7 @@ function expectOthersUnchanged(on: Build, off: Build) {
     'BasicAttackFullThrottleStarlight_0:anomBuildup',
     'UltimateStarlightKnightFlyingKick_0:dazeBuildup',
     'UltimateStarlightKnightFlyingKick_0:anomBuildup',
-  ] satisfies Formula[]) {
-    expect(others).toContain(name)
-    expect(off.formula(key, name), name).toBeGreaterThan(0)
-  }
-  for (const name of others)
-    expect(on.formula(key, name), name).toBeCloseTo(off.formula(key, name), 6)
+  ])
 }
 
 // ZZZ 3.4 text, HakushinData c89ce79, character/1531.json#L1690. Expected
@@ -68,7 +62,7 @@ describe("Starlight - Billy M6's Sheer DMG", () => {
 
 describe('Starlight - Billy: Brilliant Starlight', () => {
   /** How much DMG the stacks add to a hit */
-  const added = (on: Build, off: Build, hit: Formula) =>
+  const added = (on: Build, off: Build, hit: string) =>
     on.formula(key, hit) - off.formula(key, hit)
 
   it.each([0, 1, 2])(

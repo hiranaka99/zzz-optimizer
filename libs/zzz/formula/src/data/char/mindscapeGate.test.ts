@@ -44,7 +44,7 @@ it.each(rows)(
       return names.map((name) => ({
         name,
         listed: listed.has(name),
-        value: formula(key, name as never),
+        value: formula(key, name),
       }))
     }
 

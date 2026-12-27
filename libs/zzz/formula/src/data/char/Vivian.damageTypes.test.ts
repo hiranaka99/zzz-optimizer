@@ -1,20 +1,19 @@
 import { formulas } from '../testFormulas'
 import type { DamageType } from '../util'
-import { enemy, enemyDebuff, own, ownBuff } from '../util'
+import { enemy, enemyDebuff, ownBuff } from '../util'
+import { listedTargets } from './listedTargetValue'
 import { type SquadMember, squad } from './testSquad'
 
 const key = 'Vivian'
 
-type Hit = keyof (typeof formulas)[typeof key] & string
-
-const prophecy: Hit = 'core_prophecy_dmg'
-const guard: Hit = 'QuickAssistFrostwingGuard_0:standardDmg'
-const guardDaze: Hit = 'QuickAssistFrostwingGuard_0:dazeBuildup'
-const guardBuildup: Hit = 'QuickAssistFrostwingGuard_0:anomBuildup'
+const prophecy = 'core_prophecy_dmg'
+const guard = 'QuickAssistFrostwingGuard_0:standardDmg'
+const guardDaze = 'QuickAssistFrostwingGuard_0:dazeBuildup'
+const guardBuildup = 'QuickAssistFrostwingGuard_0:anomBuildup'
 
 /** Hits are never a CRIT, so the ratios show nothing else */
 const hit = (
-  name: Hit,
+  name: string,
   build: Omit<SquadMember, 'key'> = {},
   extra: Parameters<typeof squad>[1] = []
 ) => squad([{ key, ...build }], extra, 'nonCrit').formula(key, name)
@@ -123,10 +122,9 @@ describe("Vivian's Quick Assist: Frostwing Guard", () => {
 
   it('stays one target per DMG, Daze and Anomaly Buildup', () => {
     const { calc } = squad([{ key }])
-    const listed = calc
-      .withTag({ src: key, dst: key })
-      .listFormulas(own.listing.formulas)
-      .filter(({ tag }) => tag.name === 'QuickAssistFrostwingGuard_0')
+    const listed = listedTargets(calc, key).filter(
+      ({ tag }) => tag.name === 'QuickAssistFrostwingGuard_0'
+    )
     expect(listed.map(({ tag }) => tag.q).sort()).toEqual([
       'anomBuildup',
       'dazeBuildup',
@@ -142,7 +140,7 @@ describe("Vivian's other hits", () => {
     ['BasicAttackFeatherbloom_0', 'ether', 'basic'],
     ['AssistFollowUpFeatherbladeExecution_0', 'ether', 'assistFollowUp'],
   ] as const)('keep %s as %s %s DMG', (name, attribute, type) => {
-    const dmg = `${name}:standardDmg` as Hit
+    const dmg = `${name}:standardDmg`
     const base = hit(dmg)
     const other = attribute === 'ether' ? 'physical' : 'ether'
     expect(hit(dmg, attrBonus(attribute)) / base).toBeCloseTo(1.5)
@@ -160,7 +158,7 @@ describe("Vivian's other hits", () => {
       withAtk(1).final(key, 'atk') / withAtk(0).final(key, 'atk')
     ).toBeCloseTo(1.12)
     // The Physical share of Frostwing Guard gains nothing from M6
-    const m6 = (name: Hit) =>
+    const m6 = (name: string) =>
       hit(name, { mindscape: 6 }) / hit(name, { mindscape: 5 })
     expect(m6(prophecy)).toBeCloseTo(1.4)
     expect(m6(guard)).toBeCloseTo(1 + 0.75 * 0.4)

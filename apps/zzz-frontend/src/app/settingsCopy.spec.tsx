@@ -641,7 +641,7 @@ it.each(['Upload', 'Delete'])(
     await fillSlot(1)
     const before = content(1)
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
-    let view = settings()
+    const view = settings()
     await deleteSlot(1)
     view.unmount()
     const copy = localStorage.getItem('zzz_extraDatabaseCopy_1')
@@ -656,7 +656,7 @@ it.each(['Upload', 'Delete'])(
     for (const records of [opened.chars, opened.teams, opened.optConfigs])
       expect(records.size).toBe(1)
 
-    view = settings()
+    settings()
     if (label === 'Upload') await upload(1)
     else {
       await deleteSlot(1)

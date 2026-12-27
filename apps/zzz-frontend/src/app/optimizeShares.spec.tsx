@@ -125,8 +125,8 @@ const tileShares = () =>
   within(tile())
     .getAllByRole('listitem', { hidden: true })
     .map(({ lastElementChild }) =>
-      lastElementChild!.textContent!.match(/%$/)
-        ? lastElementChild!.textContent!
+      lastElementChild!.textContent.match(/%$/)
+        ? lastElementChild!.textContent
         : undefined
     )
 const target = (database: ZzzDatabase) =>

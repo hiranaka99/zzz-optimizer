@@ -168,7 +168,7 @@ it('lists a recent enemy only once in a search', async () => {
   expect(
     enemyOptions()
       .map(nameOf)
-      .filter((name) => name!.startsWith('Heavy Striker'))
+      .filter((name) => name.startsWith('Heavy Striker'))
   ).toEqual(['Heavy Striker · Lv. 50', 'Heavy Striker', 'Heavy Striker MK II'])
   expect(recentOptions()).toHaveLength(1)
 })

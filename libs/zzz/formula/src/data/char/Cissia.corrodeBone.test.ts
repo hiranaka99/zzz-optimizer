@@ -4,7 +4,6 @@ import { enemy } from '../util'
 import { squad } from './testSquad'
 
 const key = 'Cissia' as const
-type Hit = keyof (typeof formulas)[typeof key] & string
 type Squad = ReturnType<typeof squad>
 
 const corrodeBone = 'CorrodeBone_0'
@@ -14,10 +13,8 @@ const allHits = Object.keys(formulas[key])
   .map((name) => name.split(':')[0])
 const otherHits = allHits.filter((hit) => hit !== corrodeBone)
 
-const dmg = (s: Squad, hit: string) =>
-  s.formula(key, `${hit}:standardDmg` as Hit)
-const daze = (s: Squad, hit: string) =>
-  s.formula(key, `${hit}:dazeBuildup` as Hit)
+const dmg = (s: Squad, hit: string) => s.formula(key, `${hit}:standardDmg`)
+const daze = (s: Squad, hit: string) => s.formula(key, `${hit}:dazeBuildup`)
 
 it("lists Corrode Bone, Serpent's Kiss and other hits", () => {
   expect(allHits).toContain(corrodeBone)

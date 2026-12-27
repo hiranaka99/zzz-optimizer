@@ -39,7 +39,11 @@ import {
   type Tag,
   type TagMapNodeEntries,
 } from '../util'
-import { listedTargetNames, listedTargetValue } from './listedTargetValue'
+import {
+  listedTargetNames,
+  listedTargets,
+  listedTargetValue,
+} from './listedTargetValue'
 import {
   type CritMode,
   characterId,
@@ -207,9 +211,9 @@ describe.each([
   const hits = [generic, formulas[key][basic].tag]
   if (key === 'Sunbringer') hits.push(formulas.Sunbringer.core_emberburst.tag)
 
-  const damage = read(generic, undefined)
+  const damage = read(generic)
   it('uses 150% of final DEF for Base DMG, independent of ATK', () => {
-    const base = read({ ...generic, q: 'sharpDmgBase' }, undefined)
+    const base = read({ ...generic, q: 'sharpDmgBase' })
     const plain = calculator()
     const def = calculator([ownBuff.combat.def.add(500)])
     const atk = calculator([ownBuff.combat.atk.add(500)])
@@ -245,9 +249,7 @@ describe.each([
     })!
     const plain = calculator().compute(damage).val
     expect(calc.compute(damage).val).toBeCloseTo(plain * 1.5)
-    expect(calc.compute(read(selected, undefined)).val).toBeCloseTo(
-      plain * 1.5 * 1.4
-    )
+    expect(calc.compute(read(selected)).val).toBeCloseTo(plain * 1.5 * 1.4)
   })
 
   it('converts only initial CRIT DMG to CRIT Rate and never multiplies by CRIT DMG', () => {
@@ -299,7 +301,7 @@ describe.each([
       const calc = calculator([ownBuff.combat.crit_.add(delta)], mode)
       expect(calc.compute(own.final.crit_).val).toBeCloseTo(rate)
       for (const tag of hits) {
-        const hit = read(tag, undefined)
+        const hit = read(tag)
         expect(
           calc.compute(hit).val / baseline.compute(hit).val,
           tag.name ?? undefined
@@ -312,7 +314,7 @@ describe.each([
 describe('Sunbringer Emberburst', () => {
   const key: CharacterKey = 'Sunbringer'
   const cond = Sunbringer.conditionals
-  const emberburstTag = formulas.Sunbringer.core_emberburst.tag as Tag
+  const emberburstTag = formulas.Sunbringer.core_emberburst.tag
   const ult1 = 'UltimateFaceTheRoadAheadTogether'
   const ult2 = 'UltimateThisWishShallReshapeTheWorld'
   const torch = 'EXSpecialAttackKindledLightTorchOfEternalDay'
@@ -324,17 +326,10 @@ describe('Sunbringer Emberburst', () => {
       dst: key,
     })
     const hit = (name: string) =>
-      calc.compute(
-        read(
-          formulas.Sunbringer[
-            `${name}:sharpDmg` as keyof typeof formulas.Sunbringer
-          ].tag as Tag,
-          undefined
-        )
-      ).val
+      calc.compute(read(formulas.Sunbringer[`${name}:sharpDmg`].tag)).val
     return {
       hit,
-      emberburst: calc.compute(read(emberburstTag, undefined)).val,
+      emberburst: calc.compute(read(emberburstTag)).val,
     }
   }
 
@@ -467,9 +462,7 @@ describe('Sunbringer Emberburst', () => {
     const calc = testCalculator(key, 6, conds).withTag({ src: key })
     const { emberburst } = compute(6, conds)
     expect(emberburst).toBeGreaterThan(0)
-    expect(calc.compute(read(emberburstTag, undefined)).val).toBeCloseTo(
-      emberburst
-    )
+    expect(calc.compute(read(emberburstTag)).val).toBeCloseTo(emberburst)
   })
 })
 
@@ -844,9 +837,7 @@ describe('Robin', () => {
     'AssistFollowUpPerfectRhythm',
   ]
   const dmgHits = dmgHitsOf('Robin', 'DefensiveAssistSoundwaveReverb')
-  type RobinFormula = keyof (typeof formulas)['Robin'] & string
-  const formulaName = (hit: string, q = 'standardDmg') =>
-    `${hit}:${q}` as RobinFormula
+  const formulaName = (hit: string, q = 'standardDmg') => `${hit}:${q}`
   const robinHit = formulaName('BasicAttackGentleNotes_0')
   const seismicChorus = formulaName('EXSpecialAttackSeismicChorus_0')
   const sunbringerHit = 'BasicAttackThornbreak_0:sharpDmg'
@@ -932,7 +923,7 @@ describe('Robin', () => {
       starglow_shield: 0.04,
       core_maxShield: 0.12,
     } as const
-    const shieldNames = Object.keys(shields) as (keyof typeof shields)[]
+    const shieldNames = Object.keys(shields)
 
     it('grants 2% / 4% / 8% / 4% of her initial Max HP, up to 12%', () => {
       const robin = squad([{ key: 'Robin' }])
@@ -991,7 +982,7 @@ describe('Robin', () => {
   describe('Seismic Chorus HP bonus', () => {
     const moreHp = ownBuff.combat.hp_.add(0.5)
     /** DMG multipliers of a hit: the DMG that 1 flat DMG adds to it */
-    const multipliers = (robin: SquadMember, hit: RobinFormula) =>
+    const multipliers = (robin: SquadMember, hit: string) =>
       squad([
         {
           ...robin,
@@ -1136,7 +1127,7 @@ describe('Robin', () => {
       ) =>
         squad(members)
           .calc.withTag({ src: key, dst: key })
-          .compute(read(Robin.buffs.ability_atk.tag, undefined)).val
+          .compute(read(Robin.buffs.ability_atk.tag)).val
       expect(abilityAtk([{ key: 'Robin' }], 'Robin')).toEqual(0)
       // The same read sees the buff once a Stun teammate joins
       expect(abilityAtk([{ key: 'Robin' }, { key: 'Anby' }], 'Anby')).toEqual(
@@ -1354,10 +1345,8 @@ describe('Robin', () => {
 
 describe('Kafka', () => {
   const dmgHits = dmgHitsOf('Kafka', 'DefensiveAssistDominance')
-  type KafkaFormula = keyof (typeof formulas)['Kafka'] & string
-  const formulaName = (hit: string, q = 'standardDmg') =>
-    `${hit}:${q}` as KafkaFormula
-  const disorder = 'disorderDmgInst_electric' as KafkaFormula
+  const formulaName = (hit: string, q = 'standardDmg') => `${hit}:${q}`
+  const disorder = 'disorderDmgInst_electric'
 
   function kafkaBonuses() {
     const bonus = (attribute: 'electric' | 'physical') =>
@@ -1435,8 +1424,7 @@ describe('Kafka', () => {
           { ...first, stats: vsEnemy(first.key, enemyState, true) },
           { key: 'Yanagi', stats: vsEnemy('Yanagi', enemyState, false) },
         ])
-      type YanagiFormula = keyof (typeof formulas)['Yanagi'] & string
-      const yanagiDisorder: YanagiFormula = 'disorderDmgInst_electric'
+      const yanagiDisorder = 'disorderDmgInst_electric'
       it.each([
         [6, 0.35],
         [0, 0.18],
@@ -1489,7 +1477,7 @@ describe('Kafka', () => {
      * - `disorder_`: the share of her standard Electric Disorder
      * - `anomProf_`: the Anomaly Proficiency part, as a multiple of her AP
      */
-    function parts(name: KafkaFormula, member: Omit<SquadMember, 'key'> = {}) {
+    function parts(name: string, member: Omit<SquadMember, 'key'> = {}) {
       const at = (ap: number) => {
         const kafka = squad([
           {
@@ -1515,22 +1503,21 @@ describe('Kafka', () => {
         anomProf_: slope * disorderBaseValue,
       }
     }
-    const f = (name: string) => name as KafkaFormula
 
     it('Core Passive: 3% of her Disorder + 232–460% of AP by Core Skill level', () => {
-      const core6 = parts(f('core_lightningSurge_dmg'))
+      const core6 = parts('core_lightningSurge_dmg')
       expect(core6.disorder_).toBeCloseTo(0.03)
       expect(core6.anomProf_).toBeCloseTo(4.6)
       expect(
-        parts(f('core_lightningSurge_dmg'), { core: 0 }).anomProf_
+        parts('core_lightningSurge_dmg', { core: 0 }).anomProf_
       ).toBeCloseTo(2.32)
       expect(
-        parts(f('core_lightningSurge_dmg'), { core: 3 }).anomProf_
+        parts('core_lightningSurge_dmg', { core: 3 }).anomProf_
       ).toBeCloseTo(3.46)
     })
 
     it('Basic Attack: Torture: 1% of her Disorder + (110% + 10% × Basic Attack level) of AP', () => {
-      const name = f('basic_lightningSurge_dmg')
+      const name = 'basic_lightningSurge_dmg'
       expect(parts(name).disorder_).toBeCloseTo(0.01)
       expect(parts(name, { skills: { basic: 1 } }).anomProf_).toBeCloseTo(1.2)
       expect(parts(name, { skills: { basic: 12 } }).anomProf_).toBeCloseTo(2.3)
@@ -1540,7 +1527,7 @@ describe('Kafka', () => {
     })
 
     it('EX Special Attack: Nocturne Hunt - Recitative: 15% of her Disorder + (1040% + 80% × Special Attack level) of AP', () => {
-      const name = f('exSpecial_lightningSurge_dmg')
+      const name = 'exSpecial_lightningSurge_dmg'
       expect(parts(name).disorder_).toBeCloseTo(0.15)
       expect(parts(name, { skills: { special: 1 } }).anomProf_).toBeCloseTo(
         11.2
@@ -1566,9 +1553,8 @@ describe('Kafka', () => {
       ],
     ] as const)(
       'Polarity Disorder (%s): 25% of her Disorder + (1420% + 115% × %s level) of AP',
-      (_, _level, polarity, skill) => {
+      (_, _level, name, skill) => {
         const others = { basic: 11, special: 11, chain: 11 }
-        const name = f(polarity)
         expect(parts(name).disorder_).toBeCloseTo(0.25)
         expect(
           parts(name, { skills: { ...others, [skill]: 1 } }).anomProf_
@@ -1585,7 +1571,7 @@ describe('Kafka', () => {
     )
 
     it('M4: 60% of her Disorder, with no AP part, from Mindscape 4 only', () => {
-      const name = f('m4_lightningSurge_dmg')
+      const name = 'm4_lightningSurge_dmg'
       const m4 = parts(name, { mindscape: 4 })
       // ×115%: M1's 15% RES ignore on her Lightning Surges (not on her Disorder)
       expect(m4.disorder_).toBeCloseTo(0.6 * 1.15)
@@ -1603,7 +1589,7 @@ describe('Kafka', () => {
         'm4_lightningSurge_dmg',
         'basic_polarityDisorder_dmg',
         'ult_polarityDisorder_dmg',
-      ].map(f)
+      ]
       const base = squad([{ key: 'Kafka', mindscape: 4 }])
       const bonus = squad([
         {
@@ -1813,7 +1799,7 @@ describe('Kafka', () => {
         'm4_lightningSurge_dmg',
         'basic_polarityDisorder_dmg',
         'ult_polarityDisorder_dmg',
-      ] as KafkaFormula[]
+      ]
       const at = (mindscape: number, afterUltimate?: number) =>
         squad([
           {
@@ -1897,7 +1883,6 @@ describe('Remielle', () => {
     ['while Prismatic is active', 1],
     ['for 8s after Prismatic ends', 2],
   ] as const
-  type RemielleFormula = keyof (typeof formulas)['Remielle'] & string
 
   describe('hand-typed multipliers from the skill text', () => {
     // Expected values worked out from the `{CAL:…}` text at each level
@@ -1954,8 +1939,7 @@ describe('Remielle', () => {
       const base = members([]).final('Remielle', 'anomProf')
       return members([ownBuff.combat.anomProf.add(anomProf - base)])
         .calc.withTag({ src: 'Remielle', dst: 'Remielle' })
-        .compute(read(Remielle.buffs.core_refringeCoefficient.tag, undefined))
-        .val
+        .compute(read(Remielle.buffs.core_refringeCoefficient.tag)).val
     }
 
     it('is 0.02% of her Anomaly Proficiency with fewer than 3 Anomaly agents', () => {
@@ -2119,7 +2103,7 @@ describe('Remielle', () => {
       expect(
         off.formula('Remielle', 'assist_specialLuminize_dmg')
       ).toBeGreaterThan(0)
-      for (const name of Object.keys(formulas.Remielle) as RemielleFormula[])
+      for (const name of Object.keys(formulas.Remielle))
         expect(on.formula('Remielle', name), name).toEqual(
           off.formula('Remielle', name)
         )
@@ -2172,7 +2156,7 @@ describe('Remielle', () => {
       ['ult_luminize_dmg', 3.255],
       ['basic_rainbowsEnd_luminize_dmg', 1.55],
       ['basic_fleetingGrace_luminize_dmg', 3.1],
-    ] as const satisfies readonly (readonly [RemielleFormula, number])[]
+    ] as const satisfies readonly (readonly [string, number])[]
 
     /**
      * Each Luminize formula, with Remielle's final Anomaly Proficiency raised
@@ -2539,7 +2523,7 @@ describe('Remielle', () => {
         [enemy.common.res_.lumiflux.add(0.2)]
       )
       for (const [name] of luminize) {
-        const formula = read(formulas.Remielle[name].tag as Tag, undefined)
+        const formula = read(formulas.Remielle[name].tag)
         const ui = calc.withTag({ src: 'Remielle', dst: 'Remielle' })
         const solver = calc.withTag({ src: 'Remielle' })
         expect(ui.compute(formula).val, name).toBeGreaterThan(0)
@@ -2664,7 +2648,7 @@ describe('Remielle', () => {
       'ult_specialLuminize_dmg',
       'basic_rainbowsEnd_specialLuminize_dmg',
       'basic_fleetingGrace_specialLuminize_dmg',
-    ] as const satisfies readonly RemielleFormula[]
+    ] as const
 
     // v3.4 char_Phoenix_gen.json (Core F and Krampus Ace) and
     // char_Jane_gen.json (Gnawed applies to Assault only).
@@ -2821,7 +2805,7 @@ describe('Remielle', () => {
         ])
         const ui = calc.withTag({ src: 'Remielle', dst: 'Remielle' })
         for (const name of special) {
-          const formula = read(formulas.Remielle[name].tag as Tag, undefined)
+          const formula = read(formulas.Remielle[name].tag)
           const [optimized] = detach(
             [read({ ...formula.tag, src: 'Remielle' })],
             calc,
@@ -3002,11 +2986,7 @@ describe('Remielle', () => {
         'basic_fleetingGrace_luminize_dmg',
         'basic_fleetingGrace_specialLuminize_dmg',
       ],
-    ] as const satisfies readonly (readonly [
-      RemielleFormula,
-      RemielleFormula,
-      RemielleFormula,
-    ])[]
+    ] as const satisfies readonly (readonly [string, string, string])[]
     const jane = characterId('Jane')
     /** Conditional value for `n` stored Voidflares of either kind */
     const stored = (n: number) =>
@@ -3061,9 +3041,8 @@ describe('Remielle', () => {
         .withTag({ src: 'Remielle', dst: 'Remielle' })
         .listFormulas(own.listing.formulas)
       return {
-        dmg: (name: RemielleFormula) => s.formula('Remielle', name),
-        listed: (name: RemielleFormula) =>
-          listing.some(({ tag }) => tag.name === name),
+        dmg: (name: string) => s.formula('Remielle', name),
+        listed: (name: string) => listing.some(({ tag }) => tag.name === name),
       }
     }
     /** Ordinary-only hits of `n` ordinary Voidflares */
@@ -3482,7 +3461,7 @@ describe('Remielle', () => {
         // separate effects
         for (const name of Object.keys(formulas.Remielle).filter(
           (name) => !/luminize/i.test(name)
-        ) as RemielleFormula[])
+        ))
           expect(m1.formula('Remielle', name), name).toEqual(
             m0.formula('Remielle', name)
           )
@@ -3492,7 +3471,7 @@ describe('Remielle', () => {
         const m0 = withMates(0, phaseFlowOn)
         const buff = m0.calc
           .withTag({ src: 'Remielle', dst: 'Remielle' })
-          .compute(read(Remielle.buffs.m1_anomaly_dmg_.tag, undefined)).val
+          .compute(read(Remielle.buffs.m1_anomaly_dmg_.tag)).val
         expect(buff).toEqual(0)
         const [m1Off, m0Off] = [withMates(1, {}), withMates(0, {})]
         for (const mate of ['Yanagi', 'Anby'] as const)
@@ -3557,9 +3536,7 @@ describe('Remielle', () => {
 })
 
 describe('Vivian', () => {
-  type VivianFormula = keyof (typeof formulas)['Vivian'] & string
-  const formulaName = (hit: string, q = 'standardDmg') =>
-    `${hit}:${q}` as VivianFormula
+  const formulaName = (hit: string, q = 'standardDmg') => `${hit}:${q}`
   // EX Special Attacks of her enhanced kit, from Potential Lv. 1
   const plunge = 'EXSpecialAttackFlutteringFrockPlunge_0'
   const twirl = 'EXSpecialAttackNoblewomanTwirl_0'
@@ -3604,7 +3581,7 @@ describe('Vivian', () => {
     it('leave her other results unchanged at Potential Lv. 0 and 1', () => {
       const lv0 = squad([{ key: 'Vivian' }])
       const lv1 = squad([{ key: 'Vivian', potential: 1 }])
-      const others = (Object.keys(formulas.Vivian) as VivianFormula[]).filter(
+      const others = Object.keys(formulas.Vivian).filter(
         (name) => !enhancedHits.some((hit) => name.startsWith(`${hit}:`))
       )
       expect(others.length).toBeGreaterThan(0)
@@ -4070,12 +4047,8 @@ describe('Disorder DMG', () => {
       }))
     )
       .withTag({ src: key, dst: key })
-      .compute(
-        read(
-          (formulas[key] as Record<string, { tag: Tag }>)[name].tag,
-          undefined
-        )
-      ).val
+      .compute(read((formulas[key] as Record<string, { tag: Tag }>)[name].tag))
+      .val
   }
 
   // The Disorder multiplier scales the whole hit, so DMG at two times passed
@@ -4573,10 +4546,9 @@ describe('Ju Fufu – Hu Wei', () => {
     'lists separate DMG and Daze targets for both Hu Wei hits and both spins at Potential Lv. %i',
     (potential) => {
       const { calc } = squad([{ key, potential }])
-      const targets = calc
-        .withTag({ src: key, dst: key })
-        .listFormulas(own.listing.formulas)
-        .map(({ tag }) => `${tag.name}:${tag.q}`)
+      const targets = listedTargets(calc, key).map(
+        ({ tag }) => `${tag.name}:${tag.q}`
+      )
       for (const hit of [automatic, dashThrow, physical, momentum]) {
         expect(targets).toContain(`${hit}:standardDmg`)
         expect(targets).toContain(`${hit}:dazeBuildup`)

@@ -1,20 +1,20 @@
-import type { formulas } from '../testFormulas'
 import { ownBuff } from '../util'
-import { type SquadMember, squad } from './testSquad'
+import { initialStat, type SquadMember, squad } from './testSquad'
 
 const key = 'Norma' as const
-type FormulaName = keyof (typeof formulas)[typeof key] & string
 
 /** Norma with her initial CRIT Rate set to `crit_`, plus any extra entries */
 function norma(
   crit_: number,
   member: Omit<SquadMember, 'key'> = {}
 ): SquadMember {
-  const base = squad([{ key, core: member.core }]).initial(key, 'crit_')
   return {
     ...member,
     key,
-    stats: [ownBuff.initial.crit_.add(crit_ - base), ...(member.stats ?? [])],
+    stats: [
+      initialStat(key, 'crit_', crit_, member.core),
+      ...(member.stats ?? []),
+    ],
   }
 }
 
@@ -66,7 +66,7 @@ describe('Norma — Core Passive: Precise Guidance', () => {
 
   describe('Daze from initial CRIT Rate', () => {
     const daze = (crit_: number, hit: string) =>
-      squad([norma(crit_)]).formula(key, `${hit}:dazeBuildup` as FormulaName)
+      squad([norma(crit_)]).formula(key, `${hit}:dazeBuildup`)
 
     it.each([
       'EXSpecialAttackEnNahBarrage_0',

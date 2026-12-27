@@ -17,7 +17,7 @@ function recommendedValue(
   build: Omit<SquadMember, 'key'> = {},
   mates: CharacterKey[] = []
 ) {
-  const id = listingJoinId(lookupFormulaRef(recommendedTarget(key))!.tag!)
+  const id = listingJoinId(lookupFormulaRef(recommendedTarget(key))!.tag)
   const calc = squadCalculator([
     { key, ...build },
     ...mates.map((key) => ({ key })),

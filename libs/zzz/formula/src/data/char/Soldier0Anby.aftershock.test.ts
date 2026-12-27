@@ -1,26 +1,27 @@
-import type { formulas } from '../testFormulas'
 import { ownBuff } from '../util'
 import { squad } from './testSquad'
 
 const key = 'Soldier0Anby'
-
-type Hit = keyof (typeof formulas)[typeof key] & string
 
 // ZZZ 3.4, HakushinData c89ce79, character/1381.json. Special Attack: Azure
 // Flash "will consume 1 stack of White Thunder to trigger an Aftershock", Thunder
 // Smite "is considered Aftershock DMG" and Azure Flash - Boundary "counts as an
 // Aftershock". Skill 1381007 (hit 0 of Azure Flash) is White Thunder, and hit 1
 // is the dash.
-const aftershocks: Hit[] = [
+const aftershocks = [
   'SpecialAttackAzureFlash_0:standardDmg',
   'SpecialAttackThunderSmite_0:standardDmg',
   'SpecialAttackAzureFlashBoundary_0:standardDmg',
 ]
-const dash: Hit = 'SpecialAttackAzureFlash_1:standardDmg'
+const dash = 'SpecialAttackAzureFlash_1:standardDmg'
 
 describe('Soldier 0 - Anby Special Attack Aftershocks', () => {
   /** Alone, so without her Additional Ability, and with every hit a CRIT */
-  const hit = (name: Hit, markedWithSilverStar: number, aftershock_dmg_ = 0) =>
+  const hit = (
+    name: string,
+    markedWithSilverStar: number,
+    aftershock_dmg_ = 0
+  ) =>
     squad(
       [
         {

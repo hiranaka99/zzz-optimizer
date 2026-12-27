@@ -16,7 +16,7 @@ const settings = {
   m4Abloom: 'm4AbloomDmg',
 } as const
 type Setting = keyof typeof settings
-const allSettings = Object.keys(settings) as Setting[]
+const allSettings = Object.keys(settings)
 
 function phoenix(on: Setting[], mindscape = 4): SquadMember {
   return {

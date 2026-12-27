@@ -1,7 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { fireRes, resGain } from '../directIgnore/testIgnoreTable'
 import { own, ownBuff } from '../util'
-import { listedTargetValue } from './listedTargetValue'
+import { listedTargets, listedTargetValue } from './listedTargetValue'
 import { type SquadMember, squad } from './testSquad'
 
 const key = 'Burnice'
@@ -62,10 +62,7 @@ describe('Burnice Mindscape 6 special Afterburn', () => {
 // DMG", HakushinData c89ce79, character/1171.json:1895
 describe('Burnice Mindscape 6 extra Burn', () => {
   const listed = ({ calc }: ReturnType<typeof squad>, owner: CharacterKey) =>
-    calc
-      .withTag({ src: owner, dst: owner })
-      .listFormulas(own.listing.formulas)
-      .filter(({ tag }) => tag.name === extraBurn)
+    listedTargets(calc, owner).filter(({ tag }) => tag.name === extraBurn)
 
   it('is a hit of its own at 1,800% of her Burn, which stays at 100%', () => {
     const { calc } = burnice()
@@ -107,7 +104,7 @@ describe('Burnice Mindscape 6 Fire RES ignore', () => {
     const on = pair(1, mindscape)
     const off = pair(0, mindscape)
     return (member: typeof key | 'Soldier11', hit: string) =>
-      on.formula(member, hit as never) / off.formula(member, hit as never)
+      on.formula(member, hit) / off.formula(member, hit)
   }
 
   it('covers her extra Burn, and among direct hits only her Double Shot and special Afterburn', () => {

@@ -211,7 +211,7 @@ describe('MonumentOfTheStar', () => {
     ) {
       const key = formula.tag.sheet as CharacterKey
       const dmg = (extra?: TagMapNodeEntries) =>
-        worn(count, conds, key, extra)(read(formula.tag, undefined))
+        worn(count, conds, key, extra)(read(formula.tag))
       // Cancels the DEF of the test enemy
       return dmg() / dmg([enemy.common.def.add(-enemyDef)])
     }
@@ -378,8 +378,7 @@ describe('BloodwingNocturne', () => {
       { charKey: 'Anby', count: 4, crit_: 0.5, launches: true },
       { charKey: 'Sunbringer', count: 0 },
     ]
-    const hit = (formula: keyof typeof formulas.Sunbringer) =>
-      read(formulas.Sunbringer[formula].tag as Tag, undefined)
+    const hit = (formula: string) => read(formulas.Sunbringer[formula].tag)
 
     it('gives the teammate Sharp DMG +8%, and no CRIT DMG or Daze', () => {
       const { gain } = compare(members)

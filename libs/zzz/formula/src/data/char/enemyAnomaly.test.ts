@@ -243,7 +243,7 @@ describe('the Anomaly on the enemy, for Kafka’s Lightning Surge and Polarity D
         const view = calc.withTag({ src: key, dst: key })
         return view
           .listFormulas(own.listing.formulas)
-          .filter(({ tag }) => !(hits as string[]).includes(tag.name ?? ''))
+          .filter(({ tag }) => !hits.includes(tag.name ?? ''))
           .map((target) => [
             `${target.tag.name}:${target.tag.q}`,
             view.compute(target).val,

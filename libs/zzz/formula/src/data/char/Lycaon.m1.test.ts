@@ -2,10 +2,9 @@ import { formulas } from '../testFormulas'
 import { squad } from './testSquad'
 
 const key = 'Lycaon'
-type Hit = keyof (typeof formulas)[typeof key] & string
 
 /** How much Mindscape 1 multiplies the Daze of a hit. */
-function gain(hit: Hit, special = 12) {
+function gain(hit: string, special = 12) {
   const [m0, m1] = [0, 1].map((mindscape) =>
     squad([{ key, mindscape, skills: { special } }]).formula(key, hit)
   )
@@ -33,7 +32,7 @@ it.each([
 )
 
 it('leaves every other attack alone', () => {
-  const others = (Object.keys(formulas[key]) as Hit[]).filter(
+  const others = Object.keys(formulas[key]).filter(
     (hit) => hit.endsWith(':dazeBuildup') && !hit.startsWith('EXSpecialAttack')
   )
   expect(others).toContain('SpecialAttackTimeToHunt_1:dazeBuildup')

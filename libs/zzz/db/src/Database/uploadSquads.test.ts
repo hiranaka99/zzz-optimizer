@@ -812,7 +812,7 @@ describe('squads with unknown teammates', () => {
         { characterKey: 'Nicole' }
       )
 
-      // 2 unknown teammates (and a duplicate unknown name)
+      // 2 distinct unknown teammates
       const billy = find('Billy')
       billy.teammates.push(
         { characterKey: 'FutureA' },

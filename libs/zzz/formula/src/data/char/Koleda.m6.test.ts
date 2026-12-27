@@ -1,9 +1,8 @@
-import { formulas } from '../testFormulas'
 import { enemy, enemyDebuff, ownBuff, type TagMapNodeEntries } from '../util'
+import { expectOtherFormulasUnchanged } from './testEnhancedAttacks'
 import { squad } from './testSquad'
 
 const key = 'Koleda' as const
-type Formula = keyof (typeof formulas)[typeof key] & string
 
 /** The hits with an explosion, and their DMG Multiplier at skill level 16 */
 const explosions = [
@@ -93,22 +92,14 @@ describe("Koleda M6's explosion DMG", () => {
 
   it('changes nothing else, such as the EX Special hit without an explosion', () => {
     const [m5, m6] = [build(5), build(6)]
-    const withBonus = explosions.map(([hit]): string => hit)
-    const others = (Object.keys(formulas[key]) as Formula[]).filter(
-      (name) => !withBonus.includes(name)
-    )
-    for (const name of [
+    const withBonus = explosions.map(([hit]) => hit)
+    expectOtherFormulasUnchanged(key, m5, m6, withBonus, [
       'EXSpecialAttackBoilingFurnace_0:standardDmg',
       'EXSpecialAttackBoilingFurnace_1:dazeBuildup',
       'SpecialAttackHammerTime_2:standardDmg',
       'BasicAttackSmashNBash_6:standardDmg',
       'DodgeCounterDontLookDownOnMe_0:standardDmg',
       'AssistFollowUpHammerBell_0:standardDmg',
-    ] satisfies Formula[]) {
-      expect(others).toContain(name)
-      expect(m5.formula(key, name), name).toBeGreaterThan(0)
-    }
-    for (const name of others)
-      expect(m6.formula(key, name), name).toBeCloseTo(m5.formula(key, name), 6)
+    ])
   })
 })

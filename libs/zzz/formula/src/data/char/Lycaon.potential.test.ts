@@ -3,7 +3,6 @@ import { ownBuff } from '../util'
 import { squad } from './testSquad'
 
 const key = 'Lycaon'
-type Hit = keyof (typeof formulas)[typeof key] & string
 
 /** Level 60, Core F */
 const lycaon = (
@@ -31,7 +30,7 @@ describe('Lycaon’s Potential Awakening: Glacial Rush', () => {
       )
       const dazeHits = Object.keys(formulas[key]).filter((name) =>
         name.endsWith(':dazeBuildup')
-      ) as Hit[]
+      )
       expect(dazeHits.filter((hit) => raised.test(hit))).toHaveLength(13)
       expect(dazeHits.length).toBeGreaterThan(20)
       for (const hit of dazeHits)
@@ -44,7 +43,7 @@ describe('Lycaon’s Potential Awakening: Glacial Rush', () => {
 
   it('changes no DMG or Anomaly Buildup', () => {
     const [off, on] = [0, 1].map((glacialRush) => lycaon(6, { glacialRush }))
-    for (const name of Object.keys(formulas[key]) as Hit[])
+    for (const name of Object.keys(formulas[key]))
       if (/Dmg$|anomBuildup$/.test(name))
         expect(on.formula(key, name), name).toBeCloseTo(
           off.formula(key, name),

@@ -1,6 +1,7 @@
 import { fireRes, resGain } from '../directIgnore/testIgnoreTable'
 import { formulas } from '../testFormulas'
-import { own, ownBuff } from '../util'
+import { ownBuff } from '../util'
+import { listedTargets } from './listedTargetValue'
 import { expectEnhancedFlatDmg } from './testEnhancedAttacks'
 import { type SquadMember, squad } from './testSquad'
 
@@ -45,9 +46,7 @@ describe('Soldier 11 enhanced-only hits', () => {
     'are available only from Potential Lv. 1 (Lv. %i)',
     (potential) => {
       const soldier11 = squad([{ key, potential }])
-      const listed = soldier11.calc
-        .withTag({ src: key, dst: key })
-        .listFormulas(own.listing.formulas)
+      const listed = listedTargets(soldier11.calc, key)
       const listedDimensions = (hit: string) =>
         listed.flatMap(({ tag }) => (tag.name === hit ? tag.q! : [])).sort()
       for (const hit of baseKit)

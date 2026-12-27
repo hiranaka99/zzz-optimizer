@@ -54,7 +54,7 @@ function critDmg(hit: string, teammate: CharacterKey) {
   const [crit, nonCrit] = (['crit', 'nonCrit'] as const).map((mode) =>
     squad([{ key, mindscape: 6 }, { key: teammate }], [], mode).formula(
       key,
-      hit as never
+      hit
     )
   )
   expect(nonCrit, hit).toBeGreaterThan(0)

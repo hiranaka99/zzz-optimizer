@@ -32,6 +32,7 @@ import {
   targetTurboVolt,
   trackCards,
 } from './optimizeTestUtils'
+import { stubPhone } from './stubPhone'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -234,7 +235,7 @@ function sheetScore(label: string) {
     .getByRole('heading', { name: /^Character Mechanics/ })
     .closest('section')!
   const row = within(section).getByText(label).closest('li')!
-  return within(row).getByText(/^\d+(\.\d+)?$/).textContent!
+  return within(row).getByText(/^\d+(\.\d+)?$/).textContent
 }
 
 it('ranks both sheet scores for Jane selected in Optimize and hides them when she leaves', async () => {
@@ -821,11 +822,7 @@ it('marks the first visible Setup section in reading order as intersections chan
 })
 
 it('offers every Setup section in reading order on phones and moves focus to the chosen section', async () => {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('max-width'),
-    addEventListener() {},
-    removeEventListener() {},
-  }))
+  stubPhone()
   const { database } = setupAnby({})
   database.chars.getOrCreate('Sunbringer')
   database.teams.getOrCreate('Sunbringer')
@@ -1051,16 +1048,16 @@ it('finds disc sets by name, also those without eligible discs', async () => {
   await openOptimize()
   await openDiscFilters()
   const row = () => screen.getAllByRole('listitem').map((r) => r.textContent)
-  expect(row().some((text) => text?.includes('Branch & Blade'))).toBe(false)
+  expect(row().some((text) => text.includes('Branch & Blade'))).toBe(false)
   const search = screen.getByRole('searchbox', { name: 'Find a set' })
   fireEvent.change(search, { target: { value: 'branch' } })
   expect(row()).toEqual([expect.stringMatching(/^Branch & Blade Song0 discs/)])
   fireEvent.change(search, { target: { value: 'no such set' } })
   expect(screen.getByText('No set matches this name.')).toBeTruthy()
   fireEvent.change(search, { target: { value: '' } })
-  expect(
-    row().find((text) => text?.startsWith('Bloodwing Nocturne'))
-  ).toContain('none in slot')
+  expect(row().find((text) => text.startsWith('Bloodwing Nocturne'))).toContain(
+    'none in slot'
+  )
 })
 
 it('sets the disc conditionals apart from the filters, renders only the changed card and turns all off', async () => {
@@ -1221,7 +1218,7 @@ it.each([
     const change = () =>
       screen
         .getByRole('group', { name: 'Target with equipped gear' })
-        .textContent?.match(/[+-][\d.]+%(?= since the last change$)/)?.[0]
+        .textContent.match(/[+-][\d.]+%(?= since the last change$)/)?.[0]
     choose('Add enemy stat', `Enemy ${label}%`)
     // Lightning Bolt is Electric, so Fire RES leaves it alone.
     choose('No Attribute', 'Fire')
@@ -1358,7 +1355,7 @@ it('starts a new Agent on the discs the game recommends, and marks them even whe
   const marked = () =>
     screen
       .getAllByRole('listitem')
-      .filter((row) => row.textContent?.includes('Recommended'))
+      .filter((row) => row.textContent.includes('Recommended'))
   expect(marked()).toHaveLength(4)
   for (const set of ['Bloodwing Nocturne', 'Moonlight Lullaby']) {
     const rule = (pieces: number, pressed: boolean) =>
@@ -1378,7 +1375,9 @@ it('starts a new Agent on the discs the game recommends, and marks them even whe
   ).toBeTruthy()
 
   const impact = 'Slot 6 main stat Impact% Recommended'
-  expect(screen.getByRole('button', { name: impact, pressed: true }))
+  expect(
+    screen.getByRole('button', { name: impact, pressed: true })
+  ).toBeTruthy()
   expect(
     screen.getByRole('button', { name: 'Slot 6 main stat HP%', pressed: false })
   ).toBeTruthy()
@@ -1387,7 +1386,9 @@ it('starts a new Agent on the discs the game recommends, and marks them even whe
   fireEvent.click(screen.getByRole('button', { name: 'Reset 4p' }))
   fireEvent.click(screen.getByRole('button', { name: impact }))
   expect(screen.getByText('4p · Any set')).toBeTruthy()
-  expect(screen.getByRole('button', { name: impact, pressed: false }))
+  expect(
+    screen.getByRole('button', { name: impact, pressed: false })
+  ).toBeTruthy()
   expect(marked()).toHaveLength(4)
 })
 
@@ -1431,7 +1432,9 @@ it('widens the disc rules only when that frees a missing slot', async () => {
   act(() => {
     database.optConfigs.set(configId, { slot4: ['atk_'] })
   })
-  expect(screen.getByText(/no eligible Drive Discs in slots 4, 6/i))
+  expect(
+    screen.getByText(/no eligible Drive Discs in slots 4, 6/i)
+  ).toBeTruthy()
   await act(async () => {
     fireEvent.click(allowAny()!)
   })

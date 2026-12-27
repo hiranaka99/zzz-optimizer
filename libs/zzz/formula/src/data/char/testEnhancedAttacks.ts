@@ -5,6 +5,27 @@ import { formulas } from '../testFormulas'
 import { ownBuff } from '../util'
 import { squad } from './testSquad'
 
+export function expectOtherFormulasUnchanged(
+  key: CharacterKey,
+  before: ReturnType<typeof squad>,
+  after: ReturnType<typeof squad>,
+  changed: readonly string[],
+  controls: readonly string[]
+) {
+  const others = Object.keys(formulas[key]).filter(
+    (name) => !changed.includes(name)
+  )
+  for (const name of controls) {
+    expect(others).toContain(name)
+    expect(before.formula(key, name), name).toBeGreaterThan(0)
+  }
+  for (const name of others)
+    expect(after.formula(key, name), name).toBeCloseTo(
+      before.formula(key, name),
+      6
+    )
+}
+
 export function expectExistingResultsUnchanged(
   key: CharacterKey,
   locked: ReturnType<typeof squad>,

@@ -1,5 +1,5 @@
-import { own, ownBuff } from '../util'
-import { listedTargetNames } from './listedTargetValue'
+import { ownBuff } from '../util'
+import { listedTargetNames, listedTargets } from './listedTargetValue'
 import { expectEnhancedFlatDmg } from './testEnhancedAttacks'
 import { type SquadMember, squad } from './testSquad'
 
@@ -33,10 +33,9 @@ function expectGrenade(
   hit: string,
   multiplier: number | null
 ) {
-  const listed = build.calc
-    .withTag({ src: key, dst: key })
-    .listFormulas(own.listing.formulas)
-    .filter(({ tag }) => tag.name === hit)
+  const listed = listedTargets(build.calc, key).filter(
+    ({ tag }) => tag.name === hit
+  )
   expect(listed.map(({ tag }) => tag.q).sort(), hit).toEqual(
     multiplier !== null ? ['anomBuildup', 'dazeBuildup', 'standardDmg'] : []
   )
@@ -92,10 +91,9 @@ it.each([
   [6, true],
 ])('at Potential Lv. %i lists Cycle: %s', (potential, unlocked) => {
   const build = grace({ potential, skills: { special: 1 } })
-  const listed = build.calc
-    .withTag({ src: key, dst: key })
-    .listFormulas(own.listing.formulas)
-    .filter(({ tag }) => tag.name === cycle)
+  const listed = listedTargets(build.calc, key).filter(
+    ({ tag }) => tag.name === cycle
+  )
   expect(listed.map(({ tag }) => tag.q).sort()).toEqual(
     unlocked ? ['anomBuildup', 'dazeBuildup', 'standardDmg'] : []
   )

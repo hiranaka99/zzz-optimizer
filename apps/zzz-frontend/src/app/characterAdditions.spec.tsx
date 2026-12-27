@@ -1,12 +1,7 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, within } from '@testing-library/react'
-import { renderRoster } from './characterTestUtils'
-
-function openPicker() {
-  fireEvent.click(screen.getByRole('button', { name: 'Add Character' }))
-  return screen.getByRole('textbox')
-}
+import { openPicker, renderRoster } from './characterTestUtils'
 
 function selectAgent(name: string) {
   fireEvent.change(openPicker(), { target: { value: name } })

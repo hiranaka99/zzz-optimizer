@@ -1,7 +1,12 @@
 import { ownBuff } from '../util'
-import { type SquadMember, squad } from './testSquad'
+import { initialStat, type SquadMember, squad } from './testSquad'
 
 const key = 'Promeia'
+
+// HakushinData c89ce79, character/1541.json:62,239-243 (base and Core F).
+it('starts at 148 Anomaly Mastery at Core F', () => {
+  expect(squad([{ key }]).initial(key, 'anomMas')).toBe(112 + 36)
+})
 
 /** Promeia's Attribute Anomaly and Disorder damage at `anomMas` initial Anomaly Mastery */
 function damage(anomMas: number, member: Omit<SquadMember, 'key'> = {}) {
@@ -9,11 +14,7 @@ function damage(anomMas: number, member: Omit<SquadMember, 'key'> = {}) {
     {
       ...member,
       key,
-      stats: [
-        // Core F has 148 (character/1541.json Stats.ElementAbnormalPower, 112 + 36)
-        ownBuff.initial.anomMas.add(anomMas - 148),
-        ...(member.stats ?? []),
-      ],
+      stats: [initialStat(key, 'anomMas', anomMas), ...(member.stats ?? [])],
     },
   ])
   expect(s.initial(key, 'anomMas')).toBeCloseTo(anomMas)

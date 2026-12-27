@@ -45,8 +45,7 @@ function squad(
     mindscape
   )
   return (name: string) =>
-    calc.compute(read(formulaCatalog[key]![name].dims.anomalyDmg!, undefined))
-      .val
+    calc.compute(read(formulaCatalog[key]![name].dims.anomalyDmg!)).val
 }
 
 function timingCalculator(
@@ -128,8 +127,7 @@ it('keeps Disorder on Nicole’s own elapsed time when Vortex has a later clock'
     conditionalEntries('anomaly', 'Roxy', null)('anomTimePassed', 12),
   ])
   const damage = (name: string) =>
-    calc.compute(read(formulaCatalog.Nicole![name].dims.anomalyDmg!, undefined))
-      .val
+    calc.compute(read(formulaCatalog.Nicole![name].dims.anomalyDmg!)).val
   expect(damage('disorderDmgInst_ether')).toBeCloseTo(93 * 0.93 * 9.5, 8)
   expect(damage('vortexDmgInst_ether')).toBeCloseTo(93 * 0.93 * 7.75, 8)
 })
@@ -204,10 +202,7 @@ it('counts Burnice’s extension in ordinary Disorder, as the 3.4 capture shows'
   const calc = timingCalculator(['Burnice', 'Miyabi'], 1)
   expect(
     calc.compute(
-      read(
-        formulaCatalog.Burnice!.disorderDmgInst_fire.dims.anomalyDmg!,
-        undefined
-      )
+      read(formulaCatalog.Burnice!.disorderDmgInst_fire.dims.anomalyDmg!)
     ).val
   ).toBeCloseTo(124 * 1.2 * 16.5, 8)
 })

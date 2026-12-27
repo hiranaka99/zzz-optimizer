@@ -1,6 +1,5 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { expect, it } from 'vitest'
-import type { formulas } from '../testFormulas'
 import { enemy, own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import { squad } from './testSquad'
@@ -37,7 +36,7 @@ function gain(
   const damage = (bulletsOrFieldHit: number) => {
     const { calc, formula } = withMate(mate, bulletsOrFieldHit, dmg_)
     return target.includes(':')
-      ? formula(member, target as keyof (typeof formulas)[typeof member])
+      ? formula(member, target)
       : listedTargetValue(calc, member, target)
   }
   const off = damage(0)

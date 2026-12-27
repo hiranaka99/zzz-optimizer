@@ -54,7 +54,7 @@ it.each([
       dim: 'standardDmg',
     })
     expect(tag).toBeDefined()
-    expect(calc.compute(read(tag!, undefined)).val).toBeGreaterThan(0)
+    expect(calc.compute(read(tag!)).val).toBeGreaterThan(0)
   }
 )
 

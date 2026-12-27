@@ -1,7 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { describe, expect, it } from 'vitest'
-import { own, ownBuff } from '../util'
-import { listedTargetValue } from './listedTargetValue'
+import { ownBuff } from '../util'
+import { listedTargets, listedTargetValue } from './listedTargetValue'
 import {
   type CritMode,
   characterId,
@@ -21,10 +21,7 @@ const anton = (
 ) => {
   const { calc, formula } = squad([{ key, conds }, ...mates], [], critMode)
   const listed = (owner: CharacterKey) =>
-    calc
-      .withTag({ src: owner, dst: owner })
-      .listFormulas(own.listing.formulas)
-      .filter(({ tag }) => tag.name === bout)
+    listedTargets(calc, owner).filter(({ tag }) => tag.name === bout)
   return {
     dmg: (owner: CharacterKey, name: string) =>
       listedTargetValue(calc, owner, name),

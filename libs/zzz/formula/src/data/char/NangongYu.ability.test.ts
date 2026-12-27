@@ -1,10 +1,8 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { formulas } from '../testFormulas'
 import { conditionalEntries, enemy } from '../util'
 import { squad } from './testSquad'
 
 const key = 'NangongYu'
-type AnbyHit = keyof (typeof formulas)['Anby'] & string
 
 /** The enemy is Stunned, with the setting saved on `member` */
 const stunnedOn = (member: CharacterKey, value = 1) =>
@@ -20,7 +18,7 @@ function buildupGain(
   const buildup = (stunned: number) =>
     squad(members, [stunnedOn(savedOn, stunned)]).formula(
       'Anby',
-      `${hit}:anomBuildup` as AnbyHit
+      `${hit}:anomBuildup`
     )
   expect(buildup(0)).toBeGreaterThan(0)
   return buildup(1) / buildup(0)
@@ -72,7 +70,7 @@ describe('Nangong Yu — Additional Ability: Angel Captain', () => {
           ['Burnice', 'ChainAttackFuelFedFlame_0'],
           ['Anby', 'ChainAttackElectroEngine_0'],
         ] as const) {
-          const hit = `${name}:anomBuildup` as never
+          const hit = `${name}:anomBuildup`
           expect(off.formula(member, hit)).toBeGreaterThan(0)
           expect(
             on.formula(member, hit) / off.formula(member, hit)
@@ -146,7 +144,7 @@ describe('Nangong Yu — Additional Ability: Angel Captain', () => {
               { key: member },
             ],
             [stunnedOn(member, stunned)]
-          ).formula(member, `${hit}:standardDmg` as never)
+          ).formula(member, `${hit}:standardDmg`)
         expect(damage(0, 0)).toBeGreaterThan(0)
         expect(damage(1, 0)).toBeCloseTo(damage(0, 0))
         expect(damage(1, 1)).toBeGreaterThan(damage(0, 1))

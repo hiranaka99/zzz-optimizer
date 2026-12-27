@@ -27,7 +27,7 @@ function baseDmg(members: readonly SquadMember[], hit: string) {
             }
           : member
       )
-    ).formula(key, `${hit}:standardDmg` as never)
+    ).formula(key, `${hit}:standardDmg`)
   const perFlat = (dmg(1000) - dmg(0)) / 1000
   expect(perFlat).toBeGreaterThan(0)
   return dmg(0) / perFlat
@@ -83,7 +83,7 @@ describe('Dialyn: Additional Ability: External Line, previous squad member', () 
       const members = orders[slot](billy(4000), { key: 'Nicole' })
       const atk = squad(members).final('Billy', 'atk')
       expect(atk).toBeGreaterThan(5000)
-      for (const hit of Object.keys(hits) as (keyof typeof hits)[])
+      for (const hit of Object.keys(hits))
         expect(bonus(members, hit), hit).toBeCloseTo(3.2 * atk, 4)
       // 1000 more in-combat ATK
       expect(
@@ -107,7 +107,7 @@ describe('Dialyn: Additional Ability: External Line, previous squad member', () 
       const { final, initial } = squad(members)
       const sheerForce = final('Yixuan', 'sheerForce')
       expect(sheerForce).toBeGreaterThan(initial('Yixuan', 'sheerForce') + 700)
-      for (const hit of Object.keys(hits) as (keyof typeof hits)[])
+      for (const hit of Object.keys(hits))
         expect(bonus(members, hit), hit).toBeCloseTo(4 * sheerForce, 4)
     }
   )
@@ -122,7 +122,7 @@ describe('Dialyn: Additional Ability: External Line, previous squad member', () 
     'adds nothing before slot $slot with $prev there and $other in the other slot',
     ({ slot, prev, other }) => {
       const members = orders[slot]({ key: prev }, { key: other })
-      for (const hit of Object.keys(hits) as (keyof typeof hits)[])
+      for (const hit of Object.keys(hits))
         expect(bonus(members, hit), hit).toBeCloseTo(0, 4)
       // The rest of the Additional Ability is active: +50% EX Special CRIT DMG
       const critMult = (members: SquadMember[]) =>
@@ -173,9 +173,9 @@ describe('Dialyn: Additional Ability: External Line, previous squad member', () 
       order(key, 'Billy', 'Nicole'),
     ]
     for (const hit of ['EXSpecialAttackGetLost_0:standardDmg', 'm6_dmg']) {
-      const dmg = bonused.formula(key, hit as never)
+      const dmg = bonused.formula(key, hit)
       expect(dmg, hit).toBeGreaterThan(0)
-      expect(dmg, hit).toBeCloseTo(plain.formula(key, hit as never))
+      expect(dmg, hit).toBeCloseTo(plain.formula(key, hit))
     }
   })
 

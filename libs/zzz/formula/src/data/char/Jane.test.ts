@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { discTagMapNodeEntries } from '../../util'
 import { defGain } from '../directIgnore/testIgnoreTable'
 import { conditionalEntries, own, ownBuff, teamBuff } from '../util'
-import { listedTargetValue } from './listedTargetValue'
+import { listedTargets, listedTargetValue } from './listedTargetValue'
 import {
   expectEnhancedFlatDmg,
   expectExistingResultsUnchanged,
@@ -181,9 +181,7 @@ it('lists Onslaught once per dimension only in Passion from Potential Lv. 1', ()
     [6, 0, false],
   ] as const) {
     const result = jane({ potential, conds: { passion } })
-    const listed = result.calc
-      .withTag({ src: key, dst: key })
-      .listFormulas(own.listing.formulas)
+    const listed = listedTargets(result.calc, key)
     const channels = (hit: string) =>
       listed
         .filter(({ tag }) => tag.name === hit)
@@ -304,7 +302,7 @@ describe('M2’s DEF ignore', () => {
     `${sixthHit}:standardDmg`,
     'anomalyDmgInst',
   ])('applies once to %s', (hit) => {
-    const [m1, m2] = [1, 2].map((m) => attack(m).formula(key, hit as never))
+    const [m1, m2] = [1, 2].map((m) => attack(m).formula(key, hit))
     expect(m2 / m1).toBeCloseTo(factor, 8)
   })
 

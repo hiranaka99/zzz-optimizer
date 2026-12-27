@@ -1,4 +1,5 @@
-import { own, ownBuff } from '../util'
+import { ownBuff } from '../util'
+import { listedTargets } from './listedTargetValue'
 import {
   expectEnhancedFlatDmg,
   expectExistingResultsUnchanged,
@@ -18,10 +19,9 @@ const dimensions = ['standardDmg', 'dazeBuildup', 'anomBuildup']
 it('lists each Morning stage and its Midnight replacement once from Potential Lv. 1', () => {
   for (const potential of [0, 1, 6]) {
     const rina = squad([{ key, potential }])
-    const listed = rina.calc
-      .withTag({ src: key, dst: key })
-      .listFormulas(own.listing.formulas)
-      .filter(({ tag }) => tag.name?.includes('Cleanup'))
+    const listed = listedTargets(rina.calc, key).filter(({ tag }) =>
+      tag.name?.includes('Cleanup')
+    )
     for (const q of dimensions) {
       expect(
         listed.filter(({ tag }) => tag.q === q).map(({ tag }) => tag.name),

@@ -36,6 +36,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { stubReload } from '../../../../tools/testing/stubReload'
 import App from './App'
 import Header from './Header'
+import { stubPhone } from './stubPhone'
 
 /**
  * Opens a new app, since each page is imported only once. `loadPage` returns a
@@ -584,11 +585,7 @@ describe('App', () => {
 
     it("reloads while the phone's menu closes behind a tapped page", async () => {
       const reload = stubReload()
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: query.includes('max-width'),
-        addEventListener() {},
-        removeEventListener() {},
-      }))
+      stubPhone()
       await openApp('discs', (name) =>
         name === 'discs' ? () => 'The discs page' : missingFile()
       )

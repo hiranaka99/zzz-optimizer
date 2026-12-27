@@ -1,7 +1,12 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { conditionalEntries, own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
-import { characterId, type SquadMember, squadCalculator } from './testSquad'
+import {
+  characterId,
+  initialStat,
+  type SquadMember,
+  squadCalculator,
+} from './testSquad'
 
 const key = 'Promeia'
 
@@ -9,8 +14,7 @@ const key = 'Promeia'
 const promeia = (anomMas: number, combat = 0): SquadMember => ({
   key,
   stats: [
-    // Core F has 148 (character/1541.json Stats.ElementAbnormalPower, 112 + 36)
-    ownBuff.initial.anomMas.add(anomMas - 148),
+    initialStat(key, 'anomMas', anomMas),
     ownBuff.combat.anomMas.add(combat),
   ],
 })

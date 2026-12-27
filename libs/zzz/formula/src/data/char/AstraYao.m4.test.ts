@@ -34,9 +34,7 @@ function changes(
   const [m3, m4] = [3, 4].map((mindscape) =>
     build(mindscape, teammate, idyllic_cadenza)
   )
-  const names = Object.keys(
-    formulas[member]
-  ) as (keyof (typeof formulas)[typeof member] & string)[]
+  const names = Object.keys(formulas[member])
   expect(names.some((name: string) => name.startsWith('QuickAssist'))).toBe(
     true
   )

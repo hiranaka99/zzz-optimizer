@@ -65,7 +65,7 @@ export async function searchEnemies(query: string) {
   await waitFor(() =>
     expect(
       enemyOptions().every((option) =>
-        option.textContent!.toLowerCase().includes(query.toLowerCase())
+        option.textContent.toLowerCase().includes(query.toLowerCase())
       )
     ).toBe(true)
   )

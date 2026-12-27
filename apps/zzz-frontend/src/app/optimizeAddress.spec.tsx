@@ -37,6 +37,7 @@ import {
   switchAgent,
   testApp,
 } from './optimizeTestUtils'
+import { stubPhone } from './stubPhone'
 
 // The first import compiles the page. On a busy machine that takes long.
 beforeAll(async () => {
@@ -577,11 +578,7 @@ it('keeps showing its Agent when another tab uses a different one', async () => 
 })
 
 it('hides the scroll button on phones', async () => {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('max-width'),
-    addEventListener() {},
-    removeEventListener() {},
-  }))
+  stubPhone()
   save(['Anby'], 'Anby')
   await open('/characters')
   const scroll = () => screen.queryByLabelText('scroll back to top')

@@ -1,5 +1,6 @@
 import { formulas } from '../testFormulas'
-import { enemyDebuff, own, ownBuff, type TagMapNodeEntries } from '../util'
+import { enemyDebuff, ownBuff, type TagMapNodeEntries } from '../util'
+import { listedTargets } from './listedTargetValue'
 import { squad } from './testSquad'
 
 const key = 'Nekomata'
@@ -13,10 +14,7 @@ const nekomata = (potential: number, ...stats: TagMapNodeEntries) =>
     'nonCrit'
   )
 const listed = ({ calc }: ReturnType<typeof squad>) =>
-  calc
-    .withTag({ src: key, dst: key })
-    .listFormulas(own.listing.formulas)
-    .filter(({ tag }) => tag.name === pawprint)
+  listedTargets(calc, key).filter(({ tag }) => tag.name === pawprint)
 
 // 3.4 HakushinData c89ce79, character/1021.json:1627
 describe('Nekomata Super Mean Pawprint', () => {

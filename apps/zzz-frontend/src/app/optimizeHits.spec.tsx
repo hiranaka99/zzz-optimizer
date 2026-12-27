@@ -1,4 +1,3 @@
-import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import {
   getTeamTarget,
@@ -18,6 +17,7 @@ import {
   setupAnby,
   setupRemielle,
 } from './optimizeTestUtils'
+import { stubPhone } from './stubPhone'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -227,7 +227,7 @@ it('has the same total in the tile, results and saved builds before and after eq
   })
   for (const slot of allDiscSlotKeys)
     for (const [i, key] of (['atk', 'crit_', 'anomProf'] as const).entries())
-      addDisc(database, slot as DiscSlotKey, {
+      addDisc(database, slot, {
         setKey: Number(slot) > 4 ? 'ThunderMetal' : 'WoodpeckerElectro',
         level: 15,
         substats: [
@@ -248,7 +248,7 @@ it('has the same total in the tile, results and saved builds before and after eq
   )
   const score = (text: string) => text.match(/Total DMG\s*([\d,.]+)/)?.[1]
   const [first] = screen.getAllByText(/^Build 1: Total DMG/)
-  const best = score(first.textContent!)
+  const best = score(first.textContent)
   expect(best).toBeTruthy()
 
   click('Save build 1')
@@ -309,7 +309,7 @@ it('names the hits that add nothing, and searches while any other is available',
   await renderOptimize(database)
   const warning = screen
     .getAllByRole('alert')
-    .find(({ textContent }) => /unavailable/.test(textContent!))!
+    .find(({ textContent }) => /unavailable/.test(textContent))!
   expect(warning.textContent).toMatch(/^This hit is unavailable/)
   expect(within(warning).getAllByRole('listitem')).toHaveLength(1)
   expect(button(/^1 hit adds nothing Target/).textContent).toContain(
@@ -453,14 +453,7 @@ it('shows one hit as before, whatever count it has', async () => {
 })
 
 it('edits the list at phone width, from the target and its options', async () => {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('max-width'),
-    media: query,
-    addEventListener() {},
-    removeEventListener() {},
-    addListener() {},
-    removeListener() {},
-  }))
+  stubPhone()
   const { database } = setup(turboVolt)
   await renderOptimize(database, false)
   expect(screen.queryByRole('button', { name: 'Add hits' })).toBeNull()

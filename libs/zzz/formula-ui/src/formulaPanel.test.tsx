@@ -856,14 +856,9 @@ describe('stats in the formula panel', () => {
       team: [crit('basicHit', 1), crit('iceDashAtkHit', 1)],
     })
     // Final, initial, in combat and base
-    expect(
-      statRows(/^CRIT Rate/).map((row) => row.textContent!.trim())
-    ).toEqual([
-      'CRIT Rate 63.4%',
-      'CRIT Rate 43.4%',
-      'CRIT Rate 20%',
-      'CRIT Rate 19.4%',
-    ])
+    expect(statRows(/^CRIT Rate/).map((row) => row.textContent.trim())).toEqual(
+      ['CRIT Rate 63.4%', 'CRIT Rate 43.4%', 'CRIT Rate 20%', 'CRIT Rate 19.4%']
+    )
     expect(sources('CRIT Rate 20%')).toEqual([
       'Deep Sea Visitor · Lord of Seas Enemy hit with a Basic Attack 10%',
       'Deep Sea Visitor · Lord of Seas Dealing Ice DMG with a Dash Attack 10%',

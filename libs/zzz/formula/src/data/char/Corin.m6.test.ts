@@ -1,14 +1,13 @@
-import { formulas } from '../testFormulas'
 import {
   conditionalEntries,
   enemy,
   ownBuff,
   type TagMapNodeEntries,
 } from '../util'
+import { expectOtherFormulasUnchanged } from './testEnhancedAttacks'
 import { squad } from './testSquad'
 
 const key = 'Corin' as const
-type Formula = keyof (typeof formulas)[typeof key] & string
 
 /**
  * The hits with a chainsaw detonation. `mult` is the DMG Multiplier at skill
@@ -88,7 +87,7 @@ const build = (
   )
 
 /** A hit's DMG as a share of Corin's in-combat ATK */
-const dmg = (hit: Formula, charge: number, setup?: Setup) => {
+const dmg = (hit: string, charge: number, setup?: Setup) => {
   const corin = build(charge, setup)
   const atk = corin.final(key, 'atk')
   expect(atk).toBeCloseTo(corin.initial(key, 'atk') + 200, 6)
@@ -96,7 +95,7 @@ const dmg = (hit: Formula, charge: number, setup?: Setup) => {
 }
 
 /** What 40 Charge add to a hit, as a share of in-combat ATK */
-const added = (hit: Formula, setup?: Setup) =>
+const added = (hit: string, setup?: Setup) =>
   dmg(hit, 40, setup) - dmg(hit, 0, setup)
 
 // Mindscape 6: a chainsaw detonation "consumes all stacks of Charge. Each stack
@@ -164,16 +163,10 @@ describe("Corin M6's Charge DMG", () => {
   it('changes no other hit, Daze or Anomaly Buildup', () => {
     const [none, full] = [build(0), build(40)]
     const withCharge = detonations.map(({ hit }): string => hit)
-    const others = (Object.keys(formulas[key]) as Formula[]).filter(
-      (name) => !withCharge.includes(name)
-    )
-    expect(others).toContain('EXSpecialAttackSkirtAlert_1:standardDmg')
-    expect(others).toContain('EXSpecialAttackSkirtAlert_2:dazeBuildup')
-    expect(others).toContain('ChainAttackSorry_0:standardDmg')
-    for (const name of others)
-      expect(full.formula(key, name), name).toBeCloseTo(
-        none.formula(key, name),
-        6
-      )
+    expectOtherFormulasUnchanged(key, none, full, withCharge, [
+      'EXSpecialAttackSkirtAlert_1:standardDmg',
+      'EXSpecialAttackSkirtAlert_2:dazeBuildup',
+      'ChainAttackSorry_0:standardDmg',
+    ])
   })
 })

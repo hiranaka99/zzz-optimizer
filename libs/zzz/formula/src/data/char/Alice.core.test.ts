@@ -1,8 +1,8 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { describe, expect, it } from 'vitest'
 import { enemyAnomalies } from '../common/anomaly'
-import { conditionalEntries, own } from '../util'
-import { listedTargetValue } from './listedTargetValue'
+import { conditionalEntries } from '../util'
+import { listedTargets, listedTargetValue } from './listedTargetValue'
 import { type CritMode, type SquadMember, squad } from './testSquad'
 
 const key = 'Alice'
@@ -25,9 +25,7 @@ describe('Alice’s Core Passive tick', () => {
   it('is listed as Physical Anomaly DMG for Alice alone', () => {
     const { calc } = squad([{ key }, { key: 'Jane' }])
     const listed = (owner: CharacterKey) =>
-      calc
-        .withTag({ src: owner, dst: owner })
-        .listFormulas(own.listing.formulas)
+      listedTargets(calc, owner)
         .filter(({ tag }) => tag.name === tick)
         .map(({ tag }) => [tag.attribute, tag.damageType1])
     expect(listed(key)).toEqual([['physical', 'anomaly']])

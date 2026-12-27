@@ -27,7 +27,7 @@ function chainGain(
           : { key: member }
       ),
       [conditionalEntries('enemy', members[0], null)('isStunned', stunned)]
-    ).formula(attacker, `${chainHits[attacker]}:standardDmg` as never)
+    ).formula(attacker, `${chainHits[attacker]}:standardDmg`)
   expect(damage(0)).toBeGreaterThan(0)
   return damage(2) / damage(0)
 }
@@ -85,7 +85,7 @@ function dazeMult(
   const daze = (member: Omit<Setup, 'quick_use'>, quick_use = 0) =>
     squad([{ key, ...member, conds: { quick_use } }]).formula(
       key,
-      `${ability}_${hit}:dazeBuildup` as never
+      `${ability}_${hit}:dazeBuildup`
     )
   const base = daze({}) / (ability === boilingFurnace ? 1.6 : 1)
   expect(base).toBeGreaterThan(0)

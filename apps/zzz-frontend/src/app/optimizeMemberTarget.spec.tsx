@@ -29,12 +29,17 @@ import {
   upgradeRows,
   upgradesChecked,
 } from './optimizeTestUtils'
+import { stubPhone } from './stubPhone'
 
 // Soukaku's gear changes. Her core passive adds to the ATK of Ellen, who has
 // Soukaku in her own squad. Astra Yao is in both squads, without one of her own.
 const geared = 'Soukaku'
 const dealer = 'Ellen'
 const third = 'AstraYao'
+
+function setFlag(teams: ZzzDatabase['teams'], value: number) {
+  teams.setConditional(dealer, geared, 'flyTheFlag', geared, null, value)
+}
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -85,7 +90,7 @@ function setup({ chosen = false } = {}) {
   teams.setTeammate(dealer, geared, 0)
   teams.setTeammate(dealer, third, 1)
   teams.setTargetHit(dealer, hit('2'))
-  teams.setConditional(dealer, geared, 'flyTheFlag', geared, null, 1)
+  setFlag(teams, 1)
   if (chosen) teams.setTargetAgent(geared, dealer)
 
   const disc = (
@@ -637,14 +642,7 @@ it('says whose hit a saved or pinned build was found for', async () => {
 })
 
 it('works on a phone', async () => {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: /max-width/.test(query),
-    media: query,
-    addEventListener() {},
-    removeEventListener() {},
-    addListener() {},
-    removeListener() {},
-  }))
+  stubPhone()
   const { database } = setup()
   await renderOptimize(database, false)
   // The bar has no room for it, so it is with the other options.
@@ -697,7 +695,12 @@ it('says what changes to Soukaku’s build would do for Ellen’s hit', async ()
   const { database, worn } = setup({ chosen: true })
   // Her Mindscape 4 lowers the RES of the enemy that this hits.
   database.teams.setConditional(
-    ...([dealer, geared, 'flyTheFlagHit', geared, null, 1] as const)
+    dealer,
+    geared,
+    'flyTheFlagHit',
+    geared,
+    null,
+    1
   )
   await renderOptimize(database)
   await clickWhatWouldHelp()
@@ -745,8 +748,12 @@ it('says what changes to Soukaku’s build would do for Ellen’s hit', async ()
   const gain = await gainOf(({ wengines, teams }) => {
     wengines.new({ ...initialWengine('ReverbMarkIII'), location: geared })
     teams.setConditional(
-      ...([dealer, 'ReverbMarkIII', 'chainOrUltUsed'] as const),
-      ...([geared, null, 1] as const)
+      dealer,
+      'ReverbMarkIII',
+      'chainOrUltUsed',
+      geared,
+      null,
+      1
     )
   })
   await waitFor(() =>
@@ -898,7 +905,7 @@ it('decides between builds that are equal for Ellen by Energy Regen, or by the s
   const { database, configId, twin } = setupTie()
   const results = () => database.generatedBuildList.values[0]
   const first = await renderOptimize(database)
-  const energy = equippedNow()!.match(/Energy Regen ([\d.]+)$/)![1]
+  const energy = equippedNow().match(/Energy Regen ([\d.]+)$/)![1]
   expect(Number(energy)).toBeGreaterThan(0)
 
   await search()
@@ -920,13 +927,13 @@ it('decides between builds that are equal for Ellen by Energy Regen, or by the s
   expect(secondStat).toEqual({ q: 'anomProf', qt: 'final' })
   expect(builds[0].value).toBe(best.value)
   const shown = builds.map((_, i) =>
-    Number(group(`Build ${i + 1}`)!.match(/Anomaly Proficiency ([\d.]+)/)![1])
+    Number(group(`Build ${i + 1}`).match(/Anomaly Proficiency ([\d.]+)/)![1])
   )
   expect(shown).toEqual(builds.map(({ secondValue }) => secondValue))
   expect(Object.values(builds[0].discIds)).toContain(twin)
   // Only those that agree in both are tied.
   for (const [i, { value }] of builds.entries())
-    expect(group(`Build ${i + 1}`)!.includes('Tied'), `build ${i + 1}`).toBe(
+    expect(group(`Build ${i + 1}`).includes('Tied'), `build ${i + 1}`).toBe(
       builds.some(
         (other, j) =>
           j !== i &&
@@ -1021,10 +1028,7 @@ it('shows the second stat of saved and pinned builds as it is now', async () => 
 it('warns when no gear can change Ellen’s hit, until a conditional makes it matter', async () => {
   const { database, configId } = setup({ chosen: true })
   const { teams, optConfigs } = database
-  const flag = (value: number) =>
-    change(() =>
-      teams.setConditional(dealer, geared, 'flyTheFlag', geared, null, value)
-    )
+  const flag = (value: number) => change(() => setFlag(teams, value))
   const warning = () =>
     screen.queryByText(/^No gear that this search can use changes Ellen’s/)
   await flag(0)
@@ -1059,7 +1063,7 @@ it('warns when no gear can change Ellen’s hit, until a conditional makes it ma
 it('forgets that no gear matters once another target is used', async () => {
   const { database } = setup({ chosen: true })
   const { teams } = database
-  teams.setConditional(dealer, geared, 'flyTheFlag', geared, null, 0)
+  setFlag(teams, 0)
   addThirdTarget(database)
   await renderOptimize(database)
   const warning = () => screen.queryByText(/^No gear that this search/)
@@ -1082,9 +1086,7 @@ it('compares the value of a target only with that of the same Agent', async () =
   addThirdTarget(database)
   await renderOptimize(database)
   const tile = () => group(/’s target with Soukaku’s equipped gear$/)
-  await change(() =>
-    teams.setConditional(dealer, geared, 'flyTheFlag', geared, null, 0)
-  )
+  await change(() => setFlag(teams, 0))
   expect(tile()).toMatch(/^Ellen’s.*since the last change/)
   await change(() => teams.setTargetAgent(geared, third))
   expect(tile()).toMatch(/^Astra Yao’s.*ATK/)
@@ -1107,11 +1109,7 @@ it('warns when no gear can raise a stat of Ellen from 0', async () => {
 
 it('opens the set conditionals from the warning', async () => {
   const { database } = setup({ chosen: true })
-  await change(() =>
-    database.teams.setConditional(
-      ...([dealer, geared, 'flyTheFlag', geared, null, 0] as const)
-    )
-  )
+  await change(() => setFlag(database.teams, 0))
   for (const slot of ['1', '2', '3', '5'] as const)
     addDisc(database, slot, { setKey: 'AstralVoice', level: 15 })
   await renderOptimize(database)
@@ -1123,7 +1121,12 @@ it('opens the set conditionals from the warning', async () => {
   await screen.findByRole('dialog', { name: 'Set conditionals' })
   await change(() =>
     database.teams.setConditional(
-      ...([dealer, 'AstralVoice', 'astral', geared, null, 3] as const)
+      dealer,
+      'AstralVoice',
+      'astral',
+      geared,
+      null,
+      3
     )
   )
   await waitFor(() => expect(screen.queryByText(/^No gear that/)).toBeNull())

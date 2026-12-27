@@ -1,6 +1,7 @@
 import { fireRes, resGain } from '../directIgnore/testIgnoreTable'
 import { gearEntries } from '../testGear'
-import { conditionalEntries, own, type TagMapNodeEntries } from '../util'
+import { conditionalEntries, type TagMapNodeEntries } from '../util'
+import { listedTargets } from './listedTargetValue'
 import { type SquadMember, squad } from './testSquad'
 
 const key = 'Evelyn'
@@ -75,10 +76,9 @@ describe('Evelyn Mindscape 6 follow-up', () => {
   })
 
   it('is a Fire Chain Attack target', () => {
-    const target = evelyn()
-      .calc.withTag({ src: key, dst: key })
-      .listFormulas(own.listing.formulas)
-      .find(({ tag }) => tag.name === followUp)
+    const target = listedTargets(evelyn().calc, key).find(
+      ({ tag }) => tag.name === followUp
+    )
     expect(target?.tag).toMatchObject({
       attribute: 'fire',
       damageType1: 'chain',

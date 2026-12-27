@@ -4,7 +4,7 @@ import { conditionalKeysFromReads, listTeammateTeamBuffReads } from '../../util'
 import { contaminatedAttributes } from '../common/anomaly'
 import { own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
-import { contaminated, squad, squadCalculator } from './testSquad'
+import { contaminated, initialStat, squad, squadCalculator } from './testSquad'
 
 // "When Roxy's initial Energy Regen exceeds 1.2, for every 0.01 above this
 // value, ATK increases by 5, up to a maximum increase of 960, and Impact
@@ -22,15 +22,10 @@ it.each([
 ])(
   'gives $atk ATK and $impact Impact at $regen initial Energy Regen',
   ({ regen, atk, impact }) => {
-    const base = squad([{ key: 'Roxy' }])
     const roxy = squad([
       {
         key: 'Roxy',
-        stats: [
-          ownBuff.initial.enerRegen.add(
-            regen - base.initial('Roxy', 'enerRegen')
-          ),
-        ],
+        stats: [initialStat('Roxy', 'enerRegen', regen)],
       },
     ])
     expect(roxy.initial('Roxy', 'enerRegen')).toBeCloseTo(regen, 8)

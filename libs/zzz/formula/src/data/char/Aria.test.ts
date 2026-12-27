@@ -1,7 +1,16 @@
+import type { Calculator } from '../..'
 import { gearEntries } from '../testGear'
 import { conditionalEntries, enemy, own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import { type CritMode, characterId, squad } from './testSquad'
+
+function perfectPitchShare(view: Calculator) {
+  const buff = view
+    .listFormulas(own.listing.buffs)
+    .find(({ tag }) => tag.name === 'perfectPitchAbloomShare')
+  if (!buff) throw new Error('Missing Perfect Pitch Abloom share')
+  return view.compute(buff).val
+}
 
 // 3.4 char_Aria_gen.json core, mindscapes and Aria.json. At 151
 // Mastery, Aria takes 215.93% of Anby's Shock and averages 50.5% × 25%
@@ -180,10 +189,7 @@ it.each([
       [enemy.common.res_.ice.add(0.2)]
     )
     const view = team.calc.withTag({ src: 'Aria', dst: 'Aria' })
-    const buff = view
-      .listFormulas(own.listing.buffs)
-      .find(({ tag }) => tag.name === 'perfectPitchAbloomShare')!
-    expect(view.compute(buff).val).toBeCloseTo(share, 8)
+    expect(perfectPitchShare(view)).toBeCloseTo(share, 8)
     const original =
       ((atk * multiplier * ap) / 100) * 2 * res * (794 / (794 + 953))
     expect(team.formula('Aria', 'perfectPitchAbloomDmg')).toBeCloseTo(
@@ -365,10 +371,7 @@ it('withholds invalid saved scores without hiding Aria’s direct hit', () => {
     const damage = team.formula('Aria', 'perfectPitchAbloomDmg')
     if (abloomContributor === characterId('Promeia')) {
       // Aria's Ice share is still known even when final damage is not.
-      const share = view
-        .listFormulas(own.listing.buffs)
-        .find(({ tag }) => tag.name === 'perfectPitchAbloomShare')!
-      expect(view.compute(share).val).toBeCloseTo(0.5436, 8)
+      expect(perfectPitchShare(view)).toBeCloseTo(0.5436, 8)
     }
     expect(
       view
@@ -449,10 +452,7 @@ it.each([
       ({ tag }) => tag.name === 'perfectPitchAbloomDmg'
     )
     expect(hits).toHaveLength(1)
-    const buff = view
-      .listFormulas(own.listing.buffs)
-      .find(({ tag }) => tag.name === 'perfectPitchAbloomShare')!
-    expect(view.compute(buff).val).toBeCloseTo(share, 8)
+    expect(perfectPitchShare(view)).toBeCloseTo(share, 8)
     const atk = 124 + 59 * 7.4992 + 222 + coreAtk
     const corruption = atk * 0.625 * ap * 2 * (794 / (794 + 953))
     expect(view.compute(hits[0]).val).toBeCloseTo(

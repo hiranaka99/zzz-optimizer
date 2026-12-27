@@ -1,4 +1,3 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { type CritMode, squad } from './testSquad'
 
 const key = 'Cissia'
@@ -23,7 +22,7 @@ function critDmg(
       members.map((key) => (key === 'Cissia' ? { key, conds } : { key })),
       [],
       critMode
-    ).formula(member as CharacterKey, hits[member] as never)
+    ).formula(member, hits[member])
   expect(damage('nonCrit')).toBeGreaterThan(0)
   return damage('crit') / damage('nonCrit') - 1
 }

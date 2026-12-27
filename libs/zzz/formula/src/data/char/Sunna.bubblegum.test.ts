@@ -1,6 +1,6 @@
 import type { TagMapNodeEntries } from '../util'
 import { ownBuff } from '../util'
-import { squad } from './testSquad'
+import { initialStat, squad } from './testSquad'
 
 const key = 'Sunna'
 const naughtyCat = 'BasicAttackNaughtyCatSpotted_0:standardDmg'
@@ -10,7 +10,7 @@ const chain = 'ChainAttackDontMessWithTheCat_0:standardDmg'
 // character/1491.json:278, and:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Summer_SummonCat_Normal.json#L5-L12
 describe('Sunna — Basic Attack: Naughty Cat Spotted', () => {
-  const base = squad([{ key }]).initial(key, 'atk')
+  const initialAtk = initialStat(key, 'atk', 2908)
   /** Sunna at 2,908 initial ATK, before `stats` */
   const build = (
     conds: Record<string, number> = {},
@@ -20,7 +20,7 @@ describe('Sunna — Basic Attack: Naughty Cat Spotted', () => {
       {
         key,
         conds,
-        stats: [ownBuff.initial.atk.add(2908 - base), ...stats],
+        stats: [initialAtk, ...stats],
       },
     ])
   const plain = build()

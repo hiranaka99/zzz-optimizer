@@ -25,7 +25,7 @@ const hits = {
   Grace: 'grenadeAbloomDmg',
 } as const
 type Owner = keyof typeof hits
-const owners = Object.keys(hits) as Owner[]
+const owners = Object.keys(hits)
 const isOwner = (key: CharacterKey): key is Owner => key in hits
 
 // Burnice's and Grace's need Potential Lv. 1. Vivian's doesn't change with it
