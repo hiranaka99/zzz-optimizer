@@ -1,9 +1,40 @@
 import AddIcon from '@mui/icons-material/Add'
-import { CardActionArea, Stack, Typography } from '@mui/material'
+import { Box, CardActionArea, Skeleton, Stack, Typography } from '@mui/material'
+import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ZCard } from '../Components'
 
 export const COMPACT_CARD_HEIGHT_PX = 165
+
+export function CompactCard({
+  children,
+  onClick,
+}: {
+  children: ReactNode
+  onClick?: () => void
+}) {
+  return (
+    <ZCard bgt="dark">
+      <Suspense
+        fallback={
+          <Skeleton
+            variant="rectangular"
+            width="100%"
+            height={COMPACT_CARD_HEIGHT_PX}
+          />
+        }
+      >
+        {onClick ? (
+          <CardActionArea sx={{ borderRadius: 0 }} onClick={onClick}>
+            {children}
+          </CardActionArea>
+        ) : (
+          <Box>{children}</Box>
+        )}
+      </Suspense>
+    </ZCard>
+  )
+}
 
 export function EmptyCompactCard({
   placeholder,

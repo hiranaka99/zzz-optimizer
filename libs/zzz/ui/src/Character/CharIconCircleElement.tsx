@@ -1,28 +1,18 @@
 import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { styled } from '@mui/material/styles'
-
-interface ImgIconProps {
-  size?: number
-}
-const CharIconWrapper = styled('img', {
-  name: 'ImgIcon',
-  slot: 'Root',
-  shouldForwardProp: (pn: string) => !['size'].includes(pn),
-})<ImgIconProps>(({ size = 1.5 }) => ({
-  display: 'flex',
-  width: `${size}em`,
-  height: `${size}em`,
-}))
 
 export function CharIconCircle({
   characterKey,
 }: {
   characterKey: CharacterKey
 }) {
-  const charAsset = characterCircles[characterKey]
-
   return (
-    <CharIconWrapper loading="lazy" decoding="async" src={charAsset} alt="" />
+    <img
+      loading="lazy"
+      decoding="async"
+      src={characterCircles[characterKey]}
+      alt=""
+      style={{ display: 'flex', width: '1.5em', height: '1.5em' }}
+    />
   )
 }

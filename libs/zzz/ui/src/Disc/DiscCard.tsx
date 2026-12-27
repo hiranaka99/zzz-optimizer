@@ -4,11 +4,7 @@ import {
   ColorText,
   ConditionalWrapper,
 } from '@genshin-optimizer/common/ui'
-import {
-  getUnitStr,
-  statKeyToFixed,
-  toPercent,
-} from '@genshin-optimizer/common/util'
+import { statValueString } from '@genshin-optimizer/common/util'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscRarityKey } from '@genshin-optimizer/zzz/consts'
 import {
@@ -191,11 +187,10 @@ export const DiscCardObj = memo(function DiscCardObj({
                   <StatDisplay statKey={mainStatKey} />
                 </Typography>
                 <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                  {toPercent(
+                  {statValueString(
                     getDiscMainStatVal(rarity, mainStatKey, level),
                     mainStatKey
-                  ).toFixed(statKeyToFixed(mainStatKey))}
-                  {getUnitStr(mainStatKey)}
+                  )}
                 </Typography>
               </Box>
               {substats.map(
@@ -270,10 +265,10 @@ function SubstatDisplay({
 }) {
   const { key, upgrades } = substat
   if (!upgrades || !key) return null
-  const displayValue = toPercent(
+  const displayValue = statValueString(
     getDiscSubStatBaseVal(key, rarity) * upgrades,
     key
-  ).toFixed(statKeyToFixed(key))
+  )
   return (
     <Typography
       variant="subtitle2"
@@ -289,10 +284,7 @@ function SubstatDisplay({
         <StatDisplay statKey={key} />
         {upgrades > 1 && <ColorText color="warning">+{upgrades - 1}</ColorText>}
       </Box>
-      <span>
-        {displayValue}
-        {getUnitStr(key)}
-      </span>
+      <span>{displayValue}</span>
     </Typography>
   )
 }

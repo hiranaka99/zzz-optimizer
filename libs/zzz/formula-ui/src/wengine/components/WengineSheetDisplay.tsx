@@ -1,9 +1,5 @@
 import { ImgIcon } from '@genshin-optimizer/common/ui'
-import {
-  getUnitStr,
-  statKeyToFixed,
-  toPercent,
-} from '@genshin-optimizer/common/util'
+import { statValueString } from '@genshin-optimizer/common/util'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
@@ -53,24 +49,15 @@ export function WengineSheetDisplay({
         action={headerAction}
       />
       <CardContent sx={{ py: 0 }}>
-        <Typography sx={{ display: 'flex', justifyContent: 'space-between' }}>
-          <StatDisplay statKey={mainStatKey} />
-          <span>
-            {toPercent(wengineStats[mainStatKey], mainStatKey).toFixed(
-              statKeyToFixed(mainStatKey)
-            )}
-            {getUnitStr(mainStatKey)}
-          </span>
-        </Typography>
-        <Typography sx={{ display: 'flex', justifyContent: 'space-between' }}>
-          <StatDisplay statKey={substatKey} />
-          <span>
-            {toPercent(wengineStats[substatKey], substatKey).toFixed(
-              statKeyToFixed(substatKey)
-            )}
-            {getUnitStr(substatKey)}
-          </span>
-        </Typography>
+        {[mainStatKey, substatKey].map((statKey) => (
+          <Typography
+            key={statKey}
+            sx={{ display: 'flex', justifyContent: 'space-between' }}
+          >
+            <StatDisplay statKey={statKey} />
+            <span>{statValueString(wengineStats[statKey], statKey)}</span>
+          </Typography>
+        ))}
       </CardContent>
       <Box sx={{ opacity: fade ? 0.7 : 1 }}>
         {wengineKey === 'JoyauDore' ? (

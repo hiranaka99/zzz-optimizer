@@ -204,7 +204,12 @@ export function WengineCardObj({
                     <ImgIcon
                       size={3}
                       src={wenginePhaseIcon(wenginePhaseIconsMap[phase])}
-                      sx={{ py: '10px', margin: 0, width: '5em' }}
+                      style={{
+                        paddingBlock: '10px',
+                        marginTop: 0,
+                        marginBottom: 0,
+                        width: '5em',
+                      }}
                     />{' '}
                   </Box>
                 </Box>

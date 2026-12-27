@@ -1,10 +1,5 @@
 import { CardThemed, ImgIcon } from '@genshin-optimizer/common/ui'
-import {
-  getUnitStr,
-  statKeyToFixed,
-  toPercent,
-  type Unit,
-} from '@genshin-optimizer/common/util'
+import { statValueString, type Unit } from '@genshin-optimizer/common/util'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import {
   discMaxLevel,
@@ -69,7 +64,7 @@ export const UpgradeRow = memo(function UpgradeRow({
         <ImgIcon
           size={3}
           src={discDefIcon(disc.setKey)}
-          sx={{ m: 0, flexShrink: 0 }}
+          style={{ marginTop: 0, marginBottom: 0, flexShrink: 0 }}
         />
         <Box sx={{ minWidth: 0 }}>
           <Typography sx={{ fontWeight: 700 }}>
@@ -119,11 +114,10 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
             key && (
               <span key={key}>
                 <StatDisplay statKey={key} disableIcon />{' '}
-                {toPercent(
+                {statValueString(
                   getDiscSubStatBaseVal(key, rarity) * upgrades,
                   key
-                ).toFixed(statKeyToFixed(key))}
-                {getUnitStr(key)}
+                )}
                 {upgrades > 1 && ` (+${upgrades - 1})`}
               </span>
             )

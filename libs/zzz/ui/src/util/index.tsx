@@ -1,1 +1,1 @@
-export * from './EmptyCompactCard'
+export * from './CompactCard'

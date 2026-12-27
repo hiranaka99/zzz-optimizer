@@ -1,10 +1,5 @@
 import { CardThemed, ModalWrapper, usePrev } from '@genshin-optimizer/common/ui'
-import {
-  getUnitStr,
-  range,
-  statKeyToFixed,
-  toPercent,
-} from '@genshin-optimizer/common/util'
+import { range, statValueString } from '@genshin-optimizer/common/util'
 import {
   allDiscSlotKeys,
   discMaxLevel,
@@ -688,15 +683,14 @@ export function DiscEditorBody({
                               fontVariantNumeric: 'tabular-nums',
                             }}
                           >
-                            {toPercent(
+                            {statValueString(
                               getDiscMainStatVal(
                                 rarity,
                                 disc.mainStatKey,
                                 level
                               ),
                               disc.mainStatKey
-                            ).toFixed(statKeyToFixed(disc.mainStatKey))}
-                            {getUnitStr(disc.mainStatKey)}
+                            )}
                           </Typography>
                         </>
                       )}
@@ -821,32 +815,16 @@ export function DiscEditorBody({
                 sx={{ justifyContent: 'space-around' }}
                 spacing={1}
               >
-                <Grid
-                  sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
-                  size={{
-                    xs: 12,
-                    md: 5.5,
-                    lg: 4,
-                  }}
-                >
-                  <CardThemed bgt="light">
-                    <Typography
-                      variant="h6"
-                      sx={{
-                        py: 1,
-                        color: 'text.secondary',
-                        textAlign: 'center',
-                      }}
-                    >
-                      {prevEditType !== 'edit'
-                        ? prevEditType === 'duplicate'
-                          ? t('editor.dupeDisc')
-                          : t('editor.updateDisc')
-                        : t('editor.beforeEdit')}
-                    </Typography>
-                  </CardThemed>
-                  <DiscCardObj disc={prev} />
-                </Grid>
+                <ComparedDisc
+                  title={
+                    prevEditType === 'edit'
+                      ? t('editor.beforeEdit')
+                      : prevEditType === 'duplicate'
+                        ? t('editor.dupeDisc')
+                        : t('editor.updateDisc')
+                  }
+                  disc={prev}
+                />
                 {grmd && (
                   <Grid
                     size={{
@@ -863,28 +841,10 @@ export function DiscEditorBody({
                     </CardThemed>
                   </Grid>
                 )}
-                <Grid
-                  sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
-                  size={{
-                    xs: 12,
-                    md: 5.5,
-                    lg: 4,
-                  }}
-                >
-                  <CardThemed bgt="light">
-                    <Typography
-                      variant="h6"
-                      sx={{
-                        py: 1,
-                        color: 'text.secondary',
-                        textAlign: 'center',
-                      }}
-                    >
-                      {t('editor.preview')}
-                    </Typography>
-                  </CardThemed>
-                  {validatedDisc && <DiscCardObj disc={validatedDisc} />}
-                </Grid>
+                <ComparedDisc
+                  title={t('editor.preview')}
+                  disc={validatedDisc}
+                />
               </Grid>
             )}
           </CardContent>
@@ -955,5 +915,24 @@ export function DiscEditorBody({
         </CardThemed>
       </ModalWrapper>
     </Suspense>
+  )
+}
+
+function ComparedDisc({ title, disc }: { title: string; disc?: IDisc }) {
+  return (
+    <Grid
+      sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
+      size={{ xs: 12, md: 5.5, lg: 4 }}
+    >
+      <CardThemed bgt="light">
+        <Typography
+          variant="h6"
+          sx={{ py: 1, color: 'text.secondary', textAlign: 'center' }}
+        >
+          {title}
+        </Typography>
+      </CardThemed>
+      {disc && <DiscCardObj disc={disc} />}
+    </Grid>
   )
 }

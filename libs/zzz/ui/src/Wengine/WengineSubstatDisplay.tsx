@@ -1,12 +1,7 @@
-import {
-  getUnitStr,
-  statKeyToFixed,
-  toPercent,
-} from '@genshin-optimizer/common/util'
+import { statValueString } from '@genshin-optimizer/common/util'
 import type { WengineSubStatKey } from '@genshin-optimizer/zzz/consts'
 import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
-import { Typography } from '@mui/material'
-import { Box } from '@mui/system'
+import { Box, Typography } from '@mui/material'
 import { StatDisplay } from '../Character/StatDisplay'
 
 export function WengineSubstatDisplay({
@@ -18,10 +13,6 @@ export function WengineSubstatDisplay({
   substatValue: number
   showStatName?: boolean
 }) {
-  if (!substatKey) return null
-  const displayValue = toPercent(substatValue, substatKey).toFixed(
-    statKeyToFixed(substatKey)
-  )
   return (
     <Typography
       variant="subtitle2"
@@ -41,10 +32,7 @@ export function WengineSubstatDisplay({
           <StatIcon statKey={substatKey} />
         )}
       </Box>
-      <Box component={'span'}>
-        {displayValue}
-        {getUnitStr(substatKey)}
-      </Box>
+      <span>{statValueString(substatValue, substatKey)}</span>
     </Typography>
   )
 }

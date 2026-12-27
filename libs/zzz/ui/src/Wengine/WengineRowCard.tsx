@@ -1,8 +1,4 @@
-import {
-  getUnitStr,
-  statKeyToFixed,
-  toPercent,
-} from '@genshin-optimizer/common/util'
+import { statValueString } from '@genshin-optimizer/common/util'
 import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import {
   wenginePhaseIcon,
@@ -194,10 +190,7 @@ function StatRow({
   return (
     <div className={main ? 'stat main' : 'stat'}>
       <StatDisplay statKey={statKey} />
-      <span>
-        {toPercent(value, statKey).toFixed(statKeyToFixed(statKey))}
-        {getUnitStr(statKey)}
-      </span>
+      <span>{statValueString(value, statKey)}</span>
     </div>
   )
 }

@@ -1,8 +1,4 @@
-import {
-  getUnitStr,
-  statKeyToFixed,
-  toPercent,
-} from '@genshin-optimizer/common/util'
+import { statValueString } from '@genshin-optimizer/common/util'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscRarityKey, LocationKey } from '@genshin-optimizer/zzz/consts'
 import {
@@ -77,11 +73,10 @@ export const DiscRowCard = memo(function DiscRowCard({
         <div className="main">
           <StatDisplay statKey={mainStatKey} />
           <span>
-            {toPercent(
+            {statValueString(
               getDiscMainStatVal(rarity, mainStatKey, level),
               mainStatKey
-            ).toFixed(statKeyToFixed(mainStatKey))}
-            {getUnitStr(mainStatKey)}
+            )}
           </span>
         </div>
       </div>
@@ -133,17 +128,16 @@ function SubstatCell({
 }) {
   const { key, upgrades } = substat
   if (!upgrades || !key) return null
-  const displayValue = toPercent(
+  const displayValue = statValueString(
     getDiscSubStatBaseVal(key, rarity) * upgrades,
     key
-  ).toFixed(statKeyToFixed(key))
+  )
 
   return (
     <div>
       <dt title={statKeyTextMap[key]}>{statKeyTextMap[key] ?? key}</dt>
       <dd>
         {displayValue}
-        {getUnitStr(key)}
         {upgrades > 1 && <span className="upgrades">+{upgrades - 1}</span>}
       </dd>
     </div>

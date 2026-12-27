@@ -34,3 +34,27 @@ export const statOverlaySx = {
   transition: 'background-color 0.3s ease-in-out',
   pointerEvents: 'none',
 } as const
+
+const overlays = {
+  main: { width: '100%', height: '100%', py: 0.5 },
+  substat: { left: '-5%', width: '105%', height: '130%' },
+  wengine: { left: '-5%', width: '110%', height: '150%' },
+} as const
+
+export function compactStatSx(stat: string, row: keyof typeof overlays) {
+  return {
+    ...statHighlightSx(stat),
+    display: 'flex',
+    alignItems: 'center',
+    fontWeight: 'bold',
+    gap: 1,
+    position: 'relative',
+    '::after': {
+      content: '""',
+      position: 'absolute',
+      borderRadius: 0.5,
+      ...overlays[row],
+      ...statOverlaySx,
+    },
+  }
+}

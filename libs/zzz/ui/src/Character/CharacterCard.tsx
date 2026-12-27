@@ -469,7 +469,11 @@ function SkillBadge({
       sx={{ pl: 0.5, pb: 1.5 }}
       slotProps={{ badge: { sx: { transform: 'none', px: 0.5 } } }}
     >
-      <ImgIcon size={1.9} src={commonDefIcon(skill)} sx={{ my: 0 }} />
+      <ImgIcon
+        size={1.9}
+        src={commonDefIcon(skill)}
+        style={{ marginTop: 0, marginBottom: 0 }}
+      />
     </Badge>
   )
 }

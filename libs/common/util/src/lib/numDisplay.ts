@@ -36,6 +36,9 @@ export function getUnitStr<Key extends string>(key: Key): Unit {
   return ''
 }
 
-export function statKeyToFixed(statKey: string) {
-  return statKey.endsWith('_') ? 1 : 0
+/** Equipment shows one decimal even for whole percentages. */
+export function statValueString(value: number, statKey: string) {
+  return isPercentStat(statKey)
+    ? `${(value * 100).toFixed(1)}%`
+    : value.toFixed(0)
 }
