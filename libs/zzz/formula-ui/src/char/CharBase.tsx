@@ -5,9 +5,8 @@ import {
   allAttributeKeys,
   elementalData,
 } from '@genshin-optimizer/zzz/consts'
-import { specificDmgTypeKeys } from '@genshin-optimizer/zzz/db'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { own } from '@genshin-optimizer/zzz/formula'
+import { own, specificDmgTypeKeys } from '@genshin-optimizer/zzz/formula'
 import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import { st, trans } from '../sheetTranslate'
 import { damageTypeKeysMap } from './util'

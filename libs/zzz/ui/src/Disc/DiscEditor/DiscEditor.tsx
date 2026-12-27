@@ -11,12 +11,13 @@ import {
   discSlotToMainStatKeys,
   getDiscMainStatVal,
 } from '@genshin-optimizer/zzz/consts'
-import {
-  type ICachedDisc,
-  validateDiscBasedOnRarity,
-} from '@genshin-optimizer/zzz/db'
+import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import type { IDisc, ISubstat } from '@genshin-optimizer/zzz/schema'
+import {
+  type IDisc,
+  type ISubstat,
+  validateDiscWithErrors,
+} from '@genshin-optimizer/zzz/schema'
 import AddIcon from '@mui/icons-material/Add'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import CloseIcon from '@mui/icons-material/Close'
@@ -124,7 +125,7 @@ function reducer(
   const mainStats = discSlotToMainStatKeys[disc.slotKey]
   if (!disc.mainStatKey || !mainStats.includes(disc.mainStatKey))
     disc.mainStatKey = mainStats[0]
-  const { validatedDisc, errors } = validateDiscBasedOnRarity(disc)
+  const { validatedDisc, errors } = validateDiscWithErrors(disc)
 
   // Validation can recreate the substat array even for a flag-only edit.
   const updated = { ...disc, ...validatedDisc }

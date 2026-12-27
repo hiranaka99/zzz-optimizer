@@ -417,6 +417,63 @@ describe('TeamDataManager', () => {
       expect(team.frames).toEqual([expected])
     })
 
+    it.each([
+      [
+        'dmg_',
+        { attribute: 'fire', damageType1: 'basic', damageType2: 'aftershock' },
+      ],
+      ['crit_dmg_', { damageType1: 'basic', damageType2: 'aftershock' }],
+      ['crit_', { damageType1: 'basic' }],
+      ['atk_', { damageType1: 'basic' }],
+      ['sheer_dmg_', { attribute: 'fire' }],
+      ['resIgn_', { attribute: 'fire' }],
+      ['sharp_dmg_', { attribute: 'fire' }],
+      ['atk', {}],
+    ] as const)('keep only the fields supported by %s', (q, fields) => {
+      const tag = {
+        q,
+        qt: 'initial',
+        attribute: 'fire',
+        damageType1: 'basic',
+        damageType2: 'aftershock',
+      }
+      const [hit] = load([{ ...frame, bonusStats: [{ tag, value: 1 }] }]).frames
+      expect(hit.bonusStats[0].tag).toStrictEqual({
+        q,
+        qt: 'initial',
+        ...fields,
+      })
+    })
+
+    it('drop unknown stats but keep the other rows without unknown qualifiers', () => {
+      const tag = { q: 'dmg_', qt: 'combat', damageType2: 'abloom' }
+      const [hit] = load([
+        {
+          ...frame,
+          bonusStats: [
+            { tag: { ...tag, qt: 'unknown' }, value: 1 },
+            {
+              tag: { ...tag, attribute: 'unknown', damageType1: 'unknown' },
+              value: 2,
+            },
+            { tag: { ...tag, damageType1: 1 }, value: 3 },
+          ],
+          enemyStats: [
+            { tag: { q: 'unknown' }, value: 1 },
+            { tag: { q: 'res_', attribute: 'fire' }, value: 2 },
+            { tag: { q: 'res_', attribute: 'unknown' }, value: 3 },
+            { tag: { q: 'res_', attribute: '' }, value: 4 },
+          ],
+        },
+      ]).frames
+      expect(hit.bonusStats).toStrictEqual([{ tag, value: 2, disabled: false }])
+      expect(hit.enemyStats).toStrictEqual([
+        { tag: { q: 'res_', attribute: 'fire' }, value: 2 },
+        { tag: { q: 'res_' }, value: 3 },
+        { tag: { q: 'res_' }, value: 4 },
+      ])
+    })
+
     it('keep a bonus stat without its unknown damage type', () => {
       const tag = { q: 'dmg_', qt: 'combat', damageType1: 'basic' }
       const { frames } = load([

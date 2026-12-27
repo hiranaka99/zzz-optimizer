@@ -11,10 +11,11 @@ import { allAttributeAnomalyKeys } from '@genshin-optimizer/zzz/consts'
 import type { BonusStatKey, BonusStatTag } from '@genshin-optimizer/zzz/db'
 import {
   bonusStatDamageTypes,
-  bonusStatDmgTypeIncStats,
   bonusStatKeys,
   bonusStatQtKeys,
-  newBonusStatTag,
+  bonusStatsWithAttribute,
+  bonusStatsWithDamageType1,
+  bonusStatsWithDamageType2,
 } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
@@ -60,7 +61,7 @@ export function BonusStatsSection() {
     [database.teams, characterKey]
   )
   const newTarget = (q: BonusStatKey) =>
-    database.teams.setBonusStat(characterKey, newBonusStatTag(q), 0, false)
+    database.teams.setBonusStat(characterKey, { q, qt: 'combat' }, 0, false)
   const setDescription = useCallback(
     (description: string | undefined) => {
       database.charMeta.set(characterKey, { description })
@@ -140,7 +141,7 @@ function BonusStatDisplay({
 }) {
   const { t } = useTranslation('page_optimize')
   const titleId = useId()
-  const isPercent = tag.q?.endsWith('_')
+  const isPercent = tag.q.endsWith('_')
   return (
     <CardThemed bgt="light" sx={{ opacity: disabled ? 0.4 : undefined }}>
       <CardContent
@@ -165,7 +166,7 @@ function BonusStatDisplay({
           <TagDisplay tag={tag} />
         </Typography>
         <QtDropdown qt={tag.qt} setQt={(qt) => setTag({ ...tag, qt })} />
-        {['dmg_', 'sheer_dmg_', 'resIgn_', 'sharp_dmg_'].includes(tag.q) && (
+        {bonusStatsWithAttribute.includes(tag.q) && (
           <AttributeDropdown
             tag={tag}
             setAttribute={(ele) => {
@@ -174,9 +175,7 @@ function BonusStatDisplay({
             }}
           />
         )}
-        {bonusStatDmgTypeIncStats.includes(
-          tag.q as (typeof bonusStatDmgTypeIncStats)[number]
-        ) && (
+        {bonusStatsWithDamageType1.includes(tag.q) && (
           <DmgTypeDropdown
             dmgType={tag.damageType1}
             keys={bonusStatDamageTypes}
@@ -186,10 +185,7 @@ function BonusStatDisplay({
             }}
           />
         )}
-        {/* in-game there is only buffs that increase aftershock dmg_ and crit_dmg_ */}
-        {(['dmg_', 'crit_dmg_'] as const).includes(
-          tag.q as 'dmg_' | 'crit_dmg_'
-        ) && (
+        {bonusStatsWithDamageType2.includes(tag.q) && (
           <AfterShockToggleButton
             isAftershock={tag.damageType2 === 'aftershock'}
             setAftershock={(aftershock) => {

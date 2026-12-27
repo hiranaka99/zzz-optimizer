@@ -13,7 +13,6 @@ import {
   enemyStatKeys,
   getTeamEnemy,
   getTeamTarget,
-  newEnemyStatTag,
   type Team,
 } from '@genshin-optimizer/zzz/db'
 import {
@@ -73,7 +72,7 @@ export function EnemyStatsSection() {
     [database, characterKey]
   )
   const newTarget = (q: EnemyStatKey) =>
-    database.teams.setEnemyStat(characterKey, newEnemyStatTag(q), 0)
+    database.teams.setEnemyStat(characterKey, { q }, 0)
   const { resRows, otherStats } = useMemo(
     () => partitionEnemyStats(enemyStats),
     [enemyStats]

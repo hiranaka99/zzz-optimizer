@@ -53,9 +53,7 @@ export class DisplayWengineEntry extends DataEntry<
       | ((v: IDisplayWengine) => Partial<IDisplayWengine> | undefined)
       | { action: 'reset' }
   ): boolean {
-    if ('action' in value) {
-      if (value.action === 'reset') return super.set(resetSchema.parse({}))
-      return false
-    } else return super.set(value)
+    if ('action' in value) return super.set(resetSchema.parse({}))
+    return super.set(value)
   }
 }

@@ -324,10 +324,3 @@ export class DiscDataManager extends EquipmentDataManager<
       : { duplicated: [], upgraded: [] }
   }
 }
-
-// Re-export validation functions for backward compatibility
-// The schemas are now the single source of truth in zood
-export {
-  validateDisc,
-  validateDiscWithErrors as validateDiscBasedOnRarity,
-} from '@genshin-optimizer/zzz/schema'

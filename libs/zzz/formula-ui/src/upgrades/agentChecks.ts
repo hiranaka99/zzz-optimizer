@@ -6,7 +6,6 @@ import {
 import {
   type BangbooEffect,
   defaultOptConfig,
-  getTeamOptConfigId,
   type ICachedDisc,
   type ICachedWengine,
   type ZzzDatabase,
@@ -56,8 +55,7 @@ export function readAgentChecks(
       if (!character || !setup) return undefined
       const team = teams.get(key)
       const filters =
-        optConfigs.get((team && getTeamOptConfigId(team, key)) ?? '') ??
-        defaultOptConfig(key)
+        optConfigs.get(team?.teammates[0].optConfigId) ?? defaultOptConfig(key)
       return {
         key,
         setup,

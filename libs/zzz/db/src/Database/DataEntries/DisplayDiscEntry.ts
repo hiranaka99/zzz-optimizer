@@ -60,10 +60,8 @@ export class DisplayDiscEntry extends DataEntry<'display_disc', IDisplayDisc> {
       | ((v: IDisplayDisc) => Partial<IDisplayDisc> | undefined)
       | { action: 'reset' }
   ): boolean {
-    if ('action' in value) {
-      if (value.action === 'reset')
-        return super.set({ filterOption: filterOptionSchema.parse({}) })
-      return false
-    } else return super.set(value)
+    if ('action' in value)
+      return super.set({ filterOption: filterOptionSchema.parse({}) })
+    return super.set(value)
   }
 }

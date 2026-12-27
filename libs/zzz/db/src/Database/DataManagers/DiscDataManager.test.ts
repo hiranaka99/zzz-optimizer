@@ -9,9 +9,9 @@ import {
   discSchema,
   parseStoredDisc,
   validateDisc,
+  validateDiscWithErrors,
 } from '@genshin-optimizer/zzz/schema'
 import { ZzzDatabase } from '../Database'
-import { validateDiscBasedOnRarity } from './DiscDataManager'
 
 // A plain version of the rules that the fast readers must match.
 function applyDiscRules(disc: IDisc): IDisc | undefined {
@@ -286,7 +286,7 @@ describe('DiscDataManager', () => {
   })
 })
 
-describe('validateDiscBasedOnRarity (business logic)', () => {
+describe('validateDiscWithErrors (business logic)', () => {
   it('should validate disc with correct substats', () => {
     const valid = hpDisc(12, [
       { key: 'atk_', upgrades: 2 },
@@ -294,7 +294,7 @@ describe('validateDiscBasedOnRarity (business logic)', () => {
       { key: 'crit_', upgrades: 2 },
       { key: 'crit_dmg_', upgrades: 1 },
     ])
-    const result = validateDiscBasedOnRarity(valid)
+    const result = validateDiscWithErrors(valid)
     expect(result.validatedDisc).toBeDefined()
     expect(result.errors).toHaveLength(0)
   })
@@ -324,7 +324,7 @@ describe('validateDiscBasedOnRarity (business logic)', () => {
       'no more than',
     ],
   ] as const)('should return error if %s', (_name, invalid, message) => {
-    const { errors } = validateDiscBasedOnRarity(invalid)
+    const { errors } = validateDiscWithErrors(invalid)
     expect(errors.some((e) => e.includes(message))).toBe(true)
   })
 })

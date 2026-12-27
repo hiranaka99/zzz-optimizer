@@ -8,11 +8,10 @@ import {
 import {
   deepFreeze,
   notEmpty,
-  removeUndefinedFields,
+  validateValue,
 } from '@genshin-optimizer/common/util'
 import { correctConditionalValue } from '@genshin-optimizer/game-opt/engine/conditional-value'
 import {
-  type AttributeKey,
   allAttributeKeys,
   allBangbooKeys,
   allCharacterKeys,
@@ -32,7 +31,6 @@ import type {
   Src,
 } from '@genshin-optimizer/zzz/formula'
 import {
-  specificDmgTypeKeys as formulaSpecificDmgTypeKeys,
   isDamageRef,
   isMember,
   isSharedConditional,
@@ -48,9 +46,6 @@ export type critModeKey = 'avg' | 'crit' | 'nonCrit' | 'doubleCrit'
 export const critModeKeys = ['avg', 'crit', 'nonCrit', 'doubleCrit'] as const
 
 export type { FormulaRef, SpecificDmgTypeKey }
-
-export const specificDmgTypeKeys: SpecificDmgTypeKey[] =
-  formulaSpecificDmgTypeKeys
 
 export const bonusStatQtKeys = ['combat', 'base', 'initial'] as const
 export const bonusStatKeys: Array<keyof typeof own.final> = [
@@ -81,12 +76,22 @@ export const bonusStatKeys: Array<keyof typeof own.final> = [
 ] as const
 export type BonusStatKey = (typeof bonusStatKeys)[number]
 
-export const bonusStatDmgTypeIncStats = [
+export const bonusStatsWithAttribute: readonly BonusStatKey[] = [
+  'dmg_',
+  'sheer_dmg_',
+  'resIgn_',
+  'sharp_dmg_',
+]
+export const bonusStatsWithDamageType1: readonly BonusStatKey[] = [
   'atk_',
   'dmg_',
   'crit_',
   'crit_dmg_',
-] as const
+]
+export const bonusStatsWithDamageType2: readonly BonusStatKey[] = [
+  'dmg_',
+  'crit_dmg_',
+]
 
 export const enemyStatKeys: Array<keyof typeof enemy.common> = [
   'defRed_',
@@ -123,13 +128,6 @@ export const bonusStatDamageTypes: BonusStatDamageType[] = [
   'vortex',
 ] as const
 
-const enemyStatsSet = new Set(enemyStatKeys)
-const attributes = new Set(allAttributeKeys)
-const bonusStatsSet = new Set(bonusStatKeys)
-const bonusStatQts = new Set(bonusStatQtKeys)
-const damageTypeStats = new Set<BonusStatKey>(bonusStatDmgTypeIncStats)
-const damageTypes = new Set(bonusStatDamageTypes)
-
 export const conditionalSchema = z.object({
   sheet: z.string() as z.ZodType<Sheet>,
   src: z.string() as z.ZodType<Src>,
@@ -140,21 +138,36 @@ export const conditionalSchema = z.object({
 
 export type TeamConditional = z.infer<typeof conditionalSchema>
 
-export type BonusStatTag = {
-  q: BonusStatKey
-  qt: (typeof bonusStatQtKeys)[number]
-  attribute?: AttributeKey
-  damageType1?: BonusStatDamageType
-  damageType2?: 'aftershock' | 'abloom'
+// An unknown name loses only that qualifier. A non-string still invalidates the row.
+function optionalStatKey<T extends string>(keys: readonly T[]) {
+  return z
+    .string()
+    .transform((name) => validateValue(name, keys))
+    .optional()
 }
 
-const bonusStatTagSchema = z.object({
-  q: z.string(),
-  qt: z.string(),
-  attribute: z.string().optional(),
-  damageType1: z.string().optional(),
-  damageType2: z.string().optional(),
-}) as z.ZodType<BonusStatTag>
+const statAttribute = optionalStatKey(allAttributeKeys)
+
+const bonusStatTagSchema = z
+  .object({
+    q: zodEnum(bonusStatKeys),
+    qt: zodEnum(bonusStatQtKeys),
+    attribute: statAttribute,
+    damageType1: optionalStatKey(bonusStatDamageTypes),
+    damageType2: optionalStatKey(['aftershock', 'abloom']),
+  })
+  .transform(({ q, qt, attribute, damageType1, damageType2 }) => ({
+    q,
+    qt,
+    // An absent field leaves the corresponding formula tag alone.
+    ...(attribute && bonusStatsWithAttribute.includes(q) && { attribute }),
+    ...(damageType1 &&
+      bonusStatsWithDamageType1.includes(q) && { damageType1 }),
+    ...(damageType2 &&
+      bonusStatsWithDamageType2.includes(q) && { damageType2 }),
+  }))
+
+export type BonusStatTag = z.infer<typeof bonusStatTagSchema>
 
 const bonusStatSchema = z.object({
   tag: bonusStatTagSchema,
@@ -162,24 +175,18 @@ const bonusStatSchema = z.object({
   disabled: zodBoolean(),
 })
 
-type TeamBonusStat = z.infer<typeof bonusStatSchema>
-
-export type EnemyStatsTag = {
-  q: EnemyStatKey
-  attribute?: AttributeKey
-}
-
-const enemyStatsTagSchema = z.object({
-  q: z.string(),
-  attribute: z.string().optional(),
-}) as z.ZodType<EnemyStatsTag>
-
 const enemyStatSchema = z.object({
-  tag: enemyStatsTagSchema,
+  tag: z
+    .object({
+      q: zodEnum(enemyStatKeys),
+      attribute: statAttribute,
+    })
+    .transform(({ q, attribute }) => ({ q, ...(attribute && { attribute }) })),
   value: z.number().catch(0),
 })
 
 export type TeamEnemyStat = z.infer<typeof enemyStatSchema>
+export type EnemyStatsTag = TeamEnemyStat['tag']
 
 const optFrameSchema = z.object({
   ref: z.unknown().optional(),
@@ -469,32 +476,17 @@ export class TeamDataManager extends DataManager<
     raw: ParsedOptFrame,
     teamKey: CharacterKey
   ): OptFrame {
-    const {
-      ref: rawRef,
-      multiplier,
-      critMode,
-      bonusStats: rawBonusStats,
-      conditionals: rawConditionals,
-      enemyStats: rawEnemyStats,
-      description,
-      stunned,
-    } = raw
-
-    const ref =
-      this.database.validateFormulaRef(rawRef) ??
-      parseCombinedAbloomTarget(rawRef, teamKey)
-    const bonusStats = this.validateBonusStats(rawBonusStats)
-    const conditionals = this.validateConditionals(rawConditionals, teamKey)
-    const enemyStats = this.validateEnemyStats(rawEnemyStats)
-
+    const { ref, stunned } = raw
     return {
-      ref,
-      multiplier,
-      critMode,
-      bonusStats,
-      conditionals,
-      enemyStats,
-      description: correctTargetName(description),
+      ref:
+        this.database.validateFormulaRef(ref) ??
+        parseCombinedAbloomTarget(ref, teamKey),
+      multiplier: raw.multiplier,
+      critMode: raw.critMode,
+      bonusStats: raw.bonusStats,
+      conditionals: this.validateConditionals(raw.conditionals, teamKey),
+      enemyStats: raw.enemyStats,
+      description: correctTargetName(raw.description),
       ...(stunned !== undefined && { stunned }),
     }
   }
@@ -519,26 +511,6 @@ export class TeamDataManager extends DataManager<
         return condValue ? [{ src, condKey, condValue }] : []
       }),
     }
-  }
-
-  private validateEnemyStats(rawEnemyStats: TeamEnemyStat[]): TeamEnemyStat[] {
-    return rawEnemyStats
-      .map(({ tag, value }) => {
-        const { q } = tag
-        if (!enemyStatsSet.has(q)) return undefined
-
-        let { attribute } = tag
-        if (attribute && !attributes.has(attribute)) attribute = undefined
-
-        return {
-          tag: removeUndefinedFields({
-            q,
-            attribute,
-          }) as EnemyStatsTag,
-          value,
-        }
-      })
-      .filter(notEmpty)
   }
 
   private validateConditionals(
@@ -614,52 +586,6 @@ export class TeamDataManager extends DataManager<
     )
       source.condValue = remielleSpecialSources.indexOf('spent')
     return rows
-  }
-
-  private validateBonusStats(rawBonusStats: TeamBonusStat[]): TeamBonusStat[] {
-    return rawBonusStats
-      .map(({ tag, value, disabled }) => {
-        const { q, qt } = tag
-        if (!bonusStatsSet.has(q) || !bonusStatQts.has(qt)) return undefined
-
-        let { attribute, damageType1, damageType2 } = tag
-
-        if (
-          q !== 'dmg_' &&
-          q !== 'sheer_dmg_' &&
-          q !== 'resIgn_' &&
-          q !== 'sharp_dmg_'
-        )
-          attribute = undefined
-        if (attribute && !attributes.has(attribute)) attribute = undefined
-
-        if (
-          !damageTypeStats.has(q) ||
-          (damageType1 && !damageTypes.has(damageType1))
-        )
-          damageType1 = undefined
-
-        if (q !== 'dmg_' && q !== 'crit_dmg_') damageType2 = undefined
-        if (
-          damageType2 &&
-          damageType2 !== 'aftershock' &&
-          damageType2 !== 'abloom'
-        )
-          damageType2 = undefined
-
-        return {
-          tag: removeUndefinedFields({
-            q,
-            qt,
-            attribute,
-            damageType1,
-            damageType2,
-          }) as BonusStatTag,
-          value,
-          disabled,
-        }
-      })
-      .filter(notEmpty)
   }
 
   override toStorageKey(key: string): string {
@@ -1208,26 +1134,6 @@ export function getMainCharacterKey(team: Team): CharacterKey {
   return team.teammates[0].characterKey
 }
 
-export function getTeamOptConfigId(
-  team: Team,
-  characterKey: CharacterKey
-): string | undefined {
-  return team.teammates.find((t) => t.characterKey === characterKey)
-    ?.optConfigId
-}
-
 export function teamCharacterKeys(team: Team): CharacterKey[] {
   return team.teammates.map((t) => t.characterKey)
-}
-
-export function newBonusStatTag(q: BonusStatKey): BonusStatTag {
-  return {
-    q,
-    qt: 'combat',
-  }
-}
-export function newEnemyStatTag(q: EnemyStatKey): EnemyStatsTag {
-  return {
-    q,
-  }
 }
