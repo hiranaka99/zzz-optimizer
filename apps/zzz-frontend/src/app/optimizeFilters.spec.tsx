@@ -106,6 +106,17 @@ it('enables W-Engine filters with optimization and preserves the selected option
     expect(screen.getByRole('spinbutton', { name })).toBeTruthy()
     expect(screen.getByRole('slider', { name })).toBeTruthy()
   }
+  const maximum = screen.getByRole<HTMLInputElement>('spinbutton', {
+    name: 'Maximum W-Engine level',
+  })
+  const upperBound = screen
+    .getByRole('slider', { name: 'Maximum W-Engine level' })
+    .getAttribute('aria-valuemax')
+  fireEvent.change(maximum, {
+    target: { value: String(Number(upperBound) + 1) },
+  })
+  fireEvent.blur(maximum)
+  expect(maximum.value).toBe(upperBound)
   expect(
     screen.getByRole('button', { name: /^Stun,/, pressed: true })
   ).toBeTruthy()

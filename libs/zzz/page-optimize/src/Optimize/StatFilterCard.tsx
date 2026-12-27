@@ -4,7 +4,7 @@ import {
   DropdownButton,
   NumberInputLazy,
 } from '@genshin-optimizer/common/ui'
-import { getUnitStr, type UnArray } from '@genshin-optimizer/common/util'
+import { getUnitStr } from '@genshin-optimizer/common/util'
 import type { AttributeKey } from '@genshin-optimizer/zzz/consts'
 import {
   allAttributeKeys,
@@ -14,6 +14,7 @@ import {
 import type { StatFilterTag } from '@genshin-optimizer/zzz/db'
 import {
   newStatFilterTag,
+  type StatFilter,
   type StatFilterStatKey,
   type StatFilters,
   statFilterStatKeys,
@@ -40,18 +41,14 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material'
-import { memo, useCallback, useContext, useId } from 'react'
+import { memo, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export function statLimitLabel({ q, attribute }: StatFilterTag) {
   return statKeyTextMap[getTagLabel({ q, attribute })] ?? q
 }
 
-export const StatFilterCard = memo(function StatFilterCard({
-  disabled = false,
-}: {
-  disabled?: boolean
-}) {
+export const StatFilterCard = memo(function StatFilterCard() {
   const { t } = useTranslation('page_optimize')
   const {
     optConfigId,
@@ -60,11 +57,25 @@ export const StatFilterCard = memo(function StatFilterCard({
 
   const { database } = useDatabaseContext()
 
-  const setStatFilters = useCallback(
-    (statFilters: StatFilters) =>
-      database.optConfigs.set(optConfigId, { statFilters }),
-    [database, optConfigId]
-  )
+  function save(filters: StatFilters) {
+    database.optConfigs.set(optConfigId, { statFilters: filters })
+  }
+  function update(index: number, patch: Partial<StatFilter>) {
+    save(
+      statFilters.map((filter, i) =>
+        i === index ? { ...filter, ...patch } : filter
+      )
+    )
+  }
+  function add(q: StatFilterStatKey) {
+    save([
+      ...statFilters,
+      { tag: newStatFilterTag(q), value: 0, isMax: false, disabled: false },
+    ])
+  }
+
+  // Keep the row mounted when its value type or attribute changes.
+  const occurrences = new Map<string, number>()
   return (
     <CardThemed bgt="light" sx={{ minWidth: 0, maxWidth: '100%' }}>
       <CardContent>
@@ -83,151 +94,48 @@ export const StatFilterCard = memo(function StatFilterCard({
       </CardContent>
       <Divider />
       <CardContent>
-        <StatFilterDisplay
-          statFilters={statFilters}
-          setStatFilters={setStatFilters}
-          disabled={disabled}
-        />
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          {statFilters.map((filter, index) => {
+            const { q } = filter.tag
+            const occurrence = occurrences.get(q) ?? 0
+            occurrences.set(q, occurrence + 1)
+            return (
+              <StatFilterItem
+                key={`${q}:${occurrence}`}
+                statFilter={filter}
+                update={(patch) => update(index, patch)}
+                remove={() => save(statFilters.filter((_, i) => i !== index))}
+              />
+            )
+          })}
+          <DropdownButton
+            variant="outlined"
+            color="inherit"
+            title={t('statLimits.add')}
+            sx={{ minHeight: 44 }}
+          >
+            {statFilterStatKeys.map((statKey) => (
+              <MenuItem key={statKey} onClick={() => add(statKey)}>
+                <StatDisplay statKey={statKey} showPercent />
+              </MenuItem>
+            ))}
+          </DropdownButton>
+        </Box>
       </CardContent>
     </CardThemed>
   )
 })
 
-export function StatFilterDisplay({
-  statFilters,
-  setStatFilters,
-  disabled = false,
-}: {
-  statFilters: StatFilters
-  setStatFilters: (statFilters: StatFilters) => void
-  disabled: boolean
-}) {
-  const setTarget = useCallback(
-    (tag: StatFilterTag, oldIndex?: number) => {
-      const statFilters_ = structuredClone(statFilters)
-      if (typeof oldIndex === 'undefined')
-        statFilters_.push({
-          tag,
-          value: 0,
-          isMax: false,
-          disabled: false,
-        })
-      else statFilters_[oldIndex].tag = tag
-      setStatFilters(statFilters_)
-    },
-    [setStatFilters, statFilters]
-  )
-
-  const delTarget = useCallback(
-    (index: number) => {
-      const statFilters_ = structuredClone(statFilters)
-      statFilters_.splice(index, 1)
-      setStatFilters(statFilters_)
-    },
-    [setStatFilters, statFilters]
-  )
-  const setTargetValue = useCallback(
-    (index: number, value: number) => {
-      const statFilters_ = structuredClone(statFilters)
-      statFilters_[index].value = value
-      setStatFilters(statFilters_)
-    },
-    [setStatFilters, statFilters]
-  )
-  const setTargetisMax = useCallback(
-    (index: number, isMax: boolean) => {
-      const statFilters_ = structuredClone(statFilters)
-      statFilters_[index].isMax = isMax
-      setStatFilters(statFilters_)
-    },
-    [setStatFilters, statFilters]
-  )
-  const setTargetDisabled = useCallback(
-    (index: number, disabled: boolean) => {
-      const statFilters_ = structuredClone(statFilters)
-      statFilters_[index].disabled = disabled
-      setStatFilters(statFilters_)
-    },
-    [setStatFilters, statFilters]
-  )
-  // Value type and attribute can change while the picker has focus.
-  const occurrences = new Map<string, number>()
-  const newTarget = (q: StatFilterStatKey) => setTarget(newStatFilterTag(q))
-
-  return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1,
-      }}
-    >
-      {statFilters.map((statFilter, i) => {
-        const { q } = statFilter.tag
-        const occurrence = occurrences.get(q) ?? 0
-        occurrences.set(q, occurrence + 1)
-        return (
-          <StatFilterItem
-            statFilter={statFilter}
-            delTarget={() => delTarget(i)}
-            setTarget={(tag) => setTarget(tag, i)}
-            setTargetValue={(val) => setTargetValue(i, val)}
-            setTargetisMax={(isMax) => setTargetisMax(i, isMax)}
-            setDisabled={(disabled) => setTargetDisabled(i, disabled)}
-            disabled={disabled}
-            key={`${q}:${occurrence}`}
-          />
-        )
-      })}
-      <InitialStatDropdown onSelect={newTarget} disabled={disabled} />
-    </Box>
-  )
-}
-
-function InitialStatDropdown({
-  onSelect,
-  disabled,
-}: {
-  onSelect: (key: (typeof statFilterStatKeys)[number]) => void
-  disabled: boolean
-}) {
-  const { t } = useTranslation('page_optimize')
-  return (
-    <DropdownButton
-      variant="outlined"
-      color="inherit"
-      id={useId()}
-      title={t('statLimits.add')}
-      disabled={disabled}
-      sx={{ minHeight: 44 }}
-    >
-      {statFilterStatKeys.map((statKey) => (
-        <MenuItem key={statKey} onClick={() => onSelect(statKey)}>
-          <StatDisplay statKey={statKey} showPercent />
-        </MenuItem>
-      ))}
-    </DropdownButton>
-  )
-}
-
 function StatFilterItem({
   statFilter,
-  delTarget,
-  setTarget,
-  setTargetValue,
-  setTargetisMax,
-  setDisabled,
-  disabled,
+  update,
+  remove,
 }: {
-  statFilter: UnArray<StatFilters>
-  delTarget: () => void
-  setTarget: (tag: StatFilterTag) => void
-  setTargetValue: (value: number) => void
-  setTargetisMax: (isMax: boolean) => void
-  setDisabled: (disabled: boolean) => void
-  disabled: boolean
+  statFilter: StatFilter
+  update: (patch: Partial<StatFilter>) => void
+  remove: () => void
 }) {
-  const { tag, value, isMax, disabled: valueDisabled } = statFilter
+  const { tag, value, isMax, disabled } = statFilter
   const { t } = useTranslation('page_optimize')
   const stat = statLimitLabel(tag)
   const unit = getUnitStr(tag.q)
@@ -240,14 +148,13 @@ function StatFilterItem({
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Button
             aria-label={t('statLimits.enable', { stat })}
-            aria-pressed={!valueDisabled}
-            color={valueDisabled ? 'secondary' : 'success'}
-            onClick={() => setDisabled(!valueDisabled)}
-            disabled={disabled}
+            aria-pressed={!disabled}
+            color={disabled ? 'secondary' : 'success'}
+            onClick={() => update({ disabled: !disabled })}
             size="small"
             sx={{ minWidth: 44, minHeight: 44 }}
           >
-            {valueDisabled ? <CheckBoxOutlineBlankIcon /> : <CheckBoxIcon />}
+            {disabled ? <CheckBoxOutlineBlankIcon /> : <CheckBoxIcon />}
           </Button>
           <Typography>
             <StatDisplay statKey={tag.q} />
@@ -256,17 +163,15 @@ function StatFilterItem({
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           <QtDropdown
             stat={stat}
-            disabled={disabled}
             qt={tag.qt}
-            setQt={(qt) => setTarget({ ...tag, qt })}
+            setQt={(qt) => update({ tag: { ...tag, qt } })}
           />
           {tag.q === 'dmg_' && (
             <AttributeDropdown
               tag={tag}
-              disabled={disabled}
               setAttribute={(ele) => {
                 const { attribute, ...rest } = tag
-                setTarget(ele ? { ...rest, attribute: ele } : rest)
+                update({ tag: ele ? { ...rest, attribute: ele } : rest })
               }}
             />
           )}
@@ -285,9 +190,8 @@ function StatFilterItem({
             size="small"
             value={isMax ? 'max' : 'min'}
             onChange={(_, next: 'min' | 'max' | null) =>
-              next && setTargetisMax(next === 'max')
+              next && update({ isMax: next === 'max' })
             }
-            disabled={disabled}
             aria-label={t('statLimits.bound', { stat })}
           >
             {(['min', 'max'] as const).map((side) => (
@@ -305,13 +209,11 @@ function StatFilterItem({
             float
             value={value}
             sx={{ flex: 1, minWidth: 0 }}
-            disabled={disabled}
-            onChange={setTargetValue}
+            onChange={(value) => update({ value })}
             size="small"
             slotProps={{
               htmlInput: {
                 'aria-label': t(bound, { stat: stat + unit }),
-                inputMode: 'decimal',
                 sx: { textAlign: 'right' },
               },
               input: {
@@ -327,8 +229,7 @@ function StatFilterItem({
             variant="contained"
             color="error"
             aria-label={t('statLimits.delete', { stat })}
-            disabled={disabled}
-            onClick={delTarget}
+            onClick={remove}
             sx={{ minWidth: 44, height: 44, p: 0 }}
           >
             <DeleteForeverIcon />
@@ -341,11 +242,9 @@ function StatFilterItem({
 export function AttributeDropdown({
   tag,
   setAttribute,
-  disabled = false,
 }: {
   tag: StatFilterTag
   setAttribute: (ele: AttributeKey | null) => void
-  disabled?: boolean
 }) {
   const { t } = useTranslation('page_optimize')
   const attribute = tag.attribute
@@ -353,8 +252,6 @@ export function AttributeDropdown({
     : t('statLimits.noAttribute')
   return (
     <DropdownButton
-      id={useId()}
-      disabled={disabled}
       sx={{ minHeight: 44 }}
       aria-label={t('statLimits.attribute', {
         stat: statKeyTextMap[tag.q],
@@ -391,21 +288,17 @@ export function AttributeDropdown({
 export function QtDropdown({
   qt = 'final',
   stat,
-  disabled = false,
   setQt,
 }: {
   qt: StatFilterTag['qt']
   stat: string
-  disabled?: boolean
   setQt: (qt: (typeof statFilterStatQtKeys)[number]) => void
 }) {
   const { t } = useTranslation('page_optimize')
   const type = t(`statLimits.${qt}`)
   return (
     <DropdownButton
-      id={useId()}
       title={type}
-      disabled={disabled}
       sx={{ minHeight: 44 }}
       aria-label={t('statLimits.valueType', { stat, type })}
     >

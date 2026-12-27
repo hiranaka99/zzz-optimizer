@@ -62,41 +62,62 @@ it('saves edited fields on Enter or blur and skips unchanged or clamped values',
   expect(save.mock.calls).toEqual([[4], [3], [4], [3], ['4'], ['3']])
 })
 
+it('requests a decimal keypad for fractions and commits a decimal comma on blur', () => {
+  const save = vi.fn()
+  const view = render(<NumberInputLazy value={0} onChange={save} />)
+  const field = screen.getByRole<HTMLInputElement>('textbox')
+  expect(field.inputMode).toBe('numeric')
+  view.rerender(<NumberInputLazy float value={0} onChange={save} />)
+  expect(field.inputMode).toBe('decimal')
+  fireEvent.change(field, { target: { value: '1,5' } })
+  expect(save).not.toHaveBeenCalled()
+  fireEvent.blur(field)
+  expect(save.mock.calls).toEqual([[1.5]])
+  expect(field.value).toBe('1.5')
+})
+
 // #447. `render` and `fireEvent` flush effects, so this renders without them to
 // edit the field after it is in the page and before any effect has run.
-it('keeps a number typed as soon as the field appears, then follows its value', async () => {
-  const save = vi.fn()
-  const container = document.body.appendChild(document.createElement('div'))
-  const field = () => container.querySelector('input')
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false)
-  const root = createRoot(container)
-  const show = (value: number) =>
-    root.render(<NumberInputLazy value={value} onChange={save} />)
-  try {
-    const edited = new Promise<void>((resolve) => {
-      const observer = new MutationObserver(() => {
-        const input = field()
-        if (!input) return
-        observer.disconnect()
-        fireEvent.change(input, { target: { value: '0' } })
-        fireEvent.blur(input)
-        resolve()
+it.each([{ Input: NumberInputLazy }, { Input: CustomNumberInput }])(
+  'keeps a number typed as soon as $Input.name appears, then follows its value',
+  async ({ Input }) => {
+    const save = vi.fn()
+    const container = document.body.appendChild(document.createElement('div'))
+    const field = () => container.querySelector('input')
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false)
+    const root = createRoot(container)
+    const show = (value: number) =>
+      root.render(
+        <ThemeProvider theme={theme}>
+          <Input value={value} onChange={save} />
+        </ThemeProvider>
+      )
+    try {
+      const edited = new Promise<void>((resolve) => {
+        const observer = new MutationObserver(() => {
+          const input = field()
+          if (!input) return
+          observer.disconnect()
+          fireEvent.change(input, { target: { value: '0' } })
+          fireEvent.blur(input)
+          resolve()
+        })
+        observer.observe(container, { childList: true })
       })
-      observer.observe(container, { childList: true })
-    })
-    show(100)
-    await edited
-    await vi.waitFor(() => expect(save.mock.calls).toEqual([[0]]))
-    expect(field()?.value).toBe('0')
-    flushSync(() => show(0))
-    flushSync(() => show(42))
-    expect(field()?.value).toBe('42')
-  } finally {
-    root.unmount()
-    container.remove()
-    vi.unstubAllGlobals()
+      show(100)
+      await edited
+      await vi.waitFor(() => expect(save.mock.calls).toEqual([[0]]))
+      expect(field()?.value).toBe('0')
+      flushSync(() => show(0))
+      flushSync(() => show(42))
+      expect(field()?.value).toBe('42')
+    } finally {
+      root.unmount()
+      container.remove()
+      vi.unstubAllGlobals()
+    }
   }
-})
+)
 
 it('moves the target ring from formula rows to a stat without repainting unrelated fields', async () => {
   const { database } = setupAnby({})

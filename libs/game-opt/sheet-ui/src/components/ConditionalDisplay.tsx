@@ -268,7 +268,7 @@ function NumConditional({ conditional, setValue, value }: ConditionalProps) {
         fullWidth
         float={!int_only}
         slotProps={{
-          htmlInput: { min, max, inputMode: int_only ? 'numeric' : 'decimal' },
+          htmlInput: { min, max },
           input: {
             startAdornment: labelEle && (
               <Box component="label" htmlFor={inputId} sx={{ mr: 1 }}>

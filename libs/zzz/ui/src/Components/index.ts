@@ -1,6 +1,7 @@
 export * from './BuildsSelector'
 export * from './CommandBar'
 export * from './InventoryGrid'
+export * from './LevelRangeSlider'
 export * from './MindscapesSwitch'
 export * from './NamedStatIcon'
 export * from './WorkerSelector'

@@ -54,7 +54,6 @@ function WindBuildupShare() {
         htmlInput: {
           min: 0,
           max: 100,
-          inputMode: 'decimal',
           'aria-label': t(name),
         },
       }}

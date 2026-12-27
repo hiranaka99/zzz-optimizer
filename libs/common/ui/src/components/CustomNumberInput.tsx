@@ -1,11 +1,10 @@
 import type { InputProps } from '@mui/material'
 import { InputBase, styled } from '@mui/material'
-import type { ChangeEvent, KeyboardEvent } from 'react'
-import { useCallback, useEffect, useState } from 'react'
+import { useNumberDraft } from './useNumberDraft'
+
 export type CustomNumberInputProps = Omit<InputProps, 'onChange'> & {
   value?: number
-  onChange: (newValue: number | undefined) => void
-  disabled?: boolean
+  onChange: (newValue: number) => void
   float?: boolean
 }
 
@@ -28,55 +27,27 @@ export const StyledInputBase = styled(InputBase)(
 export function CustomNumberInput({
   value = 0,
   onChange,
-  disabled = false,
+  inputProps = {},
   float = false,
   ...props
 }: CustomNumberInputProps) {
-  const { inputProps = {}, ...restProps } = props
   const { min, max } = inputProps
-  const [display, setDisplay] = useState(value.toString())
-
-  const onInputChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setDisplay(e.target.value),
-    []
-  )
-
-  const parseFunc = useCallback(
-    (val: string) => (float ? Number.parseFloat(val) : Number.parseInt(val)),
-    [float]
-  )
-  const onValidate = useCallback(() => {
-    if (display === value.toString()) return
-    const change = (v: number) => {
-      setDisplay(v.toString())
-      if (v !== value) onChange(v)
-    }
-    const newNum = parseFunc(display) || 0
-    if (min !== undefined && newNum < min) return change(min)
-    if (max !== undefined && newNum > max) return change(max)
-    return change(newNum)
-  }, [min, max, parseFunc, onChange, display, value])
-
-  useEffect(() => setDisplay(value.toString()), [value, setDisplay]) // update value on value change
-
-  const onKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      e.key === 'Enter' && onValidate(),
-    [onValidate]
-  )
+  const { draft, setDraft, commit } = useNumberDraft(value, onChange, {
+    float,
+    min,
+    max,
+  })
 
   return (
     <StyledInputBase
-      value={display}
+      value={draft}
       aria-label="custom-input"
       type="number"
       inputProps={{ step: float ? 0.1 : 1, ...inputProps }}
-      onChange={onInputChange}
-      onBlurCapture={onValidate}
-      disabled={disabled}
-      onKeyDown={onKeyDown}
-      {...restProps}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlurCapture={commit}
+      onKeyDown={(event) => event.key === 'Enter' && commit()}
+      {...props}
     />
   )
 }

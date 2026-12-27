@@ -83,7 +83,6 @@ function ContributorShares() {
                 htmlInput: {
                   min: 0,
                   max: 100,
-                  inputMode: 'decimal',
                   'aria-label': label,
                 },
                 input: {

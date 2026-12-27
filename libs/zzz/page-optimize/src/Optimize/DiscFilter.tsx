@@ -24,12 +24,12 @@ import { visuallyHidden } from '@mui/utils'
 import { memo, type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActiveDiscFilters } from './ActiveFilters'
-import { DiscLevelFilter } from './DiscLevelFilter'
 import { DiscSetFilter } from './DiscSetFilter'
 import {
   EquipmentFilterDialog,
   EquipmentFilterToggle,
 } from './EquipmentFilterControls'
+import { LevelFilter } from './LevelFilter'
 import { ProtectedAgentsButton } from './ProtectedAgents'
 import {
   RecommendedIcon,
@@ -83,7 +83,7 @@ export const DiscFilter = memo(function DiscFilter({
               filters="disc"
             >
               <RecommendedNote />
-              <DiscLevelFilter />
+              <LevelFilter gear="disc" />
               <MainStatSelector discsBySlot={discsBySlot} />
               <EquipmentFilterToggle
                 selected={optConfig.useEquipped}

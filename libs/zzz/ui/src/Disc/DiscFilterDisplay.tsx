@@ -31,8 +31,8 @@ import Stack from '@mui/system/Stack'
 import { memo, Suspense, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { LocationFilterMultiAutocomplete } from '../Character/LocationFilterMultiAutocomplete'
+import { LevelRangeSlider } from '../Components/LevelRangeSlider'
 import { DiscSlotToggle } from '../toggles'
-import { DiscLevelSlider } from './DiscLevelSlider'
 import { DiscMainStatMultiAutocomplete } from './DiscMainStatMultiAutocomplete'
 import { DiscSetMultiAutocomplete } from './DiscSetMultiAutocomplete'
 import { SubstatMultiAutocomplete } from './SubstatMultiAutocomplete'
@@ -211,12 +211,11 @@ export const DiscFilterControls = memo(function DiscFilterControls({
               {t('inventory.level')}
             </Typography>
             <Card>
-              <DiscLevelSlider
-                levelLow={levelLow}
-                levelHigh={levelHigh}
-                setLow={(levelLow) => filterOptionDispatch({ levelLow })}
-                setHigh={(levelHigh) => filterOptionDispatch({ levelHigh })}
-                setBoth={(levelLow, levelHigh) =>
+              <LevelRangeSlider
+                gear="disc"
+                low={levelLow}
+                high={levelHigh}
+                onChange={(levelLow, levelHigh) =>
                   filterOptionDispatch({ levelLow, levelHigh })
                 }
               />

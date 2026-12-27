@@ -46,8 +46,8 @@ import {
   EquipmentFilterDialog,
   EquipmentFilterToggle,
 } from './EquipmentFilterControls'
+import { LevelFilter } from './LevelFilter'
 import { ProtectedAgentsButton } from './ProtectedAgents'
-import { WengineLevelFilter } from './WengineLevelFilter'
 export const WengineFilter = memo(function WengineFilter({
   wengines,
   squad,
@@ -101,7 +101,7 @@ export const WengineFilter = memo(function WengineFilter({
                 filters="wengine"
                 conditionals="wengine"
               >
-                <WengineLevelFilter />
+                <LevelFilter gear="wengine" />
                 <SpecialtySelector squad={squad} />
                 <EquipmentFilterToggle
                   selected={optConfig.useEquippedWengine}
