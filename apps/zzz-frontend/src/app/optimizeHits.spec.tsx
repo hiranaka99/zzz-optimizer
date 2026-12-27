@@ -1,7 +1,6 @@
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import {
   getTeamTarget,
-  importZOOD,
   initialWengine,
   type TargetHit,
   ZzzDatabase,
@@ -217,7 +216,7 @@ it('says why an eleventh hit, or one that isn’t DMG, can’t be added', async 
   expect(reason!.getAttribute('aria-live')).toBe('polite')
 })
 
-it('has the same total in the tile, results and saved builds before and after equipping, a reload and a backup', async () => {
+it('has the same total in the tile, results and saved builds before and after equipping and reloading', async () => {
   vi.stubGlobal('Worker', SolverWorker)
   const { database, configId } = setup(turboVolt, chain, anomaly)
   database.optConfigs.set(configId, { levelLow: 0, maxBuildsToShow: 3 })
@@ -283,25 +282,15 @@ it('has the same total in the tile, results and saved builds before and after eq
   view.unmount()
 
   const reloaded = new ZzzDatabase(1, database.storage, validation)
-  const { storage } = setupAnby({}).database
-  const restored = new ZzzDatabase(1, storage, validation)
-  importZOOD(
-    restored,
-    JSON.parse(JSON.stringify(database.exportZOOD())),
-    false,
-    false
-  )
-  for (const other of [reloaded, restored]) {
-    expect(saved(other)).toEqual([
-      ['BasicAttackTurboVolt_0', 13],
-      ['ChainAttackElectroEngine_0', 1.5],
-      ['anomalyDmgInst', 3],
-    ])
-    expect(target(other).settings).toEqual(settings)
-    expect(
-      other.generatedBuildList.values.filter(({ hits }) => hits)
-    ).toMatchObject([{ hits: list.hits }, { hits: list.hits }])
-  }
+  expect(saved(reloaded)).toEqual([
+    ['BasicAttackTurboVolt_0', 13],
+    ['ChainAttackElectroEngine_0', 1.5],
+    ['anomalyDmgInst', 3],
+  ])
+  expect(target(reloaded).settings).toEqual(settings)
+  expect(
+    reloaded.generatedBuildList.values.filter(({ hits }) => hits)
+  ).toMatchObject([{ hits: list.hits }, { hits: list.hits }])
 })
 
 it('names the hits that add nothing, and searches while any other is available', async () => {

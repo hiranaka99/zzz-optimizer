@@ -16,6 +16,7 @@ import {
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
 import { theme } from '@genshin-optimizer/zzz/theme'
+import { agentInAddress } from '@genshin-optimizer/zzz/util'
 import { ThemeProvider } from '@mui/material'
 import {
   act,
@@ -209,7 +210,7 @@ it('opens the Agent used last from the header, and leaves its own address out of
   expect(address()).toBe('/characters')
 })
 
-const picker = () => screen.findByRole('dialog')
+const picker = () => screen.findByRole('dialog', { name: 'Select Character' })
 const heading = (name: string) =>
   screen.findByRole('heading', { name, hidden: true })
 
@@ -301,6 +302,9 @@ it('keeps the open Agent in the history when Optimize in the header opens anothe
     database.dbMeta.set({ optCharKey: 'Anby' })
   )
   await shows('Billy')
+  expect(address()).toBe('/optimize/Billy')
+  // Saving Billy again would make the other tab answer, and so on.
+  expect(lastUsed()).toBe('Anby')
   await openFromHeader('/optimize')
   await shows('Anby')
   await travel(-1)
@@ -309,16 +313,21 @@ it('keeps the open Agent in the history when Optimize in the header opens anothe
 })
 
 it.each([
+  ['Unknown', null],
+  ['anby', null],
+  ['constructor', null],
+  ['__proto__', null],
+  ['Anby/more', null],
+  ['Anby//', 'Anby'],
+  ['/', undefined],
+] as const)('reads the Agent name in %s', (name, expected) => {
+  expect(agentInAddress(name)).toBe(expected)
+})
+
+it.each([
   '/optimize/Unknown',
-  '/optimize/anby',
-  '/optimize/constructor',
-  '/optimize/__proto__',
-  '/optimize/Anby/more',
   '/optimize/%E0%A4%A',
   '/characters/Unknown',
-  '/characters/constructor',
-  '/characters/Anby/more',
-  '/unknown',
   '/unknown/Anby',
   '/Discs',
 ])('says that there is nothing at %s, and links on', async (unknown) => {
@@ -327,6 +336,8 @@ it.each([
   save(['Anby'], 'Anby')
   await open(unknown)
   await heading('Page not found')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(stored().teams.keys).toEqual([])
   screen.getByText(
     /^.(optimize|characters)/.test(unknown)
       ? 'There is no Agent with the name in this address.'
@@ -561,19 +572,6 @@ it('keeps asking for the Agent in the address while another tab edits the databa
   expect(address()).toBe('/optimize/Billy')
 })
 
-it('keeps showing its Agent when another tab uses a different one', async () => {
-  save(['Anby', 'Billy'], 'Billy')
-  await open('/optimize/Billy')
-  await shows('Billy')
-  await inOtherTab(({ database }) =>
-    database.dbMeta.set({ optCharKey: 'Anby' })
-  )
-  await shows('Billy')
-  expect(address()).toBe('/optimize/Billy')
-  // Saving its own Agent again would make the other tab answer, and so on.
-  expect(lastUsed()).toBe('Anby')
-})
-
 it('hides the scroll button on phones', async () => {
   stubPhone()
   save(['Anby'], 'Anby')
@@ -620,14 +618,6 @@ it('keeps the open tab while it checks what another tab saved', async () => {
   await switchAgent('Anby', 'Billy')
   const setup = { name: 'Setup', selected: true }
   expect(await screen.findByRole('tab', setup)).toBeTruthy()
-})
-
-it('keeps the previous page in the history when Optimize has no Agent to open', async () => {
-  await open('/characters')
-  await openFromHeader('/optimize')
-  await heading('Choose an Agent to optimize')
-  await travel(-1)
-  expect(address()).toBe('/characters')
 })
 
 it('keeps a running search and Undo when another tab opens a teammate in Optimize, while real edits still reload', async () => {

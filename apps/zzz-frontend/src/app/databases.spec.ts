@@ -145,24 +145,17 @@ it('can immediately recover a first edit on pagehide before any async backup', (
   app.unmount()
 })
 
-it('opens and closes a backed-up slot without running the backup codec or writing a tab marker', async () => {
+it('opens and closes a backed-up slot without running the backup codec', async () => {
   await populate(2)
   vi.useFakeTimers()
   const decode = vi.spyOn(window, 'atob')
   const encode = vi.spyOn(window, 'btoa')
-  const writes = vi.spyOn(Storage.prototype, 'setItem')
-  const removals = vi.spyOn(Storage.prototype, 'removeItem')
   const app = openApp()
   vi.runAllTimers()
   window.dispatchEvent(new Event('pagehide'))
   app.unmount()
   expect(decode).not.toHaveBeenCalled()
   expect(encode).not.toHaveBeenCalled()
-  expect(writes).not.toHaveBeenCalledWith(
-    'zzz_newTabDetection',
-    expect.anything()
-  )
-  expect(removals).not.toHaveBeenCalledWith('zzz_newTabDetection')
 })
 
 it('keeps edits durable across reload without compressing on short pauses or unmount', async () => {

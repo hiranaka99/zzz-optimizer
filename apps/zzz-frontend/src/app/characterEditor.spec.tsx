@@ -25,11 +25,24 @@ it('saves skill changes locally before Done and retains them on reopening', asyn
   database.chars.getOrCreate('Soldier0Anby')
   const view = renderPage(database)
   await openEditor()
+  const skills = within(screen.getByRole('group', { name: 'Skills' }))
+  for (const name of [
+    'Basic Lv. 1',
+    'Dodge Lv. 1',
+    'Assist Lv. 1',
+    'Special Lv. 1',
+    'Chain Lv. 1',
+    'Core Lv. 6',
+  ]) {
+    expect(skills.getByRole('button', { name })).toBeTruthy()
+  }
   expect(
     screen.getByText('Changes save automatically to this local database.')
   ).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Basic Lv. 1' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Basic Lv. 2' }))
+  const next = await screen.findByRole('menuitem', { name: 'Basic Lv. 2' })
+  expect(document.activeElement).toBe(next)
+  fireEvent.click(next)
   expect(new ZzzDatabase(1, storage).chars.get('Soldier0Anby')?.basic).toBe(2)
   fireEvent.click(screen.getByRole('button', { name: 'Done' }))
   expect(screen.queryByRole('button', { name: 'Delete Character' })).toBeNull()
@@ -85,25 +98,6 @@ it('keeps Escape inside a skill menu with only the current level', async () => {
   fireEvent.click(skill)
   const menu = await screen.findByRole('menu')
   expect(menu.contains(document.activeElement)).toBe(true)
-  await act(async () => {
-    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
-  })
-  expect(document.activeElement).toBe(skill)
-  expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
-})
-
-it('lets the keyboard enter a skill menu and dismiss just that menu', async () => {
-  const database = new ZzzDatabase(1, createTestSandboxStorage())
-  database.chars.getOrCreate('Soldier0Anby')
-  renderPage(database)
-  await openEditor()
-  const skill = screen.getByRole('button', { name: 'Basic Lv. 1' })
-  fireEvent.click(skill)
-  const menu = await screen.findByRole('menu')
-  const options = within(menu).getAllByRole('menuitem')
-  expect(document.activeElement).toBe(options[1])
-  fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
-  expect(document.activeElement).toBe(options[2])
   await act(async () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
   })
@@ -182,22 +176,4 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
   expect(
     screen.getByRole('button', { name: 'Choose a Drive Disc for slot 4' })
   ).toBeTruthy()
-})
-
-it('groups all skill controls with their current levels for a long agent name', async () => {
-  const database = new ZzzDatabase(1, createTestSandboxStorage())
-  database.chars.getOrCreate('Soldier0Anby')
-  renderPage(database)
-  await openEditor()
-  const skills = within(screen.getByRole('group', { name: 'Skills' }))
-  for (const name of [
-    'Basic Lv. 1',
-    'Dodge Lv. 1',
-    'Assist Lv. 1',
-    'Special Lv. 1',
-    'Chain Lv. 1',
-    'Core Lv. 6',
-  ]) {
-    expect(skills.getByRole('button', { name })).toBeTruthy()
-  }
 })

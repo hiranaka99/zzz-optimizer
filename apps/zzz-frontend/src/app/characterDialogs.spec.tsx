@@ -56,43 +56,35 @@ it('announces roster loading while waiting for character names', async () => {
   expect(screen.queryByText('Loading characters…')).toBeNull()
 })
 
-it('keeps focus in Add Character until Close and focuses search on reopening', async () => {
-  await renderCharacters()
-  const add = screen.getByRole('button', { name: 'Add Character' })
-  await act(async () => add.focus())
-  fireEvent.click(add)
-  const picker = within(screen.getByRole('dialog', { name: 'Add Character' }))
-  await act(async () => add.focus())
-  expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
-  await act(async () => {
-    fireEvent.click(picker.getByRole('button', { name: 'Close' }))
-  })
-  expect(document.activeElement).toBe(add)
-  expect(screen.queryByRole('dialog')).toBeNull()
-  fireEvent.click(add)
-  const reopened = within(screen.getByRole('dialog', { name: 'Add Character' }))
-  expect(await reopened.findByRole('button', { name: /Nicole/ })).toBeTruthy()
-  expect(document.activeElement).toBe(
-    reopened.getByRole('textbox', { name: 'Character Name' })
-  )
-})
-
-it('focuses search in Add Character and returns to Add on Escape', async () => {
-  await renderCharacters()
-  const add = screen.getByRole('button', { name: 'Add Character' })
-  await act(async () => add.focus())
-  fireEvent.click(add)
-  const picker = within(screen.getByRole('dialog', { name: 'Add Character' }))
-  expect(picker.getByRole('heading', { name: 'Add Character' })).toBeTruthy()
-  expect(picker.getByRole('button', { name: 'Close' })).toBeTruthy()
-  const search = picker.getByRole('textbox', { name: 'Character Name' })
-  expect(document.activeElement).toBe(search)
-  await act(async () => {
-    fireEvent.keyDown(search, { key: 'Escape' })
-  })
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(document.activeElement).toBe(add)
-})
+it.each(['Close', 'Escape'])(
+  'keeps focus in Add Character and returns it to Add on %s',
+  async (dismiss) => {
+    await renderCharacters()
+    const add = screen.getByRole('button', { name: 'Add Character' })
+    function openPicker() {
+      fireEvent.click(add)
+      const dialog = screen.getByRole('dialog', { name: 'Add Character' })
+      const picker = within(dialog)
+      const search = picker.getByRole('textbox', { name: 'Character Name' })
+      expect(document.activeElement).toBe(search)
+      return { dialog, picker, search }
+    }
+    await act(async () => add.focus())
+    const { picker, search } = openPicker()
+    expect(picker.getByRole('heading', { name: 'Add Character' })).toBeTruthy()
+    await act(async () => {
+      if (dismiss === 'Close')
+        fireEvent.click(picker.getByRole('button', { name: 'Close' }))
+      else fireEvent.keyDown(search, { key: 'Escape' })
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(add)
+    const reopened = openPicker()
+    await reopened.picker.findByRole('button', { name: /Nicole/ })
+    await act(async () => add.focus())
+    expect(reopened.dialog.contains(document.activeElement)).toBe(true)
+  }
+)
 
 it('can close a loading editor without reopening when it finishes', async () => {
   const database = await renderCharacters()

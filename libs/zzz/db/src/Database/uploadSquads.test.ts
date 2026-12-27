@@ -398,26 +398,32 @@ describe.each([true, false])(
 )
 
 it.each([true, false])(
-  'brings the Stunned state of each hit with a new squad (keep: %s)',
+  'brings the Stunned state of each hit and keeps the current and previous targets distinct (keep: %s)',
   (keep) => {
     const other = newDatabase()
-    const hit = (name: string, stunned: boolean): TargetHit => ({
+    const hit = (name: string, stunned: boolean, count = 2): TargetHit => ({
       ref: { sheet: 'Anby', name, dim: 'standardDmg' },
-      count: 2,
+      count,
       stunned,
     })
     const hits = [
       hit('BasicAttackTurboVolt_0', true),
       hit('BasicAttackTurboVolt_0', false),
-      hit('ChainAttackElectroEngine_0', true),
+      hit('ChainAttackElectroEngine_0', true, 1.5),
     ]
-    other.teams.getOrCreate('Anby')
+    addSquad(other, 'Anby', 1)
     other.teams.setTargetHits('Anby', hits)
-    expect(getTeamTarget(other.teams.get('Anby')!).hits).toEqual(hits)
+    other.teams.setTargetName('Anby', 'Stun window')
+    const search = { targetName: 'Earlier search', hits: hits.slice(1) }
+    other.generatedBuildList.set(other.generatedBuildList.keys[0], search)
     const db = newDatabase()
     importFile(db, file(other), { keep })
     expect(db.teams.get('Anby')).toEqual(other.teams.get('Anby'))
-    expect(getTeamTarget(db.teams.get('Anby')!).hits).toEqual(hits)
+    expect(getTeamTarget(db.teams.get('Anby')!)).toMatchObject({
+      name: 'Stun window',
+      hits,
+    })
+    expect(db.generatedBuildList.values[0]).toMatchObject(search)
     expect(importFile(db, file(other), { keep }).squads.unchanged).toEqual([
       'Anby',
     ])

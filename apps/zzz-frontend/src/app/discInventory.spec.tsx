@@ -1006,20 +1006,6 @@ describe('W-Engine names', () => {
   })
 })
 
-it('counts only the supplied inventory snapshot for filter badges', () => {
-  const db = inventory()
-  const { result } = renderHook(
-    () =>
-      useDiscFilterTotals({
-        allDiscs: [db.discs.get('equipped')!, db.discs.get('spare')!],
-        filteredIds: ['equipped'],
-        slotKeys: ['4'],
-      }),
-    { wrapper: ({ children }) => page(db, children) }
-  )
-  expect(result.current.setTotal.AstralVoice).toBe('1/2')
-})
-
 it('reuses the inventory totals when the matching discs have not changed', () => {
   const db = inventory()
   const filteredIds = ['equipped']

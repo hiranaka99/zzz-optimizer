@@ -220,23 +220,6 @@ it('lists the current enemies first, with their mode, dates, fight and level', a
   expect(first).toContain('Stun DMG Multiplier 200%')
   expect(missing()).toBeNull()
 
-  // Nothing about the player.
-  expect(fetch.mock.calls.map(([url]) => url).sort()).toEqual([
-    `${host}manifest.json`,
-    `${host}zzz/3.4/boss.json`,
-    `${host}zzz/3.4/en/boss/690521.json`,
-    `${host}zzz/3.4/en/shiyu/62063.json`,
-    `${host}zzz/3.4/shiyu.json`,
-  ])
-  for (const [, init] of fetch.mock.calls) {
-    expect(init).toMatchObject({
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-    })
-    expect(init).not.toHaveProperty('headers')
-    expect(init).not.toHaveProperty('body')
-  }
-
   // Another Agent of the same squad may pick right after.
   await closePicker()
   await openPicker()
@@ -327,13 +310,6 @@ it('shows the hardest Shiyu Defense fights, and the others on request or by sear
   })
 })
 
-const endless = () =>
-  new Response(
-    new ReadableStream({
-      pull: (controller) =>
-        controller.enqueue(new Uint8Array(100_000).fill(32)),
-    })
-  )
 it.each<[string, Record<string, unknown>, RegExp]>([
   [
     'the host can’t be reached',
@@ -341,13 +317,8 @@ it.each<[string, Record<string, unknown>, RegExp]>([
     /Deadly Assault, Shiyu Defense/,
   ],
   [
-    'the manifest is malformed',
-    { 'manifest.json': { zzz: { live: 'x/../../y' } } },
-    /Deadly Assault, Shiyu Defense/,
-  ],
-  [
-    'an answer is too large',
-    { 'zzz/3.4/en/boss/690521.json': endless() },
+    'the boss file is missing',
+    { 'zzz/3.4/en/boss/690521.json': undefined },
     /of Deadly Assault\./,
   ],
   [

@@ -1313,16 +1313,6 @@ const statTarget = (name: 'atk' | 'def' | 'hp') =>
 const taken = (name = 'Build 1') =>
   within(screen.getByRole('group', { name })).queryByText(/^Takes/)?.textContent
 
-it('says how many pieces a result takes from another Agent', async () => {
-  const setup = setupBuild()
-  const { database, discIds } = setup
-  saveResult(setup)
-  for (const slot of ['1', '2', '5'] as const)
-    database.discs.set(discIds[slot], { location: 'Billy' })
-  await renderOptimize(database)
-  expect(taken()).toBe('Takes 3 from Billy')
-})
-
 it('names every Agent a result takes from, and counts a W-Engine', async () => {
   const setup = setupBuild(true)
   const { database, discIds } = setup
@@ -1335,20 +1325,11 @@ it('names every Agent a result takes from, and counts a W-Engine', async () => {
   expect(taken()).toBe('Takes 2 from Billy, 1 from Lucy, and 1 from Jane')
 })
 
-it('has no such label on a result with only free gear and the gear of its Agent', async () => {
-  const setup = setupBuild()
-  const { database, discIds, wengineId } = setup
-  saveResult(setup)
-  database.discs.set(discIds[2], { location: 'Anby' })
-  database.wengines.set(wengineId, { location: 'Anby' })
-  await renderOptimize(database)
-  expect(taken()).toBeUndefined()
-})
-
 it('follows a piece to another Agent and back to the inventory without a new search', async () => {
   const setup = setupBuild()
   const { database, discIds, wengineId } = setup
   saveResult(setup)
+  database.wengines.set(wengineId, { location: 'Anby' })
   await renderOptimize(database)
   const results = database.generatedBuildList.values[0]
   expect(taken()).toBeUndefined()

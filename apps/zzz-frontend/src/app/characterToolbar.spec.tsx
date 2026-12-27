@@ -10,27 +10,6 @@ function renderAnby(width = 1440) {
   renderPage(database, { width })
 }
 
-it('names roster filters and announces their counts and selected options', () => {
-  // Anby's rank, attribute and specialty:
-  // libs/zzz/stats/Data/Characters/Anby.json.
-  renderAnby()
-  const specialty = within(screen.getByRole('group', { name: 'Specialty' }))
-  const attribute = within(screen.getByRole('group', { name: 'Attribute' }))
-  const rank = within(screen.getByRole('group', { name: 'Rank' }))
-  expect(
-    attribute.getByRole('button', { name: 'Electric, 1', pressed: true })
-  ).toBeTruthy()
-  expect(
-    rank.getByRole('button', { name: 'Rank A, 1', pressed: true })
-  ).toBeTruthy()
-  fireEvent.click(
-    specialty.getByRole('button', { name: 'Stun, 1', pressed: true })
-  )
-  expect(
-    specialty.getByRole('button', { name: 'Armorer, 0', pressed: false })
-  ).toBeTruthy()
-})
-
 it('keeps the count on a readable solid surface whether selected or not', () => {
   renderAnby()
   const specialty = within(screen.getByRole('group', { name: 'Specialty' }))

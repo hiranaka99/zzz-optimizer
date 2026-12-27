@@ -1,6 +1,7 @@
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import { initialWengine } from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
+import { defaultWorkerCount } from '@genshin-optimizer/zzz/ui/components'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -22,12 +23,12 @@ afterEach(() => {
   sessionStorage.clear()
 })
 
-async function openSearch(
-  cores: number | undefined,
-  openBuilds = true,
-  testTheme = theme
-) {
+function setCores(cores: number | undefined) {
   vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(cores!)
+}
+
+async function openSearch(cores: number, openBuilds = true, testTheme = theme) {
+  setCores(cores)
   const { database, configId } = setupAnby({ optWengine: true })
   targetTurboVolt(database)
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
@@ -66,22 +67,10 @@ it.each([
   [4, 3],
   [64, 8],
   [undefined, 2],
-])(
-  'chooses a default worker limit for %s logical cores',
-  async (cores, expected) => {
-    await openSearch(cores)
-    expect(screen.queryByRole('combobox', { name: 'Workers' })).toBeNull()
-    const advanced = screen.getByRole('button', {
-      name: 'Advanced settings',
-      expanded: false,
-    })
-    fireEvent.click(advanced)
-    expect(advanced.getAttribute('aria-expanded')).toBe('true')
-    expect(
-      screen.getByRole('combobox', { name: 'Workers' }).textContent
-    ).toMatch(new RegExp(`^${expected} workers?$`))
-  }
-)
+])('chooses a default worker limit for %s logical cores', (cores, expected) => {
+  setCores(cores)
+  expect(defaultWorkerCount()).toBe(expected)
+})
 
 class BrowserWorker {
   terminate = vi.fn()
@@ -569,8 +558,16 @@ it('updates progress without rendering the W-Engine filter again', async () => {
 it('keeps previous builds and search settings after an execution failure until Retry succeeds', async () => {
   const { database, configId, buildIds: ids } = await openSearch(4)
   const Worker = stubWorker()
-  click(/^Advanced settings$/)
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Workers' }))
+  expect(screen.queryByRole('combobox', { name: 'Workers' })).toBeNull()
+  const advanced = screen.getByRole('button', {
+    name: 'Advanced settings',
+    expanded: false,
+  })
+  fireEvent.click(advanced)
+  expect(advanced.getAttribute('aria-expanded')).toBe('true')
+  const workers = screen.getByRole('combobox', { name: 'Workers' })
+  expect(workers.textContent).toBe('3 workers')
+  fireEvent.mouseDown(workers)
   fireEvent.click(screen.getByRole('option', { name: '1 worker' }))
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Build limit' }))
   fireEvent.click(screen.getByRole('option', { name: 'Up to 3 builds' }))
