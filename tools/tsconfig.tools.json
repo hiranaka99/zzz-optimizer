@@ -4,5 +4,10 @@
     "outDir": "../dist/out-tsc",
     "types": ["node", "object-overrides"]
   },
-  "include": ["**/*.ts", "../types/**/*.d.ts", "../vitest.config.ts"]
+  "include": [
+    "**/*.ts",
+    "**/*.mts",
+    "../types/**/*.d.ts",
+    "../vitest.config.ts"
+  ]
 }

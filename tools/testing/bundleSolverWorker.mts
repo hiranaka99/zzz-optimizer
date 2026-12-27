@@ -4,7 +4,7 @@ import { build, transformSync } from 'esbuild'
 
 // Keep each module's own URL, including dependencies like the shared worker
 // pool. Its child worker path is relative to that module, not the coordinator.
-const result = await build({
+build({
   entryPoints: [process.argv[2]],
   bundle: true,
   platform: 'node',
@@ -27,5 +27,4 @@ const result = await build({
       },
     },
   ],
-})
-process.stdout.write(result.outputFiles[0].text)
+}).then((result) => process.stdout.write(result.outputFiles[0].text))
