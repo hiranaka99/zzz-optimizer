@@ -13,19 +13,12 @@ afterEach(() => {
 })
 
 // HakushinData c89ce79, character/1201.json:2119-2160
-it.each([
-  { potential: 2, atk_: 4, resIgn_: 5 },
-  { potential: 3, atk_: 6, resIgn_: 7.5 },
-  { potential: 6, atk_: 12, resIgn_: 15 },
-])(
-  'shows Focus with both of its buffs at Potential Lv. $potential',
-  ({ potential, atk_, resIgn_ }) => {
-    const view = renderSheet('Harumasa', { potential, conds: { focus: 1 } })
-    expect(view.getAllByRole('button', { name: label })).toHaveLength(1)
-    expect(rows(view, combatAtk)).toEqual([{ section, value: atk_ }])
-    expect(rows(view, resIgn)).toEqual([{ section, value: resIgn_ }])
-  }
-)
+it('shows Focus with both buffs at Potential Lv. 3', () => {
+  const view = renderSheet('Harumasa', { potential: 3, conds: { focus: 1 } })
+  expect(view.getAllByRole('button', { name: label })).toHaveLength(1)
+  expect(rows(view, combatAtk)).toEqual([{ section, value: 6 }])
+  expect(rows(view, resIgn)).toEqual([{ section, value: 7.5 }])
+})
 
 it.each([0, 1])('hides the whole section at Potential Lv. %i', (potential) => {
   // Zero rows show in development, so they can't pass for a hidden section

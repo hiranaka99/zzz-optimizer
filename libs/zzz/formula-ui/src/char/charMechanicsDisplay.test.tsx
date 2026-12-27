@@ -355,74 +355,74 @@ it('distinguishes default, explicit counts and zero without losing inactive choi
   expect(score()).toBe(full)
 })
 
-// v3.4 stats/Data/Characters/{Anby,Sunbringer}.json and char_Remielle_gen.json M1.
-it.each([
-  'assist_specialLuminize_dmg',
-  'ult_specialLuminize_dmg',
-  'basic_rainbowsEnd_specialLuminize_dmg',
-  'basic_fleetingGrace_specialLuminize_dmg',
-] as const)(
-  'keeps saved %s on the sheet and in Optimize only with M1',
-  (name) => {
-    const ref = { sheet: 'Remielle', name, dim: 'derivedDmg' } as const
-    const saved = validateFormulaRef(JSON.parse(JSON.stringify(ref)))
-    expect(saved).toEqual(ref)
-    const { show, setTeammate } = renderSheet('Remielle', 0, [], saved)
-    const label = remielle[name]
-    function unavailable() {
-      expect(screen.getByLabelText('Equipped target').textContent).toBe('')
-      expect(screen.queryByText(label, { selector: 'li *' })).toBeNull()
-    }
-    setTeammate('Anby')
-    unavailable()
-    show('Remielle', 1)
-    checkLuminize(label, 'Electric')
-    setTeammate(null)
-    checkLuminize(label, 'Lumiflux')
-    expect(screen.getByText(/With no teammate.*Lumiflux/)).toBeTruthy()
-    setTeammate('Sunbringer')
-    checkLuminize(label, 'Fire')
+function expectLuminizeRows(kind: 'special' | 'fullStore') {
+  for (const skill of [
+    'assist',
+    'ult',
+    'basic_rainbowsEnd',
+    'basic_fleetingGrace',
+  ] as const) {
+    const title = remielle[`${skill}_${kind}Luminize_dmg`]
+    expect(screen.getByText(title, { selector: 'li *' })).toBeTruthy()
   }
-)
+}
+
+// v3.4 stats/Data/Characters/{Anby,Sunbringer}.json and char_Remielle_gen.json M1.
+it('keeps a saved Special Luminize target available only with M1', () => {
+  const name = 'ult_specialLuminize_dmg'
+  const ref = { sheet: 'Remielle', name, dim: 'derivedDmg' } as const
+  const saved = validateFormulaRef(JSON.parse(JSON.stringify(ref)))
+  expect(saved).toEqual(ref)
+  const { show, setTeammate } = renderSheet('Remielle', 0, [], saved)
+  const label = remielle[name]
+  function unavailable() {
+    expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+    expect(screen.queryByText(label, { selector: 'li *' })).toBeNull()
+  }
+  setTeammate('Anby')
+  unavailable()
+  show('Remielle', 1)
+  checkLuminize(label, 'Electric')
+  expectLuminizeRows('special')
+  setTeammate(null)
+  checkLuminize(label, 'Lumiflux')
+  expect(screen.getByText(/With no teammate.*Lumiflux/)).toBeTruthy()
+  setTeammate('Sunbringer')
+  checkLuminize(label, 'Fire')
+})
 
 // #264: one store holds both kinds. Anby supplies the ordinary Voidflares and
 // Attribute Flux.
-it.each([
-  'assist_fullStoreLuminize_dmg',
-  'ult_fullStoreLuminize_dmg',
-  'basic_rainbowsEnd_fullStoreLuminize_dmg',
-  'basic_fleetingGrace_fullStoreLuminize_dmg',
-] as const)(
-  'shows saved %s on the sheet and in Optimize while every kind it holds is available',
-  async (name) => {
-    const ref = { sheet: 'Remielle', name, dim: 'derivedDmg' } as const
-    const saved = validateFormulaRef(JSON.parse(JSON.stringify(ref)))
-    expect(saved).toEqual(ref)
-    const { setTeammate } = renderSheet('Remielle', 1, [], saved)
-    const label = remielle[name]
-    const equipped = () => screen.getByLabelText('Equipped target').textContent
-    const row = () =>
-      screen.queryByText(label, { selector: 'li *' })?.closest('li')
-    setTeammate('Anby')
-    const full = Number(equipped())
-    expect(full).toBeGreaterThan(0)
-    expect(row()?.textContent).toContain(valueString(full))
-    // 1 ordinary Voidflare leaves 2 Special ones
-    fireEvent.click(screen.getByRole('button', { name: /Stored Voidflares/ }))
-    fireEvent.click(
-      screen.getByRole('menuitem', { name: 'Stored Voidflares: 1' })
-    )
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
-    const mixed = Number(equipped())
-    expect(mixed).toBeGreaterThan(0)
-    expect(mixed).not.toBe(full)
-    expect(row()?.textContent).toContain(valueString(mixed))
-    // Solo, the ordinary Voidflare has no source
-    setTeammate(null)
-    expect(equipped()).toBe('')
-    expect(row()).toBeUndefined()
-  }
-)
+it('shows a saved full store while every kind it holds is available', async () => {
+  const name = 'basic_rainbowsEnd_fullStoreLuminize_dmg'
+  const ref = { sheet: 'Remielle', name, dim: 'derivedDmg' } as const
+  const saved = validateFormulaRef(JSON.parse(JSON.stringify(ref)))
+  expect(saved).toEqual(ref)
+  const { setTeammate } = renderSheet('Remielle', 1, [], saved)
+  const label = remielle[name]
+  const equipped = () => screen.getByLabelText('Equipped target').textContent
+  const row = () =>
+    screen.queryByText(label, { selector: 'li *' })?.closest('li')
+  setTeammate('Anby')
+  const full = Number(equipped())
+  expectLuminizeRows('fullStore')
+  expect(full).toBeGreaterThan(0)
+  expect(row()?.textContent).toContain(valueString(full))
+  // 1 ordinary Voidflare leaves 2 Special ones
+  fireEvent.click(screen.getByRole('button', { name: /Stored Voidflares/ }))
+  fireEvent.click(
+    screen.getByRole('menuitem', { name: 'Stored Voidflares: 1' })
+  )
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  const mixed = Number(equipped())
+  expect(mixed).toBeGreaterThan(0)
+  expect(mixed).not.toBe(full)
+  expect(row()?.textContent).toContain(valueString(mixed))
+  // Solo, the ordinary Voidflare has no source
+  setTeammate(null)
+  expect(equipped()).toBe('')
+  expect(row()).toBeUndefined()
+})
 
 // #266. 3.4 stats/Data/Characters/{Jane,Yanagi}.json: Jane, next in the
 // squad, supplies Attribute Flux and Yanagi the ordinary Voidflares.

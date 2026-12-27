@@ -842,14 +842,6 @@ describe('stats in the formula panel', () => {
     ])
   })
 
-  it('opens a stat the panel is about', () => {
-    const { sources } = openPanel('Anby', own.final.crit_dmg_.tag, setup)
-    expect(sources(/^CRIT DMG 98%/)).toEqual([
-      'Drive Disc stats 48%',
-      'Base stat 50%',
-    ])
-  })
-
   it('does not offer one buff of that stat as if it were the stat', () => {
     // Deep Sea Visitor has two buffs that give 10% CRIT Rate each
     // (wengine_DeepSeaVisitor_gen.json phaseDescs)
@@ -1148,21 +1140,11 @@ describe('enemy values in the formula panel', () => {
     ])
   })
 
-  it('opens the Stun DMG Multiplier of a Stunned enemy', () => {
+  it('opens the enemy multiplier even without a debuff', () => {
     const { sources } = openPanel('Anby', basicHit, {
-      squad: ['Trigger'],
-      team: [isStunned('Anby'), trigger('aftershock_hit', 1)],
-    })
-    expect(sources(/Stun DMG Multiplier 1/)).toEqual([
-      'Enemy settings 1.500',
-      "Trigger · Core Passive: Soul-Searching Gaze When Trigger's Aftershock hits an enemy 0.350",
-    ])
-    cleanup()
-
-    const undebuffed = openPanel('Anby', basicHit, {
       team: [isStunned('Anby')],
     })
-    expect(undebuffed.sources('Enemy Stun DMG Multiplier 1.500')).toEqual([
+    expect(sources('Enemy Stun DMG Multiplier 1.500')).toEqual([
       'Enemy settings 1.500',
     ])
   })

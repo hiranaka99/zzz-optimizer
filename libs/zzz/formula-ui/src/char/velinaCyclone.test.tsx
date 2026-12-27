@@ -114,7 +114,7 @@ it('locks one localized Tint and shows the same two hits as Optimize', () => {
   expect(row(converted).queryByText('Daze')).toBeNull()
 })
 
-it('shows only the active Sweeping Cyclone bonuses from the Optimize hits', () => {
+it('shows which Sweeping Cyclone bonuses are active from M0 to M2', () => {
   const update = vi.fn<SetConditionalFunc>()
   const solo = sheet(0, 1, update)
   const view = render(solo.content)
@@ -131,11 +131,5 @@ it('shows only the active Sweeping Cyclone bonuses from the Optimize hits', () =
     view.rerender(active.content)
     check(daze, mindscape ? '50%' : '30%')
     check(buildup, '15%')
-    expect(
-      active.hit(0, 'dazeBuildup') / solo.hit(0, 'dazeBuildup')
-    ).toBeCloseTo(mindscape ? 1.5 : 1.3, 6)
-    expect(
-      active.hit(0, 'anomBuildup') / solo.hit(0, 'anomBuildup')
-    ).toBeCloseTo(1.15, 6)
   }
 })

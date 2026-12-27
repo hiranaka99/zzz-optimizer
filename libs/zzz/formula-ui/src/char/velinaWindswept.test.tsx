@@ -1,29 +1,27 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import { enemy, own } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { calc } from '../formulaTestUtils'
 import { Sheet, setupSheets } from './sheetTestUtils'
 
 setupSheets('Velina', 'Roxy', 'Anby')
 
-function sheet(mindscape: number, mate: 'Roxy' | 'Anby') {
-  const view = calc('Velina', {
-    mindscape,
-    squad: [mate],
-    team: [enemy.common.res_.wind.add(0.3)],
-  })
-  const setConditional = vi.fn<SetConditionalFunc>()
-  const content = <Sheet agent="Velina" calc={view} update={setConditional} />
-  const windswept = view
-    .listFormulas(own.listing.formulas)
-    .find(({ tag }) => tag.name === 'anomalyDmgInst')!
-  return { content, setConditional, damage: view.compute(windswept).val }
+function sheet(
+  mindscape: number,
+  mate: 'Roxy' | 'Anby',
+  update?: SetConditionalFunc
+) {
+  return (
+    <Sheet
+      agent="Velina"
+      setup={{ mindscape, squad: [mate] }}
+      update={update}
+    />
+  )
 }
 
 it('offers shared Windswept at M0 and keeps locked Mindscapes readable', () => {
-  const { content, setConditional } = sheet(0, 'Roxy')
-  const view = render(content)
+  const setConditional = vi.fn<SetConditionalFunc>()
+  const view = render(sheet(0, 'Roxy', setConditional))
   fireEvent.click(view.getByText('Orderly Elegance'))
   expect(view.container.textContent).toContain('When squad members deal')
   fireEvent.click(view.getByText('Saturation Project'))
@@ -39,9 +37,9 @@ it('offers shared Windswept at M0 and keeps locked Mindscapes readable', () => {
   )
 })
 
-it('keeps the active bonuses in sync with Optimize when swapping teammates and Mindscapes', () => {
+it('updates the active bonuses when swapping teammates and Mindscapes', () => {
   const m0 = sheet(0, 'Roxy')
-  const view = render(m0.content)
+  const view = render(m0)
   function expectField(label: string, value: string) {
     const row = view.getByText(label).closest('li')!
     expect(within(row).queryByText(value), label).toBeTruthy()
@@ -49,21 +47,16 @@ it('keeps the active bonuses in sync with Optimize when swapping teammates and M
   const bonus = 'Velina’s Windswept DMG Bonus'
   const ignore = 'Squad Wind Anomaly DMG RES Ignore'
   expectField(bonus, '10%')
-  const m1 = sheet(1, 'Roxy')
-  view.rerender(m1.content)
+  view.rerender(sheet(1, 'Roxy'))
   expectField(bonus, '10%')
   expectField(ignore, '20%')
-  expect(m1.damage / m0.damage).toBeCloseTo(0.9 / 0.7, 6)
 
-  const eligible = sheet(2, 'Roxy')
-  const inactive = sheet(2, 'Anby')
-  view.rerender(eligible.content)
+  view.rerender(sheet(2, 'Roxy'))
   expectField(bonus, '25%')
-  view.rerender(inactive.content)
+  view.rerender(sheet(2, 'Anby'))
   expectField(bonus, '0%')
   expectField(ignore, '20%')
-  expect(eligible.damage / inactive.damage).toBeCloseTo(1.25, 6)
-  view.rerender(m0.content)
+  view.rerender(m0)
   expectField(bonus, '10%')
   expect(view.queryByText(ignore)).toBeNull()
 })

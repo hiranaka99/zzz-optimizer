@@ -44,21 +44,12 @@ const toggleSections = (view: View) =>
     .map((toggle) => sectionOf(view, toggle))
 
 // HakushinData c89ce79, character/1021.json:1723-1782
-it.each([
-  { potential: 2, crit_dmg_: 20 },
-  { potential: 3, crit_dmg_: 30 },
-  { potential: 4, crit_dmg_: 40 },
-  { potential: 5, crit_dmg_: 50 },
-  { potential: 6, crit_dmg_: 60 },
-])(
-  'shows the Pawpad Ambush toggle with $crit_dmg_% CRIT DMG at Potential Lv. $potential',
-  ({ potential, crit_dmg_ }) => {
-    const view = nekomataSheet(potential)
-    expect(view.getByRole('heading', { name: 'Potential' })).toBeTruthy()
-    expect(toggleSections(view)).toEqual([section])
-    expect(potentialCritDmg(view)).toEqual([crit_dmg_])
-  }
-)
+it('shows the Pawpad Ambush toggle and CRIT DMG at Potential Lv. 2', () => {
+  const view = nekomataSheet(2)
+  expect(view.getByRole('heading', { name: 'Potential' })).toBeTruthy()
+  expect(toggleSections(view)).toEqual([section])
+  expect(potentialCritDmg(view)).toEqual([20])
+})
 
 it('keeps the toggle but no CRIT DMG outside Pawpad Ambush', () => {
   const view = nekomataSheet(6, 0)

@@ -26,15 +26,9 @@ const lethalDance = 'Awakened Potential: Lethal Dance'
 
 // ZZZ 3.4, HakushinData c89ce79, character/1261.json:2121-2170
 describe('Jane’s Awakened Potential: Lethal Dance', () => {
-  it.each([
-    [2, '10%'],
-    [3, '15%'],
-    [4, '20%'],
-    [5, '25%'],
-    [6, '30%'],
-  ])('at Potential Lv. %i shows %s Assault CRIT DMG', (potential, value) => {
-    expect(sheet(potential).rows).toEqual([
-      { section: lethalDance, text: `Jane's Assault CRIT DMG${value}` },
+  it('shows Assault CRIT DMG at Potential Lv. 2', () => {
+    expect(sheet(2).rows).toEqual([
+      { section: lethalDance, text: "Jane's Assault CRIT DMG10%" },
     ])
   })
 

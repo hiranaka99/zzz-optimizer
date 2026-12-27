@@ -408,86 +408,59 @@ it('names Velina as Windswept owner and hides stats-dependent controls while she
   expect(field('Vortex DMG').getByText(valueString(lucyDmg))).toBeTruthy()
 })
 
-it('matches the inferred Windswept owner across mixed and outside-roster two-Wind squads (#843)', () => {
-  const hit = 'vortexDmgInst_fire'
-  const field = (view: ReturnType<typeof renderSheet>['view'], label: string) =>
-    within(view.getByText(label).closest('li')!)
+it.each<{
+  members: CharacterKey[]
+  outside: CharacterKey[]
+  owner: CharacterKey
+}>([
+  { members: ['Lucy', 'Velina', 'Roxy'], outside: ['Velina'], owner: 'Roxy' },
+  { members: ['Lucy', 'Velina', 'Roxy'], outside: ['Roxy'], owner: 'Velina' },
+  {
+    members: ['Lucy', 'Velina', 'Roxy'],
+    outside: ['Velina', 'Roxy'],
+    owner: 'Velina',
+  },
+  {
+    members: ['Lucy', 'Roxy', 'Velina'],
+    outside: ['Roxy', 'Velina'],
+    owner: 'Roxy',
+  },
+])(
+  'infers $owner for $members with $outside outside the roster (#843)',
+  ({ members, outside, owner }) => {
+    const { view, optimize } = renderSheet(members, 0, 0, outside)
+    const field = (label: string) =>
+      within(view.getByText(label).closest('li')!)
+    expect(field('Windswept owner').getByText(owner)).toBeTruthy()
+    expect(view.queryByRole('combobox', { name: 'Windswept owner' })).toBeNull()
+    if (outside.includes('Velina'))
+      expect(
+        view.queryByRole('button', {
+          name: 'Velina spends 2 Windbite on Vortex',
+        })
+      ).toBeNull()
+    expect(
+      field('Vortex DMG').getByText(
+        valueString(optimize('Lucy', 'vortexDmgInst_fire')!)
+      )
+    ).toBeTruthy()
+  }
+)
 
-  // Velina outside, Roxy in roster -> Roxy is the inferred owner.
-  const roxyIn = renderSheet(['Lucy', 'Velina', 'Roxy'], 0, 0, ['Velina'])
-  expect(field(roxyIn.view, 'Windswept owner').getByText('Roxy')).toBeTruthy()
-  expect(
-    roxyIn.view.queryByRole('combobox', { name: 'Windswept owner' })
-  ).toBeNull()
-  expect(
-    roxyIn.view.queryByRole('button', {
-      name: 'Velina spends 2 Windbite on Vortex',
-    })
-  ).toBeNull()
-  expect(
-    field(roxyIn.view, 'Vortex DMG').getByText(
-      valueString(roxyIn.optimize('Lucy', hit)!)
-    )
-  ).toBeTruthy()
-  roxyIn.view.unmount()
-
-  // Velina in roster, Roxy outside -> Velina is the inferred owner and keeps her controls.
-  const velinaIn = renderSheet(['Lucy', 'Velina', 'Roxy'], 0, 0, ['Roxy'])
-  expect(
-    field(velinaIn.view, 'Windswept owner').getByText('Velina')
-  ).toBeTruthy()
-  expect(
-    velinaIn.view.queryByRole('combobox', { name: 'Windswept owner' })
-  ).toBeNull()
-  const ordinary = velinaIn.optimize('Lucy', hit)!
+it('lets Velina spend Windbite with Roxy outside the roster', () => {
+  const { view, optimize } = renderSheet(['Lucy', 'Velina', 'Roxy'], 0, 0, [
+    'Roxy',
+  ])
+  const damage = () => optimize('Lucy', 'vortexDmgInst_fire')!
+  const ordinary = damage()
   fireEvent.click(
-    velinaIn.view.getByRole('button', {
-      name: 'Velina spends 2 Windbite on Vortex',
-    })
+    view.getByRole('button', { name: 'Velina spends 2 Windbite on Vortex' })
   )
-  const spent = velinaIn.optimize('Lucy', hit)!
+  const spent = damage()
   expect(spent).toBeGreaterThan(ordinary)
   expect(
-    field(velinaIn.view, 'Vortex DMG').getByText(valueString(spent))
-  ).toBeTruthy()
-  velinaIn.view.unmount()
-
-  // Both Wind agents outside roster -> inferred owner matches calculation, no empty picker.
-  const bothVelinaFirst = renderSheet(['Lucy', 'Velina', 'Roxy'], 0, 0, [
-    'Velina',
-    'Roxy',
-  ])
-  expect(
-    field(bothVelinaFirst.view, 'Windswept owner').getByText('Velina')
-  ).toBeTruthy()
-  expect(
-    bothVelinaFirst.view.queryByRole('combobox', { name: 'Windswept owner' })
-  ).toBeNull()
-  expect(
-    bothVelinaFirst.view.queryByRole('button', {
-      name: 'Velina spends 2 Windbite on Vortex',
-    })
-  ).toBeNull()
-  expect(
-    field(bothVelinaFirst.view, 'Vortex DMG').getByText(
-      valueString(bothVelinaFirst.optimize('Lucy', hit)!)
-    )
-  ).toBeTruthy()
-  bothVelinaFirst.view.unmount()
-
-  const bothRoxyFirst = renderSheet(['Lucy', 'Roxy', 'Velina'], 0, 0, [
-    'Roxy',
-    'Velina',
-  ])
-  expect(
-    field(bothRoxyFirst.view, 'Windswept owner').getByText('Roxy')
-  ).toBeTruthy()
-  expect(
-    bothRoxyFirst.view.queryByRole('combobox', { name: 'Windswept owner' })
-  ).toBeNull()
-  expect(
-    field(bothRoxyFirst.view, 'Vortex DMG').getByText(
-      valueString(bothRoxyFirst.optimize('Lucy', hit)!)
+    within(view.getByText('Vortex DMG').closest('li')!).getByText(
+      valueString(spent)
     )
   ).toBeTruthy()
 })

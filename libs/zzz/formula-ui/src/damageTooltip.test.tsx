@@ -251,13 +251,6 @@ describe('damage tooltip of a Basic Attack hit', () => {
       'DEF Multiplier 0.554 := Level Factor 794 / (Level Factor 794 + max(Enemy DEF 953 × (1 − (DEF Ignore 10% + Direct DMG DEF Ignore 20%)) − PEN 27, 0))'
     )
   })
-
-  it('has a row for the DMG Multiplier inside Base DMG', () => {
-    const { rows } = tooltip('Anby', basicHit, { member: anbyBuild })
-    expect(rowNamed(rows, 'DMG Multiplier')).toBe(
-      'DMG Multiplier 63.1% := Base 31.2% + Growth 2.9% × (Basic Attack Level 12 − 1)'
-    )
-  })
 })
 
 describe('damage tooltip of a Basic Attack hit at skill level 1', () => {

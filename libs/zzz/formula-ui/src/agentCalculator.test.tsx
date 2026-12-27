@@ -883,14 +883,17 @@ describe('another squad member’s setup', () => {
     20000
   )
 
-  it('previews gear without changing who is next to whom in the squad', async () => {
-    const { database } = squad(targets[0][1])
-    const Page = pageWrapper(database, 'Soukaku', 'Ellen')
+  async function previewGear(
+    database: ZzzDatabase,
+    key: CharacterKey,
+    owner = key
+  ) {
+    const Page = pageWrapper(database, key, owner)
     function Preview({ children }: { children: ReactNode }) {
       return (
         <CharCalcMockCountProvider
-          character={useCharacter('Soukaku')!}
-          team={useTeam('Ellen')!}
+          character={useCharacter(key)!}
+          team={useTeam(owner)!}
         >
           {children}
         </CharCalcMockCountProvider>
@@ -904,9 +907,15 @@ describe('another squad member’s setup', () => {
       ),
     })
     await waitFor(() => expect(result.current).toBeTruthy())
+    return result.current!
+  }
+
+  it('previews gear without changing who is next to whom in the squad', async () => {
+    const { database } = squad(targets[0][1])
+    const preview = await previewGear(database, 'Soukaku', 'Ellen')
     const next = (dst: CharacterKey) =>
       [prevMember, nextMember].map(
-        ({ char }) => result.current!.compute(char.key.withTag({ dst })).val
+        ({ char }) => preview.compute(char.key.withTag({ dst })).val
       )
     expect(next('Ellen')).toEqual(['AstraYao', 'Soukaku'])
     expect(next('Soukaku')).toEqual(['Ellen', 'AstraYao'])
@@ -918,26 +927,8 @@ describe('another squad member’s setup', () => {
     database.chars.getOrCreate('Remielle')
     database.teams.getOrCreate('Remielle')
     database.teams.setTeammate('Remielle', 'ZhuYuan', 0)
-    const Page = pageWrapper(database, 'Remielle')
-    function Preview({ children }: { children: ReactNode }) {
-      return (
-        <CharCalcMockCountProvider
-          character={useCharacter('Remielle')!}
-          team={useTeam('Remielle')!}
-        >
-          {children}
-        </CharCalcMockCountProvider>
-      )
-    }
-    const { result } = renderHook(useZzzCalcContext, {
-      wrapper: ({ children }) => (
-        <Page>
-          <Preview>{children}</Preview>
-        </Page>
-      ),
-    })
-    await waitFor(() => expect(result.current).toBeTruthy())
-    expect(result.current!.compute(remielleFluxAttribute).val).toBe('ether')
+    const preview = await previewGear(database, 'Remielle')
+    expect(preview.compute(remielleFluxAttribute).val).toBe('ether')
   })
 
   it.each(targets)(

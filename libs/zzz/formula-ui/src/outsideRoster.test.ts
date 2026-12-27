@@ -30,6 +30,20 @@ beforeAll(async () => {
 })
 afterAll(() => setDebugMode(false))
 
+type Toggle = [
+  agent: CharacterKey,
+  name: string,
+  value?: number,
+  sheet?: CharacterKey | 'anomaly',
+]
+
+const on =
+  (main: CharacterKey, ...toggles: Toggle[]) =>
+  (teams: ZzzDatabase['teams']) => {
+    for (const [agent, name, value = 1, sheet = agent] of toggles)
+      teams.setConditional(main, sheet, name, agent, null, value)
+  }
+
 type Mates = {
   inRoster?: readonly CharacterKey[]
   outside?: readonly CharacterKey[]
@@ -186,15 +200,9 @@ describe('a teammate who isn’t in the roster', () => {
       // Roxy outside the roster isn't an owner, so Velina stays inferred, while
       // Roxy's Wind attribute still unlocks Velina's Tea Party (+10% Vortex DMG).
       const velinaId = Number(getCharacterMeta('Velina').id)
-      const velinaWithRoxy = vortex({ inRoster: ['Velina', 'Roxy'] }, (teams) =>
-        teams.setConditional(
-          'Lucy',
-          'Velina',
-          'vortexOwner',
-          'Velina',
-          null,
-          velinaId
-        )
+      const velinaWithRoxy = vortex(
+        { inRoster: ['Velina', 'Roxy'] },
+        on('Lucy', ['Velina', 'vortexOwner', velinaId])
       )
       expect(velinaWithRoxy).toBeGreaterThan(velina!)
       expect(vortex({ inRoster: ['Velina'], outside: ['Roxy'] })).toBe(
@@ -227,15 +235,8 @@ describe('a teammate who isn’t in the roster', () => {
 
   // Their settings stay saved when they leave the roster.
   describe('gives nothing from a saved setting', () => {
-    const on =
-      (main: CharacterKey, ...toggles: [CharacterKey, string][]) =>
-      (teams: ZzzDatabase['teams']) => {
-        for (const [key, name] of toggles)
-          teams.setConditional(main, key, name, key, null, 1)
-      }
-
     it('for a Vortex, if they are Velina', () => {
-      const vortex = (mates: Mates, ...toggles: [CharacterKey, string][]) =>
+      const vortex = (mates: Mates, ...toggles: Toggle[]) =>
         squad('Lucy', { ...mates, edit: on('Lucy', ...toggles) }).hit(
           'vortexDmgInst_fire'
         )!
@@ -248,7 +249,7 @@ describe('a teammate who isn’t in the roster', () => {
 
     // Aria would be the one who gives the ATK of the Veil they share.
     it('for the Ether Veil that Sunna has on', () => {
-      const atk = (...toggles: [CharacterKey, string][]) =>
+      const atk = (...toggles: Toggle[]) =>
         squad('Sunna', {
           outside: ['Aria'],
           edit: on('Sunna', ...toggles),
@@ -305,15 +306,7 @@ describe('a teammate who isn’t in the roster', () => {
       const ultDmg = (where: Mates) =>
         squad('Billy', {
           ...where,
-          edit: (teams) =>
-            teams.setConditional(
-              'Billy',
-              'Billy',
-              'ult_dmg_stacks',
-              'Billy',
-              null,
-              2
-            ),
+          edit: on('Billy', ['Billy', 'ult_dmg_stacks', 2]),
         }).buff('ability_ult_dmg_')
       expect(ultDmg({})).toBe(0)
       expect(ultDmg({ inRoster: ['Nekomata'] })).toBe(1)
@@ -324,15 +317,7 @@ describe('a teammate who isn’t in the roster', () => {
       const dmg = (where: Mates) =>
         squad('Dialyn', {
           ...where,
-          edit: (teams) =>
-            teams.setConditional(
-              'Dialyn',
-              'Dialyn',
-              'overwhelmingly_positive',
-              'Dialyn',
-              null,
-              1
-            ),
+          edit: on('Dialyn', ['Dialyn', 'overwhelmingly_positive']),
         }).buff('ability_common_dmg_')
       expect(dmg({})).toBe(0)
       expect(dmg({ inRoster: ['Billy'] })).toBeCloseTo(0.4)
@@ -358,34 +343,18 @@ describe('a teammate who isn’t in the roster', () => {
 
     it('activates Anton’s Additional Ability without reading an outside-roster Shock source', () => {
       const graceId = Number(getCharacterMeta('Grace').id)
-      const shock = (where: Mates, shockSource?: number) =>
+      const shock = (where: Mates, ...settings: Toggle[]) =>
         squad('Anton', {
           ...where,
-          edit: (teams) => {
-            teams.setConditional(
-              'Anton',
-              'Anton',
-              'burst_mode',
-              'Anton',
-              null,
-              1
-            )
-            if (shockSource !== undefined)
-              teams.setConditional(
-                'Anton',
-                'Anton',
-                'shockSource',
-                'Anton',
-                null,
-                shockSource
-              )
-          },
+          edit: on('Anton', ['Anton', 'burst_mode'], ...settings),
         }).hit('ability_shock_dmg')
       expect(shock({})).toBeUndefined()
       const ownShock = shock({ inRoster: ['Grace'] })
       expect(ownShock).toBeGreaterThan(0)
       expect(shock({ outside: ['Grace'] })).toBe(ownShock)
-      expect(shock({ outside: ['Grace'] }, graceId)).toBeUndefined()
+      expect(
+        shock({ outside: ['Grace'] }, ['Anton', 'shockSource', graceId])
+      ).toBeUndefined()
     })
 
     it('activates Velina’s Tea Party without reading an outside-roster Wind Abloom source', () => {
@@ -398,41 +367,24 @@ describe('a teammate who isn’t in the roster', () => {
       )
       expect(teaParty({ outside: ['Roxy'] })).toBeGreaterThan(0)
 
-      const abloom = (where: Mates, windContributor?: number) =>
+      const abloom = (where: Mates, ...settings: Toggle[]) =>
         squad('Velina', {
           ...where,
-          edit: (teams) => {
-            teams.setConditional(
-              'Velina',
-              'anomaly',
-              'windswept',
-              'Velina',
-              null,
-              1
-            )
-            teams.setConditional(
-              'Velina',
-              'Velina',
-              'windAbloom',
-              'Velina',
-              null,
-              3
-            )
-            if (windContributor !== undefined)
-              teams.setConditional(
-                'Velina',
-                'Velina',
-                'windContributor',
-                'Velina',
-                null,
-                windContributor
-              )
-          },
+          edit: on(
+            'Velina',
+            ['Velina', 'windswept', 1, 'anomaly'],
+            ['Velina', 'windAbloom', 3],
+            ...settings
+          ),
         }).hit('windAbloomDmg')
       expect(abloom({ outside: ['Roxy'] })).toBeGreaterThan(0)
       // Two in-roster Wind agents leave inferredOwner unset so the saved choice is read.
       expect(
-        abloom({ inRoster: ['Severian'], outside: ['Roxy'] }, roxyId)
+        abloom({ inRoster: ['Severian'], outside: ['Roxy'] }, [
+          'Velina',
+          'windContributor',
+          roxyId,
+        ])
       ).toBeUndefined()
     })
   })

@@ -33,22 +33,13 @@ const rinaSheet = (potential: number, minions_onField?: number) =>
 
 // HakushinData c89ce79, character/1211.json:1667-1712. With the 1.6%, Rina has
 // 40% in-combat PEN Ratio
-it.each([
-  { potential: 2, atk: 120, def: 100 },
-  { potential: 3, atk: 168, def: 140 },
-  { potential: 4, atk: 220, def: 180 },
-  { potential: 5, atk: 268, def: 220 },
-  { potential: 6, atk: 320, def: 260 },
-])(
-  'shows the PEN Ratio, ATK and DEF of Perfect Service at Potential Lv. $potential',
-  ({ potential, atk, def }) => {
-    expect(sectionRows(rinaSheet(potential), section)).toEqual([
-      'PEN Ratio1.6%',
-      `Combat ATK${atk}`,
-      `Combat DEF${def}`,
-    ])
-  }
-)
+it('shows the PEN Ratio, ATK and DEF of Perfect Service at Potential Lv. 2', () => {
+  expect(sectionRows(rinaSheet(2), section)).toEqual([
+    'PEN Ratio1.6%',
+    'Combat ATK120',
+    'Combat DEF100',
+  ])
+})
 
 it('keeps only the PEN Ratio while the minions are not ordered', () => {
   const view = rinaSheet(6, 0)

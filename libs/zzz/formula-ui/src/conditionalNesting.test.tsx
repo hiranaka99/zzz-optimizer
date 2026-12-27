@@ -23,7 +23,16 @@ import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider, Typography } from '@mui/material'
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import sheetLabels from '../../localization/assets/locales/en/sheet.json'
 import { BangbooSheetDisplay } from './bangboo/components/BangbooSheetDisplay'
 import { AnomalyTiming } from './char/AnomalyTiming'
@@ -82,20 +91,6 @@ function Providers({
   )
 }
 
-function formatErrorCalls(spy: { mock: { calls: unknown[][] } }) {
-  return spy.mock.calls.map((args) => args.map(String).join(' '))
-}
-
-function describeNestedNodes(
-  container: Element,
-  selector = INVALID_DOM_NESTING_SELECTOR
-) {
-  return [...container.querySelectorAll(selector)].map(
-    (el) =>
-      `${el.parentElement?.tagName.toLowerCase()} > ${el.tagName.toLowerCase()}: "${(el.textContent ?? '').trim().slice(0, 80)}"`
-  )
-}
-
 describe('Conditional and sheet DOM nesting (#814)', () => {
   beforeAll(async () => {
     i18n.addResourceBundle('en', 'sheet', sheetLabels, true, true)
@@ -110,78 +105,65 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
     }
   })
 
-  it('renders Ellen’s Ice DMG conditional inline without nested paragraphs or console errors', () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const calculator = calc('Ellen', {
-      mindscape: 6,
-      potential: 6,
-    }) as Calculator
-    try {
-      const { container } = render(
-        <Providers calculator={calculator} main="Ellen">
-          <CharMechanicsGroupedDisplay charKey="Ellen" />
-        </Providers>
-      )
-      expect(formatErrorCalls(errorSpy)).toEqual([])
-      expect(describeNestedNodes(container)).toEqual([])
-      const sliders = screen.getAllByRole('slider', { name: 'Deals Ice DMG' })
-      expect(sliders).toHaveLength(2)
-      for (const slider of sliders) {
-        const labelEl = document.getElementById(
-          slider.getAttribute('aria-labelledby')!
-        )
-        expect(labelEl?.querySelector('p')).toBeNull()
-      }
-    } finally {
-      errorSpy.mockRestore()
-    }
+  const captureErrors = () =>
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  let errorSpy: ReturnType<typeof captureErrors>
+  beforeEach(() => {
+    errorSpy = captureErrors()
+  })
+  afterEach(() => {
+    errorSpy.mockRestore()
   })
 
+  function issuesOf(
+    container: Element,
+    selector = INVALID_DOM_NESTING_SELECTOR
+  ) {
+    const errors = errorSpy.mock.calls.map((args) => args.map(String).join(' '))
+    errorSpy.mockClear()
+    const nested = [...container.querySelectorAll(selector)].map(
+      (el) =>
+        `${el.parentElement?.tagName.toLowerCase()} > ${el.tagName.toLowerCase()}: "${(el.textContent ?? '').trim().slice(0, 80)}"`
+    )
+    return [...errors, ...nested]
+  }
+
   it('does not produce DOM nesting errors for slider conditionals or fields with paragraph labels', () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const calculator = calc('Ellen', {}) as Calculator
-    try {
-      const { container } = render(
-        <Providers calculator={calculator}>
-          <ConditionalsDisplay
-            conditional={{
-              metadata: {
-                type: 'num',
-                sheet: 'test',
-                name: 'slider',
-                int_only: true,
-                min: 0,
-                max: 5,
-              },
-              label: <Typography>Paragraph label</Typography>,
-              badge: <Typography>Paragraph badge</Typography>,
-            }}
-          />
-          <FieldsDisplay
-            fields={[
-              {
-                title: <Typography>Text field title</Typography>,
-                fieldValue: <Typography>Text field value</Typography>,
-              },
-              {
-                title: <Typography>Tag field title</Typography>,
-                fieldRef: own.final.atk.tag,
-              },
-            ]}
-          />
-        </Providers>
-      )
-      expect(formatErrorCalls(errorSpy)).toEqual([])
-      expect(
-        describeNestedNodes(container, PARAGRAPH_NESTING_SELECTOR)
-      ).toEqual([])
-    } finally {
-      errorSpy.mockRestore()
-    }
+    const { container } = render(
+      <Providers calculator={calculator}>
+        <ConditionalsDisplay
+          conditional={{
+            metadata: {
+              type: 'num',
+              sheet: 'test',
+              name: 'slider',
+              int_only: true,
+              min: 0,
+              max: 5,
+            },
+            label: <Typography>Paragraph label</Typography>,
+            badge: <Typography>Paragraph badge</Typography>,
+          }}
+        />
+        <FieldsDisplay
+          fields={[
+            {
+              title: <Typography>Text field title</Typography>,
+              fieldValue: <Typography>Text field value</Typography>,
+            },
+            {
+              title: <Typography>Tag field title</Typography>,
+              fieldRef: own.final.atk.tag,
+            },
+          ]}
+        />
+      </Providers>
+    )
+    expect(issuesOf(container, PARAGRAPH_NESTING_SELECTOR)).toEqual([])
   })
 
   it('does not nest paragraphs when a LinkedTooltip renders multi-paragraph descriptions', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     i18n.addResourceBundle(
       'en',
       'test_tooltip',
@@ -199,123 +181,82 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
       )
       fireEvent.mouseOver(screen.getByText('Top Hat Companion'))
       const tooltip = await screen.findByRole('tooltip')
-      expect(formatErrorCalls(errorSpy)).toEqual([])
-      expect(describeNestedNodes(tooltip, PARAGRAPH_NESTING_SELECTOR)).toEqual(
-        []
-      )
+      expect(issuesOf(tooltip, PARAGRAPH_NESTING_SELECTOR)).toEqual([])
     } finally {
       i18n.removeResourceBundle('en', 'test_tooltip')
-      errorSpy.mockRestore()
     }
   })
 
   it('renders every character sheet without React DOM nesting errors or invalid nesting', () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const issues: string[] = []
-    try {
-      for (const charKey of allCharacterKeys) {
-        errorSpy.mockClear()
-        const calculator = calc(charKey, {
-          mindscape: 6,
-          potential: 6,
-        }) as Calculator
-        const { container, unmount } = render(
-          <Providers calculator={calculator} main={charKey}>
-            <CharMechanicsGroupedDisplay charKey={charKey} />
-          </Providers>
-        )
-        for (const msg of formatErrorCalls(errorSpy)) {
-          issues.push(`${charKey} console.error: ${msg}`)
+    for (const charKey of allCharacterKeys) {
+      const calculator = calc(charKey, {
+        mindscape: 6,
+        potential: 6,
+      }) as Calculator
+      const { container, unmount } = render(
+        <Providers calculator={calculator} main={charKey}>
+          <CharMechanicsGroupedDisplay charKey={charKey} />
+        </Providers>
+      )
+      if (charKey === 'Ellen') {
+        const sliders = screen.getAllByRole('slider', { name: 'Deals Ice DMG' })
+        expect(sliders).toHaveLength(2)
+        for (const slider of sliders) {
+          const labelEl = document.getElementById(
+            slider.getAttribute('aria-labelledby')!
+          )
+          expect(labelEl?.querySelector('p')).toBeNull()
         }
-        for (const bad of describeNestedNodes(container)) {
-          issues.push(`${charKey} DOM: ${bad}`)
-        }
-        unmount()
       }
-    } finally {
-      errorSpy.mockRestore()
+      issues.push(...issuesOf(container).map((issue) => `${charKey}: ${issue}`))
+      unmount()
     }
     expect(issues).toEqual([])
   }, 60_000)
 
   it('renders every W-Engine, Drive Disc, Bangboo, and Anomaly sheet without DOM nesting errors', () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const issues: string[] = []
     const calculator = calc('Ellen', {
       mindscape: 6,
       potential: 6,
     }) as Calculator
-    try {
-      for (const wKey of allWengineKeys) {
-        errorSpy.mockClear()
-        const { container, unmount } = render(
-          <Providers calculator={calculator}>
-            <WengineSheetDisplay wengine={initialWengine(wKey)} />
-          </Providers>
-        )
-        for (const msg of formatErrorCalls(errorSpy))
-          issues.push(`Wengine ${wKey} console.error: ${msg}`)
-        for (const bad of describeNestedNodes(container))
-          issues.push(`Wengine ${wKey} DOM: ${bad}`)
-        unmount()
-      }
-
-      for (const setKey of allDiscSetKeys) {
-        errorSpy.mockClear()
-        const { container, unmount } = render(
-          <Providers calculator={calculator}>
-            <DiscSheetDisplay setKey={setKey} />
-          </Providers>
-        )
-        for (const msg of formatErrorCalls(errorSpy))
-          issues.push(`Disc ${setKey} console.error: ${msg}`)
-        for (const bad of describeNestedNodes(container))
-          issues.push(`Disc ${setKey} DOM: ${bad}`)
-        unmount()
-      }
-
-      for (const bKey of allBangbooKeys) {
-        errorSpy.mockClear()
-        const { container, unmount } = render(
-          <Providers calculator={calculator}>
-            <BangbooSheetDisplay
-              bangboo={{
-                key: bKey,
-                level: 60,
-                activeSkill: 5,
-                additionalAbility: 5,
-                conditionals: [],
-              }}
-              members={['Ellen']}
-              setConditional={vi.fn()}
-            />
-          </Providers>
-        )
-        for (const msg of formatErrorCalls(errorSpy))
-          issues.push(`Bangboo ${bKey} console.error: ${msg}`)
-        for (const bad of describeNestedNodes(container))
-          issues.push(`Bangboo ${bKey} DOM: ${bad}`)
-        unmount()
-      }
-
-      errorSpy.mockClear()
+    function check(name: string, children: ReactNode) {
       const { container, unmount } = render(
-        <Providers calculator={calculator}>
-          {anomalyDocuments.map((doc, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: static list
-            <DocumentDisplay key={i} document={doc} />
-          ))}
-          <AnomalyTiming />
-        </Providers>
+        <Providers calculator={calculator}>{children}</Providers>
       )
-      for (const msg of formatErrorCalls(errorSpy))
-        issues.push(`Anomaly console.error: ${msg}`)
-      for (const bad of describeNestedNodes(container))
-        issues.push(`Anomaly DOM: ${bad}`)
+      issues.push(...issuesOf(container).map((issue) => `${name}: ${issue}`))
       unmount()
-    } finally {
-      errorSpy.mockRestore()
     }
+    for (const key of allWengineKeys)
+      check(key, <WengineSheetDisplay wengine={initialWengine(key)} />)
+    for (const key of allDiscSetKeys)
+      check(key, <DiscSheetDisplay setKey={key} />)
+    for (const key of allBangbooKeys)
+      check(
+        key,
+        <BangbooSheetDisplay
+          bangboo={{
+            key,
+            level: 60,
+            activeSkill: 5,
+            additionalAbility: 5,
+            conditionals: [],
+          }}
+          members={['Ellen']}
+          setConditional={vi.fn()}
+        />
+      )
+    check(
+      'Anomaly',
+      <>
+        {anomalyDocuments.map((doc, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: static list
+          <DocumentDisplay key={i} document={doc} />
+        ))}
+        <AnomalyTiming />
+      </>
+    )
     expect(issues).toEqual([])
   }, 60_000)
 })

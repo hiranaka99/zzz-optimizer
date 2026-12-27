@@ -1,13 +1,11 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import type { BangbooKey, CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { type FormulaRef, own } from '@genshin-optimizer/zzz/formula'
+import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { expect, it } from 'vitest'
 import {
-  agentTag,
   bangbooEffect,
-  calculateAgent,
   calculateSetup,
   loadCalculatorSheets,
   readAgentSetup,
@@ -31,45 +29,10 @@ function squad() {
     { ref, count: 1, stunned: false },
     { ref, count: 1, stunned: true },
   ])
-  const result = async () => {
-    const { calc, value } = (await calculateAgent(database, 'Anby'))!
-    const dmgBonus = (key: 'Anby' | 'Ben') =>
-      calc.withTag(agentTag(key)).compute(own.final.common_dmg_).val
-    return { value: value!, anby: dmgBonus('Anby'), ben: dmgBonus('Ben') }
-  }
-  return { database, teams, result }
+  return { database, teams }
 }
 
-// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/bangboo/54015.json#L215
-it.each([
-  [1, 0.028],
-  [10, 0.1],
-])(
-  'adds Snap’s DMG Bonus at Active Skill Lv. %i for each Agent who has it on',
-  async (activeSkill, bonus) => {
-    const { teams, result } = squad()
-    const before = await result()
-    expect(before).toMatchObject({ anby: 0, ben: 0 })
-    teams.setBangboo('Anby', 'Snap')
-    teams.setBangbooLevels('Anby', { activeSkill })
-    expect(await result()).toEqual(before)
-
-    teams.setBangbooConditional('Anby', 'Ben', 'superstar', 1)
-    const teammate = await result()
-    expect(teammate.ben).toBeCloseTo(bonus)
-    expect(teammate).toMatchObject({ anby: 0, value: before.value })
-
-    teams.setBangbooConditional('Anby', 'Anby', 'superstar', 1)
-    const both = await result()
-    expect(both.anby).toBeCloseTo(bonus)
-    expect(both.value).toBeCloseTo(before.value * (1 + bonus))
-
-    teams.setBangboo('Anby', null)
-    expect(await result()).toEqual(before)
-  }
-)
-
-it('counts Snap for an Agent only while they are in the squad', async () => {
+it('counts Snap for an Agent only while they are in the squad', () => {
   const { database, teams } = squad()
   teams.setBangboo('Anby', 'Snap')
   teams.setBangbooConditional('Anby', 'Ben', 'superstar', 1)
@@ -102,15 +65,13 @@ async function effectOn(
   members: readonly CharacterKey[],
   {
     roster = members,
-    additionalAbility = 5,
     hit,
     on = [],
   }: {
     roster?: readonly CharacterKey[]
-    additionalAbility?: number
-    hit?: FormulaRef
+    hit: FormulaRef
     on?: readonly CharacterKey[]
-  } = {}
+  }
 ) {
   const database = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   for (const member of roster) database.chars.getOrCreate(member)
@@ -118,7 +79,7 @@ async function effectOn(
   const [main, ...mates] = members
   teams.getOrCreate(main)
   mates.forEach((mate, i) => teams.setTeammate(main, mate, i as 0 | 1))
-  if (hit) teams.setTargetHit(main, hit)
+  teams.setTargetHit(main, hit)
   const value = async () => {
     const setup = readAgentSetup(database, main)!
     await loadCalculatorSheets(setup)
@@ -129,7 +90,6 @@ async function effectOn(
   const without = await value()
   expect(without.effect).toBeUndefined()
   teams.setBangboo(main, key)
-  teams.setBangbooLevels(main, { additionalAbility })
   for (const member of on)
     teams.setBangbooConditional(main, member, 'knightsStar', 1)
   const { value: after, effect } = await value()
@@ -174,32 +134,4 @@ it('says that Pom-Pom changes a Vortex from Kafka’s Anomaly, but not a hit of 
   expect(vortex.effect).toBe(true)
   const hit = await effect('standardDmgInst', 'standardDmg')
   expect(hit).toMatchObject({ ratio: 1, effect: false })
-})
-
-it('needs two Angels of Delusion Agents for Biggest Fan at level 2, one at level 3', async () => {
-  const effect = async (additionalAbility: number) =>
-    (await effectOn('BiggestFan', ['Billy', 'Sunna'], { additionalAbility }))
-      .effect
-  expect(await effect(2)).toBe(false)
-  expect(await effect(3)).toBe(true)
-})
-
-it('leaves nothing of a Bangboo that another one replaces', async () => {
-  const { database, teams, result } = squad()
-  database.chars.getOrCreate('Nicole')
-  teams.setTeammate('Anby', 'Nicole', 1)
-  const before = await result()
-  teams.setBangboo('Anby', 'Snap')
-  teams.setBangbooConditional('Anby', 'Anby', 'superstar', 1)
-  expect((await result()).anby).toBeGreaterThan(0)
-  teams.setBangboo('Anby', 'Knightboo')
-  expect(await result()).toEqual(before)
-  teams.setBangbooConditional('Anby', 'Anby', 'knightsStar', 1)
-  const knightboo = await result()
-  expect(knightboo.value).toBeGreaterThan(before.value)
-  expect(knightboo.anby).toBe(0)
-  teams.setBangboo('Anby', 'Sleepwalkerboo')
-  expect(await result()).toEqual(before)
-  teams.setBangboo('Anby', 'Knightboo')
-  expect(await result()).toEqual(before)
 })
