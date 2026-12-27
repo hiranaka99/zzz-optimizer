@@ -278,19 +278,33 @@ it('mirrors only the linked slot and keeps a restorable copy of the pre-link inv
   expect(restored.liveImport.backupJSON()).toBe(JSON.stringify(before))
 })
 
-it('rolls back the backup and inventory if the final link write fails', () => {
-  const { db } = setup()
-  const before = db.exportZOOD()
-  const review = previewFor(db, 'mirror', next)
-  const write = db.storage.set.bind(db.storage)
-  vi.spyOn(db.storage, 'set').mockImplementation((key, value) => {
-    if (key === 'zzz_liveImport') throw Error('full')
-    write(key, value)
-  })
-  expect(db.liveImport.apply(next, review)).toBe('failed')
-  expect(db.liveImport.hasBackup).toBe(false)
-  expect(new ZzzDatabase(1, db.storage).exportZOOD()).toEqual(before)
-})
+it.each([false, true])(
+  'rolls back the backup and inventory if the final link write fails (ID restore fails: %s)',
+  (failRestore) => {
+    const { db } = setup()
+    const before = db.exportZOOD()
+    const review = previewFor(db, 'mirror', next)
+    const write = db.storage.set.bind(db.storage)
+    const remove = db.storage.remove.bind(db.storage)
+    vi.spyOn(db.storage, 'set').mockImplementation((key, value) => {
+      if (key === 'zzz_liveImport') throw Error('link write failed')
+      write(key, value)
+    })
+    vi.spyOn(db.storage, 'remove').mockImplementation((key) => {
+      if (failRestore && key === 'zzz_liveImport_ids')
+        throw Error('restore failed')
+      remove(key)
+    })
+
+    expect(db.liveImport.apply(next, review)).toBe('failed')
+    expect(db.storage.getString('zzz_liveImport_ids') !== undefined).toBe(
+      failRestore
+    )
+    expect(db.liveImport.hasBackup).toBe(false)
+    expect(db.liveImport.accountId).toBeUndefined()
+    expect(new ZzzDatabase(1, db.storage).exportZOOD()).toEqual(before)
+  }
+)
 
 it('does not mirror if the first backup cannot be saved', () => {
   const { db } = setup()

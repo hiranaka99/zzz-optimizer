@@ -11,6 +11,7 @@ import type {
 } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import type { BeforeCopyChange, BuildGear } from './DataManagers'
+import { rollback, writeEntry } from './storageWrites'
 
 export type Equipment = ICachedDisc | ICachedWengine
 type Slot = DiscSlotKey | 'wengine'
@@ -193,11 +194,13 @@ export type BuildEquipChange = {
   identities: ReadonlySet<symbol>
 }
 
-/** Also saves a Before copy of the gear worn, or changes nothing. */
+type EquipFailure = 'conflict' | 'failed' | 'restore-failed'
+
+/** Save the Before copy and equipment together before publishing either. */
 export function applyBuildEquip(
   db: ZzzDatabase,
   plan: BuildEquipPlan
-): BuildEquipChange | 'conflict' | 'failed' {
+): BuildEquipChange | EquipFailure {
   // Frozen records also catch same-ID edits, including to a displaced item.
   const { agent, build, allowEmptySlots } = plan
   const current = planBuildEquip(db, agent, build, { allowEmptySlots })
@@ -300,7 +303,7 @@ function commitSwaps(
   slots: Swap[],
   checked: Equipment[] = [],
   copy?: BeforeCopyChange
-): BuildEquipChange['after'] | 'conflict' | 'failed' {
+): BuildEquipChange['after'] | EquipFailure {
   if (!db.canEditInventory()) return 'conflict'
   // Run the real swap logic against immutable records in isolation. Nothing
   // observes a half-equipped character, even if the last item cannot be saved.
@@ -357,8 +360,7 @@ function saveEquipment(
 ) {
   const { generatedBuildList: lists } = db
   const meta = db.dbMeta.toStorageKey()
-  const saved = new Map<string, string>()
-  const written: string[] = []
+  const undo: (() => void)[] = []
   try {
     // Hydration and writes use the same canonical deCache serialization.
     // Check backing storage too, in case another page saved newer equipment.
@@ -366,7 +368,6 @@ function saveEquipment(
       const raw = db.storage.getString(item.id)
       const record = equipmentManager(db, item).serializedValue(item.id)
       if (raw === undefined || raw !== record) return 'conflict'
-      saved.set(item.id, raw)
     }
     if (copy) {
       // Another page may have named a copy that would be renewed or removed, or
@@ -375,30 +376,18 @@ function saveEquipment(
         const list = lists.get(id)
         const raw = db.storage.getString(id)
         if (raw !== (list && lists.serialize(list))) return 'conflict'
-        if (raw !== undefined) saved.set(id, raw)
       }
     }
     const raw = db.storage.getString(meta)
     if (raw !== JSON.stringify(db.dbMeta.get())) return 'conflict'
-    saved.set(meta, raw)
     for (const item of items) {
       const value = equipmentManager(staged, item).serializedValue(item.id)!
-      db.storage.setString(item.id, value)
-      written.push(item.id)
+      writeEntry(db.storage, item.id, value, undo)
     }
-    if (copy) {
-      db.storage.setString(copy.id, lists.serialize(copy.list))
-      written.push(copy.id)
-    }
+    if (copy) writeEntry(db.storage, copy.id, lists.serialize(copy.list), undo)
     db.storage.set(meta, staged.dbMeta.get())
     return undefined
   } catch {
-    // Restore in reverse write order so a quota failure can release space first.
-    for (const key of written.reverse()) {
-      const old = saved.get(key)
-      if (old === undefined) db.storage.remove(key)
-      else db.storage.setString(key, old)
-    }
-    return 'failed'
+    return rollback(undo).length ? 'restore-failed' : 'failed'
   }
 }

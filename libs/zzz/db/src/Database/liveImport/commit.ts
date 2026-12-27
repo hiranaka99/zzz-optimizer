@@ -1,6 +1,7 @@
 import { compressToB64Gzip } from '@genshin-optimizer/common/util'
 import type { ZzzDatabase } from '../Database'
 import type { DataManager } from '../DataManager'
+import { restoreEntry, rollback, writeEntry } from '../storageWrites'
 import {
   header,
   type IdPatch,
@@ -105,34 +106,33 @@ export function commitInventory({
     for (const [key, raw] of expected)
       if (storage.getString(key) !== raw) return 'stale'
     if (replay && !notify.length) return 'duplicate'
-    function remember(key: string, old: string | undefined) {
+    function writeJson(
+      key: string,
+      value: unknown,
+      previous: string | undefined
+    ) {
+      storage.set(key, value)
       undo.push(() =>
-        old === undefined ? storage.remove(key) : storage.setString(key, old)
+        restoreEntry(storage, key, JSON.stringify(value), previous)
       )
-    }
-    function write(key: string, value: unknown, old: string | undefined) {
-      if (value === undefined) storage.remove(key)
-      else storage.set(key, value)
-      remember(key, old)
     }
     if (backup !== undefined) {
       const key = preSyncKey(db.dbIndex)
-      write(key, backup, storage.getString(key))
+      writeJson(key, backup, storage.getString(key))
     }
     withSlotAccount(storage, db.dbIndex, link.accountId, () => {
-      for (const [key, raw] of records) {
-        storage.setString(key, raw)
-        remember(key, expected.get(key))
-      }
+      for (const [key, raw] of records)
+        writeEntry(storage, key, raw, undo, expected.get(key))
       // Re-inserting deleted records during a quota rollback changes order.
       // Finish the fallible writes before removing any records.
       for (const [key, value] of writes)
-        if (value !== undefined) write(key, value, expected.get(key))
+        if (value !== undefined) writeJson(key, value, expected.get(key))
       for (const [key, value] of writes)
-        if (value === undefined) write(key, value, expected.get(key))
+        if (value === undefined)
+          writeEntry(storage, key, undefined, undo, expected.get(key))
     })
   } catch {
-    for (const restore of undo.reverse()) restore()
+    rollback(undo)
     return 'failed'
   }
   for (const save of install) save()

@@ -6,6 +6,7 @@ import {
 } from '@genshin-optimizer/common/database'
 import { isOutdated } from '../outdated'
 import { revisionKey, slotBackupKey } from '../slotKeys'
+import { restoreEntry } from '../storageWrites'
 
 export const linkKey = 'zzz_liveImport'
 export const idsKey = 'zzz_liveImport_ids'
@@ -113,10 +114,7 @@ export function withSlotAccount(
   try {
     save()
   } catch (error) {
-    if (storage.getString(key) === value) {
-      if (previous === undefined) storage.remove(key)
-      else storage.setString(key, previous)
-    }
+    restoreEntry(storage, key, value, previous)
     throw error
   }
 }

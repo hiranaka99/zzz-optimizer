@@ -178,11 +178,13 @@ export function EquipBuild({
         ((!plan && !saved) || (typeof result === 'string' && !outdated)) && (
           <Typography role="alert" sx={{ flexBasis: '100%' }}>
             {t(
-              result === 'failed'
-                ? 'equipFailed'
-                : saved
-                  ? 'equipSavedConflict'
-                  : 'equipConflict'
+              result === 'restore-failed'
+                ? 'equipRestoreFailed'
+                : result === 'failed'
+                  ? 'equipFailed'
+                  : saved
+                    ? 'equipSavedConflict'
+                    : 'equipConflict'
             )}
           </Typography>
         )}

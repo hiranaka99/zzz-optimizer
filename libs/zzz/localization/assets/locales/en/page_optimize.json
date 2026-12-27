@@ -430,6 +430,7 @@
   "equipConflict": "Equipment changed or is missing. Nothing was moved. Optimize again to review the available gear.",
   "equipSavedConflict": "Equipment changed or is missing. Nothing was moved. Equip the build again to review its current gear.",
   "equipKeptSlots": "These slots are empty in this build and keep their current gear: {{slots}}",
+  "equipRestoreFailed": "Could not restore all saved changes. Reload and check your equipment and saved builds before trying again.",
   "equipFailed": "Could not save this build. Your equipment is unchanged. Check your browser storage and try again.",
   "equipSuccess": "Equipped {{name}} on {{agent}}.",
   "equipGain": "Equipped {{name}} on {{agent}}, <strong>{{gain}}</strong> over the old build.",

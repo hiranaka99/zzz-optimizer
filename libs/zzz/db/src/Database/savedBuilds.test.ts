@@ -794,6 +794,28 @@ describe('the Before copy of the gear that an equip replaces', () => {
     }
   )
 
+  it('restores the other gear when one equipment rollback write fails', () => {
+    const { db, discs } = setupDiscs(2)
+    const [wornId, incomingId] = discs
+    const before = db.storage.getString(wornId)
+    const incoming = db.storage.getString(incomingId)
+    const write = db.storage.setString.bind(db.storage)
+    vi.spyOn(db.storage, 'setString').mockImplementation((key, value) => {
+      if (key === incomingId && value === incoming)
+        throw Error('restore failed')
+      write(key, value)
+    })
+    vi.spyOn(db.storage, 'set').mockImplementationOnce(() => {
+      throw Error('metadata write failed')
+    })
+
+    expect(equip(db, incomingId)).toBe('restore-failed')
+    expect(db.storage.getString(wornId)).toBe(before)
+    expect(db.storage.getString(incomingId)).not.toBe(incoming)
+    expect(worn(db)).toBe(wornId)
+    expect(list(db)).toEqual([])
+  })
+
   describe('and the equip change nothing', () => {
     function expectUnchanged(
       db: ZzzDatabase,

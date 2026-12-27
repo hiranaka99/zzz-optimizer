@@ -33,6 +33,7 @@ import { currentDBVersion, migrateStorage } from './migrate'
 import { isOutdated } from './outdated'
 import { revisionKey, slotBackupKey } from './slotKeys'
 import { saveSlotSummary } from './slotSummary'
+import { rollback, writeEntry } from './storageWrites'
 
 // Storage keeps insertion order when an existing key is updated. Remember
 // reordered inventories separately so unchanged rows need no remove/reinsert.
@@ -53,34 +54,19 @@ const namesFormulas = ({ frames, bangboo }: Team) =>
   !!bangboo?.conditionals.length ||
   frames.some(({ ref, conditionals }) => ref || conditionals.length)
 
-// A failed restore must not prevent unrelated records from being restored.
-function rollback(undo: (() => void)[]) {
-  const errors: unknown[] = []
-  while (undo.length) {
-    try {
-      undo.pop()!()
-    } catch (error) {
-      errors.push(error)
-    }
-  }
+function rollbackOrThrow(undo: (() => void)[]) {
+  const errors = rollback(undo)
   if (errors.length)
     throw new AggregateError(errors, 'Database rollback failed')
 }
 
-/** Part of a transaction. An undefined `value` removes the entry. */
-function writeEntry(
+// Copies and backups live in localStorage even for an inactive slot.
+function writeLocalEntry(
   key: string,
   value: string | undefined,
   undo: (() => void)[]
 ) {
-  function write(value: string | undefined) {
-    if (value === undefined) localStorage.removeItem(key)
-    else localStorage.setItem(key, value)
-  }
-  const old = localStorage.getItem(key) ?? undefined
-  if (old === value) return
-  write(value)
-  undo.push(() => write(old))
+  writeEntry(new DBLocalStorage(localStorage), key, value, undo)
 }
 
 type FormulaValidation = Pick<
@@ -388,17 +374,8 @@ export class ZzzDatabase extends Database {
       }
     })
     function write(key: string, value?: string) {
-      const old = storage.getString(key)
-      if (old === value) return
-      if (value === undefined) {
+      if (writeEntry(storage, key, value, undo) && value === undefined)
         removed = true
-        storage.remove(key)
-      } else storage.setString(key, value)
-      undo.push(() => {
-        if (storage.getString(key) !== value) return
-        if (old === undefined) storage.remove(key)
-        else storage.setString(key, old)
-      })
     }
     for (const manager of this.dataManagers) {
       for (const key of manager.storageKeys) if (!(key in snapshot)) write(key)
@@ -456,8 +433,8 @@ export class ZzzDatabase extends Database {
     | { status: 'copy-not-saved'; cause: unknown } {
     const undo: (() => void)[] = []
     try {
-      if (removeOldCopy) writeEntry(copyKey, undefined, undo)
-      if (deletes) writeEntry(preSyncKey(this.dbIndex), undefined, undo)
+      if (removeOldCopy) writeLocalEntry(copyKey, undefined, undo)
+      if (deletes) writeLocalEntry(preSyncKey(this.dbIndex), undefined, undo)
       // The records of the active slot take much more room than its backup, so
       // there `saveBackup` can write it last, unless the slot is emptied.
       const backup =
@@ -466,12 +443,12 @@ export class ZzzDatabase extends Database {
           : undefined
       this.writeSlot(next, snapshot, { backup, copyKey, copy }, undo)
       if (!active.isCurrent() || !this.isCurrent()) {
-        rollback(undo)
+        rollbackOrThrow(undo)
         return { status: 'aborted' }
       }
       next.saveBackup(compressed)
     } catch (cause) {
-      rollback(undo)
+      rollbackOrThrow(undo)
       if (copy && this.fitsWithoutCopy(next, snapshot, compressed, copyKey))
         return { status: 'copy-not-saved', cause }
       throw cause
@@ -506,9 +483,9 @@ export class ZzzDatabase extends Database {
     // those that get smaller.
     for (const [key, value] of entries)
       if (value.length < (localStorage.getItem(key)?.length ?? 0))
-        writeEntry(key, value, undo)
+        writeLocalEntry(key, value, undo)
     this.writeDiff(next, snapshot, undo)
-    for (const [key, value] of entries) writeEntry(key, value, undo)
+    for (const [key, value] of entries) writeLocalEntry(key, value, undo)
   }
 
   /** Whether `replaceWith` failed only because of the copy. Changes nothing. */
@@ -523,13 +500,13 @@ export class ZzzDatabase extends Database {
     return [false, true].some((removesOldCopy) => {
       const undo: (() => void)[] = []
       try {
-        if (removesOldCopy) writeEntry(copyKey, undefined, undo)
+        if (removesOldCopy) writeLocalEntry(copyKey, undefined, undo)
         this.writeSlot(next, snapshot, { backup, copyKey }, undo)
         return true
       } catch {
         return false
       } finally {
-        rollback(undo)
+        rollbackOrThrow(undo)
       }
     })
   }
@@ -572,7 +549,7 @@ export class ZzzDatabase extends Database {
         })
       )
     } catch (error) {
-      rollback(undo)
+      rollbackOrThrow(undo)
       throw error
     }
     this.liveImport.cancel()

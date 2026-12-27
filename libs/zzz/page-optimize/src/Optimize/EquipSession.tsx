@@ -176,7 +176,13 @@ export function UndoEquip() {
       </Button>
       {error && !outdated && (
         <Typography role="alert" variant="body2">
-          {t(error === 'failed' ? 'undoFailed' : 'undoConflict')}
+          {t(
+            error === 'restore-failed'
+              ? 'equipRestoreFailed'
+              : error === 'failed'
+                ? 'undoFailed'
+                : 'undoConflict'
+          )}
         </Typography>
       )}
     </>
