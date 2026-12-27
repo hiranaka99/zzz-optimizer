@@ -188,13 +188,13 @@ it('blocks a pending equip when another tab enables Live Import but keeps search
   expect(screen.getByRole('button', { name: 'Equip build 1' })).toBeTruthy()
 })
 
-it('reviews a previous inventory build after a disc ID change and reload before equipping it', async () => {
+it('reviews and equips the original discs after importing a different file ID and reloading', async () => {
   const { database, discIds, wengineId, view } = await openBuild()
   view.unmount()
   const [original] = database.generatedBuildList.values
-  const remapped = 'zzz_disc_99'
+  const fileId = 'zzz_disc_99'
   const { format, version, dbVersion, source } = database.exportZOOD()
-  importZOOD(
+  const result = importZOOD(
     database,
     {
       format,
@@ -202,19 +202,21 @@ it('reviews a previous inventory build after a disc ID change and reload before 
       dbVersion,
       source,
       discs: database.discs.values.map((disc) =>
-        disc.id === discIds[1] ? { ...disc, id: remapped } : disc
+        disc.id === discIds[1] ? { ...disc, id: fileId } : disc
       ),
     },
     false,
     false
   )
+  expect(result.discIds.get(fileId)).toBe(discIds[1])
   const reopened = new ZzzDatabase(1, database.storage)
+  expect(reopened.discs.keys).toEqual(Object.values(discIds))
   await renderOptimize(reopened)
   expect(reopened.generatedBuildList.values[0]).toMatchObject({
     target: original.target,
     targetLabel: original.targetLabel,
     buildDate: original.buildDate,
-    builds: [{ discIds: { 1: remapped } }],
+    builds: [{ discIds }],
   })
   expect(screen.getByText(/previous search/i).textContent).toMatch(
     /Turbo Volt.*1st-Hit.*DMG/
@@ -230,7 +232,7 @@ it('reviews a previous inventory build after a disc ID change and reload before 
   review()
   fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
   expect(reopened.chars.get('Anby')).toMatchObject({
-    equippedDiscs: { ...discIds, 1: remapped },
+    equippedDiscs: discIds,
     equippedWengine: wengineId,
   })
   // The swap is synchronous. The newly equipped W-Engine can suspend the
