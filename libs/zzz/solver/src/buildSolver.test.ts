@@ -5,7 +5,6 @@ import {
   type CharacterKey,
   type DiscSetKey,
   type DiscSlotKey,
-  discSlotToMainStatKeys,
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import type {
@@ -42,6 +41,7 @@ import {
   LIMIT_TOLERANCE,
 } from './index'
 import type { OptimizeRequest } from './request'
+import { disc } from './solverTestUtils'
 
 vi.mock('@genshin-optimizer/zzz/formula', async (original) => {
   const formula =
@@ -61,18 +61,6 @@ beforeAll(async () => {
   await loadFormulaSheets(['Anby'], [])
 })
 
-const disc = (slotKey: DiscSlotKey, setKey: DiscSetKey): ICachedDisc => ({
-  id: `${setKey}-${slotKey}`,
-  setKey,
-  slotKey,
-  rarity: 'S',
-  mainStatKey: discSlotToMainStatKeys[slotKey][0],
-  substats: [],
-  level: 15,
-  location: '',
-  lock: false,
-  trash: false,
-})
 const engine = (id: string, key: Parameters<typeof maxedDevWengine>[0]) => ({
   ...maxedDevWengine(key),
   id,

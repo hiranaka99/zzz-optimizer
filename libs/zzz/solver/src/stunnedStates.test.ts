@@ -1,35 +1,22 @@
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc, StatFilter } from '@genshin-optimizer/zzz/db'
-import {
-  initialCharacterData,
-  StatFilterTagToTag,
-} from '@genshin-optimizer/zzz/db'
+import { StatFilterTagToTag } from '@genshin-optimizer/zzz/db'
 import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
 import {
-  charTagMapNodeEntries,
   conditionalEntries,
-  discsToTagMapNodeEntries,
   enemy,
-  type FormulaRef,
   loadFormulaSheets,
   ownBuff,
   Read,
   teamData,
   toTag,
-  wengineTagMapNodeEntries,
-  withMember,
   withPreset,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
-import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import {
-  type BuildSolver,
-  createBuildSolver,
-  findUpgrades,
-  type TargetFrame,
-} from './index'
+import { beforeAll, expect, test } from 'vitest'
+import { findUpgrades, type TargetFrame } from './index'
 import { smallInventory } from './smallInventoryTestUtils'
+import { solverPerTest, wornBy } from './solverTestUtils'
 
 // With Trigger, Soldier 11's Fire DMG Bonus is higher against a Stunned enemy.
 // No other stat that can have a limit depends on it.
@@ -43,39 +30,19 @@ const { discsBySlot, allBuilds } = smallInventory({
 
 beforeAll(() => loadFormulaSheets([key, teammate], [engine.key]))
 
-let solver: BuildSolver
-beforeEach(() => {
-  vi.stubGlobal('Worker', SolverWorker)
-  solver = createBuildSolver()
-})
-afterEach(() => {
-  solver.cancel()
-  vi.unstubAllGlobals()
-})
+const solver = solverPerTest()
 
 const settings = (stunned: boolean) => [
   conditionalEntries(teammate, teammate, null)('aftershock_hit', 1),
   conditionalEntries('WoodpeckerElectro', key, null)('crit_basic_dodge_ex', 2),
   ...(stunned ? [conditionalEntries('enemy', key, null)('isStunned', 1)] : []),
 ]
-const maxed = (key: 'Soldier11' | 'Trigger') =>
-  charTagMapNodeEntries({
-    ...initialCharacterData(key),
-    level: 60,
-    promotion: 5,
-    core: 6,
-  })
 /** The Agent's sheet. The first state is that of the shared settings. */
 const sheet = (discs: ICachedDisc[], stunned: boolean, mixed = false) =>
   zzzCalculatorWithEntries([
     ...teamData([key, teammate]),
-    ...withMember(
-      key,
-      ...maxed(key),
-      ...wengineTagMapNodeEntries(engine),
-      ...discsToTagMapNodeEntries(discs)
-    ),
-    ...withMember(teammate, ...maxed(teammate)),
+    ...wornBy(key, engine, discs),
+    ...wornBy(teammate),
     ownBuff.common.critMode.add('avg'),
     ...withPreset('preset0', ...settings(stunned)),
     ...(mixed ? withPreset('preset1', ...settings(!stunned)) : []),
@@ -89,12 +56,12 @@ const hits = {
     sheet: key,
     name: 'BasicAttackFireSuppression_3',
     dim: 'standardDmg',
-  } as FormulaRef)!,
+  })!,
   anomaly: toTag({
     sheet: key,
     name: 'anomalyDmgInst',
     dim: 'anomalyDmg',
-  } as FormulaRef)!,
+  })!,
 }
 type Hit = { hit: keyof typeof hits; count: number; stunned: boolean }
 // The first one in the list decides about the shared settings.
@@ -158,7 +125,7 @@ const ranked = (list: Hit[], limited?: boolean) =>
     .sort((a, b) => b.value - a.value)
 
 const search = (list: Hit[], statFilters: StatFilter[]) =>
-  solver.findBuilds(
+  solver().findBuilds(
     {
       characterKey: key,
       calc: sheet([], list[0].stunned, true),
@@ -176,8 +143,10 @@ const search = (list: Hit[], statFilters: StatFilter[]) =>
     () => {}
   )
 
-const orders = { Stunned: mix, 'not Stunned': [...mix].reverse() }
-orders['not Stunned'].unshift(orders['not Stunned'].splice(1, 1)[0])
+const orders = {
+  Stunned: mix,
+  'not Stunned': [mix[2], mix[3], mix[1], mix[0]],
+}
 
 test.each(Object.entries(orders))(
   'finds the best of every possible build for a mix whose first hit is %s, and limits stats in its state',

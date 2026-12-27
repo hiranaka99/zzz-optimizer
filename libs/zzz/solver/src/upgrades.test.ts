@@ -7,27 +7,30 @@ import {
 import {
   defaultOptConfig,
   type ICachedDisc,
-  initialCharacterData,
   type OptConfig,
 } from '@genshin-optimizer/zzz/db'
 import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
 import {
-  charTagMapNodeEntries,
   conditionalEntries,
-  discsToTagMapNodeEntries,
   enemy,
   loadFormulaSheets,
   own,
   ownBuff,
   Read,
   teamData,
-  wengineTagMapNodeEntries,
-  withMember,
   withPreset,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
 import * as Ellen from '@genshin-optimizer/zzz/formula/meta/char/Ellen'
-import { beforeAll, describe, expect, test } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from 'vitest'
 import {
   compareUpgrades,
   findUpgrades,
@@ -35,6 +38,7 @@ import {
   type Upgrade,
   type UpgradeSetup,
 } from './index'
+import { wornBy } from './solverTestUtils'
 import { createDiscScorer } from './upgrades'
 
 const key = 'Ellen'
@@ -81,17 +85,7 @@ const wear = (...sets: DiscSetKey[]): Equipped =>
 const calculator = (equipped: Equipped) =>
   zzzCalculatorWithEntries([
     ...teamData([key]),
-    ...withMember(
-      key,
-      ...charTagMapNodeEntries({
-        ...initialCharacterData(key),
-        level: 60,
-        promotion: 5,
-        core: 6,
-      }),
-      ...wengineTagMapNodeEntries(engine),
-      ...discsToTagMapNodeEntries(Object.values(equipped).filter((d) => !!d))
-    ),
+    ...wornBy(key, engine, Object.values(equipped)),
     ...withPreset('preset0', ownBuff.common.critMode.add('avg')),
     ...withPreset(
       'preset0',
@@ -326,6 +320,12 @@ describe('working through many discs', () => {
   const discs = Array.from({ length: 300 }, () =>
     disc('4', 'PolarMetal', { level: 0, mainStatKey: 'atk_' })
   )
+  // Otherwise a fast machine gets through all of them in one batch
+  beforeEach(() => {
+    let now = 0
+    vi.spyOn(performance, 'now').mockImplementation(() => now++)
+  })
+  afterEach(() => vi.restoreAllMocks())
   test('gives every result in turn, and lets the page work in between', async () => {
     let turns = 0
     const timer = setInterval(() => turns++, 0)

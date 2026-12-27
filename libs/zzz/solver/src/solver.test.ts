@@ -20,6 +20,7 @@ import {
   type CharacterKey,
   type DiscSetKey,
   type DiscSlotKey,
+  type DiscSubStatKey,
   discSlotToMainStatKeys,
   isWengineKey,
 } from '@genshin-optimizer/zzz/consts'
@@ -39,6 +40,8 @@ import {
   loadFormulaSheets,
   own,
   ownBuff,
+  type Tag,
+  type TagMapNodeEntries,
   teamData,
   toTag,
   wengineTagMapNodeEntries,
@@ -79,26 +82,12 @@ import {
   type OptimizeRequest,
 } from './request'
 import { OptimizeRunner } from './runner.mjs'
+import { disc, type MemberStats, wornBy } from './solverTestUtils'
 
 beforeEach(() => {
   vi.stubGlobal('Worker', SolverWorker)
 })
 afterEach(() => vi.unstubAllGlobals())
-
-function disc(slotKey: DiscSlotKey, setKey: DiscSetKey): ICachedDisc {
-  return {
-    id: `${setKey}-${slotKey}`,
-    setKey,
-    slotKey,
-    rarity: 'S',
-    mainStatKey: discSlotToMainStatKeys[slotKey][0],
-    substats: [],
-    level: 15,
-    location: '',
-    lock: false,
-    trash: false,
-  }
-}
 
 const engine: ICachedWengine = {
   id: 'engine',
@@ -1218,7 +1207,10 @@ test.each([false, true])(
 
 // Use the same seed and dev-data distributions as benchmark.ts. Damage,
 // set effects and weapon tables come from the registered formula sheets.
-function seededDiscs(size: number) {
+function seededDiscs(
+  size: number,
+  create = (i: number): ICachedDisc => ({ ...randomDevDisc(), id: `d-${i}` })
+) {
   const slots = objKeyMap(allDiscSlotKeys, (): ICachedDisc[] => [])
   let seed = 42
   const random = vi
@@ -1228,8 +1220,8 @@ function seededDiscs(size: number) {
     )
   try {
     for (let i = 0; i < size; i++) {
-      const d = randomDevDisc()
-      slots[d.slotKey].push({ ...d, id: `d-${i}` })
+      const d = create(i)
+      slots[d.slotKey].push(d)
     }
     return slots
   } finally {
@@ -1402,26 +1394,15 @@ test('empty allocations contribute neither builds nor progress', async () => {
 test.each([500, 2000])(
   '%i discs keep exact top scores and input-order ties after grouped and unrestricted pruning',
   async (size) => {
-    const discsBySlot = objKeyMap(allDiscSlotKeys, (): ICachedDisc[] => [])
-    let seed = 42
-    const random = vi
-      .spyOn(Math, 'random')
-      .mockImplementation(
-        () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32
-      )
-    try {
-      for (let i = 0; i < size; ++i) {
-        const slot = allDiscSlotKeys[i % allDiscSlotKeys.length]
-        discsBySlot[slot].push({
-          ...randomDevDisc(slot),
-          id: `disc-${size - i}`,
-          // All products are legal in both modes.
-          setKey: Number(slot) <= 4 ? 'AstralVoice' : 'BloodwingNocturne',
-        })
+    const discsBySlot = seededDiscs(size, (i) => {
+      const slot = allDiscSlotKeys[i % allDiscSlotKeys.length]
+      return {
+        ...randomDevDisc(slot),
+        id: `disc-${size - i}`,
+        // All products are legal in both modes.
+        setKey: Number(slot) <= 4 ? 'AstralVoice' : 'BloodwingNocturne',
       }
-    } finally {
-      random.mockRestore()
-    }
+    })
 
     const topN = 8
     const request = {
@@ -1703,6 +1684,108 @@ test.each([
   }
 )
 
+/** The best builds for one hit, from a search with one worker and no filters. */
+const search = (
+  characterKey: CharacterKey,
+  calc: CreateSolverConfigArgs['calc'],
+  tag: Tag,
+  args: Pick<CreateSolverConfigArgs, 'discsBySlot'> &
+    Partial<Parameters<typeof createOptimizeConfig>[0]>
+) =>
+  new Solver(
+    createOptimizeConfig({
+      characterKey,
+      calc,
+      frames: [{ tag, multiplier: 1 }],
+      allowRainbow: false,
+      setFilter2: [],
+      setFilter4: [],
+      statFilters: [],
+      wengines: [engine],
+      numWorkers: 1,
+      numOfBuilds: 2,
+      setProgress: () => {},
+      ...args,
+    })!
+  ).results
+
+/** The sheet of `key` in this squad, against an enemy with 953 DEF. */
+function squadSheet({
+  key,
+  members = [key],
+  weapon = engine,
+  discs,
+  stats = () => ({}),
+  settings = [],
+  extra = [],
+}: {
+  key: CharacterKey
+  members?: readonly CharacterKey[]
+  /** What `key` wears */
+  weapon?: ICachedWengine
+  discs?: ICachedDisc[]
+  /** What differs from Lv. 60, with every promotion and Core Skill */
+  stats?: (member: CharacterKey) => MemberStats
+  settings?: TagMapNodeEntries
+  extra?: TagMapNodeEntries
+}) {
+  return zzzCalculatorWithEntries([
+    ...teamData(members),
+    ...members.flatMap((member) =>
+      member === key
+        ? wornBy(member, weapon, discs, stats(member))
+        : wornBy(member, undefined, undefined, stats(member))
+    ),
+    ...withPreset('preset0', own.common.critMode.add('avg'), ...settings),
+    enemy.common.def.add(953),
+    enemy.common.unstun_.add(1),
+    ...extra,
+  ]).withTag({ src: key, dst: key, preset: 'preset0' })
+}
+type Sheet = ReturnType<typeof squadSheet>
+
+const scoreOf = (sheet: Sheet, tag: Tag) =>
+  sheet.compute(read(tag, undefined)).val
+/** The value of the hit with this name in the sheet's list. */
+function listedScore(sheet: Sheet, name: string, dim?: string) {
+  const target = sheet
+    .listFormulas(own.listing.formulas)
+    .find(({ tag }) => tag.name === name && (!dim || tag.q === dim))!
+  return sheet.compute(target).val
+}
+
+/** One disc for each slot, for a 4-piece and a 2-piece effect. */
+const fourAndTwo = (four: DiscSetKey, two: DiscSetKey = 'SwingJazz') =>
+  objKeyMap(allDiscSlotKeys, (slot) => [disc(slot, slot <= '4' ? four : two)])
+/** The first disc of each slot, except for `other`. */
+const wearing = (
+  discsBySlot: Record<DiscSlotKey, ICachedDisc[]>,
+  other?: ICachedDisc
+) =>
+  allDiscSlotKeys.map((slot) =>
+    slot === other?.slotKey ? other : discsBySlot[slot][0]
+  )
+/** Two discs for slot 1 that differ in one substat, next to one for each other slot. */
+function twoFirstDiscs(
+  stats: readonly [low: DiscSubStatKey, high: DiscSubStatKey],
+  change: Partial<ICachedDisc> = {},
+  upgrades = 1
+) {
+  const [low, high] = stats.map(
+    (key): ICachedDisc => ({
+      ...disc('1', 'AstralVoice'),
+      ...change,
+      id: key,
+      substats: [{ key, upgrades }, ...(change.substats ?? [])],
+    })
+  )
+  return {
+    discsBySlot: { ...fourAndTwo('AstralVoice'), '1': [low, high] },
+    low,
+    high,
+  }
+}
+
 // 3.4, HakushinData c89ce79, equipment/33500.json:5. Four pieces give 10% CRIT
 // Rate in any Ether Veil, here without turning on the set's own setting.
 test.each([
@@ -1713,42 +1796,22 @@ test.each([
   async (etherVeil, bonus) => {
     const members = ['Anby', 'Lucia'] as const
     await loadFormulaSheets(members, [engine.key])
-    const discsBySlot = objKeyMap(allDiscSlotKeys, (slot): ICachedDisc[] => {
-      const isSet = slot <= '4'
-      const item = disc(slot, isSet ? 'WhiteWaterBallad' : 'ChaoticMetal')
-      const other = { ...disc(slot, 'PufferElectro'), id: 'three-pieces' }
-      return slot === '1' ? [other, item] : [item]
+    const discsBySlot = fourAndTwo('WhiteWaterBallad', 'ChaoticMetal')
+    discsBySlot['1'].unshift({
+      ...disc('1', 'PufferElectro'),
+      id: 'three-pieces',
     })
-    const calc = zzzCalculatorWithEntries([
-      ...teamData(members),
-      ...members.flatMap((member) =>
-        withMember(
-          member,
-          ...charTagMapNodeEntries(initialCharacterData(member))
-        )
-      ),
-      ...withPreset(
-        'preset0',
-        conditionalEntries('Lucia', 'Lucia', null)('etherVeil', etherVeil)
-      ),
-    ])
-    const solver = new Solver(
-      createOptimizeConfig({
-        characterKey: 'Anby',
-        calc,
-        frames: [{ tag: own.final.crit_.tag, multiplier: 1 }],
-        allowRainbow: true,
-        setFilter2: [],
-        setFilter4: [],
-        statFilters: [],
-        wengines: [engine],
-        discsBySlot,
-        numWorkers: 1,
-        numOfBuilds: 2,
-        setProgress: () => {},
-      })!
-    )
-    const builds = await solver.results
+    const calc = squadSheet({
+      key: 'Anby',
+      members,
+      settings: [
+        conditionalEntries('Lucia', 'Lucia', null)('etherVeil', etherVeil),
+      ],
+    })
+    const builds = await search('Anby', calc, own.final.crit_.tag, {
+      allowRainbow: true,
+      discsBySlot,
+    })
     expect(builds).toHaveLength(2)
     expect(builds[0].value - builds[1].value).toBeCloseTo(bonus, 8)
     if (bonus) expect(builds[1].ids).toContain('three-pieces')
@@ -1757,21 +1820,12 @@ test.each([
 
 function masteryDiscs(substats: ICachedDisc['substats'] = []) {
   const discsBySlot = objKeyMap(allDiscSlotKeys, (slot): ICachedDisc[] => [
-    {
-      ...disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
-      substats,
-    },
+    { ...disc(slot, slot <= '4' ? 'AstralVoice' : 'SwingJazz'), substats },
   ])
   const hp = discsBySlot['6'][0]
   const mastery = { ...hp, id: 'mastery', mainStatKey: 'anomMas_' } as const
   discsBySlot['6'].push(mastery)
-  const equipped = (sixth: ICachedDisc) =>
-    discsToTagMapNodeEntries(
-      allDiscSlotKeys.map((slot) =>
-        slot === '6' ? sixth : discsBySlot[slot][0]
-      )
-    )
-  return { discsBySlot, hp, mastery, equipped }
+  return { discsBySlot, hp, mastery }
 }
 
 // 3.4 char_Aria_gen.json core and stats/Data/Characters/Aria.json.
@@ -1789,63 +1843,34 @@ test.each([
     const weapon = { ...engine, key: 'RainforestGourmet' } as const
     const members = source === key ? ([key] as const) : ([key, source] as const)
     await loadFormulaSheets(members, [weapon.key])
-    const { discsBySlot, hp, mastery, equipped } = masteryDiscs([
+    const { discsBySlot, hp, mastery } = masteryDiscs([
       { key: 'crit_', upgrades: 3 },
       { key: 'crit_dmg_', upgrades: 2 },
       { key: 'pen', upgrades: 2 },
       { key: 'anomProf', upgrades: 2 },
     ])
-    const view = (sixth: ICachedDisc) =>
-      zzzCalculatorWithEntries([
-        ...teamData(members),
-        ...members.flatMap((agent) =>
-          withMember(
-            agent,
-            ...charTagMapNodeEntries({
-              ...initialCharacterData(agent),
-              promotion: 5,
-              mindscape: agent === key ? mindscape : 0,
-            })
-          )
-        ),
-        ...withMember(
-          key,
-          ...wengineTagMapNodeEntries(weapon),
-          ...equipped(sixth)
-        ),
-        ...withPreset(
-          'preset0',
-          own.common.critMode.add('avg'),
-          conditionalEntries(key, key, null)('momentOfDelusion', 1),
-          conditionalEntries(
-            key,
-            key,
-            null
-          )(
-            'abloomContributor',
-            source === key ? 0 : Number(getCharacterMeta(source).id)
-          )
-        ),
-        enemy.common.def.add(953),
-        enemy.common.unstun_.add(1),
-      ])
-    const tag = Aria.formulas.perfectPitchAbloomDmg.tag
-    const low = view(hp)
-    const cfg = createOptimizeConfig({
-      characterKey: key,
-      calc: low,
-      frames: [{ tag, multiplier: 1 }],
-      allowRainbow: false,
-      setFilter2: [],
-      setFilter4: [],
-      statFilters: [],
+    const set = conditionalEntries(key, key, null)
+    const contributor = source === key ? 0 : Number(getCharacterMeta(source).id)
+    const [high, low] = [mastery, hp].map((sixth) =>
+      squadSheet({
+        key,
+        members,
+        weapon,
+        discs: wearing(discsBySlot, sixth),
+        stats: (agent) => ({
+          mindscape: agent === key ? mindscape : 0,
+        }),
+        settings: [
+          set('momentOfDelusion', 1),
+          set('abloomContributor', contributor),
+        ],
+      })
+    )
+    const { tag } = Aria.formulas.perfectPitchAbloomDmg
+    const results = await search(key, low, tag, {
       wengines: [weapon],
       discsBySlot,
-      numWorkers: 1,
-      numOfBuilds: 2,
-      setProgress: () => {},
     })
-    const results = await new Solver(cfg!).results
     expect(results.map((r) => r.ids[6])).toEqual([mastery.id, hp.id])
     // char_Aria_gen.json mindscapes. At 196.3 and 151 Mastery M1 gives 73.15%
     // and 50.5% CRIT Rate. M2 ignores 24% DEF with Moment active.
@@ -1854,15 +1879,11 @@ test.each([
       (1.3 * average[0]) / average[1],
       5
     )
-    for (const [index, calc] of [view(mastery), low].entries()) {
-      const sheet = calc.withTag({ src: key, dst: key, preset: 'preset0' })
+    for (const [index, sheet] of [high, low].entries()) {
       expect(sheet.compute(own.initial.anomMas).val).toBeCloseTo(
         index === 0 ? 196.3 : 151
       )
-      const target = sheet
-        .listFormulas(own.listing.formulas)
-        .find((r) => r.tag.name === tag.name)!
-      expect(results[index].value).toBeCloseTo(sheet.compute(target).val)
+      expect(results[index].value).toBeCloseTo(listedScore(sheet, tag.name))
       if (source === 'Anby') {
         // 3.4 Anby.json, Electric_System 125% (BuffTemplateTb.json:40–334)
         // and char_Aria_gen.json core. Aria's disc PEN and AP don't enter
@@ -1882,66 +1903,35 @@ test.each([
 test('Anomaly Buildup against 110% RES scores 0 unless a set lowers it, as on the sheet', async () => {
   const key = 'Anby'
   await loadFormulaSheets([key], [engine.key])
+  const sets = ['AstralVoice', 'FreedomBlues'] as const
   const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) =>
-    slot === '5' || slot === '6'
-      ? [disc(slot, 'SwingJazz')]
-      : (['AstralVoice', 'FreedomBlues'] as const).map((set) => ({
-          ...disc(slot, set),
-          id: `${slot}-${set}`,
-        }))
+    slot <= '4' ? sets.map((set) => disc(slot, set)) : [disc(slot, 'SwingJazz')]
   )
-  const view = (set: 'AstralVoice' | 'FreedomBlues') =>
-    zzzCalculatorWithEntries([
-      ...teamData([key]),
-      ...withMember(
-        key,
-        ...charTagMapNodeEntries(initialCharacterData(key)),
-        ...wengineTagMapNodeEntries(engine),
-        ...discsToTagMapNodeEntries(
-          allDiscSlotKeys.map(
-            (slot) =>
-              discsBySlot[slot].find(({ setKey }) => setKey === set) ??
-              discsBySlot[slot][0]
-          )
-        )
-      ),
-      ...withPreset(
-        'preset0',
+  const [plain, lowered] = sets.map((set) =>
+    squadSheet({
+      key,
+      discs: wearing(fourAndTwo(set)),
+      stats: () => ({ promotion: 0 }),
+      settings: [
         conditionalEntries('FreedomBlues', key, null)('exSpecialHit', 1),
-        own.common.critMode.add('avg'),
-        enemy.common.anomBuildupRes_.electric.add(1.1)
-      ),
-      enemy.common.def.add(953),
-      enemy.common.unstun_.add(1),
-    ])
+        enemy.common.anomBuildupRes_.electric.add(1.1),
+      ],
+    })
+  )
   const { tag } = Anby.formulas.anomalyBuildupInst
-  const cfg = createOptimizeConfig({
-    characterKey: key,
-    calc: view('AstralVoice'),
-    frames: [{ tag, multiplier: 1 }],
+  const [best, ...others] = await search(key, plain, tag, {
     allowRainbow: true,
-    setFilter2: [],
-    setFilter4: [],
-    statFilters: [],
-    wengines: [engine],
     discsBySlot,
-    numWorkers: 1,
     numOfBuilds: 16,
-    setProgress: () => {},
   })
-  const [best, ...others] = await new Solver(cfg!).results
   expect(best.ids.slice(1, 5)).toEqual(
-    ['1', '2', '3', '4'].map((slot) => `${slot}-FreedomBlues`)
+    ['1', '2', '3', '4'].map((slot) => `FreedomBlues-${slot}`)
   )
   expect(others.length).toBeGreaterThan(0)
   for (const { value } of others) expect(value).toBe(0)
-  const sheet = (set: 'AstralVoice' | 'FreedomBlues') =>
-    view(set)
-      .withTag({ src: key, dst: key, preset: 'preset0' })
-      .compute(read(tag, undefined)).val
-  expect(sheet('AstralVoice')).toBe(0)
-  expect(sheet('FreedomBlues')).toBeGreaterThan(0)
-  expect(best.value).toBeCloseTo(sheet('FreedomBlues'))
+  expect(scoreOf(plain, tag)).toBe(0)
+  expect(scoreOf(lowered, tag)).toBeGreaterThan(0)
+  expect(best.value).toBeCloseTo(scoreOf(lowered, tag))
 })
 
 // Norma's Core Passive turns in-combat Sheer Force into flat ATK
@@ -1950,73 +1940,23 @@ test('Norma’s missiles rank ATK with squad Sheer Force ATK and match both shee
   const key = 'Norma'
   const members = [key, 'Lucia'] as const
   await loadFormulaSheets(members, [engine.key])
-  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
-    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
-  ])
-  const option = (stat: 'atk' | 'def'): ICachedDisc => ({
-    ...disc('1', 'AstralVoice'),
-    level: 0,
-    id: stat,
-    substats: [{ key: stat, upgrades: 1 }],
-  })
-  discsBySlot['1'] = [option('def'), option('atk')]
-  const view = (first: ICachedDisc) =>
-    zzzCalculatorWithEntries([
-      ...teamData(members),
-      ...members.flatMap((member) =>
-        withMember(
-          member,
-          ...charTagMapNodeEntries({
-            ...initialCharacterData(member),
-            level: 60,
-            promotion: 5,
-            mindscape: member === key ? 6 : 0,
-          })
-        )
-      ),
-      ...withMember(
-        key,
-        ...wengineTagMapNodeEntries(engine),
-        ...discsToTagMapNodeEntries(
-          allDiscSlotKeys.map((slot) =>
-            slot === '1' ? first : discsBySlot[slot][0]
-          )
-        )
-      ),
-      ...withPreset(
-        'preset0',
-        conditionalEntries('Lucia', 'Lucia', null)('darkbreaker', 1),
-        own.common.critMode.add('avg')
-      ),
-      enemy.common.def.add(953),
-      enemy.common.unstun_.add(1),
-    ])
-  const tag = Norma.formulas.m6_dmg.tag
-  const [low, high] = discsBySlot['1'].map(view)
-  const cfg = createOptimizeConfig({
-    characterKey: key,
-    calc: low,
-    frames: [{ tag, multiplier: 1 }],
-    allowRainbow: false,
-    setFilter2: [],
-    setFilter4: [],
-    statFilters: [],
-    wengines: [engine],
-    discsBySlot,
-    numWorkers: 1,
-    numOfBuilds: 2,
-    setProgress: () => {},
-  })
-  const results = await new Solver(cfg!).results
+  const { discsBySlot, low, high } = twoFirstDiscs(['def', 'atk'], { level: 0 })
+  const sheets = [high, low].map((first) =>
+    squadSheet({
+      key,
+      members,
+      discs: wearing(discsBySlot, first),
+      stats: (member) => ({ mindscape: member === key ? 6 : 0 }),
+      settings: [conditionalEntries('Lucia', 'Lucia', null)('darkbreaker', 1)],
+    })
+  )
+  const { tag } = Norma.formulas.m6_dmg
+  const results = await search(key, sheets[1], tag, { discsBySlot })
   expect(results.map((r) => r.ids[1])).toEqual(['atk', 'def'])
   expect(results[0].value).toBeGreaterThan(results[1].value)
-  for (const [index, calc] of [high, low].entries()) {
-    const sheet = calc.withTag({ src: key, dst: key, preset: 'preset0' })
+  for (const [index, sheet] of sheets.entries()) {
     expect(sheet.compute(own.final.sheerForce).val).toBeGreaterThan(0)
-    const target = sheet
-      .listFormulas(own.listing.formulas)
-      .find((r) => r.tag.name === tag.name)!
-    expect(results[index].value).toBeCloseTo(sheet.compute(target).val)
+    expect(results[index].value).toBeCloseTo(listedScore(sheet, tag.name))
   }
 })
 
@@ -2027,83 +1967,30 @@ test('a disc that makes Evelyn Seed’s Vanguard scores with the Vanguard buffs,
   const rival = 'Soldier0Anby'
   const members = ['Seed', rival, key] as const
   await loadFormulaSheets(members, [engine.key])
-  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
-    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
-  ])
-  const option = (stat: 'atk' | 'def'): ICachedDisc => ({
-    ...disc('1', 'AstralVoice'),
-    id: stat,
-    substats: [{ key: stat, upgrades: 1 }],
-  })
-  const [low, high] = [option('def'), option('atk')]
-  discsBySlot['1'] = [low, high]
+  const { discsBySlot, low, high } = twoFirstDiscs(['def', 'atk'])
   const set = conditionalEntries('Seed', 'Seed', null)
   const view = (first: ICachedDisc, rivalAtk: number) =>
-    zzzCalculatorWithEntries([
-      ...teamData(members),
-      ...members.flatMap((member) =>
-        withMember(
-          member,
-          ...charTagMapNodeEntries({
-            ...initialCharacterData(member),
-            level: 60,
-            promotion: 5,
-            core: 6,
-          })
-        )
-      ),
-      ...withMember(rival, ownBuff.initial.atk.add(rivalAtk)),
-      ...withMember(
-        key,
-        ...wengineTagMapNodeEntries(engine),
-        ...discsToTagMapNodeEntries(
-          allDiscSlotKeys.map((slot) =>
-            slot === '1' ? first : discsBySlot[slot][0]
-          )
-        )
-      ),
-      ...withPreset(
-        'preset0',
-        set('directStrike', 1),
-        set('onslaught', 1),
-        own.common.critMode.add('avg')
-      ),
-      enemy.common.def.add(953),
-      enemy.common.unstun_.add(1),
-    ])
-  const stats = (calc: ReturnType<typeof view>, src: CharacterKey) =>
-    calc.withTag({ src, dst: src, preset: 'preset0' })
+    squadSheet({
+      key,
+      members,
+      discs: wearing(discsBySlot, first),
+      settings: [set('directStrike', 1), set('onslaught', 1)],
+      extra: withMember(rival, ownBuff.initial.atk.add(rivalAtk)),
+    })
   const initialAtk = (first: ICachedDisc, src: CharacterKey) =>
-    stats(view(first, 0), src).compute(own.initial.atk).val
+    view(first, 0).withTag({ src, dst: src }).compute(own.initial.atk).val
   // The rival's ATK lies between Evelyn's with the one disc and the other.
   const rivalAtk =
     (initialAtk(low, key) + initialAtk(high, key)) / 2 - initialAtk(low, rival)
-  const calcs = [high, low].map((first) => stats(view(first, rivalAtk), key))
-  const dmg = calcs.map((calc) => calc.compute(own.final.common_dmg_).val)
+  const sheets = [high, low].map((first) => view(first, rivalAtk))
+  const dmg = sheets.map((sheet) => sheet.compute(own.final.common_dmg_).val)
   expect(dmg[0] - dmg[1]).toBeCloseTo(0.25)
 
-  const tag = Evelyn.formulas.standardDmgInst.tag
-  const cfg = createOptimizeConfig({
-    characterKey: key,
-    calc: view(low, rivalAtk),
-    frames: [{ tag, multiplier: 1 }],
-    allowRainbow: false,
-    setFilter2: [],
-    setFilter4: [],
-    statFilters: [],
-    wengines: [engine],
-    discsBySlot,
-    numWorkers: 1,
-    numOfBuilds: 2,
-    setProgress: () => {},
-  })
-  const results = await new Solver(cfg!).results
+  const { tag } = Evelyn.formulas.standardDmgInst
+  const results = await search(key, sheets[1], tag, { discsBySlot })
   expect(results.map((r) => r.ids[1])).toEqual(['atk', 'def'])
-  for (const [index, calc] of calcs.entries())
-    expect(results[index].value).toBeCloseTo(
-      calc.compute(read(tag, undefined)).val,
-      6
-    )
+  for (const [index, sheet] of sheets.entries())
+    expect(results[index].value).toBeCloseTo(scoreOf(sheet, tag), 6)
 })
 
 // Both squad effects count once per squad: 15% DMG (disc_SwingJazz_gen.json) and
@@ -2114,9 +2001,7 @@ test('squad effects that a teammate already gives score once, as on the sheet', 
   const members = [key, teammate] as const
   const gaze: ICachedWengine = { ...engine, id: 'gaze', key: 'SpectralGaze' }
   await loadFormulaSheets(members, [engine.key, gaze.key])
-  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
-    disc(slot, slot === '5' || slot === '6' ? 'AstralVoice' : 'SwingJazz'),
-  ])
+  const discsBySlot = fourAndTwo('SwingJazz', 'AstralVoice')
   // Koleda's fourth Swing Jazz disc has no substats, the other disc has CRIT DMG
   const swing = { ...disc('1', 'SwingJazz'), id: 'swing' }
   const other: ICachedDisc = {
@@ -2125,88 +2010,60 @@ test('squad effects that a teammate already gives score once, as on the sheet', 
     substats: [{ key: 'crit_dmg_', upgrades: 5 }],
   }
   discsBySlot['1'] = [swing, other]
-  const gear = (wengine: ICachedWengine, first: ICachedDisc) => [
-    ...wengineTagMapNodeEntries(wengine),
-    ...discsToTagMapNodeEntries(
-      allDiscSlotKeys.map((slot) =>
-        slot === '1' ? first : discsBySlot[slot][0]
-      )
-    ),
-  ]
-  const view = (
-    wengine: ICachedWengine,
-    first: ICachedDisc,
-    teammateGear = gear(gaze, swing)
-  ) =>
-    zzzCalculatorWithEntries([
-      ...teamData(members),
-      ...members.flatMap((member) =>
-        withMember(
-          member,
-          ...charTagMapNodeEntries({
-            ...initialCharacterData(member),
-            level: 60,
-            promotion: 5,
-            core: 6,
-          }),
-          ...(member === key ? gear(wengine, first) : teammateGear)
-        )
-      ),
-      ...withPreset(
-        'preset0',
-        ...members.flatMap((member) => [
-          conditionalEntries('SwingJazz', member, null)('chain_or_ult', 1),
-          conditionalEntries(
-            'SpectralGaze',
-            member,
-            null
-          )('hit_aftershock_electric', 1),
-        ]),
-        own.common.critMode.add('avg')
-      ),
-      enemy.common.def.add(953),
-      enemy.common.unstun_.add(1),
-    ])
-  const onSheet = (calc: ReturnType<typeof view>) =>
-    calc.withTag({ src: key, dst: key, preset: 'preset0' })
-  const builds = [engine, gaze].flatMap((wengine) =>
-    [swing, other].map((first) => ({ wengine, first }))
+  const teammateGear = withMember(
+    teammate,
+    ...wengineTagMapNodeEntries(gaze),
+    ...discsToTagMapNodeEntries(wearing(discsBySlot))
   )
-  for (const { wengine, first } of builds) {
-    const sheet = onSheet(view(wengine, first))
+  const view = (
+    weapon: ICachedWengine,
+    first: ICachedDisc,
+    extra = teammateGear
+  ) =>
+    squadSheet({
+      key,
+      members,
+      weapon,
+      discs: wearing(discsBySlot, first),
+      settings: members.flatMap((member) => [
+        conditionalEntries('SwingJazz', member, null)('chain_or_ult', 1),
+        conditionalEntries(
+          'SpectralGaze',
+          member,
+          null
+        )('hit_aftershock_electric', 1),
+      ]),
+      extra,
+    })
+  const builds = [engine, gaze].flatMap((wengine) =>
+    [swing, other].map((first) => ({
+      wengine,
+      first,
+      sheet: view(wengine, first),
+    }))
+  )
+  // Without the teammate's gear, Koleda's own gives both
+  for (const sheet of [
+    ...builds.map(({ sheet }) => sheet),
+    view(gaze, swing, []),
+  ]) {
     expect(sheet.compute(own.final.common_dmg_).val).toBeCloseTo(0.15, 8)
     expect(sheet.compute(enemy.common.defRed_).val).toBeCloseTo(0.25, 8)
   }
-  // Without the teammate's gear, Koleda's own gives both
-  const alone = onSheet(view(gaze, swing, []))
-  expect(alone.compute(own.final.common_dmg_).val).toBeCloseTo(0.15, 8)
-  expect(alone.compute(enemy.common.defRed_).val).toBeCloseTo(0.25, 8)
 
   const tag = formulaCatalog[key]!['standardDmgInst'].dims['standardDmg']
-  const cfg = createOptimizeConfig({
-    characterKey: key,
-    calc: view(engine, swing),
-    frames: [{ tag, multiplier: 1 }],
+  const results = await search(key, builds[0].sheet, tag, {
     allowRainbow: true,
-    setFilter2: [],
-    setFilter4: [],
-    statFilters: [],
     wengines: [engine, gaze],
     discsBySlot,
-    numWorkers: 1,
     numOfBuilds: 4,
-    setProgress: () => {},
   })
-  const results = await new Solver(cfg!).results
   expect(results).toHaveLength(4)
-  for (const { wengine, first } of builds) {
+  for (const { wengine, first, sheet } of builds) {
     const result = results.find(
       ({ ids }) => ids.includes(wengine.id) && ids.includes(first.id)
     )!
-    expect(result.value).toBeCloseTo(
-      onSheet(view(wengine, first)).compute(read(tag, undefined)).val,
-      6
-    )
+    expect(result.value).toBeCloseTo(scoreOf(sheet, tag), 6)
   }
   // A second Swing Jazz adds nothing, so the CRIT DMG wins
   expect(results[0].ids).toContain('other')
@@ -2217,93 +2074,45 @@ test('squad effects that a teammate already gives score once, as on the sheet', 
 test('Dialyn’s Rock scores with the gear of the previous squad member, as on the sheet', async () => {
   const key = 'Dialyn'
   await loadFormulaSheets([key, 'Billy', 'Nicole', 'Yixuan'], [engine.key])
-  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
-    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
-  ])
-  const option = (stat: 'atk' | 'def'): ICachedDisc => ({
-    ...disc('1', 'AstralVoice'),
-    id: stat,
-    substats: [{ key: stat, upgrades: 1 }],
-  })
-  const [low, high] = [option('def'), option('atk')]
-  discsBySlot['1'] = [low, high]
-  const gear = (first: ICachedDisc) => [
-    ...wengineTagMapNodeEntries(engine),
-    ...discsToTagMapNodeEntries(
-      allDiscSlotKeys.map((slot) =>
-        slot === '1' ? first : discsBySlot[slot][0]
-      )
-    ),
-  ]
+  const { discsBySlot, low, high } = twoFirstDiscs(['def', 'atk'])
   const tag = formulaCatalog[key]!['EXSpecialAttackRock_0'].dims['standardDmg']
+  const weaponOnly = wengineTagMapNodeEntries(engine)
+  const gear = [
+    ...weaponOnly,
+    ...discsToTagMapNodeEntries(wearing(discsBySlot, high)),
+  ]
   /** Scores both builds, and checks them against the sheet */
   const solve = async (
     teammates: CharacterKey[],
-    teammateGear: ReturnType<typeof gear> = []
+    teammateGear: TagMapNodeEntries = []
   ) => {
-    const members: CharacterKey[] = [key, ...teammates]
-    const view = (first: ICachedDisc) =>
-      zzzCalculatorWithEntries([
-        ...teamData(members),
-        ...members.flatMap((member) =>
-          withMember(
-            member,
-            ...charTagMapNodeEntries({
-              ...initialCharacterData(member),
-              level: 60,
-              promotion: 5,
-              core: 6,
-            }),
-            ...(member === key
-              ? gear(first)
-              : member === 'Nicole'
-                ? []
-                : teammateGear)
-          )
-        ),
-        ...withPreset('preset0', own.common.critMode.add('avg')),
-        enemy.common.def.add(953),
-        enemy.common.unstun_.add(1),
-      ])
-    const cfg = createOptimizeConfig({
-      characterKey: key,
-      calc: view(low),
-      frames: [{ tag, multiplier: 1 }],
-      allowRainbow: false,
-      setFilter2: [],
-      setFilter4: [],
-      statFilters: [],
-      wengines: [engine],
-      discsBySlot,
-      numWorkers: 1,
-      numOfBuilds: 2,
-      setProgress: () => {},
-    })
-    const results = await new Solver(cfg!).results
+    const sheets = [high, low].map((first) =>
+      squadSheet({
+        key,
+        members: [key, ...teammates],
+        discs: wearing(discsBySlot, first),
+        extra: teammates
+          .filter((member) => member !== 'Nicole')
+          .flatMap((member) => withMember(member, ...teammateGear)),
+      })
+    )
+    const results = await search(key, sheets[1], tag, { discsBySlot })
     expect(results.map((r) => r.ids[1])).toEqual(['atk', 'def'])
-    for (const [index, first] of [high, low].entries())
-      expect(results[index].value).toBeCloseTo(
-        view(first)
-          .withTag({ src: key, dst: key, preset: 'preset0' })
-          .compute(read(tag, undefined)).val,
-        6
-      )
+    for (const [index, sheet] of sheets.entries())
+      expect(results[index].value).toBeCloseTo(scoreOf(sheet, tag), 6)
     return results[0].value
   }
   const bare = await solve(['Nicole', 'Billy'])
-  const weapon = await solve(
-    ['Nicole', 'Billy'],
-    wengineTagMapNodeEntries(engine)
-  )
-  const weaponAndDiscs = await solve(['Nicole', 'Billy'], gear(high))
+  const weapon = await solve(['Nicole', 'Billy'], weaponOnly)
+  const weaponAndDiscs = await solve(['Nicole', 'Billy'], gear)
   expect(weapon).toBeGreaterThan(bare)
   expect(weaponAndDiscs).toBeGreaterThan(weapon)
   // Nicole is Support, so with her last there is no bonus left to gear for
-  const reordered = await solve(['Billy', 'Nicole'], gear(high))
+  const reordered = await solve(['Billy', 'Nicole'], gear)
   expect(reordered).toBeLessThan(bare)
   expect(reordered).toBeCloseTo(await solve(['Billy', 'Nicole']), 6)
   // Yixuan's Sheer Force
-  expect(await solve(['Nicole', 'Yixuan'], gear(high))).toBeGreaterThan(
+  expect(await solve(['Nicole', 'Yixuan'], gear)).toBeGreaterThan(
     await solve(['Nicole', 'Yixuan'])
   )
 })
@@ -2312,169 +2121,76 @@ test('Starlight - Billy’s Ultimate at 2 Brilliant Starlight stacks scores as o
   const key = 'StarlightBilly'
   const members = [key, 'PanYinhu'] as const
   await loadFormulaSheets(members, [engine.key])
-  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
-    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
-  ])
   // Sheer Force comes from HP and ATK, so these two only differ through it
-  const option = (stat: 'hp_' | 'def_'): ICachedDisc => ({
-    ...disc('1', 'AstralVoice'),
-    id: stat,
-    substats: [{ key: stat, upgrades: 5 }],
-  })
-  discsBySlot['1'] = [option('def_'), option('hp_')]
-  const set = conditionalEntries(key, key, null)
+  const { discsBySlot, low, high } = twoFirstDiscs(['def_', 'hp_'], {}, 5)
   const view = (first: ICachedDisc, brilliantStarlight: number) =>
-    zzzCalculatorWithEntries([
-      ...teamData(members),
-      ...members.flatMap((member) =>
-        withMember(
-          member,
-          ...charTagMapNodeEntries({
-            ...initialCharacterData(member),
-            level: 60,
-            promotion: 5,
-            core: 6,
-            mindscape: member === key ? 6 : 0,
-          })
-        )
-      ),
-      ...withMember(
-        key,
-        ...wengineTagMapNodeEntries(engine),
-        ...discsToTagMapNodeEntries(
-          allDiscSlotKeys.map((slot) =>
-            slot === '1' ? first : discsBySlot[slot][0]
-          )
-        )
-      ),
-      ...withPreset(
-        'preset0',
-        set('brilliantStarlight', brilliantStarlight),
+    squadSheet({
+      key,
+      members,
+      discs: wearing(discsBySlot, first),
+      stats: (member) => ({ mindscape: member === key ? 6 : 0 }),
+      settings: [
+        conditionalEntries(
+          key,
+          key,
+          null
+        )('brilliantStarlight', brilliantStarlight),
         conditionalEntries('PanYinhu', 'PanYinhu', null)('meridian_flow', 1),
-        own.common.critMode.add('avg')
-      ),
-      enemy.common.def.add(953),
-      enemy.common.unstun_.add(1),
-    ])
+      ],
+    })
   const tag =
     formulaCatalog[key]!['UltimateStarlightKnightFlyingKick_0'].dims['sheerDmg']
-  const score = (calc: ReturnType<typeof view>) =>
-    calc
-      .withTag({ src: key, dst: key, preset: 'preset0' })
-      .compute(read(tag, undefined)).val
-  const [low, high] = discsBySlot['1']
-  const cfg = createOptimizeConfig({
-    characterKey: key,
-    calc: view(low, 2),
-    frames: [{ tag, multiplier: 1 }],
-    allowRainbow: false,
-    setFilter2: [],
-    setFilter4: [],
-    statFilters: [],
-    wengines: [engine],
-    discsBySlot,
-    numWorkers: 1,
-    numOfBuilds: 2,
-    setProgress: () => {},
-  })
-  const results = await new Solver(cfg!).results
+  const results = await search(key, view(low, 2), tag, { discsBySlot })
   expect(results.map((r) => r.ids[1])).toEqual(['hp_', 'def_'])
   for (const [index, first] of [high, low].entries()) {
-    expect(results[index].value).toBeCloseTo(score(view(first, 2)), 6)
-    expect(results[index].value).toBeGreaterThan(score(view(first, 0)))
+    const { value } = results[index]
+    expect(value).toBeCloseTo(scoreOf(view(first, 2), tag), 6)
+    expect(value).toBeGreaterThan(scoreOf(view(first, 0), tag))
   }
 })
 
 // #264: 1 ordinary Voidflare after entry leaves 2 Special and 1 ordinary.
 test('full-store Luminize scores a mixed store as the sheet does', async () => {
-  const members = ['Remielle', 'Jane', 'Yanagi'] as const
+  const key = 'Remielle'
+  const members = [key, 'Jane', 'Yanagi'] as const
   const weapon = { ...engine, key: 'OdeOfResurrectedWings' } as const
   await loadFormulaSheets(members, [weapon.key])
-  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
-    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
-  ])
-  const option = (key: 'atk' | 'def'): ICachedDisc => ({
-    ...disc('1', 'AstralVoice'),
+  const { discsBySlot, low, high } = twoFirstDiscs(['def', 'atk'], {
     level: 0,
-    id: key,
     substats: [
-      { key, upgrades: 1 },
       { key: 'crit_', upgrades: 1 },
       { key: 'crit_dmg_', upgrades: 1 },
     ],
   })
-  discsBySlot['1'] = [option('def'), option('atk')]
-  const cond = Remielle.conditionals
-  const set = conditionalEntries('Remielle', 'Remielle', null)
-  const view = (first: ICachedDisc) =>
-    zzzCalculatorWithEntries([
-      ...teamData(members),
-      ...members.flatMap((key) =>
-        withMember(
-          key,
-          ...charTagMapNodeEntries({
-            ...initialCharacterData(key),
-            level: 60,
-            promotion: 5,
-            core: 6,
-            mindscape: key === 'Remielle' ? 1 : 0,
-          })
-        )
-      ),
-      ...withMember(
-        'Remielle',
-        ...wengineTagMapNodeEntries(weapon),
-        ...discsToTagMapNodeEntries(
-          allDiscSlotKeys.map((slot) =>
-            slot === '1' ? first : discsBySlot[slot][0]
-          )
-        )
-      ),
-      ...withPreset(
-        'preset0',
+  const { storedVoidflares } = Remielle.conditionals
+  const set = conditionalEntries(key, key, null)
+  const sheets = [high, low].map((first) =>
+    squadSheet({
+      key,
+      members,
+      weapon,
+      discs: wearing(discsBySlot, first),
+      stats: (member) => ({ mindscape: member === key ? 1 : 0 }),
+      settings: [
         set('voidflareContributor', Number(getCharacterMeta('Jane').id)),
-        set(
-          cond.storedVoidflares.name,
-          cond.storedVoidflares.list.indexOf('1') + 1
-        ),
-        own.common.critMode.add('avg')
-      ),
-      enemy.common.def.add(953),
-      enemy.common.unstun_.add(1),
-    ])
+        set(storedVoidflares.name, storedVoidflares.list.indexOf('1') + 1),
+      ],
+    })
+  )
   const { formulas } = Remielle
-  const tag = formulas.basic_rainbowsEnd_fullStoreLuminize_dmg.tag
-  const [low, high] = discsBySlot['1'].map(view)
-  const cfg = createOptimizeConfig({
-    characterKey: 'Remielle',
-    calc: low,
-    frames: [{ tag, multiplier: 1 }],
-    allowRainbow: false,
-    setFilter2: [],
-    setFilter4: [],
-    statFilters: [],
+  const { tag } = formulas.basic_rainbowsEnd_fullStoreLuminize_dmg
+  const results = await search(key, sheets[1], tag, {
     wengines: [weapon],
     discsBySlot,
-    numWorkers: 1,
-    numOfBuilds: 2,
-    setProgress: () => {},
   })
-  const results = await new Solver(cfg!).results
   expect(results.map((r) => r.ids[1])).toEqual(['atk', 'def'])
-  for (const [index, calc] of [high, low].entries()) {
-    const sheet = calc.withTag({
-      src: 'Remielle',
-      dst: 'Remielle',
-      preset: 'preset0',
-    })
-    const listed = (name: string) =>
-      sheet.listFormulas(own.listing.formulas).find((r) => r.tag.name === name)
-    const target = listed(tag.name)!
-    const value = sheet.compute(target).val
+  for (const [index, sheet] of sheets.entries()) {
+    const value = listedScore(sheet, tag.name)
     // Both kinds count: more than the ordinary Voidflare alone
-    const ordinary = sheet.compute(
-      listed(formulas.basic_rainbowsEnd_luminize_dmg.name)!
-    ).val
+    const ordinary = listedScore(
+      sheet,
+      formulas.basic_rainbowsEnd_luminize_dmg.name
+    )
     expect(ordinary).toBeGreaterThan(0)
     expect(value).toBeGreaterThan(ordinary)
     expect(results[index].value).toBeCloseTo(value)
@@ -2486,65 +2202,35 @@ test('full-store Luminize scores a mixed store as the sheet does', async () => {
 // adds 6% Anomaly DMG (HakushinData c89ce79 character/1411.json:1732–1733).
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Yuzuha_MathSkill.json#L234-L255
 test('Optimize scores Yuzuha’s Mastery once on both Vortex listings during Tanuki Wish', async () => {
-  const members = ['Velina', 'Yuzuha'] as const
+  const key = 'Yuzuha'
+  const members = ['Velina', key] as const
   const weapon = { ...engine, key: 'WeepingCradle' } as const
   await loadFormulaSheets(members, [weapon.key])
-  const { discsBySlot, hp, mastery, equipped } = masteryDiscs()
-  const tag = Yuzuha.formulas.vortexDmgInst_physical.tag
+  const { discsBySlot, hp, mastery } = masteryDiscs()
+  const { tag } = Yuzuha.formulas.vortexDmgInst_physical
   for (const wish of [0, 1]) {
-    const view = (sixth: ICachedDisc) =>
-      zzzCalculatorWithEntries([
-        ...teamData(members),
-        ...members.flatMap((key) =>
-          withMember(
-            key,
-            ...charTagMapNodeEntries({
-              ...initialCharacterData(key),
-              promotion: 5,
-              core: 1,
-            })
-          )
-        ),
-        ...withMember(
-          'Yuzuha',
-          ...wengineTagMapNodeEntries(weapon),
-          ...equipped(sixth)
-        ),
-        ...withPreset(
-          'preset0',
-          own.common.critMode.add('avg'),
-          conditionalEntries('Yuzuha', 'Yuzuha', null)('tanuki_wish', wish)
-        ),
-        enemy.common.def.add(953),
-        enemy.common.unstun_.add(1),
-      ])
-    const low = view(hp)
-    const cfg = createOptimizeConfig({
-      characterKey: 'Yuzuha',
-      calc: low,
-      frames: [{ tag, multiplier: 1 }],
-      allowRainbow: false,
-      setFilter2: [],
-      setFilter4: [],
-      statFilters: [],
+    const [high, low] = [mastery, hp].map((sixth) =>
+      squadSheet({
+        key,
+        members,
+        weapon,
+        discs: wearing(discsBySlot, sixth),
+        stats: () => ({ core: 1 }),
+        settings: [conditionalEntries(key, key, null)('tanuki_wish', wish)],
+      })
+    )
+    const results = await search(key, low, tag, {
       wengines: [weapon],
       discsBySlot,
-      numWorkers: 1,
-      numOfBuilds: 2,
-      setProgress: () => {},
     })
-    const results = await new Solver(cfg!).results
     expect(results).toHaveLength(2)
     expect(results[0].value / results[1].value).toBeCloseTo(wish ? 1.06 : 1, 6)
     if (wish) expect(results[0].ids[6]).toBe(mastery.id)
-    for (const result of results) {
-      const calc = result.ids[6] === mastery.id ? view(mastery) : low
-      for (const key of members) {
-        const sheet = calc.withTag({ src: key, dst: key, preset: 'preset0' })
-        const target = sheet
-          .listFormulas(own.listing.formulas)
-          .find((r) => r.tag.name === tag.name)!
-        expect(result.value).toBeCloseTo(sheet.compute(target).val)
+    for (const { ids, value } of results) {
+      const calc = ids[6] === mastery.id ? high : low
+      for (const member of members) {
+        const sheet = calc.withTag({ src: member, dst: member })
+        expect(value).toBeCloseTo(listedScore(sheet, tag.name))
       }
     }
   }
@@ -2553,68 +2239,38 @@ test('Optimize scores Yuzuha’s Mastery once on both Vortex listings during Tan
 // Use the contributor and trigger from 3.4 Run B with synthetic 50% coverage.
 // https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891334213
 test('Optimize scores a Joyau Dore candidate like the listed Sweeping Abloom at 50% coverage', async () => {
-  const members = ['Velina', 'Roxy'] as const
+  const key = 'Velina'
+  const members = [key, 'Roxy'] as const
   const joyau = { ...engine, key: 'JoyauDore', id: 'joyau' } as const
   await loadFormulaSheets(members, [engine.key, joyau.key])
-  const discs = allDiscSlotKeys.map((slot) =>
-    disc(slot, slot <= '4' ? 'AstralVoice' : 'SwingJazz')
-  )
-  const view = (weapon: ICachedWengine) =>
-    zzzCalculatorWithEntries([
-      ...teamData(members),
-      ...members.flatMap((key) =>
-        withMember(key, ...charTagMapNodeEntries(initialCharacterData(key)))
-      ),
-      ...withMember(
-        'Velina',
-        ...wengineTagMapNodeEntries(weapon),
-        ...discsToTagMapNodeEntries(discs)
-      ),
-      ...withPreset(
-        'preset0',
-        own.common.critMode.add('avg'),
+  const discsBySlot = fourAndTwo('AstralVoice')
+  const discs = wearing(discsBySlot)
+  const set = conditionalEntries(key, key, null)
+  const [plain, sheet] = [engine, joyau].map((weapon) =>
+    squadSheet({
+      key,
+      members,
+      weapon,
+      discs,
+      stats: () => ({ promotion: 0 }),
+      settings: [
         conditionalEntries('anomaly', 'Roxy', null)('windswept', 1),
-        conditionalEntries('Velina', 'Velina', null)('windAbloom', 2),
-        conditionalEntries(
-          'Velina',
-          'Velina',
-          null
-        )('windContributor', Number(getCharacterMeta('Roxy').id)),
-        conditionalEntries('JoyauDore', 'Velina', null)('windExSpecialUsed', 2),
-        conditionalEntries('JoyauDore', 'Roxy', null)('buildupMissed', 0.5)
-      ),
-      enemy.common.def.add(953),
-      enemy.common.unstun_.add(1),
-    ])
-  const tag = Velina.formulas.windAbloomDmg.tag
-  const cfg = createOptimizeConfig({
-    characterKey: 'Velina',
-    calc: view(engine),
-    frames: [{ tag, multiplier: 1 }],
-    allowRainbow: false,
-    setFilter2: [],
-    setFilter4: [],
-    statFilters: [],
+        set('windAbloom', 2),
+        set('windContributor', Number(getCharacterMeta('Roxy').id)),
+        conditionalEntries('JoyauDore', key, null)('windExSpecialUsed', 2),
+        conditionalEntries('JoyauDore', 'Roxy', null)('buildupMissed', 0.5),
+      ],
+    })
+  )
+  const { tag } = Velina.formulas.windAbloomDmg
+  const [best] = await search(key, plain, tag, {
     wengines: [engine, joyau],
-    discsBySlot: objKeyMap(allDiscSlotKeys, (slot) =>
-      discs.filter((d) => d.slotKey === slot)
-    ),
-    numWorkers: 1,
+    discsBySlot,
     numOfBuilds: 1,
-    setProgress: () => {},
   })
-  const [best] = await new Solver(cfg!).results
   expect(best.ids).toEqual([joyau.id, ...discs.map((d) => d.id)])
-  const sheet = view(joyau).withTag({
-    src: 'Velina',
-    dst: 'Velina',
-    preset: 'preset0',
-  })
-  const target = sheet
-    .listFormulas(own.listing.formulas)
-    .find((r) => r.tag.name === tag.name)!
   expect(best.value).toBeGreaterThan(0)
-  expect(best.value).toBeCloseTo(sheet.compute(target).val, 8)
+  expect(best.value).toBeCloseTo(listedScore(sheet, tag.name), 8)
 })
 
 // 3.4 HakushinData c89ce79, character/1261.json:270-274 and 1177-1181: both hits
@@ -2632,47 +2288,18 @@ test.each([
   async ({ set, dim, name }) => {
     const key = 'Jane'
     await loadFormulaSheets([key], [engine.key])
-    const discs = allDiscSlotKeys.map((slot) =>
-      disc(slot, slot <= '4' ? set : 'SwingJazz')
-    )
-    const calc = zzzCalculatorWithEntries([
-      ...teamData([key]),
-      ...withMember(
-        key,
-        ...charTagMapNodeEntries({
-          ...initialCharacterData(key),
-          potential: 1,
-        }),
-        ...wengineTagMapNodeEntries(engine),
-        ...discsToTagMapNodeEntries(discs)
-      ),
-      ...withPreset('preset0', own.common.critMode.add('avg')),
-      enemy.common.def.add(953),
-      enemy.common.unstun_.add(1),
-    ])
-    const cfg = createOptimizeConfig({
-      characterKey: key,
-      calc,
-      frames: [{ tag: toTag({ sheet: key, name, dim })!, multiplier: 1 }],
-      allowRainbow: false,
-      setFilter2: [],
-      setFilter4: [],
-      statFilters: [],
-      wengines: [engine],
-      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) =>
-        discs.filter((d) => d.slotKey === slot)
-      ),
-      numWorkers: 1,
-      numOfBuilds: 1,
-      setProgress: () => {},
+    const discsBySlot = fourAndTwo(set)
+    const sheet = squadSheet({
+      key,
+      discs: wearing(discsBySlot),
+      stats: () => ({ promotion: 0, potential: 1 }),
     })
-    const [best] = await new Solver(cfg!).results
-    const sheet = calc.withTag({ src: key, dst: key, preset: 'preset0' })
-    const target = sheet
-      .listFormulas(own.listing.formulas)
-      .find(({ tag }) => tag.name === name && tag.q === dim)!
+    const [best] = await search(key, sheet, toTag({ sheet: key, name, dim })!, {
+      discsBySlot,
+      numOfBuilds: 1,
+    })
     expect(best.value).toBeGreaterThan(0)
-    expect(best.value).toBeCloseTo(sheet.compute(target).val, 8)
+    expect(best.value).toBeCloseTo(listedScore(sheet, name, dim), 8)
   }
 )
 
@@ -2684,66 +2311,28 @@ test.each([
   async ({ key, tag }) => {
     const members = [key, 'Burnice'] as const
     await loadFormulaSheets(members, [engine.key])
-    const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
-      disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'FreedomBlues'),
-    ])
-    const calc = zzzCalculatorWithEntries([
-      ...teamData(members),
-      ...members.flatMap((member) =>
-        withMember(
-          member,
-          ...charTagMapNodeEntries({
-            ...initialCharacterData(member),
-            level: 60,
-            promotion: 5,
-          })
-        )
-      ),
-      ...withMember(
-        key,
-        ...wengineTagMapNodeEntries(engine),
-        ...discsToTagMapNodeEntries(
-          allDiscSlotKeys.map((slot) => discsBySlot[slot][0])
-        )
-      ),
-      ...withPreset(
-        'preset0',
+    const discsBySlot = fourAndTwo('FreedomBlues')
+    const sheet = squadSheet({
+      key,
+      members,
+      discs: wearing(discsBySlot),
+      settings: [
         // Set by the teammate, for the whole squad
         conditionalEntries('anomaly', 'Burnice', null)('enemyAnomaly', 6),
         conditionalEntries('anomaly', key, null)('anomTimePassed', 3),
-        own.common.critMode.add('avg')
-      ),
-      enemy.common.def.add(953),
-      enemy.common.res_.electric.add(0.4),
-      enemy.common.res_.ice.add(0.2),
-      enemy.common.res_.fire.add(-0.2),
-      enemy.common.unstun_.add(1),
-    ])
-    const sheet = calc.withTag({
-      src: key,
-      dst: key,
-      preset: 'preset0',
+      ],
+      extra: [
+        enemy.common.res_.electric.add(0.4),
+        enemy.common.res_.ice.add(0.2),
+        enemy.common.res_.fire.add(-0.2),
+      ],
     })
-    const cfg = createOptimizeConfig({
-      characterKey: key,
-      calc,
-      frames: [{ tag, multiplier: 1 }],
-      allowRainbow: false,
-      setFilter2: [],
-      setFilter4: [],
-      statFilters: [],
-      wengines: [engine],
+    const [result] = await search(key, sheet, tag, {
       discsBySlot,
-      numWorkers: 1,
       numOfBuilds: 1,
-      setProgress: () => {},
     })
-    const [result] = await new Solver(cfg!).results
-    const target = sheet
-      .listFormulas(own.listing.formulas)
-      .find((r) => r.tag.name === tag.name)!
     expect(result.value).toBeGreaterThan(0)
-    expect(result.value).toBeCloseTo(sheet.compute(target).val, 6)
+    expect(result.value).toBeCloseTo(listedScore(sheet, tag.name), 6)
   }
 )
 
@@ -2752,80 +2341,29 @@ test.each([
 test('Windswept’s direct DMG bonuses score only direct Wind hits, as on the sheet', async () => {
   const members = ['Velina', 'Roxy', 'Billy'] as const
   await loadFormulaSheets(members, [engine.key])
-  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
-    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
-  ])
-  const view = (
-    key: (typeof members)[number],
-    windswept: boolean,
-    contaminated: number
-  ) =>
-    zzzCalculatorWithEntries([
-      ...teamData(members),
-      ...members.flatMap((member) =>
-        withMember(
-          member,
-          ...charTagMapNodeEntries({
-            ...initialCharacterData(member),
-            level: 60,
-            promotion: 5,
-          })
-        )
-      ),
-      ...withMember(
-        key,
-        ...wengineTagMapNodeEntries(engine),
-        ...discsToTagMapNodeEntries(
-          allDiscSlotKeys.map((slot) => discsBySlot[slot][0])
-        )
-      ),
-      ...withPreset(
-        'preset0',
-        ...(windswept
-          ? [conditionalEntries('anomaly', 'Velina', null)('windswept', 1)]
-          : []),
-        ...(contaminated
-          ? [
-              conditionalEntries(
-                'anomaly',
-                'Velina',
-                null
-              )('contaminatedAttribute', contaminated),
-            ]
-          : []),
-        own.common.critMode.add('avg')
-      ),
-      enemy.common.def.add(953),
-      enemy.common.unstun_.add(1),
-    ])
+  const discsBySlot = fourAndTwo('AstralVoice')
+  const set = conditionalEntries('anomaly', 'Velina', null)
   const score = async (
     key: 'Velina' | 'Billy',
     windswept: boolean,
     contaminated = 0
   ) => {
-    const tag = { Velina, Billy }[key].formulas.standardDmgInst.tag
-    const calc = view(key, windswept, contaminated)
-    const cfg = createOptimizeConfig({
-      characterKey: key,
-      calc,
-      frames: [{ tag, multiplier: 1 }],
-      allowRainbow: false,
-      setFilter2: [],
-      setFilter4: [],
-      statFilters: [],
-      wengines: [engine],
-      discsBySlot,
-      numWorkers: 1,
-      numOfBuilds: 1,
-      setProgress: () => {},
+    const { tag } = { Velina, Billy }[key].formulas.standardDmgInst
+    const sheet = squadSheet({
+      key,
+      members,
+      discs: wearing(discsBySlot),
+      settings: [
+        ...(windswept ? [set('windswept', 1)] : []),
+        ...(contaminated ? [set('contaminatedAttribute', contaminated)] : []),
+      ],
     })
-    const [result] = await new Solver(cfg!).results
-    const sheet = calc.withTag({ src: key, dst: key, preset: 'preset0' })
-    const target = sheet
-      .listFormulas(own.listing.formulas)
-      .find((r) => r.tag.name === tag.name)!
+    const [result] = await search(key, sheet, tag, {
+      discsBySlot,
+      numOfBuilds: 1,
+    })
     expect(result.value).toBeGreaterThan(0)
-    expect(result.value).toBeCloseTo(sheet.compute(target).val)
+    expect(result.value).toBeCloseTo(listedScore(sheet, tag.name))
     return result.value
   }
   // 10% Windswept + 8% Roxy, both on Velina's Wind hit only
@@ -2865,84 +2403,33 @@ test.each([
     const members = [owner, 'Piper'] as const
     const weapon = { ...engine, key: 'WeepingGemini' } as const
     await loadFormulaSheets(members, [weapon.key])
-    const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
-      disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
-    ])
-    const option = (stat: 'atk' | 'def'): ICachedDisc => ({
-      ...discsBySlot['1'][0],
-      id: stat,
-      substats: [{ key: stat, upgrades: 1 }],
-    })
-    discsBySlot['1'] = [option('def'), option('atk')]
-    const view = (first: ICachedDisc) =>
-      zzzCalculatorWithEntries([
-        ...teamData(members),
-        ...members.flatMap((member) =>
-          withMember(
-            member,
-            ...charTagMapNodeEntries({
-              ...initialCharacterData(member),
-              level: 60,
-              promotion: 5,
-              core: 6,
-              mindscape: 6,
-              potential: 1,
-            }),
-            ...(member === key
-              ? [
-                  ...wengineTagMapNodeEntries(weapon),
-                  ...discsToTagMapNodeEntries([
-                    first,
-                    ...allDiscSlotKeys
-                      .slice(1)
-                      .map((slot) => discsBySlot[slot][0]),
-                  ]),
-                ]
-              : [])
-          )
+    const { discsBySlot, low, high } = twoFirstDiscs(['def', 'atk'])
+    const sheets = [high, low].map((first) =>
+      squadSheet({
+        key,
+        members,
+        weapon,
+        discs: wearing(discsBySlot, first),
+        stats: () => ({ mindscape: 6, potential: 1 }),
+        settings: conds.map((cond) =>
+          conditionalEntries(owner, owner, null)(cond, 1)
         ),
-        ...conds.map((cond) => conditionalEntries(owner, owner, null)(cond, 1)),
-        own.common.critMode.add('avg'),
-        enemy.common.def.add(953),
-        enemy.common.res_.fire.add(0.2),
-        enemy.common.unstun_.add(1),
-      ])
+        extra: [enemy.common.res_.fire.add(0.2)],
+      })
+    )
     const scores = new Set<number>()
     for (const name of hits) {
-      const cfg = createOptimizeConfig({
-        characterKey: key,
-        calc: view(option('def')),
-        frames: [
-          {
-            tag: toTag({ sheet: owner, name, dim: 'anomalyDmg' })!,
-            multiplier: 1,
-          },
-        ],
-        allowRainbow: false,
-        setFilter2: [],
-        setFilter4: [],
-        statFilters: [],
+      const tag = toTag({ sheet: owner, name, dim: 'anomalyDmg' })!
+      const results = await search(key, sheets[1], tag, {
         wengines: [weapon],
         discsBySlot,
-        numWorkers: 1,
-        numOfBuilds: 2,
-        setProgress: () => {},
       })
-      const results = await new Solver(cfg!).results
       expect(results.map(({ ids }) => ids[1])).toEqual(['atk', 'def'])
-      for (const [index, stat] of (['atk', 'def'] as const).entries()) {
-        const sheet = view(option(stat)).withTag({
-          src: key,
-          dst: key,
-          preset: 'preset0',
-        })
-        const target = sheet
-          .listFormulas(own.listing.formulas)
-          .find(({ tag }) => tag.name === name)!
-        const { val } = sheet.compute(target)
-        expect(val).toBeGreaterThan(0)
-        expect(results[index].value).toBeCloseTo(val, 6)
-        scores.add(val)
+      for (const [index, sheet] of sheets.entries()) {
+        const value = listedScore(sheet, name)
+        expect(value).toBeGreaterThan(0)
+        expect(results[index].value).toBeCloseTo(value, 6)
+        scores.add(value)
       }
     }
     expect(scores.size).toBe(2 * hits.length)

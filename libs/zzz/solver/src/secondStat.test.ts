@@ -6,15 +6,10 @@ import {
   StatFilterTagToTag,
 } from '@genshin-optimizer/zzz/db'
 import { Read, type Tag } from '@genshin-optimizer/zzz/formula'
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
-import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import {
-  type BuildSolver,
-  type BuildSolverArgs,
-  createBuildSolver,
-  type SolvedBuild,
-} from './index'
+import { beforeAll, expect, test, vi } from 'vitest'
+import type { BuildSolverArgs, SolvedBuild } from './index'
 import type { OptimizeRequest } from './request'
+import { solverPerTest } from './solverTestUtils'
 import {
   allBuilds,
   engine,
@@ -68,20 +63,13 @@ beforeAll(loadSquadSheets)
 const idOf = ({ wengineId, discIds }: SolvedBuild) =>
   [wengineId, ...allDiscSlotKeys.map((slot) => discIds[slot])].join()
 
-let solver: BuildSolver
-beforeEach(() => {
-  vi.stubGlobal('Worker', SolverWorker)
-  solver = createBuildSolver()
-})
-afterEach(() => {
-  solver.cancel()
-  vi.unstubAllGlobals()
-})
+const solver = solverPerTest()
 
 const search = (
   args: Partial<BuildSolverArgs>,
   onProgress: (progress: Progress) => void = () => {}
-) => solver.findBuilds({ ...searchArgs(), numOfBuilds: 5, ...args }, onProgress)
+) =>
+  solver().findBuilds({ ...searchArgs(), numOfBuilds: 5, ...args }, onProgress)
 
 /**
  * The best builds in the order to expect: hits that agree in 9 digits deal the
@@ -338,12 +326,12 @@ test('shows one progress for both steps, with the best hit', async () => {
 test('checks which limits rule out every build as without a second stat', async () => {
   const statFilters = [limit(def, 700), limit(anomProf, 99999)]
   const args = { ...searchArgs(), statFilters, numOfBuilds: 5 }
-  const without = await solver.checkLimits(args)
+  const without = await solver().checkLimits(args)
   expect(without?.map(({ blocks }) => blocks)).toEqual([false, true])
   // The page passes the arguments of its search.
   const query = { ...args, secondStat: anomProf }
-  await expect(solver.findBuilds(query, () => {})).resolves.toEqual([])
-  await expect(solver.checkLimits(query)).resolves.toEqual(without)
+  await expect(solver().findBuilds(query, () => {})).resolves.toEqual([])
+  await expect(solver().checkLimits(query)).resolves.toEqual(without)
 }, 60000)
 
 /** A worker that only answers when a test says so. */
@@ -406,7 +394,7 @@ test('stopping the first step keeps what it found, in order, without the second'
     last = progress
   })
   await step(1, 30)
-  solver.stop()
+  solver().stop()
   expect(stops).toEqual([1])
   await step(1, 40, [ties[2], ties[0], ties[1], lower[0]])
   expect((await found).map(idOf)).toEqual(
@@ -425,7 +413,7 @@ test('stopping between the steps counts as stopped too', async () => {
   })
   // The first step ends before it hears about the stop.
   await step(1, 40)
-  solver.stop()
+  solver().stop()
   await step(1, 100, ties)
   expect(await found).toHaveLength(3)
   expect(requests).toHaveLength(1)
@@ -441,7 +429,7 @@ test('stopping the second step keeps what both found', async () => {
   })
   await step(1, 100, ties)
   await step(2, 10)
-  solver.stop()
+  solver().stop()
   expect(stops).toEqual([2])
   await step(2, 20, [most])
   expect((await found).map(idOf)).toEqual(
@@ -455,7 +443,7 @@ test('cancelling the second step gives nothing', async () => {
   const found = search({ secondStat: anomProf, numOfBuilds: 3 })
   await step(1, 100, known().ties)
   await step(2, 10)
-  solver.cancel()
+  solver().cancel()
   await expect(found).rejects.toThrow()
   expect(requests).toHaveLength(2)
 })

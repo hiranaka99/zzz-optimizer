@@ -1,31 +1,26 @@
 import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
 import {
   type Calculator,
-  charTagMapNodeEntries,
   conditionalEntries,
-  discsToTagMapNodeEntries,
   enemy,
-  type FormulaRef,
   loadFormulaSheets,
   ownBuff,
   Read,
   type Tag,
   teamData,
   toTag,
-  wengineTagMapNodeEntries,
-  withMember,
   withPreset,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
 import type { BuildSolverArgs } from './index'
 import { smallInventory } from './smallInventoryTestUtils'
+import { wornBy } from './solverTestUtils'
 
 // Soukaku's gear, scored by the hit of a teammate. Her initial ATK adds to the
 // ATK of the squad up to a cap, and so does a set to its DMG.
 export const support = 'Soukaku'
-export const dealer = 'Ellen'
+const dealer = 'Ellen'
 export const engine = { ...maxedDevWengine('BashfulDemon'), id: 'engine' }
 /** One that doesn't change what the squad deals as much */
 export const otherEngine = { ...maxedDevWengine('WeepingCradle'), id: 'other' }
@@ -46,14 +41,6 @@ export const { discsBySlot, allBuilds } = smallInventory({
   set: 'AstralVoice',
 })
 
-const maxed = (key: typeof support | typeof dealer) =>
-  charTagMapNodeEntries({
-    ...initialCharacterData(key),
-    level: 60,
-    promotion: 5,
-    core: 6,
-  })
-
 /**
  * The squad with these discs on Soukaku.
  * @param on Whether the conditionals of her buffs are on
@@ -67,18 +54,8 @@ export const squad = (
 ) =>
   zzzCalculatorWithEntries([
     ...teamData([dealer, support]),
-    ...withMember(
-      dealer,
-      ...maxed(dealer),
-      ...wengineTagMapNodeEntries(dealerEngine),
-      ...discsToTagMapNodeEntries(allBuilds[0])
-    ),
-    ...withMember(
-      support,
-      ...maxed(support),
-      ...wengineTagMapNodeEntries(wengine),
-      ...discsToTagMapNodeEntries(discs)
-    ),
+    ...wornBy(dealer, dealerEngine, allBuilds[0]),
+    ...wornBy(support, wengine, discs),
     ownBuff.common.critMode.add('avg'),
     ...(on
       ? withPreset(
@@ -97,7 +74,7 @@ export const squad = (
   ]).withTag({ src: support, dst: support, preset: 'preset0' })
 
 export const hit = (name: string): Tag => ({
-  ...toTag({ sheet: dealer, name, dim: 'standardDmg' } as FormulaRef)!,
+  ...toTag({ sheet: dealer, name, dim: 'standardDmg' })!,
   // Otherwise the solver takes the Agent whose gear changes.
   src: dealer,
   dst: dealer,

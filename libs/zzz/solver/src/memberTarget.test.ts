@@ -1,13 +1,9 @@
 import { allDiscSlotKeys, type DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import { own } from '@genshin-optimizer/zzz/formula'
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
-import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import {
-  type BuildSolver,
-  type BuildSolverArgs,
-  createBuildSolver,
-} from './index'
+import { beforeAll, expect, test } from 'vitest'
+import type { BuildSolverArgs } from './index'
+import { solverPerTest } from './solverTestUtils'
 import {
   allBuilds,
   atkCap,
@@ -20,15 +16,7 @@ import {
 
 beforeAll(loadSquadSheets)
 
-let solver: BuildSolver
-beforeEach(() => {
-  vi.stubGlobal('Worker', SolverWorker)
-  solver = createBuildSolver()
-})
-afterEach(() => {
-  solver.cancel()
-  vi.unstubAllGlobals()
-})
+const solver = solverPerTest()
 
 // Enough to get past the ones that deal the same.
 const numOfBuilds = 100
@@ -68,7 +56,7 @@ async function findBest(
   args: Partial<BuildSolverArgs>,
   expected: typeof builds
 ) {
-  const found = await solver.findBuilds({ ...query, ...args }, () => {})
+  const found = await solver().findBuilds({ ...query, ...args }, () => {})
   expect(found).toHaveLength(numOfBuilds)
   const byIds = new Map(builds.map((build) => [build.ids, build]))
   return found.map(({ discIds, value }, i) => {

@@ -1,12 +1,9 @@
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys, type DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
 import {
-  charTagMapNodeEntries,
   conditionalEntries,
-  discsToTagMapNodeEntries,
   enemy,
   type FormulaRef,
   loadFormulaSheets,
@@ -14,35 +11,20 @@ import {
   Read,
   teamData,
   toTag,
-  wengineTagMapNodeEntries,
-  withMember,
   withPreset,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
-import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import {
-  type BuildSolver,
-  type BuildSolverArgs,
-  createBuildSolver,
-  type TargetFrame,
-} from './index'
+import { beforeAll, expect, test } from 'vitest'
+import type { BuildSolverArgs, TargetFrame } from './index'
 import { smallInventory } from './smallInventoryTestUtils'
+import { solverPerTest, wornBy } from './solverTestUtils'
 
 const key = 'Anby'
 const engine = { ...maxedDevWengine('DemaraBatteryMarkII'), id: 'engine' }
 
 beforeAll(() => loadFormulaSheets([key], [engine.key]))
 
-let solver: BuildSolver
-beforeEach(() => {
-  vi.stubGlobal('Worker', SolverWorker)
-  solver = createBuildSolver()
-})
-afterEach(() => {
-  solver.cancel()
-  vi.unstubAllGlobals()
-})
+const solver = solverPerTest()
 
 const { discsBySlot, allBuilds } = smallInventory({
   dmg: 'electric_dmg_',
@@ -53,17 +35,7 @@ const { discsBySlot, allBuilds } = smallInventory({
 const sheet = (discs: ICachedDisc[]) =>
   zzzCalculatorWithEntries([
     ...teamData([key]),
-    ...withMember(
-      key,
-      ...charTagMapNodeEntries({
-        ...initialCharacterData(key),
-        level: 60,
-        promotion: 5,
-        core: 6,
-      }),
-      ...wengineTagMapNodeEntries(engine),
-      ...discsToTagMapNodeEntries(discs)
-    ),
+    ...wornBy(key, engine, discs),
     ownBuff.common.critMode.add('avg'),
     ...withPreset(
       'preset0',
@@ -169,7 +141,7 @@ test.each<[string, Counts, single: keyof Counts]>([
   'finds the best of every possible build for %s',
   async (_, counts, single) => {
     const search = (allowRainbow: boolean) =>
-      solver.findBuilds(
+      solver().findBuilds(
         { ...query, target: frames(counts), allowRainbow },
         () => {}
       )
@@ -193,7 +165,7 @@ test.each<[string, Counts, single: keyof Counts]>([
 test('hits share the settings of the first preset, unless one names its own', async () => {
   const [worn] = allBuilds
   const search = async (target: TargetFrame[]) => {
-    const [{ value }] = await solver.findBuilds(
+    const [{ value }] = await solver().findBuilds(
       {
         ...query,
         target,
@@ -224,7 +196,7 @@ test('says what each hit adds to the score of a build, in the order it is given'
   const other = { ...basic, multiplier: 2, preset: 'preset1' as const }
   const target = [basic, ultimate, anomaly, other]
   const search = (hitFrames?: BuildSolverArgs['hitFrames']) =>
-    solver.findBuilds({ ...query, target, hitFrames }, () => {})
+    solver().findBuilds({ ...query, target, hitFrames }, () => {})
   const builds = await search([anomaly, undefined, other, basic, ultimate])
   expect(builds).toHaveLength(5)
   for (const { discIds, value, hitValues } of builds) {
