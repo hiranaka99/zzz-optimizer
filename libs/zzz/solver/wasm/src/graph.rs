@@ -62,40 +62,52 @@ impl Literal {
     }
 }
 
+// Match ergonomics borrow each variant's operands with the mutability
+// of the node. Keep the two slice views in sync when adding operations.
+macro_rules! operands {
+    ($node:expr) => {
+        match $node {
+            Self::Text(_) | Self::Undefined | Self::Const(_) | Self::Read(_) => &mut [],
+            Self::Min(args)
+            | Self::Max(args)
+            | Self::Sum(args)
+            | Self::Prod(args)
+            | Self::Lookup(args, _) => args,
+            Self::Subscript(args, _) => args,
+            Self::SumFrac(args) => args,
+            Self::Threshold(args) | Self::Match(args) => args,
+        }
+    };
+}
+
+fn remap(indices: &mut [usize], ids: &[usize]) {
+    for index in indices {
+        *index = ids[*index];
+    }
+}
+
 impl Node {
     pub(crate) fn inputs(&self) -> &[usize] {
-        match self {
-            Self::Text(_) | Self::Undefined | Self::Const(_) | Self::Read(_) => &[],
-            Self::Min(args) | Self::Max(args) | Self::Sum(args) | Self::Prod(args) => args,
-            Self::Subscript(args, _) => args,
-            Self::Lookup(args, _) => args,
-            Self::SumFrac(args) => args,
-            Self::Threshold(args) | Self::Match(args) => args,
-        }
+        operands!(self)
     }
 
-    pub(crate) fn inputs_mut(&mut self) -> &mut [usize] {
-        match self {
-            Self::Text(_) | Self::Undefined | Self::Const(_) | Self::Read(_) => &mut [],
-            Self::Min(args) | Self::Max(args) | Self::Sum(args) | Self::Prod(args) => args,
-            Self::Subscript(args, _) => args,
-            Self::Lookup(args, _) => args,
-            Self::SumFrac(args) => args,
-            Self::Threshold(args) | Self::Match(args) => args,
-        }
+    pub(crate) fn remap_inputs(&mut self, ids: &[usize]) {
+        remap(operands!(self), ids);
     }
 }
 
 impl Graph {
+    pub(crate) fn remap_roots(&mut self, ids: &[usize]) {
+        remap(&mut self.roots, ids);
+    }
+
     /// Grouped preparation may remove identities, but cannot move constants
     /// or flatten operations across the chosen arithmetic boundaries.
     pub(crate) fn specialize(&mut self, slots: &crate::bounds::SlotRanges) {
         self.fold(slots);
         let mut ids = Vec::with_capacity(self.nodes.len());
         for mut node in std::mem::take(&mut self.nodes) {
-            for arg in node.inputs_mut() {
-                *arg = ids[*arg]
-            }
+            node.remap_inputs(&ids);
             let unit = if matches!(node, Node::Sum(_)) { 0. } else { 1. };
             if let Node::Sum(args) | Node::Prod(args) = &mut node {
                 args.retain(|&id| !matches!(self.nodes[id], Node::Const(x) if x == unit));
@@ -110,9 +122,7 @@ impl Graph {
             ids.push(self.nodes.len());
             self.nodes.push(node);
         }
-        for root in &mut self.roots {
-            *root = ids[*root]
-        }
+        self.remap_roots(&ids);
         self.compact();
     }
 
@@ -122,9 +132,7 @@ impl Graph {
     pub(crate) fn simplify(&mut self) {
         let mut ids = Vec::new();
         for mut node in std::mem::take(&mut self.nodes) {
-            for arg in node.inputs_mut() {
-                *arg = ids[*arg];
-            }
+            node.remap_inputs(&ids);
             if matches!(node, Node::Sum(_) | Node::Prod(_)) {
                 let mut flat = vec![];
                 for &id in node.inputs() {
@@ -148,15 +156,11 @@ impl Graph {
             ids.push(self.nodes.len());
             self.nodes.push(node);
         }
-        for root in &mut self.roots {
-            *root = ids[*root];
-        }
+        self.remap_roots(&ids);
 
         ids.clear();
         for mut node in std::mem::take(&mut self.nodes) {
-            for arg in node.inputs_mut() {
-                *arg = ids[*arg];
-            }
+            node.remap_inputs(&ids);
             let sum = matches!(node, Node::Sum(_));
             if let Node::Sum(args) | Node::Prod(args) = &mut node {
                 let unit = if sum { 0. } else { 1. };
@@ -190,9 +194,7 @@ impl Graph {
             ids.push(self.nodes.len());
             self.nodes.push(node);
         }
-        for root in &mut self.roots {
-            *root = ids[*root];
-        }
+        self.remap_roots(&ids);
         self.compact();
     }
 
@@ -217,9 +219,7 @@ impl Graph {
             if !live[i] {
                 continue;
             }
-            for arg in node.inputs_mut() {
-                *arg = ids[*arg]
-            }
+            node.remap_inputs(&ids);
             let key = match &node {
                 Node::Const(x) => x.to_bits(),
                 Node::Read(k) => *k as u64,
@@ -235,9 +235,7 @@ impl Graph {
                 self.nodes.push(node)
             }
         }
-        for root in &mut self.roots {
-            *root = ids[*root]
-        }
+        self.remap_roots(&ids);
     }
 }
 

@@ -317,3 +317,46 @@ fn delayed_donations_and_cutoffs_match_the_exhaustive_peak() {
         assert_eq!(state.builds(), expected);
     }
 }
+
+#[test]
+fn varying_numeric_tables_distribute_work_only_when_indices_are_safe() {
+    use zzz_search::Literal::Number;
+    let input = |middle: f64| Search {
+        candidates: vec![vec![vec![0.], vec![middle], vec![2.]]],
+        graph: Graph {
+            nodes: vec![
+                Node::Read(0),
+                Node::Subscript([0], vec![Number(1.), Number(3.), Number(2.)]),
+            ],
+            roots: vec![1],
+        },
+        top_n: 3,
+        minimum: vec![f64::NEG_INFINITY],
+        set_keys: vec![],
+    };
+    let mut state = CoordinatorState::prepare(input(1.)).unwrap();
+    assert_eq!(state.set_workers(3), 3);
+    for id in 0..3 {
+        let mut worker = WorkerState::init(state.init_payload().clone());
+        worker.add_work(state.next_assignment(id).unwrap());
+        state.on_worker_progress(id, worker.step_slice(1));
+    }
+    assert_eq!(
+        state.builds().iter().map(|b| b.ids[0]).collect::<Vec<_>>(),
+        [1, 2, 0]
+    );
+
+    // Integral endpoints alone do not rule out an undefined middle cell.
+    for index in [0.5, 3.] {
+        let mut state = CoordinatorState::prepare(input(index)).unwrap();
+        assert_eq!(state.set_workers(3), 1);
+        let mut worker = WorkerState::init(state.init_payload().clone());
+        worker.add_work(state.next_assignment(0).unwrap());
+        state.on_worker_progress(0, worker.step_slice(3));
+        assert_eq!(
+            state.builds().iter().map(|b| b.ids[0]).collect::<Vec<_>>(),
+            [0, 1, 2]
+        );
+        assert!(state.builds()[1].value.is_nan());
+    }
+}

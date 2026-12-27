@@ -5,6 +5,7 @@ use crate::{Build, Node, Search, Work, bounds::Range, budget::Budgets, product::
 pub(crate) struct Engines {
     copies: Vec<Vec<usize>>,
     pub choices: Vec<Choice>,
+    pub may_score_nan: bool,
     pub template: crate::Assignment,
     pub prepared: Option<crate::grouped::Prepared>,
 }
@@ -43,6 +44,7 @@ impl Engines {
         Ok(Self {
             copies,
             choices: vec![],
+            may_score_nan: false,
             template: Default::default(),
             prepared: None,
         })
@@ -87,6 +89,7 @@ impl Engines {
             if upper < search.minimum[0] {
                 continue;
             }
+            self.may_score_nan |= hi.is_nan();
             self.choices.push(Choice { id, upper, count });
         }
         self.choices

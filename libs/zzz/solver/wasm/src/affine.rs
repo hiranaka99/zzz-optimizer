@@ -94,6 +94,10 @@ pub(crate) fn project(search: &mut Search) -> bool {
             _ => true,
         }
     });
+    // Even swapping Read + Const changes rounding after flattening.
+    if !changed {
+        return false;
+    }
     let mut columns = std::collections::HashMap::new();
     let mut ids = vec![0; graph.nodes.len()];
     for (i, mut node) in std::mem::take(&mut graph.nodes).into_iter().enumerate() {
@@ -136,15 +140,11 @@ pub(crate) fn project(search: &mut Search) -> bool {
                 }
             };
         } else {
-            for arg in node.inputs_mut() {
-                *arg = ids[*arg];
-            }
+            node.remap_inputs(&ids);
         }
         ids[i] = graph.nodes.len();
         graph.nodes.push(node);
     }
-    for root in &mut graph.roots {
-        *root = ids[*root];
-    }
-    changed
+    graph.remap_roots(&ids);
+    true
 }

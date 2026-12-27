@@ -16,14 +16,20 @@ pub struct SetRules {
     pub rainbow: bool,
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub(crate) struct ListId(usize);
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub(crate) struct GraphId(usize);
+
 #[derive(Clone, Serialize, Deserialize)]
 pub(crate) struct Group {
-    lists: [usize; 7],
+    lists: [ListId; 7],
     pub count: u64,
     pub upper: f64,
     // A stolen subtree references rows in the original normalized group.
     pub subwork: Option<Work>,
-    graph: usize,
+    graph: GraphId,
     different: Option<[usize; 2]>,
 }
 
@@ -33,7 +39,23 @@ pub(crate) struct Tables {
     sets: Vec<Vec<usize>>,
     pub shared: bool,
     graphs: Vec<Graph>,
-    original: Vec<usize>,
+    original: Vec<ListId>,
+}
+
+impl std::ops::Index<ListId> for Tables {
+    type Output = Vec<usize>;
+
+    fn index(&self, id: ListId) -> &Self::Output {
+        &self.lists[id.0]
+    }
+}
+
+impl std::ops::Index<GraphId> for Tables {
+    type Output = Graph;
+
+    fn index(&self, id: GraphId) -> &Self::Output {
+        &self.graphs[id.0]
+    }
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -56,8 +78,8 @@ pub struct Assignment {
     pub(crate) cutoff: Option<f64>,
     pub(crate) work: Option<Work>,
     pub(crate) groups: Vec<Group>,
-    pub(crate) lists: Vec<(usize, Vec<usize>)>,
-    pub(crate) graphs: Vec<(usize, Graph)>,
+    pub(crate) lists: Vec<(ListId, Vec<usize>)>,
+    pub(crate) graphs: Vec<(GraphId, Graph)>,
 }
 
 impl From<Work> for Assignment {
@@ -135,15 +157,12 @@ impl SetRules {
                         let different = distinct.then_some([a, b]);
                         let count =
                             eligible(&ids.map(|i| lists[i].as_slice()), different, &self.sets)?;
-                        total = total
-                            .checked_add(count)
-                            .filter(|n| *n < (1 << 53))
-                            .ok_or("Too many combinations")?;
+                        total = total.checked_add(count).ok_or("Too many combinations")?;
                         if count > 0 {
                             groups.push(Group {
-                                lists: ids,
+                                lists: ids.map(ListId),
                                 count,
-                                graph: 0,
+                                graph: GraphId(0),
                                 upper: f64::INFINITY,
                                 subwork: None,
                                 different,
@@ -220,7 +239,7 @@ fn union(search: &Search, groups: &[Group], lists: &[Vec<usize>]) -> Work {
         .map(|slot| vec![false; slot.len()])
         .collect();
     for group in groups {
-        for (i, &list) in group.lists.iter().enumerate() {
+        for (i, &ListId(list)) in group.lists.iter().enumerate() {
             if !seen[list] {
                 for &id in &lists[list] {
                     eligible[i][id] = true
@@ -304,19 +323,19 @@ pub(crate) struct GroupWorker {
     pub init: WorkerInit,
     pub pending: Vec<Group>,
     pub active: Option<Group>,
-    pub ranks: [usize; 7],
+    pub ranks: [ListId; 7],
 }
 
 impl GroupWorker {
     pub fn enqueue(&mut self, assignment: Assignment) {
         let tables = &mut self.init.tables;
-        for (id, list) in assignment.lists {
+        for (ListId(id), list) in assignment.lists {
             if id >= tables.lists.len() {
                 tables.lists.resize_with(id + 1, Vec::new);
             }
             tables.lists[id] = list;
         }
-        for (id, graph) in assignment.graphs {
+        for (GraphId(id), graph) in assignment.graphs {
             if id >= tables.graphs.len() {
                 tables.graphs.resize_with(id + 1, || Graph {
                     nodes: vec![],
@@ -330,7 +349,7 @@ impl GroupWorker {
 
     pub fn activate(&mut self, mut group: Group, search: &mut Search) -> (Work, Option<Different>) {
         self.ranks = group.lists;
-        search.graph = self.init.tables.graphs[group.graph].clone();
+        search.graph = self.init.tables[group.graph].clone();
         // The global table may include many set and selector columns
         // already folded away. Keep the hot per-prefix rows compact.
         let mut columns = Vec::new();
@@ -342,7 +361,7 @@ impl GroupWorker {
         }
         let mut slots = Vec::new();
         for (i, &list) in group.lists.iter().enumerate() {
-            let ids = &self.init.tables.lists[list];
+            let ids = &self.init.tables[list];
             let rows = &mut search.candidates[i];
             rows.resize_with(ids.len(), Vec::new);
             for (row, &id) in rows.iter_mut().zip(ids) {
@@ -355,7 +374,7 @@ impl GroupWorker {
         let different = group.different.map(|indices| Different {
             slots: indices,
             sets: indices.map(|i| {
-                self.init.tables.lists[group.lists[i]]
+                self.init.tables[group.lists[i]]
                     .iter()
                     .map(|&id| self.init.tables.sets[i - 1][id])
                     .collect()
@@ -364,7 +383,7 @@ impl GroupWorker {
         let mut work = Work { slots };
         if !self.init.tables.shared {
             let tables = &self.init.tables;
-            if group.lists.iter().any(|&i| tables.original[i] != i) {
+            if group.lists.iter().any(|&i| tables.original[i.0] != i) {
                 // Pick the first projection before a formerly varying read
                 // becomes constant due to global filtering or dominance.
                 let original = group
@@ -375,7 +394,7 @@ impl GroupWorker {
                         let ranges = self
                             .init
                             .search
-                            .slot_ranges(slot, &tables.lists[tables.original[i]]);
+                            .slot_ranges(slot, &tables[tables.original[i.0]]);
                         columns.iter().map(|&key| ranges[key]).collect()
                     })
                     .collect();
@@ -394,7 +413,7 @@ impl GroupWorker {
 
     pub fn restore(&self, ids: &mut [usize]) {
         for (id, &list) in ids.iter_mut().zip(&self.ranks) {
-            *id = self.init.tables.lists[list][*id];
+            *id = self.init.tables[list][*id];
         }
     }
 }

@@ -1,3 +1,4 @@
+import { objMap } from '@genshin-optimizer/common/util'
 import type { Progress } from '@genshin-optimizer/game-opt/solver'
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -25,6 +26,30 @@ describe.runIf(process.env['ZZZ_WASM'] === '1')(
       ts.cancel()
       rust?.cancel()
       vi.unstubAllGlobals()
+    })
+
+    test('an unsafe total can prune to a small unrestricted Search', async () => {
+      const fixture = searches['1 hit']
+      const query = {
+        ...fixture,
+        hitFrames: fixture.target,
+        allowRainbow: true,
+        discsBySlot: objMap(inventory(100), ([disc], slot) =>
+          Array.from({ length: 320 }, (_, i) => ({
+            ...disc,
+            id: `${slot}-${i}`,
+          }))
+        ),
+        wengines: Array.from({ length: 9 }, (_, i) => ({
+          ...fixture.wengines[0],
+          id: `engine-${i}`,
+        })),
+        numWorkers: 1,
+        numOfBuilds: 5,
+      }
+      const oracle = await run(ts, query)
+      expect(oracle.total).toBe(9 * 320 ** 6)
+      expect(await run(rust, query)).toStrictEqual(oracle)
     })
 
     test.each([

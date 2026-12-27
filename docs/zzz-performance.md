@@ -67,7 +67,7 @@ Remove-Item Env:ZZZ_WASM
 ```
 
 Passing a second build directory runs the same fixture in a fresh context against the
-experimental build and checks every saved build, including IDs, scores, order
+experimental build and checks every Search result, including IDs, scores, order
 and hit values. For Rust alone, set `ZZZ_WASM=1` and pass just the experimental
 build. The profiler checks for zero WASM requests before Search,
 one per Rust coordinator across repeats, and none on TypeScript. It compares

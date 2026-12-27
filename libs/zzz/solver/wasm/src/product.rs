@@ -4,6 +4,7 @@
 use crate::{
     Graph, Node, Search,
     bounds::{Range, SlotRanges},
+    grouped::ListId,
 };
 
 fn add(a: f64, b: f64) -> f64 {
@@ -24,7 +25,7 @@ struct Linear {
     offset: f64,
     terms: Vec<(usize, f64)>,
     bonuses: Vec<Bonus>,
-    maxima: std::collections::HashMap<usize, f64>,
+    maxima: std::collections::HashMap<ListId, f64>,
 }
 
 struct Bonus {
@@ -38,7 +39,7 @@ impl Linear {
         self.offset = add(self.offset, x)
     }
 
-    fn support(&mut self, search: &Search, slots: &[&[usize]], lists: Option<&[usize]>) -> f64 {
+    fn support(&mut self, search: &Search, slots: &[&[usize]], lists: Option<&[ListId]>) -> f64 {
         let mut free = [f64::NEG_INFINITY; 8];
         let mut sets = vec![[f64::NEG_INFINITY; 8]; self.bonuses.len()];
         for (slot, ids) in slots.iter().enumerate() {
@@ -357,7 +358,7 @@ impl Product {
         })
     }
 
-    pub fn upper(&mut self, search: &Search, slots: &[&[usize]], lists: Option<&[usize]>) -> f64 {
+    pub fn upper(&mut self, search: &Search, slots: &[&[usize]], lists: Option<&[ListId]>) -> f64 {
         let mut total = self.form.support(search, slots, lists);
         for env in &mut self.corrections {
             let high = env.high.min(env.t.support(search, slots, lists));

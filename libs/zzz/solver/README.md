@@ -153,13 +153,17 @@ request a donation from the busiest worker. A worker can give up pending
 groups, split branches or an unvisited suffix of a live traversal. A stolen
 subtree retains its original group so the receiving worker reconstructs the
 same arithmetic before narrowing the rows. Raised cutoffs prune queued,
-deferred and active work. Equal bounds stay eligible. If the score bound
-admits NaN, one traversal preserves JavaScript insertion order.
+deferred and active work. Equal bounds stay eligible. The coordinator checks
+the score bounds for each W-Engine configuration and the reachable cells of
+integer-indexed tables. If NaN is still possible, one traversal preserves
+JavaScript insertion order.
 
 Children check a six-millisecond deadline between bounded chunks and yield
 to control messages. The coordinator reports progress at 50 ms intervals
-and sends a final snapshot on completion or Stop. Stop freezes assignments
-and collects each started child's last scores. Children still loading
+and sends a final snapshot on completion or Stop. During compilation, Stop
+reports zero progress and returns immediately. The next Search shares the
+pending compilation or retries if it failed. After preparation, Stop freezes
+assignments and collects each started child's last scores. Children still loading
 rejoin the pool only after acknowledging Stop. Cancel and replacement
 terminate the coordinator and its children.
 The coordinator caches the compiled module, tags child messages by Search
@@ -176,9 +180,10 @@ keeps string IDs in inventory order and sends numeric columns and a detached
 graph to the Rust coordinator. The Postcard encoding in `src/wasm/codec.ts`
 follows the Rust field and variant order and preserves f64 bits. Keep both
 ends in sync when changing `Search`, `SetRules`, `Node`, `Progress` or `Build`.
-Worker initialization, assignments and updates travel as transferable buffers
-between Rust instances. The coordinator shares the compiled module by
-structured clone. No shared memory or special hosting headers are required.
+The coordinator transfers assignment and update buffers between workers.
+It uses structured cloning to share the compiled module and copy the same
+initialization buffer to each child. No shared memory or special hosting
+headers are required.
 
 ## Benchmarking whole searches (#756)
 

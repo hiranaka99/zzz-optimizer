@@ -43,33 +43,23 @@ impl CoordinatorState {
     ) -> Result<Self, &'static str> {
         Self::validate(&search)?;
         let (init, assignment, total) = rules.prepare(search, shared, None)?;
-        let remaining = assignment.groups.iter().map(|g| g.count).sum();
-        Ok(Self {
-            schedule: Schedule::default(),
-            init,
-            pending: (remaining > 0).then_some(assignment),
-            engines: None,
-            best: vec![],
-            worker_bests: Default::default(),
-            progress: Progress {
-                remaining,
-                skipped: total - remaining,
-                total,
-                ..Default::default()
-            },
-        })
+        Self::new(init, assignment, total, None)
     }
 
-    pub fn prepare_with_basis(mut search: Search, shared: bool) -> Result<Self, &'static str> {
+    pub fn prepare_with_basis(search: Search, shared: bool) -> Result<Self, &'static str> {
         Self::validate(&search)?;
+        let (init, assignment, total) = Self::unrestricted(search, shared)?;
+        Self::new(init, assignment, total, None)
+    }
+
+    fn unrestricted(
+        mut search: Search,
+        shared: bool,
+    ) -> Result<(WorkerInit, Assignment, u64), &'static str> {
         let total = search
             .candidates
             .iter()
-            .try_fold(1u64, |count, slot| {
-                count
-                    .checked_mul(slot.len() as u64)
-                    .filter(|n| *n < (1 << 53))
-            })
+            .try_fold(1u64, |count, slot| count.checked_mul(slot.len() as u64))
             .ok_or("Too many combinations")?;
         let mut pending = (total > 0).then(|| Work {
             slots: search
@@ -101,21 +91,11 @@ impl CoordinatorState {
                 pending = None;
             }
         }
-        let remaining = pending.as_ref().map_or(0, Work::count);
-        Ok(Self {
-            schedule: Schedule::default(),
-            init: search.into(),
-            pending: pending.map(Into::into),
-            engines: None,
-            best: vec![],
-            worker_bests: Default::default(),
-            progress: Progress {
-                remaining,
-                skipped: total - remaining,
-                total,
-                ..Default::default()
-            },
-        })
+        Ok((
+            search.into(),
+            pending.map(Assignment::from).unwrap_or_default(),
+            total,
+        ))
     }
 
     /// Original first-slot ranks by configuration. Equal copies share one
@@ -128,59 +108,63 @@ impl CoordinatorState {
         Self::validate(&search)?;
         let single = groups.len() == 1;
         let mut engines = Engines::new(&search, groups)?;
+        // A single configuration uses the ordinary scoring basis, even
+        // when there are multiple copies. Only distinct choices are deferred.
+        let copies = search.candidates[0].len() as u64;
         if single {
-            // With a single configuration TS uses the ordinary scoring
-            // basis, even when the inventory contains multiple copies.
-            let copies = search.candidates[0].len() as u64;
             search.candidates[0].truncate(1);
-            let mut state = match rules {
-                Some(rules) => Self::prepare_grouped(search, rules, false)?,
-                None => Self::prepare(search)?,
-            };
-            let p = &mut state.progress;
-            p.total = p
-                .total
-                .checked_mul(copies)
-                .filter(|n| *n < (1 << 53))
-                .ok_or("Too many combinations")?;
-            p.skipped = p.total - p.remaining;
-            state.engines = Some(engines);
-            return Ok(state);
         }
-        if let Some(rules) = rules {
-            let (init, assignment, total) = rules.prepare(search, true, Some(&mut engines))?;
-            engines.template = assignment;
-            let remaining = engines.choices.iter().map(|c| c.count).sum();
-            return Ok(Self {
-                schedule: Schedule::default(),
-                init,
-                pending: None,
-                engines: Some(engines),
-                best: vec![],
-                worker_bests: Default::default(),
-                progress: Progress {
-                    total,
-                    remaining,
-                    skipped: total - remaining,
-                    ..Default::default()
-                },
-            });
+        let (init, assignment, total) = match rules {
+            Some(rules) => rules.prepare(search, !single, (!single).then_some(&mut engines))?,
+            None => Self::unrestricted(search, !single)?,
+        };
+        if single {
+            let total = total.checked_mul(copies).ok_or("Too many combinations")?;
+            return Self::new(init, assignment, total, Some(engines));
         }
-        let mut state = Self::prepare_with_basis(search, true)?;
-        let template = state.pending.take().unwrap_or_default();
-        if let Some(work) = &template.work {
+        if let Some(work) = &assignment.work {
             engines.bound(
-                &state.init.search,
+                &init.search,
                 work,
                 work.count() / work.slots[0].len() as u64,
             );
-            let remaining = engines.choices.iter().map(|choice| choice.count).sum();
-            state.progress.remaining = remaining;
-            state.progress.skipped = state.progress.total - remaining;
         }
-        engines.template = template;
-        state.engines = Some(engines);
-        Ok(state)
+        engines.template = assignment;
+        Self::new(init, Assignment::default(), total, Some(engines))
+    }
+
+    fn new(
+        init: WorkerInit,
+        pending: Assignment,
+        total: u64,
+        engines: Option<Engines>,
+    ) -> Result<Self, &'static str> {
+        let count = pending.count();
+        let deferred: u64 = engines
+            .iter()
+            .flat_map(|e| &e.choices)
+            .map(|c| c.count)
+            .sum();
+        let remaining = count + deferred;
+        // Match Game-opt: only the post-pruning counter used to detect
+        // completion must be a safe integer in JavaScript.
+        if remaining >= 1 << 53 {
+            return Err("Too many combinations");
+        }
+        Ok(Self {
+            init,
+            schedule: Schedule::default(),
+            pending: (count > 0).then_some(pending),
+            engines,
+            best: vec![],
+            worker_bests: Default::default(),
+            progress: Progress {
+                remaining,
+                skipped: total - remaining,
+                total,
+                ..Default::default()
+            },
+        })
     }
 
     pub fn cutoff(&self) -> f64 {
@@ -198,24 +182,14 @@ impl CoordinatorState {
 
     pub fn set_workers(&mut self, count: usize) -> usize {
         let mut count = self.progress.remaining.min(count as u64) as usize;
-        if count > 1 {
-            // Unordered JS insertion cannot be merged from independently
-            // truncated lists. As in WorkerState::open, keep one traversal
-            // when the score may be NaN.
-            let search = &self.init.search;
-            let ranges = search
-                .candidates
-                .iter()
-                .enumerate()
-                .map(|(slot, rows)| search.slot_ranges(slot, &(0..rows.len()).collect::<Vec<_>>()))
-                .collect();
-            let mut bounds = vec![crate::bounds::Range::UNKNOWN; search.graph.nodes.len()];
-            search
-                .graph
-                .bounds(&ranges, &mut bounds, &crate::budget::Budgets::new(search));
-            if bounds[search.graph.roots[0]].hi.is_nan() {
-                count = 1;
-            }
+        // A varying table index can become fixed for each engine.
+        // Unordered JS insertion cannot merge independently truncated lists.
+        let ordered_choices = self
+            .engines
+            .as_ref()
+            .is_some_and(|e| !e.choices.is_empty() && !e.may_score_nan);
+        if count > 1 && !ordered_choices && self.init.search.may_score_nan() {
+            count = 1;
         }
         self.schedule.workers.resize_with(count, Seat::default);
         count

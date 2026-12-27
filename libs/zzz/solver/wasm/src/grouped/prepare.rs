@@ -1,4 +1,4 @@
-use super::{Assignment, Group, Tables, eligible, union};
+use super::{Assignment, GraphId, Group, ListId, Tables, eligible, union};
 use crate::{
     Graph, Node, Search, Work,
     bounds::{Range, SlotRanges},
@@ -10,19 +10,19 @@ use std::collections::HashMap;
 
 /// A bucket may participate in many groups with different active stats.
 struct Bucket {
-    list: usize,
+    list: ListId,
     ranges: Vec<Range>,
-    pruned: HashMap<Dominance, usize>,
+    pruned: HashMap<Dominance, ListId>,
 }
 
 impl Tables {
-    fn subset(&mut self, list: usize, kept: Vec<usize>) -> usize {
-        if kept.len() == self.lists[list].len() {
+    fn subset(&mut self, list: ListId, kept: Vec<usize>) -> ListId {
+        if kept.len() == self[list].len() {
             return list;
         }
-        self.original.push(self.original[list]);
+        self.original.push(self.original[list.0]);
         self.lists.push(kept);
-        self.lists.len() - 1
+        ListId(self.lists.len() - 1)
     }
 }
 
@@ -46,11 +46,11 @@ impl Prepared {
             search.filter(&mut candidates, &mut global.clone(), f64::NEG_INFINITY);
         }
         let mut buckets: Vec<Option<Bucket>> = (0..tables.lists.len()).map(|_| None).collect();
-        tables.original = (0..tables.lists.len()).collect();
+        tables.original = (0..tables.lists.len()).map(ListId).collect();
         for group in groups.iter() {
             for (slot, &list) in group.lists.iter().enumerate() {
-                buckets[list].get_or_insert_with(|| {
-                    let ids = &tables.lists[list];
+                buckets[list.0].get_or_insert_with(|| {
+                    let ids = &tables[list];
                     let kept = ids
                         .iter()
                         .copied()
@@ -104,7 +104,7 @@ impl Prepared {
         for group in groups.iter_mut() {
             let mut ids = group
                 .lists
-                .map(|i| tables.lists[self.buckets[i].as_ref().unwrap().list].as_slice());
+                .map(|i| tables[self.buckets[i.0].as_ref().unwrap().list].as_slice());
             ids[0] = &ids[0][..1];
             group.count = eligible(&ids, group.different, &tables.sets)?;
             count += group.count;
@@ -130,7 +130,7 @@ impl Prepared {
             base.specialize(&global);
             let bucket = buckets[0].as_mut().unwrap();
             bucket.ranges.clone_from(&global[0]);
-            bucket.list = tables.subset(0, vec![choice.id]);
+            bucket.list = tables.subset(ListId(0), vec![choice.id]);
             cache.counts.clear();
         }
 
@@ -141,21 +141,15 @@ impl Prepared {
         let mut values = Vec::new();
         for group in groups.iter_mut() {
             for (slot, &list) in group.lists.iter().enumerate() {
-                slots[slot].copy_from_slice(&buckets[list].as_ref().unwrap().ranges);
+                slots[slot].copy_from_slice(&buckets[list.0].as_ref().unwrap().ranges);
             }
             group.graph =
                 cache.specialize(&base, &global, &slots, &self.keys, group.different, tables);
-            let graph = &tables.graphs[group.graph];
+            let graph = &tables[group.graph];
             values.resize(graph.nodes.len(), Range::UNKNOWN);
             graph.bounds(&slots, &mut values, &Default::default());
             let score = values[graph.roots[0]];
-            if graph
-                .roots
-                .iter()
-                .zip(&search.minimum)
-                .skip(1)
-                .any(|(&id, &min)| values[id].hi < min)
-            {
+            if graph.violates_limits(&values, &search.minimum) {
                 group.count = 0;
                 continue;
             }
@@ -176,8 +170,8 @@ impl Prepared {
                 Product::new(graph, &global, &values)
             });
             if let Some(product) = product {
-                let ids = group.lists.map(|i| buckets[i].as_ref().unwrap().list);
-                let items = ids.map(|i| tables.lists[i].as_slice());
+                let ids = group.lists.map(|i| buckets[i.0].as_ref().unwrap().list);
+                let items = ids.map(|i| tables[i].as_slice());
                 group.upper = group.upper.min(product.upper(search, &items, Some(&ids)));
             }
             if tables.shared && group.upper < cutoff {
@@ -185,18 +179,18 @@ impl Prepared {
                 continue;
             }
             for (slot, list) in group.lists.iter_mut().enumerate() {
-                let bucket = buckets[*list].as_mut().unwrap();
+                let bucket = buckets[list.0].as_mut().unwrap();
                 *list = bucket.list;
                 if group.different.is_some_and(|pair| pair.contains(&slot))
-                    || tables.lists[*list].len() <= search.top_n
+                    || tables[*list].len() <= search.top_n
                 {
                     continue;
                 }
-                if let Some(proof) = &cache.proofs[group.graph] {
+                if let Some(proof) = &cache.proofs[group.graph.0] {
                     if let Some(&cached) = bucket.pruned.get(proof) {
                         *list = cached;
                     } else {
-                        let mut kept = tables.lists[bucket.list].clone();
+                        let mut kept = tables[bucket.list].clone();
                         proof.prune(&mut kept, &search.candidates[slot], search.top_n);
                         *list = tables.subset(bucket.list, kept);
                         bucket.pruned.insert(proof.clone(), *list);
@@ -204,7 +198,7 @@ impl Prepared {
                 }
             }
             group.count = eligible(
-                &group.lists.map(|id| tables.lists[id].as_slice()),
+                &group.lists.map(|id| tables[id].as_slice()),
                 group.different,
                 &tables.sets,
             )
@@ -232,24 +226,23 @@ impl Prepared {
         let mut graphs = std::collections::BTreeSet::new();
         for group in &assignment.groups {
             graphs.insert(group.graph);
-            lists.extend(group.lists.into_iter().filter(|&i| i >= self.initial_lists));
+            lists.extend(
+                group
+                    .lists
+                    .into_iter()
+                    .filter(|&i| i.0 >= self.initial_lists),
+            );
         }
-        assignment.lists = lists
-            .into_iter()
-            .map(|i| (i, tables.lists[i].clone()))
-            .collect();
-        assignment.graphs = graphs
-            .into_iter()
-            .map(|i| (i, tables.graphs[i].clone()))
-            .collect();
+        assignment.lists = lists.into_iter().map(|i| (i, tables[i].clone())).collect();
+        assignment.graphs = graphs.into_iter().map(|i| (i, tables[i].clone())).collect();
     }
 }
 
 #[derive(Default)]
 struct Plans {
     union: SlotRanges,
-    counts: HashMap<Vec<(u8, u8)>, usize>,
-    graphs: HashMap<Vec<u8>, usize>,
+    counts: HashMap<Vec<(u8, u8)>, GraphId>,
+    graphs: HashMap<Vec<u8>, GraphId>,
     proofs: Vec<Option<Dominance>>,
 }
 impl Plans {
@@ -261,7 +254,7 @@ impl Plans {
         keys: &[usize],
         different: Option<[usize; 2]>,
         tables: &mut Tables,
-    ) -> usize {
+    ) -> GraphId {
         // A set can contribute at most once across a distinct pair, even
         // when both lists contain it. Keep ordinary stats wide so the same
         // proof applies to every allocation with these count endpoints.
@@ -311,7 +304,7 @@ impl Plans {
                     .then(|| graph.dominance(&values, global[0].len())),
             );
             tables.graphs.push(graph);
-            tables.graphs.len() - 1
+            GraphId(tables.graphs.len() - 1)
         });
         self.counts.insert(counts, id);
         id

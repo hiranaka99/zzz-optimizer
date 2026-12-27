@@ -1,24 +1,14 @@
+mod common;
+
 use zzz_search::{Build, CoordinatorState, Graph, Node, Search, SetRules, WorkerState};
 
 fn run(search: Search, rules: SetRules, total: u64) -> (Vec<Build>, u64) {
     let mut coordinator = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
-    let mut worker = WorkerState::init(coordinator.init_payload().clone());
-    while let Some(work) = coordinator.next_assignment(0) {
-        worker.add_work(work);
-        loop {
-            let update = worker.step_slice(7);
-            let idle = update.idle;
-            coordinator.on_worker_progress(0, update);
-            if idle {
-                break;
-            }
-        }
-    }
-    let p = coordinator.progress();
-    assert_eq!(p.total, total);
-    assert_eq!(p.remaining, 0);
-    assert_eq!(p.computed + p.skipped, total);
-    (coordinator.builds().to_vec(), p.skipped)
+    common::finish(&mut coordinator, total, 7);
+    (
+        coordinator.builds().to_vec(),
+        coordinator.progress().skipped,
+    )
 }
 
 fn inventory(sets: &[Vec<usize>], top_n: usize) -> Search {
@@ -176,19 +166,7 @@ fn preparation_filters_limits_and_reuses_a_bucket_under_opposite_set_bonuses() {
     // Two infeasible choices, one dominated item in the first group.
     assert_eq!(coordinator.progress().total, 6);
     assert!(coordinator.progress().skipped >= 3);
-    let mut worker = WorkerState::init(coordinator.init_payload().clone());
-    while let Some(assignment) = coordinator.next_assignment(0) {
-        worker.add_work(assignment);
-        loop {
-            let update = worker.step_slice(1);
-            let idle = update.idle;
-            coordinator.on_worker_progress(0, update);
-            if idle {
-                break;
-            }
-        }
-    }
-    assert_eq!(coordinator.progress().remaining, 0);
+    common::finish(&mut coordinator, 6, 1);
     assert_eq!(
         coordinator.builds(),
         [Build {

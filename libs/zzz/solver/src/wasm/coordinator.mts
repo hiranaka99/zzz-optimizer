@@ -74,10 +74,22 @@ onmessage = async ({ data }: MessageEvent<OptimizeRequest | StopRequest>) => {
   let loading = true
   try {
     stop = () => {
-      compiled = undefined
+      postMessage({
+        ty: 'progress',
+        total: 0,
+        remaining: 0,
+        computed: 0,
+        skipped: 0,
+        failed: 0,
+      })
       finish({ ty: 'result', builds: [] })
     }
-    const module = await (compiled ??= compile())
+    // A stopped Search can leave a compilation in flight. Share it on
+    // reuse, but allow another attempt if that compilation fails.
+    const module = await (compiled ??= compile().catch((error) => {
+      compiled = undefined
+      throw error
+    }))
     if (done) return
     const { wasm, read, write } = instantiate(module)
     loading = false

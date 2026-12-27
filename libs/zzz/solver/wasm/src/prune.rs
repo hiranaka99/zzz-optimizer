@@ -9,15 +9,20 @@ impl Work {
     }
 }
 
+impl crate::Graph {
+    pub(crate) fn violates_limits(&self, values: &[Range], minimum: &[f64]) -> bool {
+        self.roots
+            .iter()
+            .zip(minimum)
+            .skip(1)
+            .any(|(&id, &min)| values[id].hi < min)
+    }
+}
+
 impl Search {
     pub(crate) fn feasible(&self, values: &[Range], cutoff: f64) -> bool {
-        let roots = &self.graph.roots;
-        values[roots[0]].hi.partial_cmp(&cutoff) != Some(std::cmp::Ordering::Less)
-            && !roots
-                .iter()
-                .zip(&self.minimum)
-                .skip(1)
-                .any(|(&id, &min)| values[id].hi < min)
+        values[self.graph.roots[0]].hi.partial_cmp(&cutoff) != Some(std::cmp::Ordering::Less)
+            && !self.graph.violates_limits(values, &self.minimum)
     }
 
     /// Keep a candidate only if it can meet every active limit in combination

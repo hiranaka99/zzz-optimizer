@@ -1,3 +1,5 @@
+mod common;
+
 use zzz_search::{Build, CoordinatorState, Graph, Node, Search, WorkerState};
 
 fn search(engines: Vec<Vec<f64>>, discs: Vec<Vec<f64>>, nodes: Vec<Node>) -> Search {
@@ -15,25 +17,6 @@ fn search(engines: Vec<Vec<f64>>, discs: Vec<Vec<f64>>, nodes: Vec<Node>) -> Sea
     }
 }
 
-fn finish(state: &mut CoordinatorState, total: u64) {
-    let mut worker = WorkerState::init(state.init_payload().clone());
-    while let Some(work) = state.next_assignment(0) {
-        worker.add_work(work);
-        loop {
-            let update = worker.step_slice(7);
-            let idle = update.idle;
-            state.on_worker_progress(0, update);
-            let p = state.progress();
-            assert_eq!(p.computed + p.skipped + p.remaining, total);
-            if idle {
-                break;
-            }
-        }
-    }
-    assert_eq!(state.progress().total, total);
-    assert_eq!(state.progress().remaining, 0);
-}
-
 #[test]
 fn separated_copies_share_scores_and_equal_cutoffs_keep_earlier_ranks() {
     let mut input = search(
@@ -44,7 +27,7 @@ fn separated_copies_share_scores_and_equal_cutoffs_keep_earlier_ranks() {
     input.top_n = 3;
     let mut state =
         CoordinatorState::prepare_engines(input, None, vec![vec![0], vec![1, 3], vec![2]]).unwrap();
-    finish(&mut state, 4);
+    common::finish(&mut state, 4, 7);
     assert_eq!(
         state.builds(),
         [1, 2, 3].map(|id| Build {
@@ -68,7 +51,7 @@ fn competing_stats_cannot_both_supply_their_maximum_to_a_product() {
     let mut state = CoordinatorState::prepare_engines(input, None, vec![vec![0], vec![1]]).unwrap();
     // The box admits 3*3, but the first configuration has x+y = 4.
     assert_eq!(state.progress().skipped, 2);
-    finish(&mut state, 4);
+    common::finish(&mut state, 4, 7);
     assert_eq!(
         state.builds(),
         [Build {
@@ -175,7 +158,7 @@ fn different_off_slots_and_specialized_scores_survive_deferred_expansion() {
     };
     let mut state =
         CoordinatorState::prepare_engines(input, Some(rules), vec![vec![0, 2], vec![1]]).unwrap();
-    finish(&mut state, 12);
+    common::finish(&mut state, 12, 7);
     let expected = [
         (6., 0, 1, 1),
         (6., 1, 0, 0),
@@ -412,7 +395,7 @@ fn ordinary_products_use_the_final_scoring_basis_for_pruning() {
             rainbow: false,
         };
         let mut state = CoordinatorState::prepare_grouped(input, rules, false).unwrap();
-        finish(&mut state, if competing { 2 } else { 4 });
+        common::finish(&mut state, if competing { 2 } else { 4 }, 7);
         if competing {
             assert_eq!(state.progress().computed, 0);
         } else {
@@ -482,7 +465,7 @@ fn the_selected_configuration_can_expose_a_product_behind_a_branch() {
     input.minimum[0] = 5.;
     let mut state = CoordinatorState::prepare_engines(input, None, vec![vec![0], vec![1]]).unwrap();
     assert_eq!(state.progress().skipped, 2);
-    finish(&mut state, 4);
+    common::finish(&mut state, 4, 7);
     assert_eq!(state.builds()[0].ids, [1, 0, 0, 0, 0, 0, 0]);
 }
 
@@ -504,6 +487,6 @@ fn a_global_limit_counts_ineligible_discs_before_any_configuration_is_requested(
     let mut state =
         CoordinatorState::prepare_engines(input, Some(rules), vec![vec![0], vec![1]]).unwrap();
     assert_eq!(state.progress().skipped, 2);
-    finish(&mut state, 4);
+    common::finish(&mut state, 4, 7);
     assert_eq!(state.builds()[0].ids, [0, 1, 0, 0, 0, 0, 0]);
 }

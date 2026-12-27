@@ -1,3 +1,5 @@
+mod common;
+
 use zzz_search::{Build, CoordinatorState, Graph, Node, Search, WorkerState};
 
 #[test]
@@ -56,23 +58,11 @@ fn run(search: Search) -> (Vec<Build>, u64) {
         .map(|s| s.len() as u64)
         .product::<u64>();
     let mut coordinator = CoordinatorState::prepare(search).unwrap();
-    let mut worker = WorkerState::init(coordinator.init_payload().clone());
-    while let Some(work) = coordinator.next_assignment(0) {
-        worker.add_work(work);
-        loop {
-            let update = worker.step_slice(31);
-            let idle = update.idle;
-            coordinator.on_worker_progress(0, update);
-            if idle {
-                break;
-            }
-        }
-    }
-    let p = coordinator.progress();
-    assert_eq!(p.total, count);
-    assert_eq!(p.remaining, 0);
-    assert_eq!(p.computed + p.skipped, count);
-    (coordinator.builds().to_vec(), p.skipped)
+    common::finish(&mut coordinator, count, 31);
+    (
+        coordinator.builds().to_vec(),
+        coordinator.progress().skipped,
+    )
 }
 
 #[test]
@@ -660,4 +650,34 @@ fn a_broadcast_cutoff_removes_stale_builds_even_when_all_remaining_work_is_skipp
     assert!(last.idle);
     assert_eq!(last.skipped, 729);
     assert_eq!(last.builds, Some(vec![]));
+}
+
+#[test]
+fn unchanged_affine_terms_keep_operand_order_when_a_branch_is_flattened() {
+    // x and z count the first and third choices. For u = x + 1.3,
+    // score x >= 6 ? 10.6 : (z >= 2 ? u : 0) + u as in TypeScript.
+    let (builds, _) = run(Search {
+        candidates: vec![vec![vec![1., 0.], vec![0., 0.], vec![0., 1.]]; 6],
+        graph: Graph {
+            nodes: vec![
+                Node::Read(0),
+                Node::Const(1.3),
+                Node::Sum(vec![0, 1]),
+                Node::Read(1),
+                Node::Const(2.),
+                Node::Const(0.),
+                Node::Threshold([3, 4, 2, 5]),
+                Node::Sum(vec![6, 2]),
+                Node::Const(6.),
+                Node::Const(10.6),
+                Node::Threshold([0, 8, 9, 7]),
+            ],
+            roots: vec![10],
+        },
+        top_n: 5,
+        minimum: vec![f64::NEG_INFINITY],
+        set_keys: vec![0, 1],
+    });
+    assert_eq!(builds[0].ids, [0, 0, 0, 0, 2, 2]);
+    assert_eq!(builds[0].value.to_bits(), 10.600000000000001_f64.to_bits());
 }

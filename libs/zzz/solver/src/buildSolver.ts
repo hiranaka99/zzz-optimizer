@@ -2,6 +2,7 @@ import { toPercent } from '@genshin-optimizer/common/util'
 import type { Progress } from '@genshin-optimizer/game-opt/solver'
 import { type StatFilter, StatFilterTagToTag } from '@genshin-optimizer/zzz/db'
 import { calculatorForWengines } from '@genshin-optimizer/zzz/formula'
+import { stopWhileLoading } from '@genshin-optimizer/zzz/solver/backend'
 import {
   type CreateSolverConfigArgs,
   createOptimizeRequest,
@@ -73,6 +74,7 @@ export type BuildSolver = {
 
 export function createBuildSolver(options?: SolverOptions): BuildSolver {
   const runner = new OptimizeRunner(options)
+  const canStopLoading = !!options?.experimentalBackend || stopWhileLoading
   let current: AbortController | undefined
   let stopped = false
   let stopLoading: (() => void) | undefined
@@ -125,16 +127,19 @@ export function createBuildSolver(options?: SolverOptions): BuildSolver {
     },
     findBuilds: (args, onProgress) =>
       start(async (signal) => {
-        // Stop can precede the coordinator, even on the first sheet load.
-        const loaded = await Promise.race([
-          loadSheets(args, signal),
-          new Promise<undefined>((resolve) => {
-            stopLoading = () => resolve(undefined)
-          }),
-        ])
+        const sheets = loadSheets(args, signal)
+        // The default coordinator still dispatches after loading sheets.
+        const loaded = canStopLoading
+          ? await Promise.race([
+              sheets,
+              new Promise<undefined>((resolve) => {
+                stopLoading = () => resolve(undefined)
+              }),
+            ])
+          : await sheets
         signal.throwIfAborted()
         stopLoading = undefined
-        if (!loaded || stopped) return []
+        if (!loaded || (canStopLoading && stopped)) return []
         const { target, statFilters, ...rest } = loaded
         const request = {
           ...rest,

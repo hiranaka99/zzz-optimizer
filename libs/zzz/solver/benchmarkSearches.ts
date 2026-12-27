@@ -54,27 +54,19 @@ export const fiveHits = [
   },
 ]
 
+const frames = fiveHits.map(({ ref, count }) => ({
+  tag: hit(ref.name, ref.dim),
+  multiplier: count,
+}))
+const threeHits = frames.slice(0, 3)
 const targets: Record<string, BuildSolverArgs['target']> = {
-  '1 hit': [{ tag: hit('BasicAttackFlashFreezeTrimming_2'), multiplier: 1 }],
-  '3 hits': [
-    { tag: hit('BasicAttackFlashFreezeTrimming_2'), multiplier: 12 },
-    { tag: hit('EXSpecialAttackSharknami_0'), multiplier: 4 },
-    { tag: hit('UltimateEndlessWinter_0'), multiplier: 1 },
-  ],
+  '1 hit': [{ tag: frames[0].tag, multiplier: 1 }],
+  '3 hits': threeHits,
   // In and out of the Stun window, as for hits with different Stunned states
-  '3 hits, mixed': [
-    { tag: hit('BasicAttackFlashFreezeTrimming_2'), multiplier: 12 },
-    {
-      tag: hit('EXSpecialAttackSharknami_0'),
-      multiplier: 4,
-      preset: 'preset1',
-    },
-    { tag: hit('UltimateEndlessWinter_0'), multiplier: 1 },
-  ],
-  '5 hits': fiveHits.map(({ ref, count }) => ({
-    tag: hit(ref.name, ref.dim),
-    multiplier: count,
-  })),
+  '3 hits, mixed': threeHits.map((frame, i) =>
+    i === 1 ? { ...frame, preset: 'preset1' } : frame
+  ),
+  '5 hits': frames,
 }
 
 type Search = Pick<

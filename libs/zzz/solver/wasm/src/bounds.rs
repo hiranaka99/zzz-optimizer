@@ -68,6 +68,51 @@ impl Range {
 
 pub(crate) type SlotRanges = Vec<Vec<Range>>;
 impl Search {
+    /// Scheduling only: tighter table bounds must not change which
+    /// branches fold before Pando chooses the arithmetic basis.
+    pub(crate) fn may_score_nan(&self) -> bool {
+        let slots = self
+            .candidates
+            .iter()
+            .enumerate()
+            .map(|(slot, rows)| self.slot_ranges(slot, &(0..rows.len()).collect::<Vec<_>>()))
+            .collect();
+        let mut values = vec![Range::UNKNOWN; self.graph.nodes.len()];
+        let budgets = crate::budget::Budgets::new(self);
+        let mut start = 0;
+        for (i, node) in self.graph.nodes.iter().enumerate() {
+            let Node::Subscript([x], table) = node else {
+                continue;
+            };
+            let Node::Read(key) = self.graph.nodes[*x] else {
+                continue;
+            };
+            self.graph
+                .evaluate_bounds(&slots, &mut values, &budgets, start..i);
+            start = i;
+            let index = values[*x];
+            // Fractional indices yield undefined, even between two integers.
+            if index.lo >= 0.
+                && index.hi < table.len() as f64
+                && self
+                    .candidates
+                    .iter()
+                    .flatten()
+                    .all(|row| row[key].fract() == 0.)
+            {
+                values[i] = table[index.lo as usize..=index.hi as usize]
+                    .iter()
+                    .map(|cell| Range::point(cell.number()))
+                    .reduce(Range::union)
+                    .unwrap();
+                start = i + 1;
+            }
+        }
+        self.graph
+            .evaluate_bounds(&slots, &mut values, &budgets, start..self.graph.nodes.len());
+        values[self.graph.roots[0]].hi.is_nan()
+    }
+
     pub(crate) fn ranges(&self, work: &Work) -> SlotRanges {
         work.slots
             .iter()
@@ -262,15 +307,11 @@ impl Graph {
                 }
                 _ => {}
             }
-            for arg in node.inputs_mut() {
-                *arg = ids[*arg]
-            }
+            node.remap_inputs(&ids);
             ids.push(self.nodes.len());
             self.nodes.push(node);
         }
-        for root in &mut self.roots {
-            *root = ids[*root]
-        }
+        self.remap_roots(&ids);
         changed
     }
 }

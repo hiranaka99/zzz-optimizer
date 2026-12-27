@@ -18,7 +18,12 @@ process.on('worker', (worker) => {
     }
   }
   if (fault === 'script') worker.emit('error', new Error('Child unavailable'))
+  let reported = false
   worker.prependListener('message', (data) => {
+    if (fault === 'parallel' && !reported && data.ty === 'progress') {
+      reported = true
+      observe('scored')
+    }
     if (data.ty === 'stopped') observe('stopped')
     if (fault === 'runtime') data.update = new Uint8Array()
     if (fault === 'late' && data.run > 1)
@@ -29,10 +34,21 @@ process.on('worker', (worker) => {
       })
   })
 })
+let firstCompile = true
 const compile = WebAssembly.compile
 WebAssembly.compile = async (bytes) => {
   observe('compile')
-  if (fault === 'pending') return new Promise(() => {})
+  if (firstCompile && (fault === 'pending' || fault === 'pending-failure')) {
+    firstCompile = false
+    const port = process.getBuiltinModule('node:worker_threads').parentPort!
+    // Stop must resolve before the next Search releases compilation.
+    await new Promise((resolve) => port.once('message', resolve))
+    if (fault === 'pending-failure') {
+      observe('failed')
+      throw new Error('Compilation failed after Stop')
+    }
+    await new Promise((resolve) => port.once('message', resolve))
+  }
   if (fault === 'compile') return compile(new Uint8Array())
   // A stale asset can be valid WASM with none of the required exports.
   if (fault === 'module')

@@ -47,7 +47,7 @@ impl WorkerState {
                     init,
                     active: None,
                     pending: vec![],
-                    ranks: [0; 7],
+                    ranks: Default::default(),
                 }),
             )
         };
@@ -118,6 +118,18 @@ impl WorkerState {
             self.best.retain(|b| b.value >= threshold);
             self.best_changed |= self.best.len() != old;
         }
+    }
+
+    fn start_cursor(&mut self, work: Work, ranges: SlotRanges, order: Vec<usize>) {
+        self.current = Some(Cursor::new(
+            self.different.clone(),
+            work,
+            ranges,
+            order,
+            &self.search,
+            &mut self.bounds,
+            &self.budgets,
+        ));
     }
 
     /// Probe a candidate while keeping the other slots wide. Split where
@@ -194,15 +206,7 @@ impl WorkerState {
         };
         if count <= leaf {
             order.sort_by_key(|&(i, _)| work.slots[i].len() > 1);
-            self.current = Some(Cursor::new(
-                self.different.clone(),
-                work,
-                ranges,
-                order.into_iter().map(|(i, _)| i).collect(),
-                &self.search,
-                &mut self.bounds,
-                &self.budgets,
-            ));
+            self.start_cursor(work, ranges, order.into_iter().map(|(i, _)| i).collect());
         } else {
             let slot = order[0].0;
             let size = work.slots[slot].len().div_ceil(4);
@@ -241,15 +245,7 @@ impl WorkerState {
         // JS insertion with NaN depends on traversal order, not a total
         // sort. Keep lexicographic enumeration when the score may be NaN.
         if self.bounds[self.search.graph.roots[0]].hi.is_nan() {
-            self.current = Some(Cursor::new(
-                self.different.clone(),
-                work,
-                ranges,
-                (0..self.search.candidates.len()).collect(),
-                &self.search,
-                &mut self.bounds,
-                &self.budgets,
-            ));
+            self.start_cursor(work, ranges, (0..self.search.candidates.len()).collect());
             return 1;
         }
         if count >= PRIORITIZE
@@ -267,15 +263,7 @@ impl WorkerState {
         }
         let mut order: Vec<_> = (0..work.slots.len()).collect();
         order.sort_by_key(|&i| work.slots[i].len() > 1);
-        self.current = Some(Cursor::new(
-            self.different.clone(),
-            work,
-            ranges,
-            order,
-            &self.search,
-            &mut self.bounds,
-            &self.budgets,
-        ));
+        self.start_cursor(work, ranges, order);
         1
     }
 
