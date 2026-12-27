@@ -5,6 +5,10 @@ import {
   SetConditionalContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
+  allAttributeAnomalyKeys,
+  allAttributeKeys,
+} from '@genshin-optimizer/zzz/consts'
+import {
   getTeamEnemy,
   getTeamTarget,
   type TeamEnemyStat,
@@ -128,10 +132,18 @@ describe('EnemyStatsSection', () => {
 
     // Editing the second row's Attribute moves it into the compact RES table
     // while keeping the first No-Attribute row intact.
-    const attrButtons = screen.getAllByRole('button', { name: 'No Attribute' })
+    const attrButtons = screen.getAllByRole('button', {
+      name: 'RES attribute: No attribute',
+    })
     expect(attrButtons).toHaveLength(2)
     fireEvent.click(attrButtons[1])
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Fire' }))
+    expect(screen.getAllByRole('menuitemradio')).toHaveLength(
+      allAttributeKeys.length + 1
+    )
+    expect(
+      screen.getByRole('menuitemradio', { checked: true }).textContent
+    ).toBe('No attribute')
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Fire' }))
     const fireRes = screen.getByLabelText<HTMLInputElement>('Fire RES%')
     expect(fireRes.value).toBe('0')
     setFieldValue(fireRes, '-20')
@@ -328,6 +340,10 @@ describe('EnemyStatsSection', () => {
       screen.getAllByPlaceholderText<HTMLInputElement>('Stat Value')
     expect(otherInputs.map((el) => el.value)).toEqual(['20', '10', '25', '15'])
 
+    expect(
+      screen.getByRole('button', { name: 'RES Reduction attribute: Electric' })
+    ).toBeTruthy()
+
     // Clearing the table cell promotes the identical duplicate into the table
     // and keeps its displayed value synced at 20.
     setFieldValue(screen.getByLabelText<HTMLInputElement>('Fire RES%'), '')
@@ -354,6 +370,33 @@ describe('BonusStatsSection', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: label }))
   }
 
+  it('keeps the bonus value type when clearing its attribute', async () => {
+    const { database } = await renderSection(
+      <BonusStatsSection />,
+      'Add bonus stat'
+    )
+    addStat(/^DMG Bonus%$/)
+    const open = (name: string) =>
+      fireEvent.click(screen.getByRole('button', { name }))
+    const pick = (name: string) =>
+      fireEvent.click(screen.getByRole('menuitemradio', { name }))
+    const input = screen.getByLabelText('DMG Bonus%')
+    open('DMG Bonus value type: Combat')
+    expect(screen.queryByRole('menuitemradio', { name: 'Final' })).toBeNull()
+    pick('Base')
+    open('DMG Bonus attribute: No attribute')
+    pick('Fire')
+    open('DMG Bonus attribute: Fire')
+    expect(
+      screen.getByRole('menuitemradio', { checked: true }).textContent
+    ).toBe('Fire')
+    pick('No attribute')
+    expect(screen.getByLabelText('DMG Bonus%')).toBe(input)
+    expect(
+      getTeamTarget(database.teams.get('Anby')!).settings.bonusStats[0].tag
+    ).toStrictEqual({ q: 'dmg_', qt: 'base' })
+  })
+
   it('adds a second row for the same stat without resetting the existing row', async () => {
     const { database } = await renderSection(
       <BonusStatsSection />,
@@ -371,9 +414,17 @@ describe('BonusStatsSection', () => {
     expect(both).toHaveLength(2)
     expect(both.map((el) => el.value)).toEqual(['25', '0'])
 
-    const attrButtons = screen.getAllByRole('button', { name: 'No Attribute' })
+    const attrButtons = screen.getAllByRole('button', {
+      name: 'DMG Bonus attribute: No attribute',
+    })
     fireEvent.click(attrButtons[1])
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Fire' }))
+    expect(screen.getAllByRole('menuitemradio')).toHaveLength(
+      allAttributeAnomalyKeys.length + 1
+    )
+    expect(
+      screen.getByRole('menuitemradio', { checked: true }).textContent
+    ).toBe('No attribute')
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Fire' }))
     setFieldValue(
       screen.getAllByPlaceholderText<HTMLInputElement>('Stat Value')[1],
       '15'

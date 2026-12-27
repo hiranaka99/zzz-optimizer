@@ -1,14 +1,7 @@
-import {
-  CardThemed,
-  ColorText,
-  DropdownButton,
-  NumberInputLazy,
-} from '@genshin-optimizer/common/ui'
-import { isIn } from '@genshin-optimizer/common/util'
+import { NumberInputLazy } from '@genshin-optimizer/common/ui'
 import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
-import { allAttributeKeys } from '@genshin-optimizer/zzz/consts'
-import type { EnemyStatKey, EnemyStatsTag } from '@genshin-optimizer/zzz/db'
+import type { EnemyStatsTag } from '@genshin-optimizer/zzz/db'
 import {
   enemyStatKeys,
   getTeamEnemy,
@@ -16,27 +9,19 @@ import {
   type Team,
 } from '@genshin-optimizer/zzz/db'
 import {
+  isResKey,
   useCharacterContext,
   useDatabaseContext,
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
-import type { Attribute, Tag } from '@genshin-optimizer/zzz/formula'
 import * as enemyMeta from '@genshin-optimizer/zzz/formula/meta/common/enemy'
 import { TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
-import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
-import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
-import {
-  Box,
-  CardContent,
-  IconButton,
-  InputAdornment,
-  MenuItem,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { Box, InputAdornment, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { EnemyPresetField } from './Enemy/EnemyPresetField'
 import { EnemyResTable, partitionEnemyStats } from './Enemy/EnemyResTable'
+import { StatAttributeDropdown } from './StatDropdowns'
+import { AddStatDropdown, StatEditorRow } from './StatEditorControls'
 
 const hasSeveralHits = (team: Team) => getTeamTarget(team).hits.length > 1
 
@@ -105,150 +90,38 @@ export function EnemyStatsSection() {
         />
       )}
       {otherStats.map(({ stat: { tag, value }, index }) => (
-        <EnemyStatDisplay
+        <StatEditorRow
           key={`${tag.q}:${tag.attribute}:${index}`}
-          tag={tag}
+          stat={tag.q}
           value={value}
-          setValue={(value) => setStat(tag, value, index)}
+          onChange={(value) => setStat(tag, value, index)}
+          deleteLabel="Delete Enemy Stat"
           onDelete={() => setStat(tag, null, index)}
-          setTag={(tag) => setStat(tag, value, index)}
-        />
+        >
+          <Typography>
+            <TagDisplay tag={tag} />
+          </Typography>
+          {(isResKey(tag.q) || tag.q === 'resRed_') && (
+            <StatAttributeDropdown
+              tag={tag}
+              onChange={(tag) => setStat(tag, value, index)}
+            />
+          )}
+        </StatEditorRow>
       ))}
-      <InitialStatDropdown onSelect={(q) => setStat({ q }, 0)} />
-    </Stack>
-  )
-}
-
-function InitialStatDropdown({
-  tag,
-  onSelect,
-}: {
-  tag?: Tag
-  onSelect: (key: EnemyStatKey) => void
-}) {
-  return (
-    <DropdownButton
-      variant="outlined"
-      color="inherit"
-      sx={{ alignSelf: 'flex-start', minHeight: { xs: 44, sm: 36 } }}
-      title={
-        (tag && (
+      <AddStatDropdown
+        title="Add enemy stat"
+        keys={enemyStatKeys}
+        onSelect={(q) => setStat({ q }, 0)}
+      >
+        {(q) => (
           <TagDisplay
-            tag={{ ...tag, qt: 'common', et: 'enemy', sheet: 'agg' }}
-          />
-        )) ??
-        'Add enemy stat'
-      }
-    >
-      {enemyStatKeys.map((statKey) => (
-        <MenuItem key={statKey} onClick={() => onSelect(statKey)}>
-          <TagDisplay
-            tag={{ q: statKey, qt: 'common', et: 'enemy', sheet: 'agg' }}
+            tag={{ q, qt: 'common', et: 'enemy', sheet: 'agg' }}
             showPercent
           />
-        </MenuItem>
-      ))}
-    </DropdownButton>
-  )
-}
-
-function EnemyStatDisplay({
-  tag,
-  setTag,
-  value,
-  setValue,
-  onDelete,
-}: {
-  tag: EnemyStatsTag
-  setTag: (tag: EnemyStatsTag) => void
-  value: number
-  setValue: (value: number) => void
-  onDelete: () => void
-}) {
-  const isPercent = tag.q?.endsWith('_')
-  return (
-    <CardThemed bgt="light">
-      <CardContent
-        sx={{
-          display: 'flex',
-          gap: 1,
-          justifyContent: 'space-around',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-        }}
-      >
-        <Typography>
-          <TagDisplay tag={tag} />
-        </Typography>
-        {isIn(
-          ['res_', 'resRed_', 'dazeRes_', 'anomBuildupRes_'] as const,
-          tag.q
-        ) && (
-          <AttributeDropdown
-            tag={tag}
-            setAttribute={(ele) => {
-              const { attribute, ...rest } = tag
-              setTag(ele ? { ...rest, attribute: ele } : rest)
-            }}
-          />
         )}
-        <NumberInputLazy
-          float
-          value={value}
-          sx={{ flexBasis: 150, flexGrow: 1, height: '100%' }}
-          onChange={setValue}
-          placeholder="Stat Value"
-          size="small"
-          slotProps={{
-            htmlInput: { sx: { textAlign: 'right' } },
-            input: {
-              endAdornment: (
-                <InputAdornment position="end" sx={{ ml: 0 }}>
-                  {isPercent ? '%' : undefined}{' '}
-                  <IconButton
-                    aria-label="Delete Enemy Stat"
-                    onClick={onDelete}
-                    edge="end"
-                  >
-                    <DeleteForeverIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
-      </CardContent>
-    </CardThemed>
-  )
-}
-
-function AttributeDropdown({
-  tag,
-  setAttribute,
-}: {
-  tag: EnemyStatsTag
-  setAttribute: (ele: Attribute | null) => void
-}) {
-  return (
-    <DropdownButton
-      title={
-        tag.attribute ? (
-          <AttributeName attribute={tag.attribute} />
-        ) : (
-          'No Attribute'
-        )
-      }
-      color={tag.attribute!}
-    >
-      <MenuItem onClick={() => setAttribute(null)}>No Attribute</MenuItem>
-      {allAttributeKeys.map((attr) => (
-        <MenuItem key={attr} onClick={() => setAttribute(attr)}>
-          <ColorText color={attr}>
-            <AttributeName attribute={attr} />
-          </ColorText>
-        </MenuItem>
-      ))}
-    </DropdownButton>
+      </AddStatDropdown>
+    </Stack>
   )
 }
 

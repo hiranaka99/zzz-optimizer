@@ -520,6 +520,24 @@ it('shows the value of the target on Setup and what the last edit did to it', as
   expect(tile.textContent).not.toMatch(/since the last change/)
 })
 
+it('adds and clears the attribute of a stat target without changing the target', async () => {
+  const { database } = setupAnby({})
+  const target = { sheet: 'stat', name: 'dmg_', dim: 'final' } as const
+  database.teams.setTargetHit('Anby', target)
+  await renderOptimize(database, false)
+  const ref = () => getTeamTarget(database.teams.get('Anby')!).hits[0].ref
+  const choose = (from: string, to: string) => {
+    fireEvent.click(
+      screen.getByRole('button', { name: `Hit 1 attribute: ${from}` })
+    )
+    fireEvent.click(screen.getByRole('menuitemradio', { name: to }))
+  }
+  choose('No attribute', 'Fire')
+  expect(ref()).toEqual({ ...target, attribute: 'fire' })
+  choose('Fire', 'No attribute')
+  expect(ref()).toEqual(target)
+})
+
 it('updates damage when enemy DEF and stun settings change', async () => {
   const { database } = setupAnby({})
   targetTurboVolt(database)
@@ -556,25 +574,33 @@ it.each([
     const view = await renderOptimize(database, false)
     const enemy = () =>
       within(screen.getByRole('region', { name: 'Enemy Editor' }))
-    const choose = (button: string | RegExp, item: string | RegExp) => {
-      fireEvent.click(enemy().getByRole('button', { name: button }))
-      fireEvent.click(screen.getByRole('menuitem', { name: item }))
+    const addStat = () => {
+      fireEvent.click(enemy().getByRole('button', { name: 'Add enemy stat' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: `Enemy ${label}%` }))
+    }
+    const chooseAttribute = (name: string) => {
+      fireEvent.click(
+        enemy().getByRole('button', {
+          name: `Enemy ${label} attribute: No attribute`,
+        })
+      )
+      fireEvent.click(screen.getByRole('menuitemradio', { name }))
     }
     const change = () =>
       screen
         .getByRole('group', { name: 'Target with equipped gear' })
         .textContent.match(/[+-][\d.]+%(?= since the last change$)/)?.[0]
-    choose('Add enemy stat', `Enemy ${label}%`)
+    addStat()
     // Lightning Bolt is Electric, so Fire RES leaves it alone.
-    choose('No Attribute', 'Fire')
+    chooseAttribute('Fire')
     const fireField = () =>
       enemy().getByLabelText<HTMLInputElement>(`Fire ${label}%`)
     fireEvent.change(fireField(), { target: { value: '20' } })
     fireEvent.blur(fireField())
     expect(change()).toBeUndefined()
     fireEvent.click(enemy().getByRole('button', { name: 'Remove Fire RES' }))
-    choose('Add enemy stat', `Enemy ${label}%`)
-    choose('No Attribute', 'Electric')
+    addStat()
+    chooseAttribute('Electric')
     const electricField = () =>
       enemy().getByLabelText<HTMLInputElement>(`Electric ${label}%`)
     fireEvent.change(electricField(), { target: { value: '20' } })
@@ -602,7 +628,7 @@ it.each([
     fireEvent.click(
       enemy().getByRole('button', { name: 'Remove Electric RES' })
     )
-    choose('Add enemy stat', `Enemy ${label}%`)
+    addStat()
     const allAttrField =
       enemy().getByPlaceholderText<HTMLInputElement>('Stat Value')
     fireEvent.change(allAttrField, { target: { value: '20' } })

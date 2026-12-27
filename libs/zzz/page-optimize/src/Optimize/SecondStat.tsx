@@ -11,6 +11,7 @@ import {
   type StatFilterTag,
   StatFilterTagToTag,
   statFilterStatKeys,
+  statFilterStatQtKeys,
 } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
@@ -24,8 +25,9 @@ import LowPriorityIcon from '@mui/icons-material/LowPriority'
 import { Box, CardContent, Divider, MenuItem, Typography } from '@mui/material'
 import { useContext, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { StatAttributeDropdown, ValueTypeDropdown } from '../StatDropdowns'
 import { useTargetAgent } from '../targetChoice'
-import { AttributeDropdown, QtDropdown, statLimitLabel } from './StatFilterCard'
+import { statLimitLabel } from './StatFilterCard'
 
 /**
  * The stat that decides between equally good builds of a search. Only one for
@@ -147,20 +149,15 @@ export function SecondStatCard({ agent }: { agent: CharacterKey }) {
             ))}
           </DropdownButton>
           {stat && (
-            <QtDropdown
+            <ValueTypeDropdown
+              keys={statFilterStatQtKeys}
               stat={statLimitLabel(stat)}
-              qt={stat.qt}
-              setQt={(qt) => setStat({ ...stat, qt })}
+              qt={stat.qt ?? 'final'}
+              onChange={(qt) => setStat({ ...stat, qt })}
             />
           )}
           {stat?.q === 'dmg_' && (
-            <AttributeDropdown
-              tag={stat}
-              setAttribute={(attribute) => {
-                const { attribute: _, ...rest } = stat
-                setStat(attribute ? { ...rest, attribute } : rest)
-              }}
-            />
+            <StatAttributeDropdown tag={stat} onChange={setStat} />
           )}
         </Box>
         <Typography variant="body2" color="textSecondary">

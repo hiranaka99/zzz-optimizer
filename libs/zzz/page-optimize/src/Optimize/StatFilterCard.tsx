@@ -1,16 +1,10 @@
 import {
   CardThemed,
-  ColorText,
   DropdownButton,
   NumberInputLazy,
 } from '@genshin-optimizer/common/ui'
 import { getUnitStr } from '@genshin-optimizer/common/util'
-import type { AttributeKey } from '@genshin-optimizer/zzz/consts'
-import {
-  allAttributeKeys,
-  elementalData,
-  statKeyTextMap,
-} from '@genshin-optimizer/zzz/consts'
+import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { StatFilterTag } from '@genshin-optimizer/zzz/db'
 import {
   newStatFilterTag,
@@ -25,7 +19,7 @@ import {
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
 import { getTagLabel } from '@genshin-optimizer/zzz/formula-ui'
-import { AttributeName, StatDisplay } from '@genshin-optimizer/zzz/ui/character'
+import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
@@ -43,6 +37,8 @@ import {
 } from '@mui/material'
 import { memo, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
+import { StatAttributeDropdown, ValueTypeDropdown } from '../StatDropdowns'
+import { createStatRowKey } from '../StatEditorControls'
 
 export function statLimitLabel({ q, attribute }: StatFilterTag) {
   return statKeyTextMap[getTagLabel({ q, attribute })] ?? q
@@ -74,8 +70,7 @@ export const StatFilterCard = memo(function StatFilterCard() {
     ])
   }
 
-  // Keep the row mounted when its value type or attribute changes.
-  const occurrences = new Map<string, number>()
+  const rowKey = createStatRowKey()
   return (
     <CardThemed bgt="light" sx={{ minWidth: 0, maxWidth: '100%' }}>
       <CardContent>
@@ -95,19 +90,14 @@ export const StatFilterCard = memo(function StatFilterCard() {
       <Divider />
       <CardContent>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          {statFilters.map((filter, index) => {
-            const { q } = filter.tag
-            const occurrence = occurrences.get(q) ?? 0
-            occurrences.set(q, occurrence + 1)
-            return (
-              <StatFilterItem
-                key={`${q}:${occurrence}`}
-                statFilter={filter}
-                update={(patch) => update(index, patch)}
-                remove={() => save(statFilters.filter((_, i) => i !== index))}
-              />
-            )
-          })}
+          {statFilters.map((filter, index) => (
+            <StatFilterItem
+              key={rowKey(filter.tag.q)}
+              statFilter={filter}
+              update={(patch) => update(index, patch)}
+              remove={() => save(statFilters.filter((_, i) => i !== index))}
+            />
+          ))}
           <DropdownButton
             variant="outlined"
             color="inherit"
@@ -161,18 +151,16 @@ function StatFilterItem({
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-          <QtDropdown
+          <ValueTypeDropdown
+            keys={statFilterStatQtKeys}
             stat={stat}
-            qt={tag.qt}
-            setQt={(qt) => update({ tag: { ...tag, qt } })}
+            qt={tag.qt ?? 'final'}
+            onChange={(qt) => update({ tag: { ...tag, qt } })}
           />
           {tag.q === 'dmg_' && (
-            <AttributeDropdown
+            <StatAttributeDropdown
               tag={tag}
-              setAttribute={(ele) => {
-                const { attribute, ...rest } = tag
-                update({ tag: ele ? { ...rest, attribute: ele } : rest })
-              }}
+              onChange={(tag) => update({ tag })}
             />
           )}
         </Box>
@@ -237,83 +225,5 @@ function StatFilterItem({
         </Box>
       </CardContent>
     </CardThemed>
-  )
-}
-export function AttributeDropdown({
-  tag,
-  setAttribute,
-}: {
-  tag: StatFilterTag
-  setAttribute: (ele: AttributeKey | null) => void
-}) {
-  const { t } = useTranslation('page_optimize')
-  const attribute = tag.attribute
-    ? elementalData[tag.attribute]
-    : t('statLimits.noAttribute')
-  return (
-    <DropdownButton
-      sx={{ minHeight: 44 }}
-      aria-label={t('statLimits.attribute', {
-        stat: statKeyTextMap[tag.q],
-        attribute,
-      })}
-      title={attribute}
-      color={tag.attribute}
-    >
-      <MenuItem
-        role="menuitemradio"
-        aria-checked={!tag.attribute}
-        selected={!tag.attribute}
-        onClick={() => setAttribute(null)}
-      >
-        {t('statLimits.noAttribute')}
-      </MenuItem>
-      {allAttributeKeys.map((attr) => (
-        <MenuItem
-          key={attr}
-          role="menuitemradio"
-          aria-checked={tag.attribute === attr}
-          selected={tag.attribute === attr}
-          onClick={() => setAttribute(attr)}
-        >
-          <ColorText color={attr}>
-            <AttributeName attribute={attr} />
-          </ColorText>
-        </MenuItem>
-      ))}
-    </DropdownButton>
-  )
-}
-
-export function QtDropdown({
-  qt = 'final',
-  stat,
-  setQt,
-}: {
-  qt: StatFilterTag['qt']
-  stat: string
-  setQt: (qt: (typeof statFilterStatQtKeys)[number]) => void
-}) {
-  const { t } = useTranslation('page_optimize')
-  const type = t(`statLimits.${qt}`)
-  return (
-    <DropdownButton
-      title={type}
-      sx={{ minHeight: 44 }}
-      aria-label={t('statLimits.valueType', { stat, type })}
-    >
-      {statFilterStatQtKeys.map((q) => (
-        <MenuItem
-          key={q}
-          role="menuitemradio"
-          aria-checked={qt === q}
-          onClick={() => setQt(q)}
-          selected={qt === q}
-          disabled={qt === q}
-        >
-          {t(`statLimits.${q}`)}
-        </MenuItem>
-      ))}
-    </DropdownButton>
   )
 }

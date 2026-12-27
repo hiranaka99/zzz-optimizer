@@ -1,14 +1,11 @@
 import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
-import {
-  CardThemed,
-  ColorText,
-  DropdownButton,
-  NumberInputLazy,
-  TextFieldLazy,
-} from '@genshin-optimizer/common/ui'
+import { TextFieldLazy } from '@genshin-optimizer/common/ui'
 import type { StatKey } from '@genshin-optimizer/zzz/consts'
-import { allAttributeAnomalyKeys } from '@genshin-optimizer/zzz/consts'
-import type { BonusStatKey, BonusStatTag } from '@genshin-optimizer/zzz/db'
+import {
+  allAttributeAnomalyKeys,
+  statKeyTextMap,
+} from '@genshin-optimizer/zzz/consts'
+import type { BonusStatTag } from '@genshin-optimizer/zzz/db'
 import {
   bonusStatDamageTypes,
   bonusStatKeys,
@@ -22,29 +19,27 @@ import {
   useDatabaseContext,
   useTargetSetting,
 } from '@genshin-optimizer/zzz/db-ui'
-import type { Attribute, Tag } from '@genshin-optimizer/zzz/formula'
-import { qtMap, TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
-import { AttributeName, StatDisplay } from '@genshin-optimizer/zzz/ui/character'
+import { TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
+import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
-import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
-import {
-  CardContent,
-  IconButton,
-  InputAdornment,
-  MenuItem,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { IconButton, Stack, Typography } from '@mui/material'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AfterShockToggleButton } from './AfterShockToggleButton'
 import { DmgTypeDropdown } from './DmgTypeDropdown'
+import { StatAttributeDropdown, ValueTypeDropdown } from './StatDropdowns'
+import {
+  AddStatDropdown,
+  createStatRowKey,
+  StatEditorRow,
+} from './StatEditorControls'
 
 export function BonusStatsSection() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const { key: characterKey } = useCharacterContext()!
+  const rowKey = createStatRowKey()
   const bonusStats = useTargetSetting(characterKey, 'bonusStats')
   const charMetaDesc = useDataManagerBase(
     database.charMeta,
@@ -63,7 +58,7 @@ export function BonusStatsSection() {
     <Stack spacing={1}>
       {bonusStats.map(({ tag, value, disabled }, i) => (
         <BonusStatDisplay
-          key={`${tag.q}:${tag.qt}:${tag.attribute}:${tag.damageType1}:${tag.damageType2}:${i}`}
+          key={rowKey(tag.q)}
           tag={tag}
           value={value}
           disabled={disabled}
@@ -73,15 +68,18 @@ export function BonusStatsSection() {
           toggleDisabled={() => setStat(tag, value, !disabled, i)}
         />
       ))}
-      <InitialStatDropdown
+      <AddStatDropdown
+        title="Add bonus stat"
+        keys={bonusStatKeys}
         onSelect={(q) => setStat({ q, qt: 'combat' }, 0, false)}
-      />
+      >
+        {(key) => <StatDisplay statKey={key as StatKey} showPercent />}
+      </AddStatDropdown>
       <TextFieldLazy
         label={t('bonusStatsNotesLabel')}
         placeholder={t('bonusStatsNotes')}
         slotProps={{ inputLabel: { shrink: true } }}
         value={charMetaDesc}
-        disabled={!characterKey}
         onChange={(description) =>
           database.charMeta.set(characterKey, { description })
         }
@@ -90,29 +88,6 @@ export function BonusStatsSection() {
         fullWidth
       />
     </Stack>
-  )
-}
-
-function InitialStatDropdown({
-  tag,
-  onSelect,
-}: {
-  tag?: Tag
-  onSelect: (key: BonusStatKey) => void
-}) {
-  return (
-    <DropdownButton
-      variant="outlined"
-      color="inherit"
-      sx={{ alignSelf: 'flex-start', minHeight: { xs: 44, sm: 36 } }}
-      title={(tag && <TagDisplay tag={tag} />) ?? 'Add bonus stat'}
-    >
-      {bonusStatKeys.map((statKey) => (
-        <MenuItem key={statKey} onClick={() => onSelect(statKey)}>
-          <StatDisplay statKey={statKey as StatKey} showPercent />
-        </MenuItem>
-      ))}
-    </DropdownButton>
   )
 }
 
@@ -135,138 +110,59 @@ function BonusStatDisplay({
 }) {
   const { t } = useTranslation('page_optimize')
   const titleId = useId()
-  const isPercent = tag.q.endsWith('_')
   return (
-    <CardThemed bgt="light" sx={{ opacity: disabled ? 0.4 : undefined }}>
-      <CardContent
-        sx={{
-          display: 'flex',
-          gap: 1,
-          justifyContent: 'space-around',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-        }}
+    <StatEditorRow
+      stat={tag.q}
+      value={value}
+      onChange={setValue}
+      deleteLabel="Delete Bonus Stat"
+      onDelete={onDelete}
+      disabled={disabled}
+    >
+      <IconButton
+        id={`${titleId}-enable`}
+        aria-label={t('enable')}
+        aria-labelledby={`${titleId}-enable ${titleId}`}
+        aria-pressed={!disabled}
+        onClick={toggleDisabled}
       >
-        <IconButton
-          id={`${titleId}-enable`}
-          aria-label={t('enable')}
-          aria-labelledby={`${titleId}-enable ${titleId}`}
-          aria-pressed={!disabled}
-          onClick={toggleDisabled}
-        >
-          {disabled ? <CheckBoxOutlineBlankIcon /> : <CheckBoxIcon />}
-        </IconButton>
-        <Typography id={titleId}>
-          <TagDisplay tag={tag} />
-        </Typography>
-        <QtDropdown qt={tag.qt} setQt={(qt) => setTag({ ...tag, qt })} />
-        {bonusStatsWithAttribute.includes(tag.q) && (
-          <AttributeDropdown
-            tag={tag}
-            setAttribute={(ele) => {
-              const { attribute, ...rest } = tag
-              setTag(ele ? { ...rest, attribute: ele } : rest)
-            }}
-          />
-        )}
-        {bonusStatsWithDamageType1.includes(tag.q) && (
-          <DmgTypeDropdown
-            dmgType={tag.damageType1}
-            keys={bonusStatDamageTypes}
-            setDmgType={(dmgType) => {
-              const { damageType1, ...rest } = tag
-              setTag(dmgType ? { ...rest, damageType1: dmgType } : rest)
-            }}
-          />
-        )}
-        {bonusStatsWithDamageType2.includes(tag.q) && (
-          <AfterShockToggleButton
-            isAftershock={tag.damageType2 === 'aftershock'}
-            setAftershock={(aftershock) => {
-              const { damageType2, ...rest } = tag
-              setTag(aftershock ? { ...rest, damageType2: 'aftershock' } : rest)
-            }}
-          />
-        )}
-        <NumberInputLazy
-          float
-          value={value}
-          sx={{ flexBasis: 150, flexGrow: 1, height: '100%' }}
-          onChange={setValue}
-          placeholder="Stat Value"
-          size="small"
-          slotProps={{
-            htmlInput: { sx: { textAlign: 'right' } },
-            input: {
-              endAdornment: (
-                <InputAdornment position="end" sx={{ ml: 0 }}>
-                  {isPercent ? '%' : undefined}{' '}
-                  <IconButton
-                    aria-label="Delete Bonus Stat"
-                    onClick={onDelete}
-                    edge="end"
-                  >
-                    <DeleteForeverIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ),
-            },
+        {disabled ? <CheckBoxOutlineBlankIcon /> : <CheckBoxIcon />}
+      </IconButton>
+      <Typography id={titleId}>
+        <TagDisplay tag={tag} />
+      </Typography>
+      <ValueTypeDropdown
+        keys={bonusStatQtKeys}
+        stat={statKeyTextMap[tag.q] ?? tag.q}
+        qt={tag.qt}
+        onChange={(qt) => setTag({ ...tag, qt })}
+      />
+      {bonusStatsWithAttribute.includes(tag.q) && (
+        <StatAttributeDropdown
+          tag={tag}
+          keys={allAttributeAnomalyKeys}
+          onChange={setTag}
+        />
+      )}
+      {bonusStatsWithDamageType1.includes(tag.q) && (
+        <DmgTypeDropdown
+          dmgType={tag.damageType1}
+          keys={bonusStatDamageTypes}
+          setDmgType={(dmgType) => {
+            const { damageType1, ...rest } = tag
+            setTag(dmgType ? { ...rest, damageType1: dmgType } : rest)
           }}
         />
-      </CardContent>
-    </CardThemed>
-  )
-}
-
-function AttributeDropdown({
-  tag,
-  setAttribute,
-}: {
-  tag: BonusStatTag
-  setAttribute: (ele: Attribute | null) => void
-}) {
-  return (
-    <DropdownButton
-      title={
-        tag.attribute ? (
-          <AttributeName attribute={tag.attribute} />
-        ) : (
-          'No Attribute'
-        )
-      }
-      color={tag.attribute!}
-    >
-      <MenuItem onClick={() => setAttribute(null)}>No Attribute</MenuItem>
-      {allAttributeAnomalyKeys.map((attr) => (
-        <MenuItem key={attr} onClick={() => setAttribute(attr)}>
-          <ColorText color={attr}>
-            <AttributeName attribute={attr} />
-          </ColorText>
-        </MenuItem>
-      ))}
-    </DropdownButton>
-  )
-}
-
-function QtDropdown({
-  qt,
-  setQt,
-}: {
-  qt: Tag['qt']
-  setQt: (ele: (typeof bonusStatQtKeys)[number]) => void
-}) {
-  return (
-    <DropdownButton title={qt && qtMap[qt as keyof typeof qtMap]}>
-      {bonusStatQtKeys.map((q) => (
-        <MenuItem
-          key={q}
-          onClick={() => setQt(q)}
-          selected={qt === q}
-          disabled={qt === q}
-        >
-          {qtMap[q]}
-        </MenuItem>
-      ))}
-    </DropdownButton>
+      )}
+      {bonusStatsWithDamageType2.includes(tag.q) && (
+        <AfterShockToggleButton
+          isAftershock={tag.damageType2 === 'aftershock'}
+          setAftershock={(aftershock) => {
+            const { damageType2, ...rest } = tag
+            setTag(aftershock ? { ...rest, damageType2: 'aftershock' } : rest)
+          }}
+        />
+      )}
+    </StatEditorRow>
   )
 }
