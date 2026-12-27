@@ -100,6 +100,34 @@ impl Cursor {
         }
     }
 
+    /// Give away a suffix of the outermost unfinished loop. All earlier
+    /// loops are on their last item, so the donor will never need the
+    /// removed rows (or a new suffix bound) under another prefix.
+    pub fn steal(&mut self) -> Option<Work> {
+        for d in 0..=self.depth {
+            let slot = self.order[d];
+            let end = self.work.slots[slot].len();
+            let available = end - self.positions[d];
+            if available == 0 {
+                continue;
+            }
+            let at = end - available.div_ceil(2);
+            let mut work = self.work.clone();
+            for &i in &self.order[..d] {
+                work.slots[i] = vec![self.ids[i]];
+            }
+            work.slots[slot].drain(..at);
+            let count = work.legal_count(self.different.as_ref());
+            if count == 0 || count == self.remaining {
+                return None;
+            }
+            self.remaining -= count;
+            self.work.slots[slot].truncate(at);
+            return Some(work);
+        }
+        None
+    }
+
     /// Return zero for one legal build, or the number of skipped builds.
     pub fn next(
         &mut self,

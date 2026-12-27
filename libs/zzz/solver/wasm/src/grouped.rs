@@ -21,6 +21,8 @@ pub(crate) struct Group {
     lists: [usize; 7],
     pub count: u64,
     pub upper: f64,
+    // A stolen subtree references rows in the original normalized group.
+    pub subwork: Option<Work>,
     graph: usize,
     different: Option<[usize; 2]>,
 }
@@ -54,8 +56,8 @@ pub struct Assignment {
     pub(crate) cutoff: Option<f64>,
     pub(crate) work: Option<Work>,
     pub(crate) groups: Vec<Group>,
-    lists: Vec<(usize, Vec<usize>)>,
-    graphs: Vec<(usize, Graph)>,
+    pub(crate) lists: Vec<(usize, Vec<usize>)>,
+    pub(crate) graphs: Vec<(usize, Graph)>,
 }
 
 impl From<Work> for Assignment {
@@ -143,6 +145,7 @@ impl SetRules {
                                 count,
                                 graph: 0,
                                 upper: f64::INFINITY,
+                                subwork: None,
                                 different,
                             })
                         }
@@ -300,6 +303,7 @@ impl Work {
 pub(crate) struct GroupWorker {
     pub init: WorkerInit,
     pub pending: Vec<Group>,
+    pub active: Option<Group>,
     pub ranks: [usize; 7],
 }
 
@@ -324,7 +328,7 @@ impl GroupWorker {
         self.pending.extend(assignment.groups);
     }
 
-    pub fn activate(&mut self, group: Group, search: &mut Search) -> (Work, Option<Different>) {
+    pub fn activate(&mut self, mut group: Group, search: &mut Search) -> (Work, Option<Different>) {
         self.ranks = group.lists;
         search.graph = self.init.tables.graphs[group.graph].clone();
         // The global table may include many set and selector columns
@@ -380,6 +384,11 @@ impl GroupWorker {
             }
             search.normalize(&mut work);
         }
+        // Recreate exactly the donor's basis before narrowing the rows.
+        if let Some(subwork) = group.subwork.take() {
+            work = subwork;
+        }
+        self.active = Some(group);
         (work, different)
     }
 

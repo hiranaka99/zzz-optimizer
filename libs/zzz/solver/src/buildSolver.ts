@@ -75,8 +75,10 @@ export function createBuildSolver(options?: SolverOptions): BuildSolver {
   const runner = new OptimizeRunner(options)
   let current: AbortController | undefined
   let stopped = false
+  let stopLoading: (() => void) | undefined
 
   function cancel() {
+    stopLoading = undefined
     current?.abort()
     current = undefined
     runner.terminate()
@@ -98,7 +100,10 @@ export function createBuildSolver(options?: SolverOptions): BuildSolver {
         }),
       ])
     } finally {
-      if (current === own) current = undefined
+      if (current === own) {
+        current = undefined
+        stopLoading = undefined
+      }
     }
   }
 
@@ -115,11 +120,22 @@ export function createBuildSolver(options?: SolverOptions): BuildSolver {
     cancel,
     stop() {
       stopped = true
+      stopLoading?.()
       runner.stop()
     },
     findBuilds: (args, onProgress) =>
       start(async (signal) => {
-        const { target, statFilters, ...rest } = await loadSheets(args, signal)
+        // Stop can precede the coordinator, even on the first sheet load.
+        const loaded = await Promise.race([
+          loadSheets(args, signal),
+          new Promise<undefined>((resolve) => {
+            stopLoading = () => resolve(undefined)
+          }),
+        ])
+        signal.throwIfAborted()
+        stopLoading = undefined
+        if (!loaded || stopped) return []
+        const { target, statFilters, ...rest } = loaded
         const request = {
           ...rest,
           frames: target,

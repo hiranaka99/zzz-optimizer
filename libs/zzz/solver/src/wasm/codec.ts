@@ -59,8 +59,12 @@ const operations = {
 }
 
 export function encode(request: OptimizeRequest) {
-  if (request.numWorkers !== 1)
-    throw new Error('Rust WASM currently supports one worker')
+  if (
+    !Number.isSafeInteger(request.numWorkers) ||
+    request.numWorkers < 1 ||
+    request.numWorkers > 0x7fff_ffff
+  )
+    throw new RangeError('Worker count must be a positive 32-bit integer')
   const { nodes, minimum, topN, candidates } = candidateConfig(
     request,
     () => {}

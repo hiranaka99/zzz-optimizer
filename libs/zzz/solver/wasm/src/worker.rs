@@ -45,6 +45,7 @@ impl WorkerState {
                 search,
                 Some(GroupWorker {
                     init,
+                    active: None,
                     pending: vec![],
                     ranks: [0; 7],
                 }),
@@ -78,6 +79,35 @@ impl WorkerState {
         }
         if let Some(groups) = &mut self.groups {
             groups.enqueue(assignment);
+        }
+    }
+
+    pub fn steal(&mut self) -> Option<Assignment> {
+        if let Some(groups) = &mut self.groups {
+            let count = groups.pending.len();
+            if count > 1 || (count > 0 && (self.current.is_some() || !self.pending.is_empty())) {
+                return Some(Assignment {
+                    groups: groups.pending.split_off(count / 2),
+                    ..Default::default()
+                });
+            }
+        }
+        let work = if self.pending.len() > 1 || (self.current.is_some() && !self.pending.is_empty())
+        {
+            self.pending.remove(0)
+        } else {
+            self.current.as_mut()?.steal()?
+        };
+        if let Some(groups) = &self.groups {
+            let mut group = groups.active.clone().unwrap();
+            group.count = work.legal_count(self.different.as_ref());
+            group.subwork = Some(work);
+            Some(Assignment {
+                groups: vec![group],
+                ..Default::default()
+            })
+        } else {
+            Some(work.into())
         }
     }
 
@@ -286,9 +316,18 @@ impl WorkerState {
 
     /// Bound both scoring and subdivision. A large number of discarded
     /// products must yield too, even if no build reaches the evaluator.
-    pub fn step_slice(&mut self, mut budget: usize) -> Update {
+    pub fn step_slice(&mut self, budget: usize) -> Update {
         let mut update = Update::default();
-        let mut changed = std::mem::take(&mut self.best_changed);
+        self.advance(budget, &mut update);
+        self.report(&mut update);
+        update
+    }
+
+    pub(crate) fn report(&mut self, update: &mut Update) {
+        update.builds = std::mem::take(&mut self.best_changed).then(|| self.best.clone());
+    }
+
+    pub(crate) fn advance(&mut self, mut budget: usize, update: &mut Update) {
         while budget > 0 {
             if self.current.is_none() {
                 let work = if let Some(work) = self.pending.pop() {
@@ -317,7 +356,7 @@ impl WorkerState {
                 } else {
                     break;
                 };
-                let cost = self.open(work, &mut update);
+                let cost = self.open(work, update);
                 if self.current.is_none() {
                     budget = budget.saturating_sub(cost);
                     continue;
@@ -363,7 +402,7 @@ impl WorkerState {
                     if let Some(groups) = &self.groups {
                         groups.restore(&mut self.ids[lane]);
                     }
-                    changed |= self.record(lane, value)
+                    self.best_changed |= self.record(lane, value)
                 } else {
                     update.failed += 1
                 }
@@ -372,7 +411,5 @@ impl WorkerState {
         update.idle = self.current.is_none()
             && self.pending.is_empty()
             && self.groups.as_ref().is_none_or(|g| g.pending.is_empty());
-        update.builds = changed.then(|| self.best.clone());
-        update
     }
 }

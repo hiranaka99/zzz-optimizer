@@ -3,6 +3,7 @@ use crate::{Assignment, Build, Search, SetRules, Update, Work, WorkerInit};
 
 pub struct CoordinatorState {
     init: WorkerInit,
+    schedule: Schedule,
     pending: Option<Assignment>,
     engines: Option<Engines>,
     progress: Progress,
@@ -44,6 +45,7 @@ impl CoordinatorState {
         let (init, assignment, total) = rules.prepare(search, shared, None)?;
         let remaining = assignment.groups.iter().map(|g| g.count).sum();
         Ok(Self {
+            schedule: Schedule::default(),
             init,
             pending: (remaining > 0).then_some(assignment),
             engines: None,
@@ -101,6 +103,7 @@ impl CoordinatorState {
         }
         let remaining = pending.as_ref().map_or(0, Work::count);
         Ok(Self {
+            schedule: Schedule::default(),
             init: search.into(),
             pending: pending.map(Into::into),
             engines: None,
@@ -149,6 +152,7 @@ impl CoordinatorState {
             engines.template = assignment;
             let remaining = engines.choices.iter().map(|c| c.count).sum();
             return Ok(Self {
+                schedule: Schedule::default(),
                 init,
                 pending: None,
                 engines: Some(engines),
@@ -192,11 +196,95 @@ impl CoordinatorState {
         &self.init
     }
 
-    pub fn next_assignment(&mut self, _worker: usize) -> Option<Assignment> {
+    pub fn set_workers(&mut self, count: usize) -> usize {
+        let mut count = self.progress.remaining.min(count as u64) as usize;
+        if count > 1 {
+            // Unordered JS insertion cannot be merged from independently
+            // truncated lists. As in WorkerState::open, keep one traversal
+            // when the score may be NaN.
+            let search = &self.init.search;
+            let ranges = search
+                .candidates
+                .iter()
+                .enumerate()
+                .map(|(slot, rows)| search.slot_ranges(slot, &(0..rows.len()).collect::<Vec<_>>()))
+                .collect();
+            let mut bounds = vec![crate::bounds::Range::UNKNOWN; search.graph.nodes.len()];
+            search
+                .graph
+                .bounds(&ranges, &mut bounds, &crate::budget::Budgets::new(search));
+            if bounds[search.graph.roots[0]].hi.is_nan() {
+                count = 1;
+            }
+        }
+        self.schedule.workers.resize_with(count, Seat::default);
+        count
+    }
+
+    /// Freeze dispatch while accepting the final slices already in flight.
+    pub fn stop(&mut self) {
+        self.schedule.stopped = true;
+    }
+
+    pub fn next_assignment(&mut self, worker: usize) -> Option<Assignment> {
+        if self.schedule.stopped
+            || (!self.schedule.workers.is_empty() && worker >= self.schedule.workers.len())
+        {
+            return None;
+        }
+        if let Some(seat) = self.schedule.workers.get(worker)
+            && (seat.active || seat.requested)
+        {
+            return None;
+        }
         let cutoff = self.cutoff();
-        let mut batch = self.next_batch(cutoff)?;
+        if self.schedule.queue.is_empty() {
+            let batch = self.next_batch(cutoff)?;
+            self.schedule.partition(batch);
+        }
+        let mut batch = self.schedule.queue.pop()?;
+        if let Some(plan) = self.engines.as_ref().and_then(|e| e.prepared.as_ref()) {
+            plan.attach(&mut batch, &self.init.tables);
+        }
+        if let Some(seat) = self.schedule.workers.get_mut(worker) {
+            seat.remaining = batch.count();
+            seat.active = true;
+            seat.declined = false;
+        }
         batch.cutoff = Some(cutoff);
         Some(batch)
+    }
+
+    /// At most one reply in flight per donor, and one request per idle
+    /// worker. A worker can finish before the request reaches its port.
+    pub fn request_steal(&mut self) -> Option<usize> {
+        if self.schedule.stopped {
+            return None;
+        }
+        let workers = &mut self.schedule.workers;
+        let idle = workers.iter().filter(|w| !w.active && !w.requested).count();
+        if workers.iter().filter(|w| w.requested).count() >= idle {
+            return None;
+        }
+        let (id, donor) = workers
+            .iter_mut()
+            .enumerate()
+            .filter(|(_, w)| w.remaining >= 4096 && !w.requested && !w.declined)
+            .max_by_key(|(_, w)| w.remaining)?;
+        donor.requested = true;
+        Some(id)
+    }
+
+    pub fn on_stolen_work(&mut self, worker: usize, work: Option<Assignment>) {
+        let donor = &mut self.schedule.workers[worker];
+        donor.requested = false;
+        donor.declined = work.is_none();
+        if let Some(batch) = work {
+            donor.remaining -= batch.count();
+            self.schedule.queue.push(batch);
+            self.schedule
+                .prune(&self.init.search, self.cutoff(), &mut self.progress);
+        }
     }
 
     fn next_batch(&mut self, cutoff: f64) -> Option<Assignment> {
@@ -231,12 +319,18 @@ impl CoordinatorState {
     }
 
     pub fn on_worker_progress(&mut self, worker: usize, update: Update) {
+        if let Some(seat) = self.schedule.workers.get_mut(worker) {
+            seat.remaining -= update.computed + update.skipped;
+            seat.active = !update.idle;
+            seat.declined = false;
+        }
         let p = &mut self.progress;
         p.computed += update.computed;
         p.failed += update.failed;
         p.skipped += update.skipped;
         p.remaining -= update.computed + update.skipped;
         if let Some(builds) = update.builds {
+            let old = self.cutoff();
             let top_n = self.init.search.top_n;
             let builds = match &self.engines {
                 Some(engines) => engines.restore(builds, top_n),
@@ -250,6 +344,11 @@ impl CoordinatorState {
                 crate::engines::rank(&mut self.best, top_n);
             }
             let cutoff = self.cutoff();
+            if cutoff <= old {
+                return;
+            }
+            self.schedule
+                .prune(&self.init.search, cutoff, &mut self.progress);
             if let Some(engines) = &mut self.engines {
                 let n = engines.choices.partition_point(|c| c.upper < cutoff);
                 for choice in engines.choices.drain(..n) {
@@ -266,5 +365,99 @@ impl CoordinatorState {
 
     pub fn progress(&self) -> &Progress {
         &self.progress
+    }
+}
+
+impl Assignment {
+    fn count(&self) -> u64 {
+        self.work
+            .as_ref()
+            .map_or_else(|| self.groups.iter().map(|g| g.count).sum(), Work::count)
+    }
+}
+
+#[derive(Default)]
+struct Seat {
+    active: bool,
+    remaining: u64,
+    requested: bool,
+    declined: bool,
+}
+
+#[derive(Default)]
+struct Schedule {
+    stopped: bool,
+    workers: Vec<Seat>,
+    queue: Vec<Assignment>,
+}
+
+impl Schedule {
+    fn prune(&mut self, search: &Search, cutoff: f64, progress: &mut Progress) {
+        self.queue.retain_mut(|a| {
+            if let Some(work) = &a.work {
+                let mut bounds = vec![crate::bounds::Range::UNKNOWN; search.graph.nodes.len()];
+                search.graph.bounds(
+                    &search.ranges(work),
+                    &mut bounds,
+                    &crate::budget::Budgets::new(search),
+                );
+                if !search.feasible(&bounds, cutoff) {
+                    let count = work.count();
+                    progress.skipped += count;
+                    progress.remaining -= count;
+                    return false;
+                }
+                return true;
+            }
+            a.groups.retain(|group| {
+                if group.upper < cutoff {
+                    progress.skipped += group.count;
+                    progress.remaining -= group.count;
+                    false
+                } else {
+                    true
+                }
+            });
+            !a.groups.is_empty()
+        });
+    }
+
+    fn partition(&mut self, batch: Assignment) {
+        if self.workers.len() > 1 && !batch.groups.is_empty() {
+            let size = batch.groups.len().div_ceil(self.workers.len() * 8);
+            for groups in batch.groups.chunks(size) {
+                self.queue.push(Assignment {
+                    groups: groups.to_vec(),
+                    ..Default::default()
+                });
+            }
+            return;
+        }
+        self.queue.push(batch);
+        while self.queue.len() < self.workers.len() {
+            let Some(work) = self
+                .queue
+                .iter_mut()
+                .filter_map(|a| a.work.as_mut())
+                .max_by_key(|w| w.count())
+            else {
+                break;
+            };
+            let slot = work
+                .slots
+                .iter()
+                .enumerate()
+                .max_by_key(|(_, ids)| ids.len())
+                .unwrap()
+                .0;
+            let size = work.slots[slot].len();
+            if size < 2 {
+                break;
+            }
+            let tail = work.slots[slot].split_off(size.div_ceil(2));
+            let mut other = work.clone();
+            other.slots[slot] = tail;
+            self.queue.push(other.into());
+        }
     }
 }

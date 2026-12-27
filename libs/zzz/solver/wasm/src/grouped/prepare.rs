@@ -219,29 +219,29 @@ impl Prepared {
                 g.upper = f64::INFINITY
             }
         }
-        let mut assignment = Assignment {
+        Assignment {
             groups,
             ..Default::default()
-        };
-        if choice.is_some() {
-            // A batch can go to any worker, including one that never saw the
-            // earlier configurations. Only send the referenced dynamic entries.
-            let mut lists = std::collections::BTreeSet::new();
-            let mut graphs = std::collections::BTreeSet::new();
-            for group in &assignment.groups {
-                graphs.insert(group.graph);
-                lists.extend(group.lists.into_iter().filter(|&i| i >= self.initial_lists));
-            }
-            assignment.lists = lists
-                .into_iter()
-                .map(|i| (i, tables.lists[i].clone()))
-                .collect();
-            assignment.graphs = graphs
-                .into_iter()
-                .map(|i| (i, tables.graphs[i].clone()))
-                .collect();
         }
-        assignment
+    }
+
+    pub(crate) fn attach(&self, assignment: &mut Assignment, tables: &Tables) {
+        // A batch can go to any worker, including one that never saw the
+        // earlier configurations. Only send the referenced dynamic entries.
+        let mut lists = std::collections::BTreeSet::new();
+        let mut graphs = std::collections::BTreeSet::new();
+        for group in &assignment.groups {
+            graphs.insert(group.graph);
+            lists.extend(group.lists.into_iter().filter(|&i| i >= self.initial_lists));
+        }
+        assignment.lists = lists
+            .into_iter()
+            .map(|i| (i, tables.lists[i].clone()))
+            .collect();
+        assignment.graphs = graphs
+            .into_iter()
+            .map(|i| (i, tables.graphs[i].clone()))
+            .collect();
     }
 }
 

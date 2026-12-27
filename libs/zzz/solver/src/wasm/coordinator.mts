@@ -1,7 +1,7 @@
 import type { OptimizeResponse, StopRequest } from '../coordinator.js'
 import type { OptimizeRequest } from '../request.js'
 import { decode, encode } from './codec.js'
-import { type Assignment, instantiate, type Reply } from './instance.js'
+import { type Command, instantiate, type Reply } from './instance.js'
 
 declare function postMessage(response: OptimizeResponse): void
 
@@ -21,69 +21,173 @@ async function compile() {
 }
 
 let compiled: Promise<WebAssembly.Module> | undefined
+// The runner disposes the whole coordinator after 30 seconds. Expire
+// surplus children too when later Searches use fewer workers.
+const idle = new Map<Worker, ReturnType<typeof setTimeout>>()
+
+function release(worker: Worker, pendingStop?: number) {
+  const timeout = setTimeout(dispose, 30_000)
+  function dispose() {
+    clearTimeout(timeout)
+    idle.delete(worker)
+    worker.terminate()
+  }
+  worker.onerror = worker.onmessageerror = dispose
+  if (pendingStop !== undefined) {
+    // A cold script must not hold up Stop or the next Search. Make it
+    // available for reuse only after it has consumed the queued Stop.
+    worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+      if (data.run !== pendingStop) return
+      if (data.ty === 'err') dispose()
+      if (data.ty === 'stopped') {
+        clearTimeout(timeout)
+        release(worker)
+      }
+    }
+  } else {
+    worker.onmessage = null
+    idle.set(worker, timeout)
+  }
+}
+
+let serial = 0
 let stop: (() => void) | undefined
 onmessage = async ({ data }: MessageEvent<OptimizeRequest | StopRequest>) => {
   if (data.ty === 'stop') {
     stop?.()
     return
   }
-  let child: Worker | undefined
+  const run = ++serial
+  const children: Worker[] = []
+  const cold = new Set<Worker>()
+  let done = false
   function finish(response: OptimizeResponse) {
+    if (done) return
+    done = true
     stop = undefined
-    child?.terminate()
+    for (const child of children) {
+      if (response.ty === 'err') child.terminate()
+      else release(child, cold.has(child) ? run : undefined)
+    }
     postMessage(response)
   }
   let loading = true
   try {
+    stop = () => {
+      compiled = undefined
+      finish({ ty: 'result', builds: [] })
+    }
     const module = await (compiled ??= compile())
+    if (done) return
     const { wasm, read, write } = instantiate(module)
     loading = false
     const { names, bytes } = encode(data)
     write(bytes)
-    if (!wasm.prepare()) throw new Error(new TextDecoder().decode(read()))
+    const count = wasm.prepare(data.numWorkers)
+    if (count < 0) throw new Error(new TextDecoder().decode(read()))
     const init = read()
-    function report(done: boolean) {
+    let cutoff = wasm.cutoff()
+    let nextReport = 0
+    function report(final: boolean) {
+      if (!final && performance.now() < nextReport) return
+      nextReport = performance.now() + 50
       wasm.snapshot()
       const { progress, builds } = decode(read(), names)
       postMessage({ ty: 'progress', ...progress })
-      if (done) finish({ ty: 'result', builds })
+      if (final) finish({ ty: 'result', builds })
     }
-    if (!wasm.next_assignment(0)) return report(true)
-    const work = read()
-    stop = () => report(true)
-    loading = true
-    child = new Worker(new URL('./child.mts', import.meta.url), {
-      type: 'module',
-    })
-    child.onerror = (event) => {
-      event.preventDefault?.()
-      finish({
-        ty: 'err',
-        msg: event.message || String(event.error),
-        load: true,
-      })
-    }
-    child.onmessageerror = () =>
-      finish({ ty: 'err', msg: 'Could not decode Search update' })
-    child.onmessage = ({ data }: MessageEvent<Reply>) => {
-      if (data.ty === 'err') return finish(data)
+    // Drain started workers through their stop acknowledgements. Scores
+    // posted before that barrier still belong to this run.
+    const stopping = new Set<Worker>()
+    stop = () => {
+      stop = undefined
       try {
-        write(data.update)
-        wasm.on_worker_progress(0)
-        if (data.idle && wasm.next_assignment(0)) {
-          const work = read()
-          child!.postMessage({ work } satisfies Assignment, [work.buffer])
-          report(false)
-        } else report(data.idle)
+        wasm.stop()
+        for (const worker of children) {
+          if (!cold.has(worker)) stopping.add(worker)
+          worker.postMessage({ run, ty: 'stop' } satisfies Command)
+        }
+        if (!stopping.size) report(true)
       } catch (error) {
         finish({ ty: 'err', msg: String(error) })
       }
     }
-    child.postMessage({ module, init, work } satisfies Assignment, [
-      init.buffer,
-      work.buffer,
-    ])
+
+    function acquire(id: number) {
+      loading = true
+      const warm = idle.keys().next().value
+      if (warm) {
+        clearTimeout(idle.get(warm))
+        idle.delete(warm)
+      }
+      const worker =
+        warm ??
+        new Worker(new URL('./child.mts', import.meta.url), {
+          type: 'module',
+        })
+      loading = false
+      children[id] = worker
+      if (!warm) cold.add(worker)
+      worker.onerror = (event) => {
+        event.preventDefault?.()
+        finish({
+          ty: 'err',
+          msg: event.message || String(event.error),
+          ...(cold.has(worker) && { load: true }),
+        })
+      }
+      worker.onmessageerror = () =>
+        finish({ ty: 'err', msg: 'Could not decode Search update' })
+      worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+        if (done || data.run !== run) return
+        if (stopping.size === 0 || data.ty === 'stopped') cold.delete(worker)
+        if (data.ty === 'err') return finish(data)
+        try {
+          if (data.ty === 'stopped') {
+            if (stopping.delete(worker) && !stopping.size) report(true)
+            return
+          }
+          write(data.update)
+          if (data.ty === 'stolen') wasm.on_stolen_work(id)
+          else wasm.on_worker_progress(id)
+          if (!stopping.size) dispatch()
+        } catch (error) {
+          finish({
+            ty: 'err',
+            msg: String(error),
+            ...(loading && { load: true }),
+          })
+        }
+      }
+      return worker
+    }
+    function dispatch() {
+      const value = wasm.cutoff()
+      if (value > cutoff) {
+        cutoff = value
+        for (const worker of children)
+          worker.postMessage({ run, ty: 'cutoff', value } satisfies Command)
+      }
+      for (let id = 0; id < count; id++) {
+        if (!wasm.next_assignment(id)) continue
+        const work = read()
+        const start = children[id] ? undefined : { module, init }
+        const worker = children[id] ?? acquire(id)
+        worker.postMessage({ run, ty: 'work', work, start } satisfies Command, [
+          work.buffer,
+        ])
+      }
+      if (wasm.finished()) return report(true)
+      for (let id = wasm.request_steal(); id >= 0; id = wasm.request_steal())
+        children[id].postMessage({ run, ty: 'steal' } satisfies Command)
+      report(false)
+    }
+    dispatch()
   } catch (error) {
     finish({ ty: 'err', msg: String(error), ...(loading && { load: true }) })
   }
+}
+
+globalThis.onmessageerror = () => {
+  postMessage({ ty: 'err', msg: 'Could not decode Search request' })
 }

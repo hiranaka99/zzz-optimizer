@@ -7,6 +7,7 @@ use std::cell::RefCell;
 thread_local! {
     static BUFFER: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static COORDINATOR: RefCell<Option<CoordinatorState>> = const { RefCell::new(None) };
+    static UPDATE: RefCell<crate::Update> = RefCell::default();
     static WORKER: RefCell<Option<WorkerState>> = const { RefCell::new(None) };
 }
 
@@ -41,7 +42,7 @@ fn coordinator<R>(f: impl FnOnce(&mut CoordinatorState) -> R) -> R {
 }
 
 #[unsafe(no_mangle)]
-pub fn prepare() -> bool {
+pub fn prepare(count: usize) -> isize {
     let (search, groups, rules): (_, Vec<Vec<usize>>, _) = receive();
     let result = if !groups.is_empty() {
         CoordinatorState::prepare_engines(search, rules, groups)
@@ -51,14 +52,15 @@ pub fn prepare() -> bool {
         CoordinatorState::prepare(search)
     };
     match result {
-        Ok(state) => {
+        Ok(mut state) => {
+            let workers = state.set_workers(count);
             send(state.init_payload());
             COORDINATOR.set(Some(state));
-            true
+            workers as isize
         }
         Err(msg) => {
             BUFFER.set(msg.as_bytes().to_vec());
-            false
+            -1
         }
     }
 }
@@ -100,8 +102,50 @@ pub fn add_work() {
 
 #[unsafe(no_mangle)]
 pub fn step_slice(budget: usize) -> bool {
-    let update = WORKER.with_borrow_mut(|state| state.as_mut().unwrap().step_slice(budget));
-    let idle = update.idle;
+    UPDATE.with_borrow_mut(|update| {
+        WORKER.with_borrow_mut(|state| state.as_mut().unwrap().advance(budget, update));
+        update.idle
+    })
+}
+
+#[unsafe(no_mangle)]
+pub fn flush() {
+    let mut update = UPDATE.take();
+    WORKER.with_borrow_mut(|state| state.as_mut().unwrap().report(&mut update));
     send(update);
-    idle
+}
+
+#[unsafe(no_mangle)]
+pub fn cutoff() -> f64 {
+    coordinator(|state| state.cutoff())
+}
+
+#[unsafe(no_mangle)]
+pub fn finished() -> bool {
+    coordinator(|state| state.progress().remaining == 0)
+}
+
+#[unsafe(no_mangle)]
+pub fn request_steal() -> isize {
+    coordinator(|state| state.request_steal().map_or(-1, |id| id as isize))
+}
+
+#[unsafe(no_mangle)]
+pub fn on_stolen_work(id: usize) {
+    coordinator(|state| state.on_stolen_work(id, receive()));
+}
+
+#[unsafe(no_mangle)]
+pub fn steal() {
+    WORKER.with_borrow_mut(|state| send(state.as_mut().unwrap().steal()));
+}
+
+#[unsafe(no_mangle)]
+pub fn raise_cutoff(cutoff: f64) {
+    WORKER.with_borrow_mut(|state| state.as_mut().unwrap().raise_cutoff(cutoff));
+}
+
+#[unsafe(no_mangle)]
+pub fn stop() {
+    coordinator(CoordinatorState::stop);
 }

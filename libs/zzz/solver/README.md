@@ -99,12 +99,13 @@ import { rustWasm } from '@genshin-optimizer/zzz/solver/wasm'
 const solver = createBuildSolver({ experimentalBackend: rustWasm })
 ```
 
-The Rust backend handles one worker with grouped, rainbow and unrestricted
-Searches. Without a four-piece filter, rainbow uses the unrestricted product
-and a two-piece filter remains a formula constraint. The worker supports
-numeric reads, constants, sums, products, min, max, sumfrac, threshold, match,
-lookup and subscript. Interned strings and missing table entries retain their
-types through comparisons. ZZZ registers no JavaScript custom operations.
+The Rust backend runs grouped, rainbow and unrestricted Searches with up
+to `numWorkers` child workers. Without a four-piece filter, rainbow uses
+the unrestricted product and a two-piece filter remains a formula constraint.
+The worker supports numeric reads, constants, sums, products, min, max,
+sumfrac, threshold, match, lookup and subscript. Interned strings and
+missing table entries retain their types through comparisons. ZZZ registers
+no JavaScript custom operations.
 Unsupported modes and custom functions reject without a TypeScript fallback.
 
 Preparation folds branches, projects affine expressions into candidate
@@ -129,7 +130,26 @@ union and expands the most promising one when a worker requests work.
 Identical copies share one score. The coordinator restores their original
 inventory ranks before updating the cutoff, counting the saved evaluations
 as skipped. Each assignment carries that cutoff and any new graphs or lists
-the worker needs. Multi-worker dispatch is pending.
+the worker needs.
+
+The coordinator divides unrestricted products after normalization and queues
+groups in descending bound order. Idle workers take queued work first, then
+request a donation from the busiest worker. A worker can give up pending
+groups, split branches or an unvisited suffix of a live traversal. A stolen
+subtree retains its original group so the receiving worker reconstructs the
+same arithmetic before narrowing the rows. Raised cutoffs prune queued,
+deferred and active work. Equal bounds stay eligible. If the score bound
+admits NaN, one traversal preserves JavaScript insertion order.
+
+Children check a six-millisecond deadline between bounded chunks and yield
+to control messages. The coordinator reports progress at 50 ms intervals
+and sends a final snapshot on completion or Stop. Stop freezes assignments
+and collects each started child's last scores. Children still loading
+rejoin the pool only after acknowledging Stop. Cancel and replacement
+terminate the coordinator and its children.
+The coordinator caches the compiled module, tags child messages by Search
+and starts fresh Rust state on reuse. Both the coordinator and surplus
+children expire after 30 seconds idle.
 
 The product projection above applies to the shared basis. For ordinary 4+2
 groups it orders work, and the worker checks the bound again after choosing

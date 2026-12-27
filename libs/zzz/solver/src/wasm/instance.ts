@@ -3,17 +3,34 @@ type Exports = {
   reserve(size: number): number
   pointer(): number
   length(): number
-  prepare(): number
+  prepare(workers: number): number
+  cutoff(): number
+  finished(): number
+  stop(): void
+  request_steal(): number
+  on_stolen_work(worker: number): void
+  steal(): void
+  raise_cutoff(cutoff: number): void
   next_assignment(worker: number): number
   on_worker_progress(worker: number): void
   snapshot(): void
   init(): void
   add_work(): void
   step_slice(budget: number): number
+  flush(): void
 }
 
 export function instantiate(module: WebAssembly.Module) {
   const wasm = new WebAssembly.Instance(module).exports as Exports
+  if (
+    !(wasm.memory instanceof WebAssembly.Memory) ||
+    !wasm.prepare ||
+    !wasm.step_slice ||
+    !wasm.flush ||
+    !wasm.request_steal ||
+    !wasm.stop
+  )
+    throw new Error('Incompatible Search WASM module')
   return {
     wasm,
     write(bytes: Uint8Array) {
@@ -30,13 +47,19 @@ export function instantiate(module: WebAssembly.Module) {
   }
 }
 
-export type Assignment =
-  | { work: Uint8Array<ArrayBuffer> }
+export type Command = { run: number } & (
   | {
-      module: WebAssembly.Module
-      init: Uint8Array<ArrayBuffer>
+      ty: 'work'
       work: Uint8Array<ArrayBuffer>
+      start?: { module: WebAssembly.Module; init: Uint8Array<ArrayBuffer> }
     }
-export type Reply =
-  | { ty: 'progress'; update: Uint8Array<ArrayBuffer>; idle: boolean }
+  | { ty: 'cutoff'; value: number }
+  | { ty: 'steal' }
+  | { ty: 'stop' }
+)
+export type Reply = { run: number } & (
+  | { ty: 'progress'; update: Uint8Array<ArrayBuffer> }
+  | { ty: 'stolen'; update: Uint8Array<ArrayBuffer> }
+  | { ty: 'stopped' }
   | { ty: 'err'; msg: string; load?: true }
+)

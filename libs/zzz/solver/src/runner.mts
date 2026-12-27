@@ -48,8 +48,12 @@ export class OptimizeRunner {
 
   /** Makes the run in progress resolve with its best builds so far. */
   stop() {
-    if (this.reject)
+    if (!this.reject) return
+    try {
       this.worker?.postMessage({ ty: 'stop' } satisfies StopRequest)
+    } catch (error) {
+      this.terminate(error)
+    }
   }
 
   run(request: OptimizeRequest, onProgress: (progress: Progress) => void) {
@@ -61,14 +65,24 @@ export class OptimizeRunner {
       try {
         worker = this.worker ??= this.createWorker()
       } catch (error) {
-        this.terminate(error)
+        this.terminate(
+          new WorkerLoadError(
+            error instanceof Error ? error.message : String(error),
+            { cause: error }
+          )
+        )
         return
       }
-      worker.onerror = (event) =>
-        this.terminate(workerErrorReason(event, this.loaded))
+      // Detaching listeners cannot retract an already queued callback.
+      const fail = (error: unknown) => {
+        if (this.worker === worker && (!this.reject || this.reject === reject))
+          this.terminate(error)
+      }
+      worker.onerror = (event) => fail(workerErrorReason(event, this.loaded))
       worker.onmessageerror = () =>
-        this.terminate(new Error('Could not decode search response'))
+        fail(new Error('Could not decode search response'))
       worker.onmessage = ({ data }: MessageEvent<OptimizeResponse>) => {
+        if (this.reject !== reject) return
         this.loaded = true
         switch (data.ty) {
           case 'progress': {
