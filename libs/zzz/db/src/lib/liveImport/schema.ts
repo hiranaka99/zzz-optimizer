@@ -5,15 +5,16 @@ import {
   allDiscSubStatKeys,
   allMilestoneKeys,
   allPhaseKeys,
+  allSkillKeys,
   allSpecialtyKeys,
   coreByLevel,
   discMaxLevel,
   discSlotToMainStatKeys,
   discSubstatRollData,
   milestoneMaxLevel,
+  type SkillKey,
   skillByLevel,
 } from '@genshin-optimizer/zzz/consts'
-import { skillKeys } from '@genshin-optimizer/zzz/schema'
 import { z } from 'zod'
 
 // Strictly reject invalid data. The manual import schemas sanitize it instead.
@@ -61,7 +62,7 @@ export type LiveWengine = {
   location: string
   lock?: boolean | undefined
 }
-type LiveAgent = Record<(typeof skillKeys)[number], number> & {
+type LiveAgent = Record<SkillKey, number> & {
   id: string
   key: string
   specialty: (typeof allSpecialtyKeys)[number]
@@ -204,7 +205,7 @@ const agentFields = fields<LiveAgent>([
   'promotion',
   'mindscape',
   'core',
-  ...skillKeys,
+  ...allSkillKeys,
   'potential',
 ])
 function validAgent(value: unknown): value is LiveAgent {
@@ -221,7 +222,7 @@ function validAgent(value: unknown): value is LiveAgent {
   )
     return false
   const max = Math.min(12, skillByLevel(value.level))
-  for (const skill of skillKeys)
+  for (const skill of allSkillKeys)
     if (!integer(value[skill], 1, max)) return false
   return true
 }

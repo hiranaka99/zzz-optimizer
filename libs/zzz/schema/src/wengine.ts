@@ -1,41 +1,23 @@
 import {
-  zodBoolean,
-  zodBoundedNumber,
-  zodEnum,
-  zodEnumWithDefault,
-} from '@genshin-optimizer/common/database'
-import {
   allLocationKeys,
   allWengineKeys,
+  type LocationKey,
   type MilestoneKey,
   type PhaseKey,
   validateLevelMilestone,
+  type WengineKey,
   wengineMaxLevel,
 } from '@genshin-optimizer/zzz/consts'
-import { z } from 'zod'
 import { boundedNumber, isRecord, isUnknownKey } from './record'
 
-export const wengineBaseSchema = z.object({
-  key: zodEnum(allWengineKeys),
-  level: zodBoundedNumber(1, wengineMaxLevel, 1),
-  phase: zodBoundedNumber(1, 5, 1) as z.ZodType<PhaseKey>,
-  modification: zodBoundedNumber(0, 5, 0) as z.ZodType<MilestoneKey>,
-  location: zodEnumWithDefault(allLocationKeys, ''),
-  lock: zodBoolean(),
-})
-
-export const wengineSchema = wengineBaseSchema.transform((data) => {
-  const { sanitizedLevel: level, milestone: modification } =
-    validateLevelMilestone(data.level, data.modification)
-
-  return {
-    ...data,
-    level,
-    modification,
-  }
-})
-
-export type IWengine = z.infer<typeof wengineSchema>
+export type IWengine = {
+  key: WengineKey
+  level: number
+  phase: PhaseKey
+  modification: MilestoneKey
+  location: LocationKey
+  lock: boolean
+}
 
 const engineKeys = new Set<unknown>(allWengineKeys)
 const locations = new Set<unknown>(allLocationKeys)
@@ -56,12 +38,12 @@ export function parseWengine(obj: unknown): IWengine | undefined {
       boundedNumber(obj['modification'], 0, 5) as MilestoneKey
     )
   return {
-    key: obj['key'] as IWengine['key'],
+    key: obj['key'] as WengineKey,
     level,
     phase: boundedNumber(obj['phase'], 1, 5) as PhaseKey,
     modification,
     location: locations.has(obj['location'])
-      ? (obj['location'] as IWengine['location'])
+      ? (obj['location'] as LocationKey)
       : '',
     lock: obj['lock'] === true,
   }

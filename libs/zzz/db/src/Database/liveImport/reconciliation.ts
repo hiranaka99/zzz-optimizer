@@ -1,6 +1,10 @@
 import { deepFreeze } from '@genshin-optimizer/common/util'
-import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
-import { type IDisc, skillKeys } from '@genshin-optimizer/zzz/schema'
+import {
+  allSkillKeys,
+  type CharacterKey,
+  type DiscSlotKey,
+} from '@genshin-optimizer/zzz/consts'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import type { ICachedDisc } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { discGroup } from '../DataManagers/discMatching'
@@ -50,7 +54,7 @@ function progression(db: ZzzDatabase, agent: Inventory['agents'][number]) {
     'mindscape',
     'core',
     'potential',
-    ...skillKeys,
+    ...allSkillKeys,
   ] as const
   return fields.some(
     (field) => agent[field] !== undefined && local[field] !== agent[field]

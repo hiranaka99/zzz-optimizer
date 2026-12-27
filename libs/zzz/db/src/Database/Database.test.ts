@@ -9,11 +9,7 @@ import {
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import {
-  characterSchema,
-  type IDisc,
-  wengineSchema,
-} from '@genshin-optimizer/zzz/schema'
+import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import { zzzSource } from '../Interfaces'
 import { applyBuildEquip, planBuildEquip } from './buildEquip'
 import { ZzzDatabase } from './Database'
@@ -91,81 +87,63 @@ function savedBuild(id: string) {
 }
 
 describe('cold hydration', () => {
-  it('matches schema values and key order for legacy, malformed and clamped Agents and W-Engines', () => {
+  it('rejects missing and unknown Agent and W-Engine keys', () => {
     const db = new ZzzDatabase(1, createTestSandboxStorage())
-    const character = db.chars.getOrCreate('Anby')
-    const engine = initialWengine('TheRestrained')
-    const rows: unknown[] = [
-      null,
-      [],
-      false,
-      1,
-      'bad',
-      {},
-      { key: 'unknown' },
-      { key: character.key, ascension: 3, skill: {} },
-      { key: engine.key },
-      character,
-      engine,
-    ]
-    for (const value of [
-      -1,
-      0,
-      0.5,
-      1,
-      5,
-      6,
-      12,
-      30,
-      50,
-      60,
-      61,
-      999,
-      Number.NaN,
-      Number.POSITIVE_INFINITY,
-      '2',
-      null,
-      [],
-      {},
-      true,
-    ]) {
-      const fields = {
-        level: value,
-        core: value,
-        promotion: value,
-        mindscape: value,
-        potential: value,
-        dodge: value,
-        basic: value,
-        assist: value,
-        special: value,
-        chain: value,
-        location: value,
-        phase: value,
-        modification: value,
-        lock: value,
-      }
-      rows.push(
-        { ...character, ...fields },
-        { ...engine, ...fields },
-        { ...character, basic: value, core: value },
-        { ...engine, phase: value, location: 'Anby' }
-      )
+    for (const row of [null, [], false, 1, 'bad', {}, { key: 'unknown' }]) {
+      expect(db.chars.validate(row)).toBeUndefined()
+      expect(db.wengines.validate(row)).toBeUndefined()
     }
-    for (const row of rows) {
-      expect(db.chars.validate(row)).toStrictEqual(
-        characterSchema.safeParse(row).data
-      )
-      expect(db.wengines.validate(row)).toStrictEqual(
-        wengineSchema.safeParse(row).data
-      )
-      expect(JSON.stringify(db.chars.validate(row))).toBe(
-        JSON.stringify(characterSchema.safeParse(row).data)
-      )
-      expect(JSON.stringify(db.wengines.validate(row))).toBe(
-        JSON.stringify(wengineSchema.safeParse(row).data)
-      )
-    }
+  })
+
+  it('normalizes legacy and malformed rows in storage key order', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const agent = db.chars.validate({
+      key: 'Anby',
+      ascension: 3,
+      skill: {},
+      level: 50,
+      mindscape: 999,
+      core: Number.POSITIVE_INFINITY,
+      basic: '2',
+      dodge: 4,
+      chain: 6,
+      special: 7,
+      assist: 999,
+      potential: -1,
+    })
+    expect(JSON.stringify(agent)).toBe(
+      JSON.stringify({
+        key: 'Anby',
+        level: 50,
+        promotion: 4,
+        mindscape: 0,
+        core: 0,
+        dodge: 4,
+        basic: 1,
+        chain: 6,
+        special: 7,
+        assist: 9,
+        potential: 0,
+      })
+    )
+    const engine = db.wengines.validate({
+      key: 'TheRestrained',
+      level: 61,
+      phase: 0,
+      modification: '2',
+      location: 'unknown',
+      lock: 1,
+    })
+    expect(JSON.stringify(engine)).toBe(
+      JSON.stringify({
+        key: 'TheRestrained',
+        level: 1,
+        phase: 1,
+        modification: 0,
+        location: '',
+        lock: false,
+      })
+    )
   })
 
   it('initializes an empty sandbox directly at the current version', () => {
