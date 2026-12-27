@@ -48,7 +48,7 @@ describe('Velina Vortex teammate card outside the roster (#843)', () => {
       teammates: ['Velina', 'Ben'],
     })
     open(database, 'Lucy')
-    await screen.findByText('Windswept owner', {}, { timeout: 10000 })
+    await screen.findByRole('status', {}, { timeout: 10000 })
 
     const ownerRow = within(screen.getByText('Windswept owner').closest('li')!)
     expect(ownerRow.getByText('Velina')).toBeTruthy()
@@ -89,7 +89,7 @@ describe('Velina Vortex teammate card outside the roster (#843)', () => {
       teammates: ['Velina', 'Ben'],
     })
     open(database, 'Lucy')
-    await screen.findByText('Windswept owner', {}, { timeout: 10000 })
+    await screen.findByRole('status', {}, { timeout: 10000 })
 
     expect(
       screen.queryByText(
