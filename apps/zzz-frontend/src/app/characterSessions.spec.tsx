@@ -1,17 +1,8 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { fireEvent, screen, within } from '@testing-library/react'
-import {
-  openPicker,
-  preloadOptimize,
-  renderOptimize,
-  renderRoster,
-  settleSheets,
-} from './characterTestUtils'
-
-preloadOptimize()
+import { openPicker, renderPage } from './characterTestUtils'
 
 function filterBy(label: string) {
   fireEvent.click(
@@ -35,7 +26,7 @@ function filteredRoster() {
   const database = new ZzzDatabase(1, storage)
   database.chars.getOrCreate('Anby')
   database.chars.set('Anby', { mindscape: 2 })
-  const view = renderRoster(database)
+  const view = renderPage(database)
   // Shipped agent data in libs/zzz/stats/Data/Characters/Anby.json.
   filterBy('Electric')
   filterBy('Stun')
@@ -89,12 +80,12 @@ it('keeps the active filters and sort local to each database', () => {
   view.unmount()
   const other = new ZzzDatabase(2, createTestSandboxStorage())
   other.chars.getOrCreate('Nicole')
-  const otherView = renderRoster(other)
+  const otherView = renderPage(other)
   expect(screen.getByRole('button', { name: /Nicole/ })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Level' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Descending' })).toBeTruthy()
   otherView.unmount()
-  renderRoster(new ZzzDatabase(1, storage))
+  renderPage(new ZzzDatabase(1, storage))
   expectRoster('')
 })
 
@@ -118,7 +109,7 @@ it.each(['Close', 'Escape', 'backdrop'])(
     expectFreshPicker(1)
     view.unmount()
     const reloaded = new ZzzDatabase(1, storage)
-    renderRoster(reloaded)
+    renderPage(reloaded)
     expect(reloaded.displayCharacter.get()).toEqual(saved)
     expectRoster('')
   }
@@ -150,35 +141,9 @@ it.each(['Nicole', 'Anby'] as const)(
     expectFreshPicker(keys.length)
     view.unmount()
     const reloaded = new ZzzDatabase(1, storage)
-    renderRoster(reloaded)
+    renderPage(reloaded)
     expect(reloaded.displayCharacter.get()).toEqual(saved)
     expect(reloaded.chars.keys).toEqual(keys)
     expectRoster('')
   }
 )
-
-it('allows changing the Optimize agent and choosing or clearing a teammate other than the main agent', async () => {
-  const database = new ZzzDatabase(1, createTestSandboxStorage())
-  database.chars.getOrCreate('Anby')
-  database.dbMeta.set({ optCharKey: 'Anby' })
-  database.displayCharacter.set({
-    specialtyType: [getCharacterMeta('Anby').specialty],
-  })
-  await renderOptimize(database)
-  fireEvent.click(await screen.findByRole('button', { name: 'Anby' }))
-  expect(screen.queryByRole('button', { name: 'None' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: /Nicole/ }))
-  expect(database.dbMeta.get().optCharKey).toBe('Nicole')
-  await settleSheets()
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Add First Teammate' })
-  )
-  expect(screen.queryByRole('button', { name: /Nicole/ })).toBeNull()
-  fireEvent.click(screen.getByRole('heading', { name: 'Anby' }))
-  expect(database.teams.get('Nicole')?.teammates[1].characterKey).toBe('Anby')
-  fireEvent.click(screen.getByRole('button', { name: 'Anby' }))
-  fireEvent.click(screen.getByRole('button', { name: 'None' }))
-  expect(
-    screen.getByRole('button', { name: 'Add First Teammate' })
-  ).toBeTruthy()
-})

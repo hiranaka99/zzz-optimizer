@@ -62,6 +62,57 @@ function setupBuild(
   return { database, discIds, wengineId, oldEngine, oldDisc }
 }
 
+/** An older result, so no search has to run and every equip has a review. */
+function saveResult(
+  { database, discIds, wengineId }: ReturnType<typeof setupBuild>,
+  configId = database.optConfigs.keys[0]
+) {
+  database.optConfigs.newOrSetGeneratedBuildList(configId, {
+    buildDate: 1,
+    builds: [{ discIds, wengineId, value: 42 }],
+  })
+}
+
+function setupCannon() {
+  const setup = setupBuild()
+  const { database } = setup
+  // Same live hit as CharCalcProvider.test.tsx, from the 3.4 Cannon Rotor sheet.
+  const key = 'Billy'
+  database.dbMeta.set({ optCharKey: key })
+  database.chars.getOrCreate(key)
+  database.teams.getOrCreate(key)
+  const cannon = database.wengines.new({
+    ...initialWengine('CannonRotor'),
+    location: key,
+  })
+  const configId = database.optConfigs.new()
+  database.teams.setTeammateOptConfigId(key, key, configId)
+  database.teams.setTargetHit(key, {
+    sheet: 'CannonRotor',
+    name: 'damage',
+    dim: 'standardDmg',
+  })
+  saveResult(setup, configId)
+  return { ...setup, key, cannon } as const
+}
+
+function notifyLiveImportChange() {
+  act(() =>
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
+    )
+  )
+}
+
+function setLiveImport(enabled: boolean) {
+  if (enabled) localStorage.setItem('zzzLiveImportEnabled', 'true')
+  else localStorage.removeItem('zzzLiveImportEnabled')
+  notifyLiveImportChange()
+}
+
+const review = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
+
 async function openBuild(transfer = false, utils = testUtils) {
   const setup = setupBuild(transfer, utils)
   const view = await utils.renderOptimize(setup.database)
@@ -81,12 +132,10 @@ const reviewRows = () =>
     .map((row) => row.textContent)
 
 it('keeps saved build buttons idle during filter edits and reviews the current owner', async () => {
-  const { database, discIds, wengineId } = setupBuild()
+  const setup = setupBuild()
+  const { database, discIds } = setup
   const config = database.optConfigs.keys[0]
-  database.optConfigs.newOrSetGeneratedBuildList(config, {
-    buildDate: 1,
-    builds: [{ discIds, wengineId, value: 42 }],
-  })
+  saveResult(setup)
   const rendered = vi.fn()
   await renderOptimize(
     database,
@@ -102,7 +151,7 @@ it('keeps saved build buttons idle during filter edits and reviews the current o
   act(() => {
     database.discs.set(discIds[1], { location: 'Billy' })
   })
-  fireEvent.click(screen.getByRole('button', { name: /Review build 1/ }))
+  review()
   expect(
     within(await screen.findByRole('dialog')).getByText('Worn by Billy')
   ).toBeTruthy()
@@ -123,11 +172,7 @@ it('blocks a pending equip when another tab enables Live Import but keeps search
   localStorage.setItem('zzzLiveImportEnabled', 'true')
   fireEvent.click(confirm)
   expect(database.chars.get('Anby')?.equippedWengine).toBe(oldEngine)
-  act(() =>
-    window.dispatchEvent(
-      new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
-    )
-  )
+  notifyLiveImportChange()
   expect(screen.queryByRole('dialog')).toBeNull()
   const swaps = { name: 'Show swaps for build 1' }
   expect(screen.getByRole('button', swaps)).toBeTruthy()
@@ -138,12 +183,7 @@ it('blocks a pending equip when another tab enables Live Import but keeps search
   )
   expect(database.generatedBuildList.values[0].builds.length).toBeGreaterThan(0)
   expect(screen.getByRole('button', swaps)).toBeTruthy()
-  localStorage.removeItem('zzzLiveImportEnabled')
-  act(() =>
-    window.dispatchEvent(
-      new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
-    )
-  )
+  setLiveImport(false)
   expect(screen.queryByRole('button', swaps)).toBeNull()
   expect(screen.getByRole('button', { name: 'Equip build 1' })).toBeTruthy()
 })
@@ -180,8 +220,6 @@ it('reviews a previous inventory build after a disc ID change and reload before 
     /Turbo Volt.*1st-Hit.*DMG/
   )
   const before = reopened.exportZOOD()
-  const review = () =>
-    fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
   review()
   const dialog = screen.getByRole('dialog')
   expect(dialog.textContent).toMatch(/previous result/i)
@@ -246,7 +284,7 @@ it('shows the swaps of a previous result, blocks a missing piece on confirm and 
       dim: 'final',
     })
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
+  review()
   const dialog = screen.getByRole('dialog')
   expect(dialog.textContent).toMatch(/Previous result.*Turbo Volt.*DMG/)
   const rows = reviewRows()
@@ -272,24 +310,7 @@ it('shows the swaps of a previous result, blocks a missing piece on confirm and 
 })
 
 it('confirms equip even when swapping out the W-Engine supplying the current hit', async () => {
-  const { database, discIds, wengineId } = setupBuild()
-  // Same live hit as CharCalcProvider.test.tsx, from the 3.4 Cannon Rotor sheet.
-  const key = 'Billy'
-  database.dbMeta.set({ optCharKey: key })
-  database.chars.getOrCreate(key)
-  database.teams.getOrCreate(key)
-  database.wengines.new({ ...initialWengine('CannonRotor'), location: key })
-  const configId = database.optConfigs.new()
-  database.teams.setTeammateOptConfigId(key, key, configId)
-  database.teams.setTargetHit(key, {
-    sheet: 'CannonRotor',
-    name: 'damage',
-    dim: 'standardDmg',
-  })
-  database.optConfigs.newOrSetGeneratedBuildList(configId, {
-    buildDate: 1,
-    builds: [{ discIds, wengineId, value: 42 }],
-  })
+  const { database } = setupCannon()
   await renderOptimize(database)
   fireEvent.click(await screen.findByRole('button', { name: 'Review build 1' }))
   fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
@@ -379,7 +400,8 @@ it('previews swaps and empty slots, cancels without changes and confirms every s
 })
 
 it('shows the stats of both discs, and only the slots that change', async () => {
-  const { database, discIds, wengineId, oldDisc } = setupBuild(true)
+  const setup = setupBuild(true)
+  const { database, discIds, wengineId, oldDisc } = setup
   for (const slot of ['2', '3', '4', '5', '6'] as const)
     database.discs.set(discIds[slot], { location: 'Anby' })
   database.wengines.set(wengineId, { location: 'Anby' })
@@ -392,12 +414,9 @@ it('shows the stats of both discs, and only the slots that change', async () => 
       { key: 'crit_dmg_', upgrades: 2 },
     ],
   })
-  database.optConfigs.newOrSetGeneratedBuildList(database.optConfigs.keys[0], {
-    buildDate: 1,
-    builds: [{ discIds, wengineId, value: 42 }],
-  })
+  saveResult(setup)
   await renderOptimize(database)
-  fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
+  review()
   const [row, ...others] = within(screen.getByRole('dialog')).getAllByRole(
     'listitem'
   )
@@ -585,14 +604,7 @@ it.each(['Agent', 'editor', 'database slot', 'lock', 'piece'] as const)(
     })
     if (change === 'Agent') await testUtils.switchAgent('Anby', 'Billy')
     if (change === 'database slot') view.switchDatabase(setupAnby({}).database)
-    if (change === 'lock') {
-      localStorage.setItem('zzzLiveImportEnabled', 'true')
-      act(() => {
-        window.dispatchEvent(
-          new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
-        )
-      })
-    }
+    if (change === 'lock') setLiveImport(true)
     if (change === 'editor')
       fireEvent.click(screen.getAllByRole('button', { name: /Anby/ })[1])
     if (change === 'piece') {
@@ -965,7 +977,7 @@ async function openLocked({
   prepare?: (setup: ReturnType<typeof setupBuild>) => void
 } = {}) {
   const setup = setupBuild(true)
-  const { database, discIds, wengineId, oldDisc } = setup
+  const { database, oldDisc } = setup
   // Live Import doesn't accept a disc without substats.
   database.discs.set(oldDisc, {
     substats: [
@@ -974,11 +986,7 @@ async function openLocked({
       { key: 'crit_dmg_', upgrades: 1 },
     ],
   })
-  const config = database.optConfigs.keys[0]
-  database.optConfigs.newOrSetGeneratedBuildList(config, {
-    buildDate: 1,
-    builds: [{ discIds, wengineId, value: 42 }],
-  })
+  saveResult(setup)
   prepare?.(setup)
   const game = await linkGame(database)
   const view = await renderOptimize(database)
@@ -1232,27 +1240,7 @@ it('says that progress may be out of date for as long as Live Import receives no
 })
 
 it('keeps the list open when the new W-Engine takes away the target and its results', async () => {
-  const { database, discIds, wengineId } = setupBuild()
-  // Same live hit as CharCalcProvider.test.tsx, from the 3.4 Cannon Rotor sheet.
-  const key = 'Billy'
-  database.dbMeta.set({ optCharKey: key })
-  database.chars.getOrCreate(key)
-  database.teams.getOrCreate(key)
-  const cannon = database.wengines.new({
-    ...initialWengine('CannonRotor'),
-    location: key,
-  })
-  const configId = database.optConfigs.new()
-  database.teams.setTeammateOptConfigId(key, key, configId)
-  database.teams.setTargetHit(key, {
-    sheet: 'CannonRotor',
-    name: 'damage',
-    dim: 'standardDmg',
-  })
-  database.optConfigs.newOrSetGeneratedBuildList(configId, {
-    buildDate: 1,
-    builds: [{ discIds, wengineId, value: 42 }],
-  })
+  const { database, discIds, wengineId, key, cannon } = setupCannon()
   const game = await linkGame(database)
   await renderOptimize(database)
   game.connect()
@@ -1282,14 +1270,7 @@ it.each(['Agent', 'database slot', 'lock'] as const)(
     showSwaps()
     if (change === 'Agent') await testUtils.switchAgent('Anby', 'Billy')
     if (change === 'database slot') view.switchDatabase(setupAnby({}).database)
-    if (change === 'lock') {
-      localStorage.removeItem('zzzLiveImportEnabled')
-      act(() => {
-        window.dispatchEvent(
-          new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
-        )
-      })
-    }
+    if (change === 'lock') setLiveImport(false)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     if (change !== 'lock') return
     expect(screen.getByRole('button', { name: 'Review build 1' })).toBeTruthy()
@@ -1327,20 +1308,6 @@ async function ownPage(key: CharacterKey) {
 }
 const statTarget = (name: 'atk' | 'def' | 'hp') =>
   ({ sheet: 'stat', name, dim: 'final' }) as const
-
-/** An older result, so no search has to run and every equip has a review. */
-function saveResult({
-  database,
-  discIds,
-  wengineId,
-}: ReturnType<typeof setupBuild>) {
-  database.optConfigs.newOrSetGeneratedBuildList(database.optConfigs.keys[0], {
-    buildDate: 1,
-    builds: [{ discIds, wengineId, value: 42 }],
-  })
-}
-const review = () =>
-  fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
 
 /** What the row of a build says it takes from other Agents, if anything */
 const taken = (name = 'Build 1') =>

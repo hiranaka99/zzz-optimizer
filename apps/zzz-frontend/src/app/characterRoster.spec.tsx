@@ -1,7 +1,7 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, within } from '@testing-library/react'
-import { renderRoster } from './characterTestUtils'
+import { renderPage } from './characterTestUtils'
 
 it('repairs saved targets when opening Characters without opening the editor', async () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
@@ -12,7 +12,7 @@ it('repairs saved targets when opening Characters without opening the editor', a
     name: 'standardDmgInst',
     dim: 'standardDmg',
   })
-  renderRoster(db)
+  renderPage(db)
   await act(async () => {
     await vi.dynamicImportSettled()
   })
@@ -25,7 +25,7 @@ it('repairs saved targets when opening Characters without opening the editor', a
 
 it('offers only Add Character on first use and after the last agent is removed', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
-  renderRoster(db)
+  renderPage(db)
   function expectEmptyRoster() {
     expect(
       screen.getByRole('heading', { name: 'Your roster is empty' })
@@ -51,7 +51,7 @@ it('announces compact result counts with a subject while focus stays in search',
   const db = new ZzzDatabase(1, new SandboxStorage())
   db.chars.getOrCreate('Anby')
   db.chars.getOrCreate('Billy')
-  renderRoster(db, { width: 320 })
+  renderPage(db, { width: 320 })
   const count = screen.getByRole('status')
   expect(count.textContent).toBe('2 agents')
   const search = screen.getByRole('textbox', { name: 'Character Name' })
@@ -71,7 +71,7 @@ it('clears only the selected criterion and keeps the remaining filters visible',
     attribute: ['electric'],
     rarity: ['A'],
   })
-  renderRoster(db)
+  renderPage(db)
   const search = screen.getByRole<HTMLInputElement>('textbox', {
     name: 'Character Name',
   })
@@ -110,7 +110,7 @@ it('explains no matches and resets search and all groups without changing the sa
     sortType: 'name',
     ascending: true,
   })
-  const page = renderRoster(db)
+  const page = renderPage(db)
   const search = screen.getByRole<HTMLInputElement>('textbox', {
     name: 'Character Name',
   })
@@ -131,7 +131,7 @@ it('explains no matches and resets search and all groups without changing the sa
   }
   expectReset()
   page.unmount()
-  renderRoster(new ZzzDatabase(1, storage))
+  renderPage(new ZzzDatabase(1, storage))
   expectReset()
 })
 
@@ -146,7 +146,7 @@ it('counts alternatives in each group using the search and the other two groups'
     attribute: ['electric'],
     rarity: ['A'],
   })
-  renderRoster(db)
+  renderPage(db)
   expect(screen.getByRole('status').textContent).toBe('1 of 5 agents')
   for (const [name, selected, alternative] of [
     ['Specialty', 'Stun', 'Attack'],

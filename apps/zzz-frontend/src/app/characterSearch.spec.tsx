@@ -2,7 +2,7 @@ import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen } from '@testing-library/react'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
-import { i18n, renderRoster } from './characterTestUtils'
+import { i18n, renderPage } from './characterTestUtils'
 
 function openCharacters(
   view: 'Characters' | 'Add Character',
@@ -13,7 +13,7 @@ function openCharacters(
   database.chars.getOrCreate('Anby')
   database.chars.getOrCreate('Soldier0Anby')
   database.chars.getOrCreate('Soldier11')
-  renderRoster(database, { translations })
+  renderPage(database, { translations })
   if (view === 'Add Character')
     fireEvent.click(screen.getByRole('button', { name: 'Add Character' }))
   const search = screen.getByRole('textbox', { name: 'Character Name' })

@@ -20,6 +20,7 @@ import {
   linked,
   openUpload,
   otherTabEvent,
+  rejectWrites,
   savedSlot,
   settings,
   stubLiveImport,
@@ -456,20 +457,6 @@ function limitStorage(free: number) {
   ) {
     const added = value.length - (this.getItem(key)?.length ?? -key.length)
     if (storageSize() + added > limit)
-      throw new DOMException('Storage full', 'QuotaExceededError')
-    setItem.call(this, key, value)
-  })
-}
-
-/** Makes writes of this entry throw. */
-function rejectWrites(rejected: string) {
-  const { setItem } = Storage.prototype
-  return vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
-    this: Storage,
-    key,
-    value
-  ) {
-    if (key === rejected)
       throw new DOMException('Storage full', 'QuotaExceededError')
     setItem.call(this, key, value)
   })

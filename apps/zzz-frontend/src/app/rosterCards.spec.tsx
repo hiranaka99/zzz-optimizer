@@ -3,7 +3,7 @@ import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, within } from '@testing-library/react'
-import { renderRoster } from './characterTestUtils'
+import { renderPage } from './characterTestUtils'
 
 it.each([
   [390, 1],
@@ -15,7 +15,7 @@ it.each([
   (width, columns) => {
     const db = new ZzzDatabase(1, new SandboxStorage())
     for (const key of allCharacterKeys) db.chars.getOrCreate(key)
-    renderRoster(db, { width })
+    renderPage(db, { width })
     const cards = screen.getAllByRole('button', { name: /^Edit / })
     expect(cards.length).toBeGreaterThanOrEqual(2 * columns)
     expect(cards.length).toBeLessThan(allCharacterKeys.length)
@@ -30,7 +30,7 @@ it.each([
 it('keeps the full agent name available and names the whole card as an edit action', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   db.chars.getOrCreate('OrphieMagus')
-  renderRoster(db)
+  renderPage(db)
 
   const card = screen.getByRole('button', { name: 'Edit Orphie & Magus' })
   expect(within(card).getByTitle('Orphie & Magus').textContent).toBe(
@@ -52,7 +52,7 @@ it('describes the visible level, Mindscape and each skill as the agent changes',
     chain: 9,
     core: 0,
   })
-  renderRoster(db)
+  renderPage(db)
 
   const name = 'Edit Soldier 0 - Anby'
   const card = screen.getByRole('button', {
@@ -85,7 +85,7 @@ it('describes the visible level, Mindscape and each skill as the agent changes',
 it('marks the Agents whose gear is kept, also in the card’s description', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   for (const key of ['Anby', 'Billy'] as const) db.chars.getOrCreate(key)
-  renderRoster(db)
+  renderPage(db)
   const card = (name: string, description = /Core Skill \d+\.$/) =>
     within(screen.getByRole('button', { name: `Edit ${name}`, description }))
   expect(card('Anby').queryByText('Protected')).toBeNull()
@@ -107,7 +107,7 @@ it('marks the Agents whose gear is kept, also in the card’s description', () =
 it('keeps the small level cap legible against the roster card', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   db.chars.getOrCreate('Anby')
-  renderRoster(db)
+  renderPage(db)
 
   const card = screen.getByRole('button', { name: 'Edit Anby' })
   const cap = within(card).getByText('/ 60')
@@ -130,7 +130,7 @@ it('opens the selected agent for editing when two names are similar', async () =
   const db = new ZzzDatabase(1, storage)
   db.chars.getOrCreate('Anby')
   db.chars.getOrCreate('Soldier0Anby')
-  renderRoster(db)
+  renderPage(db)
 
   expect(screen.getByRole('button', { name: 'Edit Anby' })).toBeTruthy()
   const card = screen.getByRole('button', { name: 'Edit Soldier 0 - Anby' })

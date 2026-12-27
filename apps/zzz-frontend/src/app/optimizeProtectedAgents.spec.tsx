@@ -7,7 +7,7 @@ import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { renderRoster } from './characterTestUtils'
+import { renderPage } from './characterTestUtils'
 import { addDisc } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
 import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
@@ -295,7 +295,7 @@ it('works while Live Import locks the inventory, and shows in the Agent editor',
   expect(keepsGear()).toEqual(['Anby'])
   unmount()
 
-  renderRoster(new ZzzDatabase(1, database.storage))
+  renderPage(new ZzzDatabase(1, database.storage))
   fireEvent.click(await screen.findByRole('button', { name: 'Edit Anby' }))
   expect(
     (

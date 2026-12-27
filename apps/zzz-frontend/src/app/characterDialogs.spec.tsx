@@ -6,7 +6,7 @@ import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/e
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 import { CharactersRoute } from './CharactersRoute'
-import { renderRoster } from './characterTestUtils'
+import { renderPage } from './characterTestUtils'
 
 async function renderCharacters(namesReady?: Promise<void>) {
   const database = new ZzzDatabase(1, createTestDBStorage())
@@ -32,7 +32,7 @@ async function renderCharacters(namesReady?: Promise<void>) {
       en: { page_characters, ui, ...(namesReady ? {} : { charNames_gen }) },
     },
   })
-  renderRoster(database, { translations: i18n, element: <CharactersRoute /> })
+  renderPage(database, { translations: i18n, element: <CharactersRoute /> })
   if (!namesReady)
     await screen.findByRole(
       'button',

@@ -202,7 +202,7 @@ it('saves the equipped gear with empty slots, and shows it without a value if th
   expect(score('Equipped gear')).toMatch(/No slot changes/)
 })
 
-it('shows the value of builds that enable a target the equipped gear lacks', async () => {
+function setupCannon() {
   const { database, worn, better, wengineId } = setup()
   const key = 'Billy'
   database.dbMeta.set({ optCharKey: key })
@@ -212,59 +212,6 @@ it('shows the value of builds that enable a target the equipped gear lacks', asy
     database.discs.set(id, { location: key })
   database.wengines.set(wengineId, { location: key })
   // Only an Attack Agent with Cannon Rotor deals this hit.
-  database.teams.setTargetHit(key, {
-    sheet: 'CannonRotor',
-    name: 'damage',
-    dim: 'standardDmg',
-  })
-  const cannon = database.wengines.new(initialWengine('CannonRotor'))
-  for (const [name, discIds, wengine] of [
-    ['Weak', worn, cannon],
-    ['Strong', better, cannon],
-    ['Unable', better, wengineId],
-  ] as const)
-    database.generatedBuildList.saveBuild({
-      agent: key,
-      name,
-      gear: { discIds, wengineId: wengine },
-    })
-  await renderOptimize(database)
-  const value = (name: string) => Number(score(name).match(/DMG ([\d.]+)/)?.[1])
-  await waitFor(() => expect(value('Weak')).toBeGreaterThan(0))
-  const weak = value('Weak')
-  expect(value('Strong')).toBeGreaterThan(weak)
-  for (const name of ['Weak', 'Strong', 'Unable'])
-    expect(score(name)).not.toMatch(/vs /)
-  expect(score('Unable')).not.toMatch(/DMG/)
-
-  click('Compare the other builds with Weak')
-  await waitFor(() => expect(score('Strong')).toMatch(/\+[\d.]+% vs Weak/))
-  expect(score('Strong')).toContain(`vs Weak (${weak})`)
-  expect(score('Unable')).not.toMatch(/DMG|vs /)
-  click('Compare the other builds with Unable')
-  await waitFor(() => expect(score('Strong')).not.toMatch(/vs /))
-  expect(value('Weak')).toBe(weak)
-
-  // The same values as with the hit's W-Engine equipped.
-  const strong = value('Strong')
-  act(() => {
-    database.wengines.set(cannon, { location: key })
-  })
-  click('Compare with equipped')
-  await waitFor(() => expect(score('Strong')).toMatch(/vs equipped/))
-  expect(value('Strong')).toBe(strong)
-  expect(value('Weak')).toBe(weak)
-})
-
-it('shows key stats when a saved build enables a target, and marks builds that lack an equipped target as unavailable', async () => {
-  const { database, worn, better, wengineId } = setup()
-  const key = 'Billy'
-  database.dbMeta.set({ optCharKey: key })
-  database.chars.getOrCreate(key)
-  database.teams.getOrCreate(key)
-  for (const id of Object.values(worn))
-    database.discs.set(id, { location: key })
-  database.wengines.set(wengineId, { location: key })
   const cannonRef = {
     sheet: 'CannonRotor',
     name: 'damage',
@@ -276,16 +223,55 @@ it('shows key stats when a saved build enables a target, and marks builds that l
     ['Weak', worn, cannon],
     ['Strong', better, cannon],
     ['Unable', better, wengineId],
-    ['NoEngine', better, undefined],
   ] as const)
     database.generatedBuildList.saveBuild({
       agent: key,
       name,
       gear: { discIds, wengineId: wengine },
     })
+  return { database, cannon, key, cannonRef, better } as const
+}
+
+const damage = (name: string) => Number(score(name).match(/DMG ([\d.]+)/)?.[1])
+
+it('shows the value of builds that enable a target the equipped gear lacks', async () => {
+  const { database, cannon, key } = setupCannon()
   await renderOptimize(database)
-  const value = (name: string) => Number(score(name).match(/DMG ([\d.]+)/)?.[1])
-  await waitFor(() => expect(value('Weak')).toBeGreaterThan(0))
+  await waitFor(() => expect(damage('Weak')).toBeGreaterThan(0))
+  const weak = damage('Weak')
+  expect(damage('Strong')).toBeGreaterThan(weak)
+  for (const name of ['Weak', 'Strong', 'Unable'])
+    expect(score(name)).not.toMatch(/vs /)
+  expect(score('Unable')).not.toMatch(/DMG/)
+
+  click('Compare the other builds with Weak')
+  await waitFor(() => expect(score('Strong')).toMatch(/\+[\d.]+% vs Weak/))
+  expect(score('Strong')).toContain(`vs Weak (${weak})`)
+  expect(score('Unable')).not.toMatch(/DMG|vs /)
+  click('Compare the other builds with Unable')
+  await waitFor(() => expect(score('Strong')).not.toMatch(/vs /))
+  expect(damage('Weak')).toBe(weak)
+
+  // The same values as with the hit's W-Engine equipped.
+  const strong = damage('Strong')
+  act(() => {
+    database.wengines.set(cannon, { location: key })
+  })
+  click('Compare with equipped')
+  await waitFor(() => expect(score('Strong')).toMatch(/vs equipped/))
+  expect(damage('Strong')).toBe(strong)
+  expect(damage('Weak')).toBe(weak)
+})
+
+it('shows key stats when a saved build enables a target, and marks builds that lack an equipped target as unavailable', async () => {
+  const { database, cannon, key, cannonRef, better } = setupCannon()
+  database.generatedBuildList.saveBuild({
+    agent: key,
+    name: 'NoEngine',
+    gear: { discIds: better, wengineId: undefined },
+  })
+  await renderOptimize(database)
+  await waitFor(() => expect(damage('Weak')).toBeGreaterThan(0))
 
   // Case 1: equipped gear can't do the target, saved builds with Cannon Rotor can.
   for (const name of ['Weak', 'Strong']) {

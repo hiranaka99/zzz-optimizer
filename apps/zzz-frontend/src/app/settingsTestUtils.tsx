@@ -72,6 +72,22 @@ export async function openUpload(
   return button
 }
 
+/** Makes writes of this entry throw. */
+export function rejectWrites(
+  rejected: string,
+  error: Error = new DOMException('Storage full', 'QuotaExceededError')
+) {
+  const { setItem } = Storage.prototype
+  return vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+    this: Storage,
+    key,
+    value
+  ) {
+    if (key === rejected) throw error
+    setItem.call(this, key, value)
+  })
+}
+
 // The storage event can arrive before or after the save notices the change.
 export function changeRevision(event = true) {
   localStorage.setItem('zzz_databaseRevision', 'other')

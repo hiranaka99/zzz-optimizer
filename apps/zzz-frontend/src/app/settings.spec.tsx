@@ -23,6 +23,7 @@ import {
   linked,
   openUpload,
   otherTabEvent,
+  rejectWrites,
   savedSlot,
   settings,
   stubLiveImport,
@@ -75,17 +76,7 @@ it('measures UTF-8 storage after render without allocating blobs or encoded copi
 it('confirms an upload without rewriting unchanged equipment or repeating its backup', async () => {
   const storage = new DBLocalStorage(localStorage)
   const db = new ZzzDatabase(1, storage)
-  const id = db.discs.new({
-    setKey: 'FangedMetal',
-    rarity: 'S',
-    level: 0,
-    slotKey: '1',
-    mainStatKey: 'hp',
-    substats: [],
-    location: 'Anby',
-    lock: false,
-    trash: false,
-  })
+  const id = db.discs.new({ ...disc, location: 'Anby' })
   const view = settings()
   fireEvent.click(screen.getAllByText('Upload')[0])
   fireEvent.change(await screen.findByRole('textbox'), {
@@ -177,17 +168,7 @@ it('downloads a multi-megabyte JSON Blob and restores every disc', async () => {
   source.dbMeta.set({ name: 'Music 🎵' })
   // Long IDs exercise large files without needing thousands of records.
   for (let i = 0; i < 512; i++) {
-    source.discs.set(`zzz_disc_${i}_${'d'.repeat(4096)}`, {
-      setKey: 'FangedMetal',
-      rarity: 'S',
-      level: 0,
-      slotKey: '1',
-      mainStatKey: 'hp',
-      substats: [],
-      location: '',
-      lock: false,
-      trash: false,
-    })
+    source.discs.set(`zzz_disc_${i}_${'d'.repeat(4096)}`, disc)
   }
   await source.toExtraLocalDB()
   settings()
@@ -239,11 +220,7 @@ it('persists an inactive rename even when another tab edits the active slot duri
   new ZzzDatabase(1, new DBLocalStorage(localStorage)).dbMeta.set({
     name: 'Elsewhere',
   })
-  const key = 'zzz_databaseRevision'
-  localStorage.setItem(key, 'other')
-  act(() => {
-    window.dispatchEvent(new StorageEvent('storage', { key }))
-  })
+  changeRevision()
   await waitFor(() =>
     expect(localStorage.getItem('zzz_extraDatabaseSummary_2')).toContain(
       'After'
@@ -251,7 +228,7 @@ it('persists an inactive rename even when another tab edits the active slot duri
   )
   expect(screen.getByDisplayValue('Elsewhere')).toBeTruthy()
   expect(screen.getByDisplayValue('After')).toBeTruthy()
-  expect(localStorage.getItem(key)).not.toBe('other')
+  expect(localStorage.getItem('zzz_databaseRevision')).not.toBe('other')
   view.unmount()
   settings()
   expect(screen.getByDisplayValue('After')).toBeTruthy()
@@ -276,7 +253,7 @@ it('rejects a conflicting inactive rename and shows the winning edit', async () 
     })
   )
   localStorage.removeItem('zzz_extraDatabaseSummary_2')
-  localStorage.setItem('zzz_databaseRevision', 'other')
+  changeRevision(false)
   await waitFor(() => expect(alert).toHaveBeenCalledOnce())
   expect(screen.getByDisplayValue('Winner')).toBeTruthy()
   expect(ZzzDatabase.loadBackup(2).zzz_dbMeta).toContain('Winner')
@@ -292,13 +269,7 @@ it('keeps the pre-sync copy and restores a failed inactive deletion before a ret
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
   settings()
-  const write = Storage.prototype.setItem
-  const writes = vi
-    .spyOn(Storage.prototype, 'setItem')
-    .mockImplementation(function (this: Storage, key, value) {
-      if (key === 'zzz_extraDatabase_2') throw Error('Storage full')
-      write.call(this, key, value)
-    })
+  const writes = rejectWrites('zzz_extraDatabase_2', Error('Storage full'))
   fireEvent.click(screen.getAllByText('Delete')[1])
   await waitFor(() => expect(alert).toHaveBeenCalledOnce())
   expect(localStorage.getItem(backup)).toBe('original')
@@ -1135,15 +1106,7 @@ it('reports a full browser storage instead of a changed database', async () => {
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
   settings()
   const button = await openUpload(1)
-  const write = Storage.prototype.setItem
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
-    this: Storage,
-    key,
-    value
-  ) {
-    if (key === 'zzz_extraDatabase_1') throw Error('Storage full')
-    write.call(this, key, value)
-  })
+  rejectWrites('zzz_extraDatabase_1', Error('Storage full'))
   fireEvent.click(button)
   await waitFor(() => expect(alert).toHaveBeenCalled())
   expect(alert.mock.calls).toEqual([

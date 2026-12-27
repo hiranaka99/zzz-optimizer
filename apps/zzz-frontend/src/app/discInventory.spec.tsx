@@ -270,6 +270,13 @@ it('prioritizes the first disc while reserving space for disc and owner images',
   }
 })
 
+const discOwners = () =>
+  screen.getAllByRole<HTMLInputElement>('combobox').map((input) => input.value)
+const slot4Pickers = () =>
+  screen.getAllByRole<HTMLInputElement>('combobox', {
+    name: 'Characters Slot 4',
+  })
+
 it('relabels equipped and unequipped discs when the language changes with the inventory open', async () => {
   // The shipped agent catalog only has English names. Give this instance a
   // second catalog so a stale translation cannot pass via English fallback.
@@ -288,32 +295,24 @@ it('relabels equipped and unequipped discs when the language changes with the in
     Anby: 'アンビー',
   })
   render(page(inventory(), undefined, translations))
-  const owners = () =>
-    screen
-      .getAllByRole<HTMLInputElement>('combobox')
-      .map((input) => input.value)
-  expect(owners()).toEqual(['Nicole', 'Inventory', 'Inventory', 'Anby'])
+  expect(discOwners()).toEqual(['Nicole', 'Inventory', 'Inventory', 'Anby'])
   await act(async () => {
     await translations.changeLanguage('ja')
   })
-  expect(owners()).toEqual(['ニコ', '所持品', '所持品', 'アンビー'])
+  expect(discOwners()).toEqual(['ニコ', '所持品', '所持品', 'アンビー'])
 })
 
 it('activates only the focused picker and equips a disc from the keyboard', () => {
   const db = inventory()
   render(page(db))
-  const pickers = () =>
-    screen.getAllByRole<HTMLInputElement>('combobox', {
-      name: 'Characters Slot 4',
-    })
-  expect(pickers().every((input) => input.readOnly)).toBe(true)
-  act(() => pickers()[1].focus())
-  const input = pickers()[1]
+  expect(slot4Pickers().every((input) => input.readOnly)).toBe(true)
+  act(() => slot4Pickers()[1].focus())
+  const input = slot4Pickers()[1]
   expect(document.activeElement).toBe(input)
   expect(input.readOnly).toBe(false)
   expect(input.selectionStart).toBe(0)
   expect(input.selectionEnd).toBe(input.value.length)
-  expect(pickers()[0].readOnly).toBe(true)
+  expect(slot4Pickers()[0].readOnly).toBe(true)
   fireEvent.keyDown(input, { key: 'ArrowDown' })
   expect(input.getAttribute('aria-expanded')).toBe('true')
   fireEvent.change(input, { target: { value: 'nicole' } })
@@ -321,7 +320,7 @@ it('activates only the focused picker and equips a disc from the keyboard', () =
   expect(db.discs.get('spare')?.location).toBe('Nicole')
   expect(document.activeElement).toBe(input)
   act(() => input.blur())
-  expect(pickers()[1].readOnly).toBe(true)
+  expect(slot4Pickers()[1].readOnly).toBe(true)
 })
 
 it.each([
@@ -337,10 +336,7 @@ it.each([
     const translations = i18n.cloneInstance({ forkResourceStore: true })
     translations.addResource('en', 'common', 'inventory', 'Inventory')
     render(page(db, undefined, translations))
-    const pickers = screen.getAllByRole('combobox', {
-      name: 'Characters Slot 4',
-    })
-    fireEvent.mouseDown(pickers[from ? 0 : 1])
+    fireEvent.mouseDown(slot4Pickers()[from ? 0 : 1])
     const option = await screen.findByRole('option', {
       name: /Anby.*Replaces Swing Jazz/,
     })
@@ -367,9 +363,7 @@ it.each([
 it('does not undo over equipment changed after the original swap', async () => {
   const db = inventory()
   render(page(db))
-  fireEvent.mouseDown(
-    screen.getAllByRole('combobox', { name: 'Characters Slot 4' })[1]
-  )
+  fireEvent.mouseDown(slot4Pickers()[1])
   fireEvent.click(
     await screen.findByRole('option', { name: /Nicole.*Replaces/ })
   )
@@ -388,28 +382,32 @@ it('opens an idle duplicate picker with one click and assigns the selected agent
   render(page(db, <PageDiscs />))
   fireEvent.click(screen.getByText('Duplicates'))
   await screen.findByRole('dialog')
-  const pickers = () =>
-    screen.getAllByRole<HTMLInputElement>('combobox', {
-      name: 'Characters Slot 4',
-    })
-  expect(pickers()).toHaveLength(2)
-  expect(pickers().every((input) => input.readOnly)).toBe(true)
-  fireEvent.mouseDown(pickers()[0])
-  expect(document.activeElement).toBe(pickers()[0])
+  expect(slot4Pickers()).toHaveLength(2)
+  expect(slot4Pickers().every((input) => input.readOnly)).toBe(true)
+  fireEvent.mouseDown(slot4Pickers()[0])
+  expect(document.activeElement).toBe(slot4Pickers()[0])
   fireEvent.click(await screen.findByRole('option', { name: 'Billy' }))
-  expect(pickers().some((input) => input.value === 'Billy')).toBe(true)
+  expect(slot4Pickers().some((input) => input.value === 'Billy')).toBe(true)
 })
+
+function inventoryGrid() {
+  const grid = screen.getByRole('list')
+  const card = (position: number) =>
+    grid.querySelector<HTMLElement>(
+      `[aria-posinset="${position}"][aria-setsize="100"]`
+    )
+  return { grid, card }
+}
+
+const rowPitch = (grid: HTMLElement) =>
+  Number.parseFloat(grid.style.gridAutoRows) + Number.parseFloat(grid.style.gap)
 
 it('keeps focus and adjacent controls mounted across a long scroll and updates lock and edit actions', () => {
   const db = inventory()
   for (let i = 0; i < 96; i++) db.discs.new(db.discs.get('spare')!)
   const onEdit = vi.fn()
   render(page(db, <DiscInventory onEdit={onEdit} />))
-  const grid = screen.getByRole('list')
-  const card = (position: number) =>
-    grid.querySelector<HTMLElement>(
-      `[aria-posinset="${position}"][aria-setsize="100"]`
-    )
+  const { grid, card } = inventoryGrid()
   expect(card(100)).toBeNull()
   expect(getComputedStyle(card(2)!).contain).toBe('layout style')
   const spare = within(card(2)!)
@@ -420,9 +418,7 @@ it('keeps focus and adjacent controls mounted across a long scroll and updates l
   )
   act(() => spare.getByRole('combobox').focus())
   const focused = document.activeElement
-  const pitch =
-    Number.parseFloat(grid.style.gridAutoRows) +
-    Number.parseFloat(grid.style.gap)
+  const pitch = rowPitch(grid)
   vi.spyOn(grid, 'getBoundingClientRect').mockReturnValue(
     new DOMRect(0, -95 * pitch)
   )
@@ -590,9 +586,7 @@ it('keeps a focused top row below a taller sticky bar on resize without followin
   for (let i = 0; i < 80; i++) db.wengines.new(initialWengine('TheVault'))
   render(page(db, <PageWengine />))
   const grid = screen.getByRole('list')
-  const pitch =
-    Number.parseFloat(grid.style.gridAutoRows) +
-    Number.parseFloat(grid.style.gap)
+  const pitch = rowPitch(grid)
   let gridTop = 90 - 4 * pitch
   vi.spyOn(grid, 'getBoundingClientRect').mockImplementation(
     () => new DOMRect(0, gridTop)
@@ -651,19 +645,13 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
     phase: 2,
   })
   render(page(db, <PageWengine />))
-  const grid = screen.getByRole('list')
-  const card = (position: number) =>
-    grid.querySelector<HTMLElement>(
-      `[aria-posinset="${position}"][aria-setsize="100"]`
-    )
+  const { grid, card } = inventoryGrid()
   expect(card(1)).toBeTruthy()
   const art = card(1)!.querySelector('img')!
   expect(art.getAttribute('loading')).toBe('eager')
   expect(art.getAttribute('fetchpriority')).toBe('high')
   expect(card(100)).toBeNull()
-  const pitch =
-    Number.parseFloat(grid.style.gridAutoRows) +
-    Number.parseFloat(grid.style.gap)
+  const pitch = rowPitch(grid)
   let gridTop = -95 * pitch
   vi.spyOn(grid, 'getBoundingClientRect').mockImplementation(
     () => new DOMRect(0, gridTop)
@@ -1785,18 +1773,14 @@ describe('Disc order', () => {
         'Nicole',
       ],
     ]
-    const owners = () =>
-      screen
-        .getAllByRole<HTMLInputElement>('combobox')
-        .map((input) => input.value)
     for (const inventory of [equal, [...equal].reverse()]) {
       const db = new ZzzDatabase(1, createTestDBStorage())
       for (const [id, sorted, location] of inventory)
         db.discs.set(id, { ...newDisc(sorted), location })
       const { unmount } = render(page(db))
-      expect(owners()).toEqual(['Nicole', 'Anby', 'Ben', 'Billy'])
+      expect(discOwners()).toEqual(['Nicole', 'Anby', 'Ben', 'Billy'])
       reverse()
-      expect(owners()).toEqual(['Nicole', 'Anby', 'Ben', 'Billy'])
+      expect(discOwners()).toEqual(['Nicole', 'Anby', 'Ben', 'Billy'])
       unmount()
     }
   })

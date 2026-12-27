@@ -16,6 +16,7 @@ import {
   ConditionalValuesContext,
   FormulaTextContext,
   SetConditionalContext,
+  type SetConditionalFunc,
   TagFieldDisplay,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
@@ -29,7 +30,7 @@ import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createInstance } from 'i18next'
-import { useContext, useState } from 'react'
+import { type PropsWithChildren, useContext, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
@@ -312,6 +313,42 @@ it('opens the debug dialog without rendering setter-only field controls', () => 
   expect(renderControl).toHaveBeenCalledOnce()
 })
 
+function Conditionals({
+  condKey,
+  value = 1,
+  set,
+  calculator = calc,
+  testTheme = theme,
+  children,
+}: PropsWithChildren<{
+  condKey: string
+  value?: number
+  set?: SetConditionalFunc
+  calculator?: Calculator
+  testTheme?: typeof theme
+}>) {
+  const values = value
+    ? [{ sheet: 'Anby', condKey, src: 'Anby', dst: null, condValue: value }]
+    : []
+  return (
+    <ThemeProvider theme={testTheme}>
+      <CalcContext.Provider value={calculator}>
+        <ConditionalValuesContext.Provider value={values}>
+          {set ? (
+            <TagContext.Provider value={anbyTag}>
+              <SetConditionalContext.Provider value={set}>
+                {children}
+              </SetConditionalContext.Provider>
+            </TagContext.Provider>
+          ) : (
+            children
+          )}
+        </ConditionalValuesContext.Provider>
+      </CalcContext.Provider>
+    </ThemeProvider>
+  )
+}
+
 it('evaluates conditional options only when opened and returns focus on Escape', async () => {
   const label = vi.fn(
     (_: Calculator, index: number) => ['Default', 'Zero', 'One'][index]
@@ -320,46 +357,26 @@ it('evaluates conditional options only when opened and returns focus on Escape',
   function Editor() {
     const [value, setValue] = useState(0)
     return (
-      <ThemeProvider theme={theme}>
-        <TagContext.Provider value={anbyTag}>
-          <CalcContext.Provider value={calc}>
-            <ConditionalValuesContext.Provider
-              value={
-                value
-                  ? [
-                      {
-                        sheet: 'Anby',
-                        condKey: 'test',
-                        src: 'Anby',
-                        dst: null,
-                        condValue: value,
-                      },
-                    ]
-                  : []
-              }
-            >
-              <SetConditionalContext.Provider
-                value={(...args) => {
-                  set(...args)
-                  setValue(args[4])
-                }}
-              >
-                <ConditionalsDisplay
-                  conditional={{
-                    metadata: {
-                      sheet: 'Anby',
-                      name: 'test',
-                      type: 'list',
-                      list: ['0', '1'],
-                    },
-                    label,
-                  }}
-                />
-              </SetConditionalContext.Provider>
-            </ConditionalValuesContext.Provider>
-          </CalcContext.Provider>
-        </TagContext.Provider>
-      </ThemeProvider>
+      <Conditionals
+        condKey="test"
+        value={value}
+        set={(...args) => {
+          set(...args)
+          setValue(args[4])
+        }}
+      >
+        <ConditionalsDisplay
+          conditional={{
+            metadata: {
+              sheet: 'Anby',
+              name: 'test',
+              type: 'list',
+              list: ['0', '1'],
+            },
+            label,
+          }}
+        />
+      </Conditionals>
     )
   }
   render(<Editor />)
@@ -400,35 +417,20 @@ it('updates a conditional without repainting sibling controls when the calculato
     label: 'Sibling',
   }
   const show = (enabled: boolean) => (
-    <ThemeProvider theme={testTheme}>
-      <CalcContext.Provider
-        value={new SheetCalculator(keys, compileTagMapValues(keys, []))}
-      >
-        <ConditionalValuesContext.Provider
-          value={
-            enabled
-              ? [
-                  {
-                    sheet: 'Anby',
-                    condKey: 'one',
-                    condValue: 1,
-                    src: 'Anby',
-                    dst: null,
-                  },
-                ]
-              : []
-          }
-        >
-          <ConditionalsDisplay conditional={sibling} />
-          <ConditionalsDisplay
-            conditional={{
-              metadata: { type: 'bool', sheet: 'Anby', name: 'one' },
-              label: 'First',
-            }}
-          />
-        </ConditionalValuesContext.Provider>
-      </CalcContext.Provider>
-    </ThemeProvider>
+    <Conditionals
+      condKey="one"
+      value={enabled ? 1 : 0}
+      testTheme={testTheme}
+      calculator={new SheetCalculator(keys, compileTagMapValues(keys, []))}
+    >
+      <ConditionalsDisplay conditional={sibling} />
+      <ConditionalsDisplay
+        conditional={{
+          metadata: { type: 'bool', sheet: 'Anby', name: 'one' },
+          label: 'First',
+        }}
+      />
+    </Conditionals>
   )
   const view = render(show(false))
   expect(renderSibling).toHaveBeenCalled()
@@ -449,27 +451,9 @@ it('keeps an unrelated conditional label stable and applies toggles to the right
     label,
   }
   const show = (condKey: string) => (
-    <ThemeProvider theme={theme}>
-      <TagContext.Provider value={anbyTag}>
-        <CalcContext.Provider value={calc}>
-          <SetConditionalContext.Provider value={set}>
-            <ConditionalValuesContext.Provider
-              value={[
-                {
-                  sheet: 'Anby',
-                  condKey,
-                  condValue: 1,
-                  src: 'Anby',
-                  dst: null,
-                },
-              ]}
-            >
-              <ConditionalsDisplay conditional={conditional} />
-            </ConditionalValuesContext.Provider>
-          </SetConditionalContext.Provider>
-        </CalcContext.Provider>
-      </TagContext.Provider>
-    </ThemeProvider>
+    <Conditionals condKey={condKey} set={set}>
+      <ConditionalsDisplay conditional={conditional} />
+    </Conditionals>
   )
   const view = render(show('m1After4thBasicHit'))
   const toggle = () =>

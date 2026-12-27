@@ -2,12 +2,12 @@ import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { renderRoster } from './characterTestUtils'
+import { renderPage } from './characterTestUtils'
 
 function renderAnby(width = 1440) {
   const database = new ZzzDatabase(1, createTestDBStorage())
   database.chars.getOrCreate('Anby')
-  renderRoster(database, { width })
+  renderPage(database, { width })
 }
 
 it('names roster filters and announces their counts and selected options', () => {

@@ -103,6 +103,17 @@ beforeAll(async () => {
 
 afterEach(() => vi.unstubAllGlobals())
 
+function setAftershock(database: ZzzDatabase) {
+  database.teams.setConditional(
+    'Anby',
+    'SpectralGaze',
+    'hit_aftershock_electric',
+    'Anby',
+    null,
+    1
+  )
+}
+
 const allOff = /All conditional effects of this W-Engine are off/
 
 it('shows the gain of a W-Engine that isn’t owned, with its effects off and on', async () => {
@@ -134,28 +145,18 @@ it('shows the gain of a W-Engine that isn’t owned, with its effects off and on
     expect(Math.abs(targetNow() / promised(off) - 1)).toBeLessThan(0.001)
   )
   await act(async () => {
-    const { teams } = database
-    teams.setConditional(
-      ...(['Anby', 'SpectralGaze', 'hit_aftershock_electric'] as const),
-      ...(['Anby', null, 1] as const)
-    )
+    setAftershock(database)
   })
   await waitFor(() =>
     expect(Math.abs(targetNow() / promised(on) - 1)).toBeLessThan(0.001)
   )
 })
 
-const setAftershock = (database: ZzzDatabase, on: number) =>
-  database.teams.setConditional(
-    ...(['Anby', 'SpectralGaze', 'hit_aftershock_electric'] as const),
-    ...(['Anby', null, on] as const)
-  )
-
 it('starts with the saved effects, and forgets its own with another pick, Agent or opening', async () => {
   const { database } = setup()
   database.chars.getOrCreate('Billy')
   database.teams.getOrCreate('Billy')
-  setAftershock(database, 1)
+  setAftershock(database)
   await open(database)
   const before = JSON.stringify(database.teams.get('Anby'))
   await pick('Spectral Gaze')

@@ -5,7 +5,7 @@ import { LiveImportProvider } from '@genshin-optimizer/zzz/db-ui'
 import PageCharacter from '@genshin-optimizer/zzz/page-characters'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
-import { renderRoster } from './characterTestUtils'
+import { renderPage } from './characterTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
 
 async function openEditor() {
@@ -23,7 +23,7 @@ it('saves skill changes locally before Done and retains them on reopening', asyn
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)
   database.chars.getOrCreate('Soldier0Anby')
-  const view = renderRoster(database)
+  const view = renderPage(database)
   await openEditor()
   expect(
     screen.getByText('Changes save automatically to this local database.')
@@ -34,7 +34,7 @@ it('saves skill changes locally before Done and retains them on reopening', asyn
   fireEvent.click(screen.getByRole('button', { name: 'Done' }))
   expect(screen.queryByRole('button', { name: 'Delete Character' })).toBeNull()
   view.unmount()
-  renderRoster(new ZzzDatabase(1, storage))
+  renderPage(new ZzzDatabase(1, storage))
   await openEditor()
   expect(screen.getByRole('button', { name: 'Basic Lv. 2' })).toBeTruthy()
 })
@@ -44,7 +44,7 @@ it('protects an Agent’s gear while Live Import locks the inventory', async () 
   const database = new ZzzDatabase(1, storage)
   database.chars.getOrCreate('Soldier0Anby')
   await linkEmptyInventory(database)
-  const view = renderRoster(database, {
+  const view = renderPage(database, {
     element: (
       <LiveImportProvider>
         <PageCharacter />
@@ -78,7 +78,7 @@ it('keeps Escape inside a skill menu with only the current level', async () => {
   database.chars.getOrCreate('Soldier0Anby')
   // Only skill level 1 is available here (libs/zzz/consts/src/common.ts).
   database.chars.set('Soldier0Anby', { level: 1, promotion: 0 })
-  renderRoster(database)
+  renderPage(database)
   await openEditor()
   const skill = screen.getByRole('button', { name: 'Basic Lv. 1' })
   await act(async () => skill.focus())
@@ -95,7 +95,7 @@ it('keeps Escape inside a skill menu with only the current level', async () => {
 it('lets the keyboard enter a skill menu and dismiss just that menu', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.chars.getOrCreate('Soldier0Anby')
-  renderRoster(database)
+  renderPage(database)
   await openEditor()
   const skill = screen.getByRole('button', { name: 'Basic Lv. 1' })
   fireEvent.click(skill)
@@ -115,7 +115,7 @@ it('opens W-Engine selection from the labeled empty slot and equips the chosen i
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.chars.getOrCreate('Soldier0Anby')
   const id = database.wengines.new(initialWengine('LunarPleniluna'))
-  renderRoster(database)
+  renderPage(database)
   await openEditor()
   const choose = screen.getByRole('button', { name: 'Choose a W-Engine' })
   expect(choose.textContent).toContain('Choose a W-Engine')
@@ -145,7 +145,7 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
       trash: false,
     })
   }
-  renderRoster(database)
+  renderPage(database)
   await openEditor()
   for (const slot of allDiscSlotKeys) {
     const name = `Choose a Drive Disc for slot ${slot}`
@@ -187,7 +187,7 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
 it('groups all skill controls with their current levels for a long agent name', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.chars.getOrCreate('Soldier0Anby')
-  renderRoster(database)
+  renderPage(database)
   await openEditor()
   const skills = within(screen.getByRole('group', { name: 'Skills' }))
   for (const name of [
