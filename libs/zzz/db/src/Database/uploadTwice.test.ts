@@ -5,7 +5,6 @@ import {
   importFile,
   newDatabase,
   stopClock,
-  unordered,
   upload,
 } from './uploadTestUtils'
 
@@ -124,6 +123,51 @@ it('reserves the disc of an Agent for its identical row when a shorter row names
   })
 })
 
+it('keeps the same flags when a short row and a full row can upgrade the same disc', () => {
+  const db = store({ discs: [{ ...long, location: 'Nicole' }] })
+  const partial = { ...disc, level: 6, substats: lines(2), trash: true }
+  const full = { ...disc, level: 6, substats: lines(2, 1), lock: true }
+  const file = upload({ discs: [partial, full] }, 'Scanner')
+  importFile(db, file)
+  const once = content(db)
+  importFile(db, file)
+  expect(content(db)).toEqual(once)
+})
+
+it('keeps a short row on the same copy after another disc displaces a worn copy', () => {
+  const full = { ...long, substats: lines(1, 1, 1), lock: true, trash: true }
+  const db = store({
+    discs: [
+      { ...long, location: 'Nicole' },
+      { ...full, location: 'Billy' },
+    ],
+  })
+  const file = upload(
+    { discs: [{ ...disc, setKey: 'AstralVoice', location: 'Billy' }, short] },
+    'Scanner'
+  )
+  importFile(db, file, { keep: true })
+  const once = content(db)
+  importFile(db, file, { keep: true })
+  expect(content(db)).toEqual(once)
+})
+
+it('reserves the marked copy for a short row when the full row omits trash', () => {
+  const db = store({ discs: [long, { ...long, trash: true }] })
+  const file = upload(
+    {
+      discs: [
+        { ...short, trash: true },
+        { ...long, trash: undefined },
+      ],
+    },
+    'Scanner'
+  )
+  const before = content(db)
+  importFile(db, file)
+  expect(content(db)).toEqual(before)
+})
+
 it('gives a disc to an Agent from the spare copies, not from another Agent', () => {
   for (const stored of [
     [{ ...long, location: 'Nicole' }, long],
@@ -173,7 +217,7 @@ describe.each(files)(
       for (let seed = 0; seed < 100; seed++) {
         const random = seeded(seed)
         const db = store(randomGear(random))
-        const before = unordered(db)
+        const before = content(db)
         const file = scan(
           {
             discs: shuffled(db.discs.values, random),
@@ -186,7 +230,7 @@ describe.each(files)(
           before.discs.length
         )
         expect(discs.new, `seed ${seed}`).toHaveLength(0)
-        expect(unordered(db), `seed ${seed}`).toEqual(before)
+        expect(content(db), `seed ${seed}`).toEqual(before)
       }
     })
   }

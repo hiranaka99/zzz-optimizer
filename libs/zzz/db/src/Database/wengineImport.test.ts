@@ -360,6 +360,14 @@ describe('IDs in the file', () => {
     expect(wengineIds.get('b')).toBe(id(2))
   })
 
+  it('keeps Scanner IDs in stored order when identical copies differ only by an omitted lock', () => {
+    const db = withEngines({ lock: true }, {})
+    const rows = ['a', 'b'].map((id) => ({ ...engine, id, lock: undefined }))
+    const { wengineIds } = importFile(db, fileOf(rows, { source: 'Scanner' }))
+    expect(wengineIds.get('a')).toBe(id(0))
+    expect(wengineIds.get('b')).toBe(id(1))
+  })
+
   it('remaps saved results even when Scanner IDs are not storage keys', () => {
     const db = withEngines()
     const list = 'zzz_generatedBuildList_file'

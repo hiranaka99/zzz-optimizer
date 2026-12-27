@@ -188,10 +188,6 @@ export class EquipmentDataManager<
     this.saveSkippedStorage()
   }
 
-  saveImported(id: string, value: StorageValue, reason: 'new' | 'update') {
-    return this.setValidated(id, value, reason)
-  }
-
   // Check before toCache, which can move the previous occupant or change a
   // live ID mapping. Only local flag changes may pass on a linked inventory.
   protected override setValidated(
@@ -231,10 +227,9 @@ export class EquipmentDataManager<
     this.identities.set(id, token)
     return token
   }
-  /** `keepLink` is for a piece that is stored again with the same ID. */
-  override remove(id: string, notify = true, keepLink = false) {
+  override remove(id: string, notify = true) {
     if (!this.database.isCurrent()) return undefined
-    if (!keepLink) this.database.liveImport.forget(id)
+    this.database.liveImport.forget(id)
     return super.remove(id, notify)
   }
   protected override uncache(id: string) {

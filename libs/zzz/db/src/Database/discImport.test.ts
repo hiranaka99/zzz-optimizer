@@ -33,10 +33,6 @@ function withDiscs(...discs: IDisc[]) {
   return db
 }
 
-/** What is stored under each ID, whatever the order. */
-const byId = (db: ReturnType<typeof newDatabase>) =>
-  Object.fromEntries(content(db).discs.map((d: { id: string }) => [d.id, d]))
-
 // Only rolls are stored, so correcting the value of a roll (#833) must not change
 // a disc.
 it('keeps the rolls of stored A-Rank and B-Rank discs through a reload and an upload', () => {
@@ -67,17 +63,15 @@ it('keeps the rolls of stored A-Rank and B-Rank discs through a reload and an up
     },
   ]
   const db = withDiscs(...discs)
-  const stored = byId(db)
-  expect(Object.values(stored)).toEqual(
-    discs.map((disc) => expect.objectContaining(disc))
-  )
+  const stored = content(db).discs
+  expect(stored).toEqual(discs.map((disc) => expect.objectContaining(disc)))
   const saved = JSON.stringify(db.storage.entries)
-  expect(byId(new ZzzDatabase(1, db.storage))).toEqual(stored)
+  expect(content(new ZzzDatabase(1, db.storage)).discs).toEqual(stored)
   expect(JSON.stringify(db.storage.entries)).toBe(saved)
 
   const { discs: counts } = importFile(db, scan(...discs))
   expect(counts.unchanged).toHaveLength(2)
-  expect(byId(db)).toEqual(stored)
+  expect(content(db).discs).toEqual(stored)
 })
 
 describe('identical discs in a file from another tool', () => {
@@ -104,11 +98,11 @@ describe('identical discs in a file from another tool', () => {
           const db = withDiscs(...stored)
           const file = scan(...discs)
           importFile(db, file, { keep })
-          const once = byId(db)
+          const once = content(db).discs
           for (let i = 0; i < 2; i++) {
             const { discs: counts } = importFile(db, file, { keep })
             expect(counts.unchanged).toHaveLength(stored.length)
-            expect(byId(db)).toEqual(once)
+            expect(content(db).discs).toEqual(once)
           }
         }
   })
@@ -117,9 +111,9 @@ describe('identical discs in a file from another tool', () => {
     const db = withDiscs({ ...locked, location: 'Anby' }, disc)
     const file = scan(locked, locked, disc)
     importFile(db, file)
-    const once = byId(db)
+    const once = content(db).discs
     importFile(db, file)
-    expect(byId(db)).toEqual(once)
+    expect(content(db).discs).toEqual(once)
   })
 
   it('upgrade the copy with the same lock', () => {
@@ -186,14 +180,14 @@ describe('a file without owners', () => {
 
   it('leaves the locks alone if it lists every copy', () => {
     const db = withDiscs(worn, locked, disc)
-    const before = byId(db)
+    const before = content(db).discs
     for (const rows of [
       [locked, disc, disc],
       [disc, locked, disc],
       [disc, disc, locked],
     ]) {
       importFile(db, scan(...rows))
-      expect(byId(db)).toEqual(before)
+      expect(content(db).discs).toEqual(before)
     }
   })
 })
@@ -210,12 +204,12 @@ describe.each(['lock', 'trash'] as const)(
         for (const keep of [true, false])
           for (const stored of [flagged, disc]) {
             const db = withDiscs({ ...stored, location: 'Anby' })
-            const before = byId(db)
+            const before = content(db).discs
             for (const location of ['', 'Anby']) {
               const row = { ...unknown, location, [field]: value }
               const { discs } = importFile(db, scan(row), { keep })
               expect(discs.unchanged).toHaveLength(1)
-              expect(byId(db)).toEqual(before)
+              expect(content(db).discs).toEqual(before)
             }
           }
       }
@@ -234,10 +228,10 @@ describe.each(['lock', 'trash'] as const)(
         [disc, flagged],
       ]) {
         const db = withDiscs(...stored)
-        const before = byId(db)
+        const before = content(db).discs
         importFile(db, scan(unknown, flagged))
         importFile(db, scan(unknown, disc))
-        expect(byId(db)).toEqual(before)
+        expect(content(db).discs).toEqual(before)
       }
     })
 
@@ -259,10 +253,10 @@ describe('a disc with fewer substats in the file', () => {
   it('keeps the stored substats when matching a same-level disc', () => {
     for (const keep of [true, false]) {
       const db = withDiscs({ ...disc, location: 'Anby' })
-      const before = byId(db)
+      const before = content(db).discs
       const { discs } = importFile(db, scan(partial), { keep })
       expect(discs.unchanged).toHaveLength(1)
-      expect(byId(db)).toEqual(before)
+      expect(content(db).discs).toEqual(before)
     }
   })
 

@@ -231,17 +231,14 @@ export class DiscDataManager extends EquipmentDataManager<
     this.set(id, { ...value, addedDate: Date.now() })
     return id
   }
-  // Imports remap original IDs once, after all collisions have been resolved.
-  private merging = false
-  override remove(
-    key: string,
-    notify = true,
-    keepLink = false
-  ): ICachedDisc | undefined {
+  /** The upload has already merged dates, including a missing date restored from a backup. */
+  saveImported(id: string, disc: IDisc) {
+    return super.setValidated(id, disc, this.get(id) ? 'update' : 'new')
+  }
+  override remove(key: string, notify = true): ICachedDisc | undefined {
     if (!this.database.canEditInventory()) return
-    if (!this.merging && this.get(key))
-      this.database.generatedBuildList.removeGear('discs', key)
-    const disc = super.remove(key, notify, keepLink)
+    if (this.get(key)) this.database.generatedBuildList.removeGear('discs', key)
+    const disc = super.remove(key, notify)
     if (disc?.location)
       this.database.chars.setEquippedDisc(disc.location, disc.slotKey, '')
     return disc
@@ -251,32 +248,6 @@ export class DiscDataManager extends EquipmentDataManager<
     if (old) this.candidates = {}
     this.copyIds = undefined
     return old
-  }
-  batchMerge<T>(merge: () => T): T {
-    this.merging = true
-    try {
-      return merge()
-    } finally {
-      this.merging = false
-    }
-  }
-  // Moves the discs of the file to the end, in the order of the file. Only
-  // rebuilds a map that is in another order.
-  restoreImportOrder(order: Set<string>) {
-    let index = this.size - order.size
-    for (const id of order) {
-      if (this.keys[index++] === id) continue
-      const sorted = Object.create(null)
-      for (const key of this.keys)
-        if (!order.has(key)) sorted[key] = this.data[key]
-      for (const key of order) sorted[key] = this.data[key]
-      this.data = sorted
-      this.copyIds = undefined
-      this.candidates = {}
-      this.cachedKeys = this.cachedValues = this.cachedEntries = undefined
-      this.notifyStore()
-      return
-    }
   }
   groupMatches(
     disc: IDisc,

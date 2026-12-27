@@ -42,15 +42,6 @@ export function content(db: ZzzDatabase) {
   return { ...rest, dbMeta: meta }
 }
 
-/** The content without the order of the discs. */
-export function unordered(db: ZzzDatabase) {
-  const data = content(db)
-  data.discs.sort((a: { id: string }, b: { id: string }) =>
-    a.id < b.id ? -1 : 1
-  )
-  return data
-}
-
 /** Two runs of an import then give their new discs the same date. */
 export function stopClock() {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -79,8 +70,7 @@ export function importWithPreview(
   clock.mockRestore()
   expect(result).toEqual(importResult)
   expect(content(importedDatabase)).toEqual(content(db))
-  // Only confirming a preview saves the order of the discs.
-  expect(unordered(new ZzzDatabase(1, db.storage))).toEqual(unordered(db))
+  expect(content(new ZzzDatabase(1, db.storage))).toEqual(content(db))
   return { importedDatabase, importResult }
 }
 

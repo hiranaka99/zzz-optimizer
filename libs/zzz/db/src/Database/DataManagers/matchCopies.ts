@@ -117,9 +117,8 @@ export function matchIdentical<
         best?.pool.rows.push(row)
         return !best
       })
-    // Imported discs move to the end in the order of the file. Where it makes no
-    // difference, use the copies in that order too. Otherwise they would trade
-    // places on each upload.
+    // File IDs can link saved builds to these copies. Break ties in inventory
+    // order even across pools, e.g. when a scanner omits the lock.
     const position = new Map<Row, number>(rows.map((row, i) => [row, i]))
     const pairs = [...pools.values()]
       .flatMap(({ copies, rows }) => {
@@ -128,15 +127,22 @@ export function matchIdentical<
         return rows.map((row, i) => ({ row, copy: taken[i] }))
       })
       .sort((a, b) => position.get(a.row)! - position.get(b.row)!)
-    pairs.forEach((b, i) => {
-      for (const a of pairs.slice(0, i)) {
-        if (positions.get(a.copy)! < positions.get(b.copy)!) continue
-        const now = [rankOf(a.row, a.copy), rankOf(b.row, b.copy)]
-        const swapped = [rankOf(a.row, b.copy), rankOf(b.row, a.copy)]
-        if (`${now.sort()}` === `${swapped.sort()}`)
-          [a.copy, b.copy] = [b.copy, a.copy]
-      }
-    })
+    if (pools.size > 1)
+      pairs.forEach((b, i) => {
+        for (let j = 0; j < i; j++) {
+          const a = pairs[j]
+          if (positions.get(a.copy)! < positions.get(b.copy)!) continue
+          const first = rankOf(a.row, a.copy)
+          const second = rankOf(b.row, b.copy)
+          const swappedFirst = rankOf(a.row, b.copy)
+          const swappedSecond = rankOf(b.row, a.copy)
+          if (
+            (first === swappedFirst && second === swappedSecond) ||
+            (first === swappedSecond && second === swappedFirst)
+          )
+            [a.copy, b.copy] = [b.copy, a.copy]
+        }
+      })
     for (const { row, copy } of pairs) take(row, copy)
   }
 }

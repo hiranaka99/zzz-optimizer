@@ -17,7 +17,7 @@ import { initialWengine } from './DataManagers/WengineDataManager'
 import { currentDBVersion } from './migrate'
 import { deleteData, replaceWith } from './slotCopy'
 import { importZOOD, prepareZOODPreview, previewZOOD } from './upload'
-import { content, stopClock } from './uploadTestUtils'
+import { content, stopClock, upload } from './uploadTestUtils'
 
 const testDatabaseJson = {
   format: 'ZOD',
@@ -458,7 +458,7 @@ describe('Drive Disc import previews', () => {
     expect(storage.getString(first)).toBe(before)
   })
 
-  it('replaces only changed records and preserves reordered copies across reload and backup', async () => {
+  it('keeps inventory order across a reversed upload, reload and backup', async () => {
     const storage = createTestSandboxStorage()
     const active = new ZzzDatabase(1, storage)
     const first = active.discs.new({ ...disc, location: 'Anby' })
@@ -475,7 +475,7 @@ describe('Drive Disc import previews', () => {
       false,
       false
     )
-    expect(preview.discs.keys).toEqual([second, first])
+    expect(preview.discs.keys).toEqual([first, second])
     const expected = preview.exportZOOD()
     const writes = vi.spyOn(storage, 'setString')
     const removals = vi.spyOn(storage, 'remove')
@@ -492,8 +492,9 @@ describe('Drive Disc import previews', () => {
     ).toEqual(expected)
 
     // A replacement using the freed ID belongs at the end of the inventory.
-    preview.discs.remove(second)
-    preview.discs.set(second, upgraded)
+    preview.discs.remove(first)
+    preview.discs.set(first, upgraded)
+    expect(preview.discs.keys).toEqual([second, first])
     expect(new ZzzDatabase(1, storage).exportZOOD()).toEqual(
       preview.exportZOOD()
     )
@@ -503,17 +504,17 @@ describe('Drive Disc import previews', () => {
     const storage = createTestSandboxStorage()
     const active = new ZzzDatabase(1, storage)
     const [a, b, c, d] = Array.from({ length: 4 }, () => active.discs.new(disc))
+    // An earlier version could save an order different from storage order.
+    storage.set('zzz_recordOrder', [d, a, c, b])
+    const ordered = new ZzzDatabase(1, storage)
     const { importedDatabase } = previewZOOD(
-      active,
-      {
-        ...testDatabaseJson,
-        teams: [],
-        discs: [d, a, c, b].map((id) => active.discs.get(id)!),
-      },
+      ordered,
+      { ...testDatabaseJson, teams: [], discs: active.discs.values.slice() },
       false,
       false
     )
-    expect(await replaceWith(active, importedDatabase)).toBe(true)
+    expect(importedDatabase.discs.keys).toEqual([d, a, c, b])
+    expect(await replaceWith(ordered, importedDatabase)).toBe(true)
     const scans = vi.spyOn(storage, 'keys', 'get')
     importedDatabase.discs.remove(a)
     importedDatabase.discs.set(a, upgraded)
@@ -573,7 +574,7 @@ describe('Drive Disc import previews', () => {
         }
         const {
           importedDatabase: preview,
-          importResult: { discs },
+          importResult: { discs, discIds },
         } = previewZOOD(db, input, keep, ignore)
         expect(discs.unchanged).toHaveLength(ignore ? 0 : 1)
         expect(discs.upgraded).toHaveLength(ignore ? 0 : 1)
@@ -586,8 +587,18 @@ describe('Drive Disc import previews', () => {
         await replaceWith(db, preview)
         const reloaded = new ZzzDatabase(1, storage)
         expect(reloaded.exportZOOD()).toEqual(expected)
-        expect(reloaded.chars.get('Anby')?.equippedDiscs['4']).toBe(equipped)
-        expect(reloaded.discs.get(lower)?.level).toBe(3)
+        expect(discIds.get(equipped)).toBe(ignore ? 'zzz_disc_3' : equipped)
+        expect(discIds.get(lower)).toBe(ignore ? 'zzz_disc_4' : lower)
+        expect(reloaded.chars.get('Anby')?.equippedDiscs['4']).toBe(
+          discIds.get(equipped)
+        )
+        expect(reloaded.discs.get(discIds.get(lower))?.level).toBe(3)
+        expect(reloaded.discs.get(lower)?.level).toBe(ignore ? disc.level : 3)
+        if (keep || ignore)
+          expect(reloaded.discs.get(spare)?.setKey).toBe('SwingJazz')
+        expect(reloaded.discs.get(discIds.get(spare))?.setKey).toBe(
+          'WoodpeckerElectro'
+        )
       }
   })
 
@@ -883,24 +894,24 @@ describe('Drive Disc import previews', () => {
     expect(importResult.discs.upgraded).toHaveLength(1)
     expect(importResult.discs.new).toHaveLength(0)
     expect(importResult.discs.remove).toHaveLength(0)
-    const moved = 'zzz_disc_2'
+    expect(importResult.discIds.get(anby)).toBe(nicole)
     function checkCopies(db: ZzzDatabase) {
-      expect(db.discs.keys).toEqual([anby, moved])
-      expect(db.discs.get(anby)).toMatchObject({
+      expect(db.discs.keys).toEqual([anby, nicole])
+      expect(db.discs.get(nicole)).toMatchObject({
         ...other,
         location: 'Nicole',
       })
-      expect(db.discs.get(moved)).toMatchObject({
+      expect(db.discs.get(anby)).toMatchObject({
         ...upgraded,
         location: 'Anby',
       })
-      expect(db.chars.get('Anby')?.equippedDiscs['4']).toBe(moved)
-      expect(db.chars.get('Nicole')?.equippedDiscs['4']).toBe(anby)
+      expect(db.chars.get('Anby')?.equippedDiscs['4']).toBe(anby)
+      expect(db.chars.get('Nicole')?.equippedDiscs['4']).toBe(nicole)
       expect(db.teams.get('Anby')?.teammates[0].optConfigId).toBe(optConfigId)
       expect(db.optConfigs.get(optConfigId)?.generatedBuildListId).toBe(listId)
       const list = db.generatedBuildList.get(listId)
       expect(list?.buildDate).toBe(1)
-      expect(list?.builds).toEqual([savedBuild(moved), savedBuild(anby)])
+      expect(list?.builds).toEqual([savedBuild(anby), savedBuild(nicole)])
     }
     checkCopies(importedDatabase)
     const expected = content(importedDatabase)
@@ -987,7 +998,7 @@ describe('Drive Disc import previews', () => {
     expect(importResult.discs.unchanged).toHaveLength(2)
     expect(importResult.discs.new).toHaveLength(1)
     // Both unlocked rows are the stored copies, so the locked one is new.
-    expect(importedDatabase.discs.keys).toEqual(['zzz_disc_2', first, second])
+    expect(importedDatabase.discs.keys).toEqual([first, second, 'zzz_disc_2'])
     expect(importedDatabase.discs.get('zzz_disc_2')?.lock).toBe(true)
     expect(importedDatabase.discs.get(second)?.lock).toBe(false)
     expect(importedDatabase.discs.get(first)?.lock).toBe(false)
@@ -1016,13 +1027,74 @@ describe('Drive Disc import previews', () => {
     )
     expect(importResult.discs.unchanged).toHaveLength(1)
     expect(importResult.discs.new).toHaveLength(2)
-    expect(importedDatabase.discs.get(id)?.setKey).toBe('SwingJazz')
-    expect(importedDatabase.chars.get('Nicole')?.equippedDiscs['4']).toBe(
-      'zzz_disc_1'
-    )
-    expect(importedDatabase.generatedBuildList.get(listId)?.builds).toEqual([
-      savedBuild('zzz_disc_1'),
+    expect(importResult.discIds.get(id)).toBe(id)
+    expect(importedDatabase.discs.keys).toEqual([
+      id,
+      'zzz_disc_1',
+      'zzz_disc_2',
     ])
+    expect(importedDatabase.discs.get(id)?.setKey).toBe(disc.setKey)
+    expect(importedDatabase.discs.get('zzz_disc_1')?.setKey).toBe('SwingJazz')
+    expect(importedDatabase.chars.get('Nicole')?.equippedDiscs['4']).toBe(id)
+    expect(importedDatabase.generatedBuildList.get(listId)?.builds).toEqual([
+      savedBuild(id),
+    ])
+    const repeated = previewZOOD(importedDatabase, incoming, false, false)
+    expect(content(repeated.importedDatabase)).toEqual(
+      content(importedDatabase)
+    )
+  })
+
+  it('reserves a native ID for a later row before generating IDs', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const id = 'zzz_disc_0'
+    const incoming = upload({
+      discs: [disc, { ...disc, id, setKey: 'SwingJazz' }],
+    })
+    importZOOD(db, incoming, false, false)
+    expect(db.discs.keys).toEqual(['zzz_disc_1', id])
+    expect(db.discs.get(id)?.setKey).toBe('SwingJazz')
+  })
+
+  it('clears saved gear before reusing a removed disc ID for a different disc', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const id = db.discs.new({ ...disc, location: 'Nicole' })
+    const list = db.generatedBuildList.new({
+      builds: [savedBuild(id)],
+      buildDate: 1,
+    })
+    importZOOD(
+      db,
+      upload({ discs: [{ ...disc, id, setKey: 'SwingJazz' }] }),
+      false,
+      false
+    )
+    expect(db.discs.keys).toEqual([id])
+    expect(db.discs.get(id)?.setKey).toBe('SwingJazz')
+    expect(db.chars.get('Nicole')?.equippedDiscs['4']).toBe('')
+    expect(
+      db.generatedBuildList.get(list)!.builds[0].discIds['4']
+    ).toBeUndefined()
+  })
+
+  it('leaves the old slot empty when a matched disc moves to an occupied slot', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const id = db.discs.new({ ...disc, location: 'Anby' })
+    const displaced = db.discs.new({
+      ...disc,
+      setKey: 'SwingJazz',
+      location: 'Nicole',
+    })
+    importZOOD(
+      db,
+      upload({ discs: [{ ...disc, id, location: 'Nicole' }] }),
+      true,
+      false
+    )
+    expect(db.chars.get('Anby')?.equippedDiscs['4']).toBe('')
+    expect(db.chars.get('Nicole')?.equippedDiscs['4']).toBe(id)
+    expect(db.discs.get(displaced)?.location).toBe('')
+    expect(db.discs.keys).toEqual([id, displaced])
   })
 
   it('prefers an exact ID, then an upgrade at the equipped location, over another duplicate', () => {

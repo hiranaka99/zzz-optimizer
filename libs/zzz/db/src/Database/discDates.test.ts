@@ -154,17 +154,13 @@ describe('an upload', () => {
     }
   })
 
-  it('keeps the date of a disc that gets a new ID', () => {
-    const { db } = setup()
-    // Its ID goes to another disc, or it takes the one from the file.
+  it('keeps inventory dates and IDs when a file reuses or changes an ID', () => {
+    const { db, undated } = setup()
     importFile(db, file([{ ...other, addedDate: day(4) }]), { keep: true })
-    expect(days(db)).toEqual({
-      zzz_disc_0: 4,
-      zzz_disc_7: undefined,
-      zzz_disc_2: 1,
-    })
+    expect(days(db)).toEqual({ ...kept, zzz_disc_2: 4 })
+    db.discs.remove(undated)
     importFile(db, file([{ ...disc, id: 'zzz_disc_20', addedDate: day(4) }]))
-    expect(days(db)).toEqual({ zzz_disc_20: 1 })
+    expect(days(db)).toEqual({ zzz_disc_0: 1 })
   })
 })
 

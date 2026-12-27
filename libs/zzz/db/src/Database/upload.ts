@@ -129,6 +129,41 @@ function importWengines(
   mergeWengines(wengines, rows, known.some(namesOwner), result)
 }
 
+/** Remove missing gear before reusing IDs, so saved builds lose the old piece.
+ * Reserve every native ID up front, even if its row comes last. */
+function prepareGearIds(
+  manager: DiscDataManager | WengineDataManager,
+  rows: (UploadedDisc | UploadedWengine)[],
+  matches: Iterable<{ id: string }>,
+  result: ImportResult
+) {
+  const counts = result[manager.dataKey]
+  counts.beforeMerge = manager.size
+  const matchedIds = new Set(Array.from(matches, ({ id }) => id))
+  const unmatched = manager.keys.filter((id) => !matchedIds.has(id))
+  if (!rows.length || result.keepNotInImport || result.ignoreDups)
+    counts.notInImport = unmatched.length
+  else
+    manager.database.generatedBuildList.batchRemovals(() => {
+      for (const id of unmatched) manager.remove(id)
+    })
+
+  const takenIds = new Set(manager.keys)
+  for (const { id } of rows) if (id) takenIds.add(id)
+  const fileIds =
+    manager.dataKey === 'discs' ? result.discIds : result.wengineIds
+  return (row: UploadedDisc | UploadedWengine, match?: { id: string }) => {
+    const id =
+      match?.id ??
+      (row.id && !manager.get(row.id) && !manager.isSkipped(row.id)
+        ? row.id
+        : manager.generateKey(takenIds))
+    takenIds.add(id)
+    if (row.fileId && !fileIds.has(row.fileId)) fileIds.set(row.fileId, id)
+    return id
+  }
+}
+
 function mergeWengines(
   wengines: WengineDataManager,
   rows: UploadedWengine[],
@@ -136,22 +171,10 @@ function mergeWengines(
   result: ImportResult
 ) {
   const counts = result.wengines
-  counts.beforeMerge = wengines.size
   const matches = result.ignoreDups
     ? new Map<UploadedWengine, ICachedWengine>()
     : matchWengineUpload(wengines, rows, hasEquipment, result.keepNotInImport)
-  const matchedIds = new Set([...matches.values()].map(({ id }) => id))
-  const unmatched = wengines.keys.filter((id) => !matchedIds.has(id))
-  // Only a file with valid W-Engines can be a full inventory.
-  if (!rows.length || result.keepNotInImport || result.ignoreDups)
-    counts.notInImport = unmatched.length
-  else
-    wengines.database.generatedBuildList.batchRemovals(() => {
-      for (const id of unmatched) wengines.remove(id)
-    })
-
-  const takenIds = new Set(wengines.keys)
-  for (const { id } of rows) if (id) takenIds.add(id)
+  const importId = prepareGearIds(wengines, rows, matches.values(), result)
   for (const row of rows) {
     const match = matches.get(row)
     const wengine =
@@ -161,15 +184,7 @@ function mergeWengines(
         ? counts.upgraded
         : counts.unchanged
       ).push(wengine)
-    const id =
-      match?.id ??
-      (row.id && !wengines.get(row.id) && !wengines.isSkipped(row.id)
-        ? row.id
-        : wengines.generateKey(takenIds))
-    takenIds.add(id)
-    if (row.fileId && !result.wengineIds.has(row.fileId))
-      result.wengineIds.set(row.fileId, id)
-
+    const id = importId(row, match)
     const old = wengines.get(id)
     const location = match && !hasEquipment ? match.location : wengine.location
     if (
@@ -182,11 +197,7 @@ function mergeWengines(
     // Moving it directly would hand the new Agent's W-Engine to the old one.
     if (old?.location && location && old.location !== location)
       wengines.set(id, { location: '' })
-    wengines.saveImported(
-      id,
-      { ...wengine, location },
-      match ? 'update' : 'new'
-    )
+    wengines.replace(id, { ...wengine, location })
   }
 }
 
@@ -296,9 +307,7 @@ function prepareDiscImport(
       result.discs.invalidReasons = structuredClone(invalidReasons)
       for (const id of rejectedIds) result.rejectedIds.discs.add(id)
     }
-    target.batchMerge(() =>
-      mergeDiscs(target, valid, hasEquipment, native, result)
-    )
+    mergeDiscs(target, valid, hasEquipment, native, result)
   }
 }
 
@@ -309,136 +318,57 @@ function mergeDiscs(
   native: boolean,
   result: ImportResult
 ) {
-  result.discs.beforeMerge = discs.size
+  const counts = result.discs
   if (!valid.length) {
-    result.discs.notInImport = discs.size
+    counts.beforeMerge = counts.notInImport = discs.size
     return
   }
-
-  const takenIds = new Set(discs.keys)
-  for (const { id } of valid) if (id) takenIds.add(id)
-  const matchedIds = result.ignoreDups
-    ? new Map<UploadedDisc, string>()
+  const matches = result.ignoreDups
+    ? new Map<UploadedDisc, ICachedDisc>()
     : matchDiscUpload(discs, valid, hasEquipment, result.keepNotInImport)
-  // The rows by the stored disc that they still have to update.
-  const waiting = new Map([...matchedIds].map(([row, id]) => [id, row]))
-  const unmatched = new Set(discs.keys.filter((id) => !waiting.has(id)))
-  // A collision can move a copy before or after its row is imported. Track
-  // saved builds by original ID, independently of remaining candidates.
-  const originals = new Map<string, string>()
-  if (discs.database.generatedBuildList.size)
-    for (const id of discs.keys) originals.set(id, id)
-  const changedIds = new Map<string, string | undefined>()
-  function moveReference(from: string, to?: string) {
-    const original = originals.get(from)
-    if (!original) return
-    originals.delete(from)
-    if (to) originals.set(to, original)
-    changedIds.set(original, to)
-  }
-
-  // Live Import follows a linked disc by its stored ID, so that must stay.
-  const isLinked = (id: string) =>
-    discs.database.liveImport.gameId(id) !== undefined
-  const importOrder = new Set<string>()
-  // The ID in the file of each stored disc that is already imported.
-  const fileIds = new Map<string, string>()
+  const importId = prepareGearIds(discs, valid, matches.values(), result)
   const now = Date.now()
-  let reused = false
   for (const row of valid) {
-    const { gear: disc, hasLock, hasTrash, id, fileId } = row
-    let importDisc = disc
-    let importId = id
-    const matchedId = matchedIds.get(row)
-    const match = discs.get(matchedId)
-    if (match) {
-      const isUpgrade = match.level < disc.level
-      isUpgrade
-        ? result.discs.upgraded.push(disc)
-        : result.discs.unchanged.push(disc)
-      const linked = isLinked(match.id)
-      if (!importId || linked) importId = match.id // always resolve some id
-      importDisc = {
-        ...disc,
-        substats: mergedSubstats(disc, match),
-        location: hasEquipment ? disc.location : match.location,
-        lock: hasLock ? disc.lock : match.lock,
-        trash: hasTrash ? disc.trash : match.trash,
-        addedDate: match.addedDate ?? disc.addedDate,
-      }
-      // Duplicate matching permits shorter substat lists and ignores flags.
-      // Only an exact replacement can keep the frozen object and equipment.
-      if (
-        importId === match.id &&
-        importDisc.location === match.location &&
-        importDisc.addedDate === match.addedDate &&
-        importDisc.lock === match.lock &&
-        importDisc.trash === match.trash &&
-        !discStatsChanged(match, importDisc)
-      ) {
-        reused = true
-        importOrder.add(importId)
-        fileIds.set(importId, fileId)
-        continue
-      }
-      importOrder.delete(match.id)
-      waiting.delete(match.id)
-      discs.remove(match.id, false, linked)
+    const { gear: disc, hasLock, hasTrash } = row
+    const match = matches.get(row)
+    const id = importId(row, match)
+    if (!match) {
+      discs.saveImported(id, native ? disc : { ...disc, addedDate: now })
+      continue
     }
+
+    if (match.level < disc.level) counts.upgraded.push(disc)
+    else counts.unchanged.push(disc)
+    const merged = {
+      ...disc,
+      substats: mergedSubstats(disc, match),
+      location: hasEquipment ? disc.location : match.location,
+      lock: hasLock ? disc.lock : match.lock,
+      trash: hasTrash ? disc.trash : match.trash,
+      addedDate: match.addedDate ?? disc.addedDate,
+    }
+    // An earlier row may already have displaced this disc.
+    const current = discs.get(id)!
     if (
-      !importId ||
-      discs.isSkipped(importId) ||
-      (discs.get(importId) && isLinked(importId))
-    ) {
-      importId = discs.generateKey(takenIds)
-      takenIds.add(importId)
-    } else if (discs.get(importId)) {
-      // `importid` already in use, get a new id
-      const newId = discs.generateKey(takenIds)
-      takenIds.add(newId)
-      if (discs.changeId(importId, newId)) {
-        importOrder.delete(importId)
-        importOrder.add(newId)
-        moveReference(importId, newId)
-        const movedFileId = fileIds.get(importId)
-        if (movedFileId !== undefined) {
-          fileIds.delete(importId)
-          fileIds.set(newId, movedFileId)
-        }
-        if (unmatched.delete(importId)) unmatched.add(newId)
-        const matchedRow = waiting.get(importId)
-        if (matchedRow) {
-          waiting.delete(importId)
-          waiting.set(newId, matchedRow)
-          matchedIds.set(matchedRow, newId)
-        }
-      }
-    }
-    if (matchedId && matchedId !== importId) moveReference(matchedId, importId)
-    // This app's own file has the date, unless the disc never had one.
-    if (!matchedId && !native) importDisc = { ...disc, addedDate: now }
-    discs.saveImported(importId, importDisc, matchedId ? 'update' : 'new')
-    importOrder.add(importId)
-    fileIds.set(importId, fileId)
+      current.location === merged.location &&
+      current.addedDate === merged.addedDate &&
+      current.lock === merged.lock &&
+      current.trash === merged.trash &&
+      !discStatsChanged(current, merged)
+    )
+      continue
+    // A direct move would swap the destination disc onto the previous Agent.
+    if (
+      current.location &&
+      merged.location &&
+      current.location !== merged.location
+    )
+      discs.set(id, { location: '' })
+    discs.saveImported(id, merged)
   }
-  for (const [storedId, fileId] of fileIds)
-    if (fileId && !result.discIds.has(fileId))
-      result.discIds.set(fileId, storedId)
-  if (result.keepNotInImport || result.ignoreDups)
-    result.discs.notInImport = unmatched.size
-  else
-    for (const id of unmatched) {
-      importOrder.delete(id)
-      discs.remove(id)
-      moveReference(id)
-    }
-  if (reused) discs.restoreImportOrder(importOrder)
-  // Incoming build lists are imported later and already use the file's IDs.
-  if (changedIds.size)
-    discs.database.generatedBuildList.remapDiscIds(changedIds)
 }
 
-/** The stored copy that each disc updates, by ID. Each copy is used once. */
+/** The stored copy that each disc updates. Each copy is used once. */
 function matchDiscUpload(
   discs: DiscDataManager,
   rows: UploadedDisc[],
@@ -446,12 +376,12 @@ function matchDiscUpload(
   keepNotInImport: boolean
 ) {
   const ranks = copyRanks(hasEquipment, keepNotInImport)
-  const matched = new Map<UploadedDisc, string>()
+  const matched = new Map<UploadedDisc, ICachedDisc>()
   const unmatched = new Set(discs.keys)
   const take = (row: UploadedDisc, copy: ICachedDisc | undefined) => {
     if (!copy) return
     unmatched.delete(copy.id)
-    matched.set(row, copy.id)
+    matched.set(row, copy)
   }
   const open = () => rows.filter((row) => !matched.has(row))
   const bucketOf = ({ gear }: UploadedDisc) =>
@@ -494,6 +424,7 @@ function matchDiscUpload(
   takeIdentical(open().filter((row) => !worn(row)))
   for (const row of open()) take(row, worn(row))
   takeIdentical(open())
+  const ambiguous = new Set<string>()
   for (const kind of ['duplicated', 'upgraded'] as const)
     for (const row of open()) {
       const bucket = bucketOf(row)
@@ -513,50 +444,50 @@ function matchDiscUpload(
             ...copies.filter(({ location }) => location).reverse(),
             ...copies.filter(({ location }) => !location),
           ]
-      take(
+      const copy = preferredCopy(
         row,
-        preferredCopy(row, ordered, ranks, (a, b) => !discStatsChanged(a, b))
+        ordered,
+        ranks,
+        (a, b) => kind === 'duplicated' || !discStatsChanged(a, b)
       )
+      take(row, copy)
+      if (
+        copy &&
+        kind === 'duplicated' &&
+        ((row.hasLock && copy.lock !== gear.lock) ||
+          (row.hasTrash && copy.trash !== gear.trash))
+      )
+        ambiguous.add(discKey(copy))
     }
-  // Matched rows without IDs (e.g. a full row and a shorter prefix row
-  // matching identical stored copies) keep inventory order when swapping
-  // changes neither copy's final stats or flags, so repeated uploads stay in
-  // the same order.
-  const byGroup = new Map<string, UploadedDisc[]>()
-  for (const row of rows) {
-    if (row.id || !matched.has(row)) continue
-    const key = `${discGroup(row.gear)}:${row.gear.level}`
-    const group = byGroup.get(key)
-    if (group) group.push(row)
-    else byGroup.set(key, [row])
-  }
-  let positions: Map<string, number> | undefined
-  const mergedKey = (row: UploadedDisc, copy: ICachedDisc) => {
-    const { gear: disc, hasLock, hasTrash } = row
-    const substats = mergedSubstats(disc, copy)
-    return `${discKey({ ...disc, substats })}:${hasEquipment ? disc.location : copy.location}:${hasLock ? disc.lock : copy.lock}:${hasTrash ? disc.trash : copy.trash}`
-  }
-  for (const group of byGroup.values()) {
-    if (group.length < 2) continue
-    positions ??= new Map(discs.keys.map((id, i) => [id, i]))
-    group.forEach((b, i) => {
-      for (const a of group.slice(0, i)) {
-        const idA = matched.get(a)!
-        const idB = matched.get(b)!
-        if (positions!.get(idA)! < positions!.get(idB)!) continue
-        const copyA = discs.get(idA)!
-        const copyB = discs.get(idB)!
-        if (
-          matches(a.gear, copyB, statMask(a.gear), statMask(copyB)) &&
-          matches(b.gear, copyA, statMask(b.gear), statMask(copyA)) &&
-          mergedKey(a, copyA) === mergedKey(b, copyA) &&
-          mergedKey(b, copyB) === mergedKey(a, copyB)
-        ) {
-          matched.set(a, idB)
-          matched.set(b, idA)
-        }
-      }
-    })
+  // A full row without flags may have taken the only marked copy that a
+  // shorter row could use. Rank those rows together using the stored stats.
+  if (ambiguous.size) {
+    const ids = new Set<string>()
+    const pending = []
+    for (const row of rows) {
+      const copy = matched.get(row)
+      if (
+        !copy ||
+        row.id === copy.id ||
+        row.gear.location ||
+        copy.level !== row.gear.level ||
+        !ambiguous.has(discKey(copy))
+      )
+        continue
+      ids.add(copy.id)
+      pending.push({
+        ...row,
+        original: row,
+        gear: { ...row.gear, substats: copy.substats },
+      })
+    }
+    matchIdentical(
+      pending,
+      discs.values.filter(({ id }) => ids.has(id)),
+      ranks,
+      discKey,
+      (row, copy) => matched.set(row.original, copy)
+    )
   }
   return matched
 }

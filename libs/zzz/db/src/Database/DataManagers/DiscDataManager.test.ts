@@ -247,14 +247,16 @@ describe('DiscDataManager', () => {
     })
   })
 
-  it('matches the current editor bucket after changes, ID moves and inventory replacement', () => {
+  it('matches the current editor bucket after edits, removals and inventory replacement', () => {
     const matches = () => discs.findDups(disc).duplicated.map((copy) => copy.id)
     discs.set('first', { ...disc, setKey: 'SwingJazz' })
     discs.set('second', disc)
     expect(matches()).toEqual(['second'])
     discs.set('first', disc)
     expect(matches()).toEqual(['second', 'first'])
-    discs.changeId('first', 'moved')
+    discs.remove('first')
+    expect(matches()).toEqual(['second'])
+    discs.set('moved', disc)
     expect(matches()).toEqual(['moved', 'second'])
     discs.remove('second')
     discs.set('moved', { location: 'Nicole' })

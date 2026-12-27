@@ -440,27 +440,4 @@ export class GeneratedBuildListDataManager extends DataManager<
   removeGear(type: 'discs' | 'wengines', id: string) {
     this.batchRemovals(() => this.removals?.[type].add(id))
   }
-  remapDiscIds(changes: ReadonlyMap<string, string | undefined>) {
-    if (!this.size || !changes.size) return
-    for (const [id, list] of this.entries) {
-      if (
-        !list.builds.some(({ discIds }) =>
-          allDiscSlotKeys.some((slot) => {
-            const oldId = discIds[slot]
-            return oldId && changes.has(oldId)
-          })
-        )
-      )
-        continue
-      const builds = list.builds.map((build) => {
-        const discIds = objKeyMap(allDiscSlotKeys, (slot) => {
-          const oldId = build.discIds[slot]
-          if (!oldId || !changes.has(oldId)) return oldId
-          return changes.get(oldId)
-        })
-        return { ...build, discIds }
-      })
-      this.set(id, { builds })
-    }
-  }
 }

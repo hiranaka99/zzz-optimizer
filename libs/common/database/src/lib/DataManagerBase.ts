@@ -220,23 +220,6 @@ export class DataManagerBase<
     delete this.listeners[key]
     return rem
   }
-  /**
-   * change the id of the entry in `oldKey` to a `newKey`.
-   * Will fail if
-   *   oldKey == newKey
-   *   data[oldKey] doesnt exist
-   *   data[newKey] exists
-   *   setting data[newKey] fails.
-   */
-  changeId(oldKey: CacheKey, newKey: CacheKey, notify = false): boolean {
-    if (oldKey === newKey) return false
-    const value = this.get(oldKey)
-    if (!value) return false
-    if (this.get(newKey)) return false
-    if (!this.set(newKey, value, notify)) return false
-    this.remove(oldKey, notify)
-    return true
-  }
   get goKeySingle() {
     if (this.dataKey.endsWith('s')) return this.dataKey.slice(0, -1)
     return this.dataKey
