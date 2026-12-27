@@ -136,6 +136,9 @@ jobs:
         with:
           submodules: true
       - uses: ./.github/actions/setup-workspace
+      - name: Install the pinned Rust toolchain before solver and Optimize tests start in parallel
+        working-directory: libs/zzz/solver/wasm
+        run: rustup toolchain install --no-self-update
       - name: Run remaining tests
         run: |
           yarn run nx run-many --target=test --exclude=zzz-formula-ui,zzz-frontend,zzz-formula
