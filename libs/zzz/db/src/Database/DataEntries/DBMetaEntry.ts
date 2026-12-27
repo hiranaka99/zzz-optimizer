@@ -3,10 +3,9 @@ import {
   allCharacterKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
-import type { IZenlessObjectDescription, IZZZDatabase } from '../../Interfaces'
+import type { IZenlessObjectDescription } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
-import type { ImportResult } from '../exim'
 
 const characterKeys = new Set<string>(allCharacterKeys)
 
@@ -16,18 +15,12 @@ export type IDBMeta = {
   optCharKey?: CharacterKey | undefined
 }
 
-export class DBMetaEntry extends DataEntry<
-  'dbMeta',
-  'dbMeta',
-  IDBMeta,
-  IDBMeta
-> {
+export class DBMetaEntry extends DataEntry<'dbMeta', IDBMeta> {
   constructor(database: ZzzDatabase, initial?: IDBMeta) {
     super(
       database,
       'dbMeta',
       (db) => ({ name: `Database ${db.dbIndex}`, lastEdit: 0 }),
-      'dbMeta',
       initial
     )
   }
@@ -104,10 +97,7 @@ export class DBMetaEntry extends DataEntry<
     this.data = next
     this.trigger('update', next)
   }
-  override importZOOD(
-    zoodDb: IZZZDatabase & IZenlessObjectDescription,
-    _result: ImportResult
-  ): void {
+  override importZOOD(zoodDb: IZenlessObjectDescription): void {
     const data = zoodDb[this.dataKey]
     if (data) {
       // Don't copy over lastEdit data

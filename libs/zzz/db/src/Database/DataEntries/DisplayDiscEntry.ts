@@ -42,20 +42,9 @@ const displayDiscSchema = z.object({
 })
 export type IDisplayDisc = z.infer<typeof displayDiscSchema>
 
-export class DisplayDiscEntry extends DataEntry<
-  'display_disc',
-  'display_disc',
-  IDisplayDisc,
-  IDisplayDisc
-> {
+export class DisplayDiscEntry extends DataEntry<'display_disc', IDisplayDisc> {
   constructor(database: ZzzDatabase, initial?: IDisplayDisc) {
-    super(
-      database,
-      'display_disc',
-      () => displayDiscSchema.parse({}),
-      'display_disc',
-      initial
-    )
+    super(database, 'display_disc', () => displayDiscSchema.parse({}), initial)
   }
   override validate(obj: unknown): IDisplayDisc | undefined {
     const result = displayDiscSchema.safeParse(obj)

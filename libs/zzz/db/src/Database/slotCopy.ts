@@ -8,6 +8,7 @@ import type { IZZZDatabase } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import type { IDBMeta } from './DataEntries'
 import { isOutdated } from './outdated'
+import { revisionKey } from './slotKeys'
 import { isUntouched } from './untouched'
 import { importZOOD } from './upload'
 
@@ -190,7 +191,7 @@ async function replaceSlot(
   const canReplace = () =>
     deletes ? active.isCurrent() : active.canEditInventory(db)
   if (!canReplace()) return false
-  const revision = localStorage.getItem('zzz_databaseRevision')
+  const revision = localStorage.getItem(revisionKey)
   const storage = db.storage
   const snapshot = next.snapshot()
   const keepsOldCopy = isUntouched(db)
@@ -203,7 +204,7 @@ async function replaceSlot(
     storage !== db.storage ||
     !canReplace() ||
     !db.isCurrent() ||
-    revision !== localStorage.getItem('zzz_databaseRevision')
+    revision !== localStorage.getItem(revisionKey)
   )
     return false
   const outcome = db.commitReplacement(next, snapshot, compressed, {

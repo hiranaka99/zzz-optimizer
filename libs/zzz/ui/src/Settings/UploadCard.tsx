@@ -6,7 +6,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   type ImportResult,
   type ImportResultCounter,
-  type IZZZDatabase,
+  type IZenlessObjectDescription,
   isOutdated,
   prepareZOODPreview,
   replaceWith,
@@ -54,10 +54,10 @@ import { replaceAfterCopying } from './SlotCopy'
 
 const InvisInput = styled('input')({ display: 'none' })
 
-function parseUpload(data: string): IZZZDatabase | string {
+function parseUpload(data: string): IZenlessObjectDescription | string {
   if (!data) return ''
   try {
-    const file: IZZZDatabase = JSON.parse(data)
+    const file: IZenlessObjectDescription = JSON.parse(data)
     if (!file || typeof file !== 'object') return 'uploadCard.error.jsonParse'
     if (file.format !== 'ZOOD' && file.format !== 'ZOD')
       return 'uploadCard.error.unknown'
@@ -78,7 +78,7 @@ export function UploadCard({
   const database = databases[index]
   const { t } = useTranslation('page_settings')
   const [paste, setPaste] = useState('')
-  const [parsed, setParsed] = useState<IZZZDatabase | string>('')
+  const [parsed, setParsed] = useState<IZenlessObjectDescription | string>('')
   const [filename, setFilename] = useState('')
   const pendingFile = useRef<FileReader | null>(null)
   const [keepNotInImport, setKeepNotInImport] = useState(false)
@@ -675,7 +675,7 @@ function ZOUploadAction({
 }: {
   index: number
   importedDatabase?: ZzzDatabase
-  parsed: IZZZDatabase | string
+  parsed: IZenlessObjectDescription | string
   keepNotInImport: boolean
   ignoreDups: boolean
   reset: () => void

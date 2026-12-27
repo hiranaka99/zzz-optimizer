@@ -13,13 +13,9 @@ import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 
 const persistedSortKeys = ['level', 'rarity', 'name'] as const
-type PersistedSortKey = (typeof persistedSortKeys)[number]
 
 const displayCharacterSchema = z.object({
-  sortType: zodEnumWithDefault(
-    persistedSortKeys,
-    'level'
-  ) as z.ZodType<PersistedSortKey>,
+  sortType: zodEnumWithDefault(persistedSortKeys, 'level'),
   ascending: zodBoolean(),
   specialtyType: zodFilteredArray(allSpecialtyKeys),
   attribute: zodFilteredArray(allAttributeKeys),
@@ -29,8 +25,6 @@ type IDisplayCharacterEntry = z.infer<typeof displayCharacterSchema>
 
 export class DisplayCharacterEntry extends DataEntry<
   'display_character',
-  'display_character',
-  IDisplayCharacterEntry,
   IDisplayCharacterEntry
 > {
   constructor(database: ZzzDatabase, initial?: IDisplayCharacterEntry) {
@@ -38,12 +32,10 @@ export class DisplayCharacterEntry extends DataEntry<
       database,
       'display_character',
       () => displayCharacterSchema.parse({}),
-      'display_character',
       initial
     )
   }
   override validate(obj: unknown): IDisplayCharacterEntry | undefined {
-    const result = displayCharacterSchema.safeParse(obj)
-    return result.success ? result.data : undefined
+    return displayCharacterSchema.safeParse(obj).data
   }
 }

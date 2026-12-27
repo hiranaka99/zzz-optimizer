@@ -15,7 +15,7 @@ import {
   loadBackupCodec,
 } from '@genshin-optimizer/common/util'
 import { parseFormulaRef } from '@genshin-optimizer/zzz/formula/persistence'
-import type { IZenlessObjectDescription, IZZZDatabase } from '../Interfaces'
+import type { IZZZDatabase } from '../Interfaces'
 import { zzzSource } from '../Interfaces'
 import { DBMetaEntry, DisplayDiscEntry, type IDBMeta } from './DataEntries/'
 import { DisplayCharacterEntry } from './DataEntries/DisplayCharacterEntry'
@@ -27,15 +27,11 @@ import { GeneratedBuildListDataManager } from './DataManagers/GeneratedBuildList
 import { OptConfigDataManager } from './DataManagers/OptConfigDataManager'
 import { type Team, TeamDataManager } from './DataManagers/TeamDataManager'
 import { WengineDataManager } from './DataManagers/WengineDataManager'
-import {
-  idsKey,
-  linkKey,
-  backupKey as preSyncKey,
-  withSlotAccount,
-} from './liveImport/link'
+import { idsKey, linkKey, preSyncKey, withSlotAccount } from './liveImport/link'
 import { LiveImport } from './liveImport/storage'
 import { currentDBVersion, migrateStorage } from './migrate'
 import { isOutdated } from './outdated'
+import { revisionKey, slotBackupKey } from './slotKeys'
 import { saveSlotSummary } from './slotSummary'
 
 // Storage keeps insertion order when an existing key is updated. Remember
@@ -45,7 +41,6 @@ const orderKey = 'zzz_recordOrder'
 function encodeOrder(keys: Set<string>) {
   return keys.size ? `[${Array.from(keys).join(',')}]` : undefined
 }
-const backupKey = (slot: number) => `zzz_extraDatabase_${slot}`
 const displayKey = (slot: number) => `zzz_slotDisplay_${slot}`
 const displayEntries = [
   'zzz_display_character',
@@ -315,15 +310,15 @@ export class ZzzDatabase extends Database {
   }
 
   exportZOOD() {
-    const zood: Partial<IZZZDatabase & IZenlessObjectDescription> = {
+    const zood: IZZZDatabase = {
       format: 'ZOD',
       dbVersion: currentDBVersion,
       source: zzzSource,
       version: 1,
     }
-    this.dataManagers.map((dm) => dm.exportZOOD(zood))
-    this.dataEntries.map((de) => de.exportZOOD(zood))
-    return zood as IZZZDatabase & IZenlessObjectDescription
+    this.dataManagers.forEach((dm) => dm.exportZOOD(zood))
+    this.dataEntries.forEach((de) => de.exportZOOD(zood))
+    return zood
   }
   createStaging() {
     return new ZzzDatabase(this.dbIndex, new StagingStorage(), this.validation)
@@ -353,8 +348,8 @@ export class ZzzDatabase extends Database {
   }
   saveStorage() {
     this.liveImport.saveStorage()
-    this.dataManagers.map((dm) => dm.saveStorage())
-    this.dataEntries.map((de) => de.saveStorage())
+    this.dataManagers.forEach((dm) => dm.saveStorage())
+    this.dataEntries.forEach((de) => de.saveStorage())
     this.storage.setDBVersion(this.dbVer)
     this.storage.setDBIndex(this.dbIndex)
   }
@@ -505,7 +500,7 @@ export class ZzzDatabase extends Database {
     undo: (() => void)[]
   ) {
     const entries: [key: string, value: string][] = []
-    if (backup) entries.push([backupKey(this.dbIndex), backup])
+    if (backup) entries.push([slotBackupKey(this.dbIndex), backup])
     if (copy) entries.push([copyKey, copy])
     // If the storage is nearly full, the larger entries only fit in the room of
     // those that get smaller.
@@ -594,7 +589,7 @@ export class ZzzDatabase extends Database {
     | 'clean'
     | { current: () => boolean; committed: () => void } = 'unwatched'
   static loadBackup(slot: number): Record<string, string> {
-    const snapshot = loadJsonOrB64GzipFromStorage(backupKey(slot))
+    const snapshot = loadJsonOrB64GzipFromStorage(slotBackupKey(slot))
     // Even reading a value that this version can't parse would remove it.
     const display = isOutdated()
       ? undefined
@@ -668,7 +663,7 @@ export class ZzzDatabase extends Database {
     // Defer even reading the backup until a forced flush. Recognize gzip
     // and legacy JSON without inflating a clean inventory.
     if (this.backupState === 'unchecked') {
-      const raw = localStorage.getItem(backupKey(this.dbIndex))
+      const raw = localStorage.getItem(slotBackupKey(this.dbIndex))
       if (
         raw &&
         (raw.startsWith('H4sI') || raw.startsWith('[') || /^\s*\{/.test(raw))
@@ -737,7 +732,7 @@ export class ZzzDatabase extends Database {
     document.addEventListener('visibilitychange', onVisibilityChange)
     window.addEventListener('pagehide', this.flushBackup)
     if (
-      !(backupKey(this.dbIndex) in localStorage) ||
+      !(slotBackupKey(this.dbIndex) in localStorage) ||
       this.pendingKey in localStorage
     )
       this.backupState = 'dirty'
@@ -763,11 +758,12 @@ export class ZzzDatabase extends Database {
   } = {}) {
     if (!this.isCurrent()) return false
     const storage = this.storage
-    const revision = localStorage.getItem('zzz_databaseRevision')
+    const revision = localStorage.getItem(revisionKey)
     // An inactive edit owns only this slot. A live revision in another
     // inventory may replace the provider while compression is in flight.
     const inactive = storage instanceof SandboxStorage
-    const original = inactive && localStorage.getItem(backupKey(this.dbIndex))
+    const original =
+      inactive && localStorage.getItem(slotBackupKey(this.dbIndex))
     const display = inactive && localStorage.getItem(displayKey(this.dbIndex))
     let saved = false
     const pending = {
@@ -780,12 +776,12 @@ export class ZzzDatabase extends Database {
         this.storage === storage &&
         (inactive
           ? localStorage.getItem('zzz_dbIndex') !== String(this.dbIndex) &&
-            original === localStorage.getItem(backupKey(this.dbIndex)) &&
+            original === localStorage.getItem(slotBackupKey(this.dbIndex)) &&
             display === localStorage.getItem(displayKey(this.dbIndex))
           : this.isCurrent() &&
             (current
               ? current()
-              : revision === localStorage.getItem('zzz_databaseRevision'))),
+              : revision === localStorage.getItem(revisionKey))),
     }
     this.backupState = pending
     // Inactive slots have no live records and no provider pagehide listener.
@@ -809,7 +805,7 @@ export class ZzzDatabase extends Database {
       new DBLocalStorage(localStorage),
       this.dbIndex,
       this.liveImport.accountId,
-      () => localStorage.setItem(backupKey(this.dbIndex), encoded)
+      () => localStorage.setItem(slotBackupKey(this.dbIndex), encoded)
     )
     if (displayKey(this.dbIndex) in localStorage)
       localStorage.removeItem(displayKey(this.dbIndex))

@@ -5,13 +5,13 @@ import {
 import type { ZzzDatabase } from '../Database'
 import { isOutdated } from '../outdated'
 import {
-  backupKey,
   header,
   type IdPatch,
   idsKey,
   type Link,
   linkKey,
   patchKey,
+  preSyncKey,
   readLink,
   removalKey,
   withSlotAccount,
@@ -66,12 +66,12 @@ export class LiveImport {
     return this.remoteIds.get(localId)
   }
   get hasBackup() {
-    return !!this.db.storage.getString(backupKey(this.db.dbIndex))
+    return !!this.db.storage.getString(preSyncKey(this.db.dbIndex))
   }
   backupJSON() {
     // Even reading a value that this version can't parse would remove it.
     if (isOutdated()) return undefined
-    const raw = this.db.storage.get(backupKey(this.db.dbIndex))
+    const raw = this.db.storage.get(preSyncKey(this.db.dbIndex))
     if (typeof raw === 'string') return decodeBackupSync(raw)
     return undefined
   }

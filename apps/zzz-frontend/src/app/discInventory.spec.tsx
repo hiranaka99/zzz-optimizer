@@ -865,7 +865,7 @@ describe('Disc order', () => {
         source: 'Scanner',
         version: 1,
         discs: [chaos, punk],
-      } as Parameters<typeof importZOOD>[1],
+      },
       true,
       false
     )

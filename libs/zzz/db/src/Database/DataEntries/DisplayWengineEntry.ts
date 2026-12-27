@@ -34,8 +34,6 @@ const resetSchema = displayWengineSchema.omit({
 
 export class DisplayWengineEntry extends DataEntry<
   'display_wengine',
-  'display_wengine',
-  IDisplayWengine,
   IDisplayWengine
 > {
   constructor(database: ZzzDatabase, initial?: IDisplayWengine) {
@@ -43,13 +41,11 @@ export class DisplayWengineEntry extends DataEntry<
       database,
       'display_wengine',
       () => displayWengineSchema.parse({}),
-      'display_wengine',
       initial
     )
   }
   override validate(obj: unknown): IDisplayWengine | undefined {
-    const result = displayWengineSchema.safeParse(obj)
-    return result.success ? result.data : undefined
+    return displayWengineSchema.safeParse(obj).data
   }
   override set(
     value:

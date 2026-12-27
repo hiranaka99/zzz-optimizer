@@ -2,13 +2,13 @@ import { compressToB64Gzip } from '@genshin-optimizer/common/util'
 import type { ZzzDatabase } from '../Database'
 import type { DataManager } from '../DataManager'
 import {
-  backupKey,
   header,
   type IdPatch,
   idsKey,
   type Link,
   linkKey,
   patchKey,
+  preSyncKey,
   removalKey,
   withSlotAccount,
 } from './link'
@@ -116,7 +116,7 @@ export function commitInventory({
       remember(key, old)
     }
     if (backup !== undefined) {
-      const key = backupKey(db.dbIndex)
+      const key = preSyncKey(db.dbIndex)
       write(key, backup, storage.getString(key))
     }
     withSlotAccount(storage, db.dbIndex, link.accountId, () => {

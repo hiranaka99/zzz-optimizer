@@ -3,7 +3,7 @@ import {
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import type { IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
-import type { IZZZDatabase } from '../Interfaces'
+import type { IZenlessObjectDescription } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import type { DataManager } from './DataManager'
 import {
@@ -61,7 +61,7 @@ const listIds = (configs: Iterable<OptConfig | undefined>) =>
  */
 export function importSquads(
   db: ZzzDatabase,
-  zood: IZZZDatabase,
+  zood: IZenlessObjectDescription,
   result: ImportResult
 ) {
   importNotes(db, zood, result)
@@ -244,7 +244,7 @@ function extraCopies(
 
 function importNotes(
   { charMeta }: ZzzDatabase,
-  zood: IZZZDatabase,
+  zood: IZenlessObjectDescription,
   { keepNotInImport, squads }: ImportResult
 ) {
   const rows = zood[charMeta.dataKey]

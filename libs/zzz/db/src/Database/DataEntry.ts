@@ -1,18 +1,24 @@
 import { DataEntryBase } from '@genshin-optimizer/common/database'
 import type { IZenlessObjectDescription, IZZZDatabase } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
-import type { ImportResult } from './exim'
 
-export class DataEntry<
-  Key extends string,
-  ZOKey extends string,
-  CacheValue,
-  StorageValue,
-> extends DataEntryBase<Key, ZOKey, CacheValue, StorageValue, ZzzDatabase> {
+export class DataEntry<Key extends string, Value> extends DataEntryBase<
+  Key,
+  Key,
+  Value,
+  Value,
+  ZzzDatabase
+> {
+  constructor(
+    database: ZzzDatabase,
+    key: Key,
+    init: (db: ZzzDatabase) => Value,
+    initial?: Value
+  ) {
+    super(database, key, init, key, initial)
+  }
   override set(
-    value:
-      | Partial<StorageValue>
-      | ((v: StorageValue) => Partial<StorageValue> | undefined)
+    value: Partial<Value> | ((v: Value) => Partial<Value> | undefined)
   ) {
     // A cached patch must never write an older generation back to the live slot.
     return this.database.isCurrent() && super.set(value)
@@ -20,13 +26,11 @@ export class DataEntry<
   override clear() {
     if (this.database.isCurrent()) super.clear()
   }
-  exportZOOD(zoodDb: Partial<IZZZDatabase & IZenlessObjectDescription>) {
+  exportZOOD(zoodDb: IZZZDatabase) {
     zoodDb[this.dataKey] = this.data
   }
   importZOOD(
-    zoodDb: IZenlessObjectDescription &
-      IZZZDatabase & { [k in ZOKey]?: Partial<StorageValue> | never },
-    _result: ImportResult
+    zoodDb: IZenlessObjectDescription & { [k in Key]?: Partial<Value> }
   ) {
     const data = zoodDb[this.dataKey]
     if (data) this.set(data)

@@ -5,13 +5,14 @@ import {
   SandboxStorage,
 } from '@genshin-optimizer/common/database'
 import { isOutdated } from '../outdated'
+import { revisionKey, slotBackupKey } from '../slotKeys'
 
 export const linkKey = 'zzz_liveImport'
 export const idsKey = 'zzz_liveImport_ids'
 export const patchKey = (index: number) => `${idsKey}_${index}`
 export const removalKey = (index: number) => `${linkKey}_removed_${index}`
 // Independent of the rotating active-slot backup, which follows live edits.
-export const backupKey = (slot: number) => `zzzLiveImportBackup_${slot}`
+export const preSyncKey = (slot: number) => `zzzLiveImportBackup_${slot}`
 
 export type IdPatch = Record<string, string | null>
 const accountKey = (slot: number) => `zzz_slotAccount_${slot}`
@@ -126,7 +127,7 @@ export function slotAccount(
   slot: number,
   migrate = false
 ): string | null | undefined {
-  const backup = `zzz_extraDatabase_${slot}`
+  const backup = slotBackupKey(slot)
   if (!(backup in localStorage)) return
   // Even reading a value that this version can't parse would remove it.
   if (isOutdated()) return null
@@ -138,13 +139,13 @@ export function slotAccount(
   if (!migrate) return null
   // Pre-index backups have no trustworthy summary. Decode once, validating
   // just the link without constructing managers or rewriting the backup.
-  const revision = localStorage.getItem('zzz_databaseRevision')
+  const revision = localStorage.getItem(revisionKey)
   try {
     const snapshot = loadJsonOrB64GzipFromStorage(backup)
     const link = readLink(new SandboxStorage(snapshot))
     const accountId = link?.slot === slot ? link.accountId : undefined
     if (
-      revision !== localStorage.getItem('zzz_databaseRevision') ||
+      revision !== localStorage.getItem(revisionKey) ||
       storage.get(key) !== value
     )
       return null

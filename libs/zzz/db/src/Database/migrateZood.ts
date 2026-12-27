@@ -1,10 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { ICharacter, IWengine } from '@genshin-optimizer/zzz/schema'
-import type {
-  ICharMeta,
-  IZenlessObjectDescription,
-  IZZZDatabase,
-} from '../Interfaces'
+import type { ICharMeta, IZenlessObjectDescription } from '../Interfaces'
 import {
   currentDBVersion,
   migrateTeamFramesToRef,
@@ -13,8 +9,8 @@ import {
 } from './migrate'
 
 export function migrateZOOD(
-  zood: IZenlessObjectDescription & IZZZDatabase
-): IZenlessObjectDescription & IZZZDatabase {
+  zood: IZenlessObjectDescription
+): IZenlessObjectDescription {
   const version = zood.dbVersion ?? 0
   function migrateVersion(version: number, cb: () => void) {
     const dbver = zood.dbVersion ?? 0

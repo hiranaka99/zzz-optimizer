@@ -9,13 +9,11 @@ import {
   shallowCompareObj,
   validateValue,
 } from '@genshin-optimizer/common/util'
-import type { AttributeKey, SpecialtyKey } from '@genshin-optimizer/zzz/consts'
+import type { AttributeKey } from '@genshin-optimizer/zzz/consts'
 import {
   allAttributeKeys,
   allDiscSetKeys,
   allSpecialtyKeys,
-  type DiscMainStatKey,
-  type DiscSetKey,
   discMaxLevel,
   discSlotToMainStatKeys,
   wengineMaxLevel,
@@ -104,26 +102,18 @@ const optConfigSchema = z.object({
 
   levelLow: z.number().int().min(0).max(15).catch(discMaxLevel['S']),
   levelHigh: z.number().int().min(0).max(15).catch(discMaxLevel['S']),
-  slot4: zodFilteredArray(discSlotToMainStatKeys['4'], [
-    ...discSlotToMainStatKeys['4'],
-  ]) as z.ZodType<DiscMainStatKey[]>,
-  slot5: zodFilteredArray(discSlotToMainStatKeys['5'], [
-    ...discSlotToMainStatKeys['5'],
-  ]) as z.ZodType<DiscMainStatKey[]>,
-  slot6: zodFilteredArray(discSlotToMainStatKeys['6'], [
-    ...discSlotToMainStatKeys['6'],
-  ]) as z.ZodType<DiscMainStatKey[]>,
-  setFilter2: zodFilteredArray(allDiscSetKeys, []) as z.ZodType<DiscSetKey[]>,
-  setFilter4: zodFilteredArray(allDiscSetKeys, []) as z.ZodType<DiscSetKey[]>,
+  slot4: zodFilteredArray(discSlotToMainStatKeys['4']),
+  slot5: zodFilteredArray(discSlotToMainStatKeys['5']),
+  slot6: zodFilteredArray(discSlotToMainStatKeys['6']),
+  setFilter2: zodFilteredArray(allDiscSetKeys, []),
+  setFilter4: zodFilteredArray(allDiscSetKeys, []),
   allowRainbow: zodBoolean(),
   useEquipped: zodBoolean(),
 
   optWengine: zodBoolean(),
   wlevelLow: z.number().int().min(0).max(60).catch(wengineMaxLevel),
   wlevelHigh: z.number().int().min(0).max(60).catch(wengineMaxLevel),
-  wEngineTypes: zodFilteredArray(allSpecialtyKeys, []) as z.ZodType<
-    SpecialtyKey[]
-  >,
+  wEngineTypes: zodFilteredArray(allSpecialtyKeys, []),
   useEquippedWengine: zodBoolean(),
 
   generatedBuildListId: z.string().optional().catch(undefined),

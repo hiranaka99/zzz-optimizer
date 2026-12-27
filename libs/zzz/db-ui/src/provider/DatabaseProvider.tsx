@@ -1,6 +1,6 @@
 import type { DbVersionKey } from '@genshin-optimizer/common/database'
 import { useDatabases } from '@genshin-optimizer/common/database-ui'
-import { isOutdated, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { isOutdated, revisionKey, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import type { ReactNode } from 'react'
 import {
   useCallback,
@@ -11,7 +11,6 @@ import {
 } from 'react'
 import { DatabaseContext, type DatabaseContextObj } from '../context'
 
-const revisionKey = 'zzz_databaseRevision'
 const metaKey = 'zzz_dbMeta'
 const versionKey: DbVersionKey = 'zzz_db_ver'
 function activeSlot() {

@@ -14,7 +14,6 @@ import type {
   ICachedDisc,
   ICachedWengine,
   IZenlessObjectDescription,
-  IZZZDatabase,
 } from '../Interfaces'
 import { zzzSource } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
@@ -64,16 +63,16 @@ function mergedSubstats(disc: IDisc, match: IDisc) {
     : match.substats
 }
 
-function prepareUpload({ discs, ...metadata }: IZZZDatabase) {
+function prepareUpload({ discs, ...metadata }: IZenlessObjectDescription) {
   // Disc validation already creates owned records, including their substats.
-  const upload: IZZZDatabase = structuredClone(metadata)
+  const upload: IZenlessObjectDescription = structuredClone(metadata)
   if (discs !== undefined) upload.discs = discs
   return migrateZOOD(upload)
 }
 
 function importCharacters(
   chars: CharacterDataManager,
-  zood: IZenlessObjectDescription & IZZZDatabase,
+  zood: IZenlessObjectDescription,
   result: ImportResult
 ) {
   const characters = takeKnownRows<ICharacter>(
@@ -111,7 +110,7 @@ function trackCharacterImport(chars: CharacterDataManager, rows: unknown) {
 
 function importWengines(
   wengines: WengineDataManager,
-  zood: IZenlessObjectDescription & IZZZDatabase,
+  zood: IZenlessObjectDescription,
   result: ImportResult
 ) {
   const known = takeKnownRows<IWengine>(
@@ -568,7 +567,7 @@ function matchDiscUpload(
 
 function applyImport(
   db: ZzzDatabase,
-  zood: IZZZDatabase,
+  zood: IZenlessObjectDescription,
   keepNotInImport: boolean,
   ignoreDups: boolean,
   merge?: ReturnType<typeof prepareDiscImport>
@@ -605,7 +604,7 @@ function applyImport(
         )(db.discs, result)
       importWengines(db.wengines, zood, result)
       importSquads(db, zood, result)
-      db.dataEntries.forEach((de) => de.importZOOD(zood, result))
+      db.dataEntries.forEach((de) => de.importZOOD(zood))
     })
   } finally {
     unfollows.forEach((f) => f())
@@ -616,7 +615,10 @@ function applyImport(
 }
 
 /** One snapshot per upload. Option changes still match against the live inventory. */
-export function prepareZOODPreview(db: ZzzDatabase, parsed: IZZZDatabase) {
+export function prepareZOODPreview(
+  db: ZzzDatabase,
+  parsed: IZenlessObjectDescription
+) {
   const { discs, ...rest } = prepareUpload(parsed)
   const merge = prepareDiscImport(db.discs, discs, rest.source === zzzSource)
   return (keepNotInImport: boolean, ignoreDups: boolean) => {
@@ -635,7 +637,7 @@ export function prepareZOODPreview(db: ZzzDatabase, parsed: IZZZDatabase) {
 
 export function previewZOOD(
   db: ZzzDatabase,
-  parsed: IZZZDatabase,
+  parsed: IZenlessObjectDescription,
   keepNotInImport: boolean,
   ignoreDups: boolean
 ) {
@@ -644,7 +646,7 @@ export function previewZOOD(
 
 export function importZOOD(
   db: ZzzDatabase,
-  zood: IZenlessObjectDescription & IZZZDatabase,
+  zood: IZenlessObjectDescription,
   keepNotInImport: boolean,
   ignoreDups: boolean
 ): ImportResult {

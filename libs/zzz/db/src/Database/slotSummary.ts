@@ -1,6 +1,7 @@
 import type { ZzzDatabase } from './Database'
 import { slotAccount } from './liveImport/link'
 import { isOutdated } from './outdated'
+import { slotBackupKey, slotSummaryKey } from './slotKeys'
 
 export type SlotSummary = {
   accountId?: string | undefined
@@ -21,7 +22,7 @@ export function saveSlotSummary(db: ZzzDatabase) {
     numDiscs: db.discs.size,
     numWengines: db.wengines.size,
   }
-  const key = `zzz_extraDatabaseSummary_${db.dbIndex}`
+  const key = slotSummaryKey(db.dbIndex)
   const value = JSON.stringify(summary)
   if (!isOutdated() && localStorage.getItem(key) !== value) {
     try {
@@ -35,7 +36,7 @@ export function saveSlotSummary(db: ZzzDatabase) {
 }
 
 function readSlotSummary(slot: number): SlotSummary | undefined {
-  const raw = localStorage.getItem(`zzz_extraDatabaseSummary_${slot}`)
+  const raw = localStorage.getItem(slotSummaryKey(slot))
   if (!raw) return undefined
   try {
     const summary: SlotSummary = JSON.parse(raw)
@@ -72,7 +73,7 @@ export function getSlotSummary(
   if (isOutdated()) return saved ?? empty
   if (saved)
     return { ...saved, accountId: slotAccount(slot, true) ?? undefined }
-  if (!(`zzz_extraDatabase_${slot}` in localStorage)) return empty
+  if (!(slotBackupKey(slot) in localStorage)) return empty
   // Use the existing migration and validation path once for legacy slots.
   return saveSlotSummary(databases[index])
 }

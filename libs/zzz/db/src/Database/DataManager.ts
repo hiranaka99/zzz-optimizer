@@ -1,5 +1,5 @@
 import { DataManagerBase } from '@genshin-optimizer/common/database'
-import type { IZenlessObjectDescription, IZZZDatabase, ZzzDatabase } from '..'
+import type { IZZZDatabase, ZzzDatabase } from '..'
 import { isOutdated } from './outdated'
 export class DataManager<
   CacheKey extends string,
@@ -136,7 +136,7 @@ export class DataManager<
       else storage.setString(key, canonical)
     }
   }
-  exportZOOD(zood: Partial<IZenlessObjectDescription & IZZZDatabase>) {
+  exportZOOD(zood: IZZZDatabase) {
     const key = this.dataKey
     zood[key] = Object.entries(this.data).map(([id, value]) => ({
       ...this.deCache(value),
