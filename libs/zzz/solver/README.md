@@ -6,6 +6,15 @@ sheets, runs the search in a worker and names the gear of each build.
 thing at a time, and `cancel` ends it at any point. `config.ts` is internal,
 for the entry, tests and the benchmarks.
 
+`createBuildSolver()` and `new OptimizeRunner()` use the TypeScript coordinator.
+For an experiment, pass either one `{ experimentalBackend: createWorker }`.
+The runner calls `createWorker` lazily and reuses the coordinator until idle
+timeout, cancellation or failure. Each call must return a fresh worker that
+accepts `OptimizeRequest | StopRequest` and sends `OptimizeResponse`. Keep
+`new Worker(new URL('./example.ts', import.meta.url), { type: 'module' })`
+inside the factory so Vite can bundle the worker. The Node test adapter
+resolves child worker URLs relative to the module that creates them.
+
 The `target` of a search is a list of frames, each a formula with a
 multiplier. The score of a build is the total of these formulas, each times
 its multiplier. A frame reads the conditionals of `preset0` unless it names

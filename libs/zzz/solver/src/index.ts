@@ -13,6 +13,7 @@ export {
 } from './eligibility'
 export { type GearEffectArgs, gearCanChange } from './gearEffect'
 export type { SolvedBuild } from './request'
+export type { SolverOptions } from './runner.mjs'
 export { LIMIT_TOLERANCE } from './tolerance'
 export {
   canBeat,

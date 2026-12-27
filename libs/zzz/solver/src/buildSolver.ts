@@ -9,7 +9,7 @@ import {
 } from './config'
 import { createHitScorer } from './hitValues'
 import { decodeBuild, type SolvedBuild } from './request'
-import { OptimizeRunner } from './runner.mjs'
+import { OptimizeRunner, type SolverOptions } from './runner.mjs'
 import { findWithSecondStat } from './secondStat'
 import { limitMinimum, limitSign } from './tolerance'
 
@@ -71,8 +71,8 @@ export type BuildSolver = {
   cancel(): void
 }
 
-export function createBuildSolver(): BuildSolver {
-  const runner = new OptimizeRunner()
+export function createBuildSolver(options?: SolverOptions): BuildSolver {
+  const runner = new OptimizeRunner(options)
   let current: AbortController | undefined
   let stopped = false
 

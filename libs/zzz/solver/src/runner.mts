@@ -6,6 +6,17 @@ import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
 import type { OptimizeResponse, StopRequest } from './coordinator.js'
 import type { OptimizeRequest } from './request.js'
 
+export type SolverOptions = {
+  /** Create a fresh coordinator that speaks the OptimizeRequest/StopRequest protocol. */
+  experimentalBackend?: () => Worker
+}
+
+function createCoordinator() {
+  return new Worker(new URL('./coordinator.ts', import.meta.url), {
+    type: 'module',
+  })
+}
+
 // Keep one coordinator per Optimize workspace. Its child workers are pooled
 // by Solver. Terminating it also stops its children, even during synchronous
 // preparation when it couldn't handle a cancellation message.
@@ -14,6 +25,11 @@ export class OptimizeRunner {
   private loaded = false
   private reject?: (error: unknown) => void
   private timeout?: ReturnType<typeof setTimeout>
+  private readonly createWorker: () => Worker
+
+  constructor({ experimentalBackend }: SolverOptions = {}) {
+    this.createWorker = experimentalBackend ?? createCoordinator
+  }
 
   terminate(error: unknown = 'cancelled') {
     clearTimeout(this.timeout)
@@ -43,10 +59,7 @@ export class OptimizeRunner {
       this.reject = reject
       let worker: Worker
       try {
-        worker = this.worker ??= new Worker(
-          new URL('./coordinator.ts', import.meta.url),
-          { type: 'module' }
-        )
+        worker = this.worker ??= this.createWorker()
       } catch (error) {
         this.terminate(error)
         return
