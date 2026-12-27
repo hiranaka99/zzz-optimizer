@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { resolve, sep } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { gzipSync } from 'node:zlib'
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { compressToB64Gzip } from '@genshin-optimizer/common/util'
@@ -15,11 +16,18 @@ import {
   randomDevDisc,
 } from '@genshin-optimizer/zzz/db/devData'
 import { chromium } from 'playwright-core'
+import { fiveHits } from '../../libs/zzz/solver/benchmarkSearches'
 
-const [directory, mode = 'routes', size = '2000', runs = '9', workers] =
-  process.argv.slice(2)
+const [
+  directory,
+  mode = 'routes',
+  size = '2000',
+  runs = '9',
+  workers,
+  wasmDirectory,
+] = process.argv.slice(2)
 assert(directory, 'Pass a Vite production output directory')
-const dir = resolve(directory)
+let dir = resolve(directory)
 assert(
   existsSync(resolve(dir, 'index.html')),
   'Pass a Vite production output directory'
@@ -55,35 +63,49 @@ function fixture(count) {
         db.saveStorage()
         return Object.fromEntries(db.storage.entries)
       }
-      db.chars.getOrCreate('Anby')
+      const key = mode === 'five-hits' ? 'Ellen' : 'Anby'
+      db.chars.getOrCreate(key)
       db.wengines.new({
-        ...maxedDevWengine('HellfireGears'),
-        location: 'Anby',
+        ...maxedDevWengine(
+          key === 'Ellen' ? 'DeepSeaVisitor' : 'HellfireGears'
+        ),
+        location: key,
       })
-      if (mode === 'partitioned') {
-        db.wengines.new(maxedDevWengine('HellfireGears'))
-        db.wengines.new(maxedDevWengine('DemaraBatteryMarkII'))
+      db.teams.getOrCreate(key)
+      if (key === 'Ellen') {
+        db.chars.set(key, { promotion: 5 })
+        assert(
+          db.teams.setTargetHits(
+            key,
+            fiveHits.map((hit) => ({ ...hit, stunned: true }))
+          )
+        )
+        db.teams.setTargetSettings(key, { critMode: 'avg' })
+      } else {
+        if (mode === 'partitioned') {
+          db.wengines.new(maxedDevWengine('HellfireGears'))
+          db.wengines.new(maxedDevWengine('DemaraBatteryMarkII'))
+        }
+        db.teams.setTargetHit('Anby', {
+          sheet: 'Anby',
+          name: 'BasicAttackTurboVolt_0',
+          dim: 'standardDmg',
+        })
+        db.teams.setConditional(
+          'Anby',
+          'Anby',
+          'core_after3rdBasic',
+          'Anby',
+          null,
+          1
+        )
       }
-      db.teams.getOrCreate('Anby')
-      db.teams.setTargetHit('Anby', {
-        sheet: 'Anby',
-        name: 'BasicAttackTurboVolt_0',
-        dim: 'standardDmg',
-      })
-      db.teams.setConditional(
-        'Anby',
-        'Anby',
-        'core_after3rdBasic',
-        'Anby',
-        null,
-        1
-      )
       db.teams.setTeammateOptConfigId(
-        'Anby',
-        'Anby',
+        key,
+        key,
         db.optConfigs.new({ maxBuildsToShow: 5 })
       )
-      db.dbMeta.set({ name: `Seed ${index}`, optCharKey: 'Anby' })
+      db.dbMeta.set({ name: `Seed ${index}`, optCharKey: key })
       db.saveStorage()
       const entries = Object.fromEntries(db.storage.entries)
       if (index === 1) {
@@ -98,14 +120,22 @@ function fixture(count) {
 }
 
 let root = 'http://localhost/'
+let wasmRequests = 0
 
 // Chromium can fetch nested workers outside Playwright's context.route.
-// Only serve generated worker scripts here. Other requests use the fixtures.
+// Only serve generated worker scripts and the Search WASM here. Other requests use the fixtures.
 function serveWorker(req, res) {
-  if (!/^\/assets\/workerHandle-[\w-]+\.js$/.test(req.url))
+  const wasm = /^\/assets\/zzz_search-[\w-]+\.wasm$/.test(req.url)
+  if (wasm) wasmRequests++
+  else if (!/^\/assets\/(?:workerHandle|child)-[\w-]+\.js$/.test(req.url))
     return res.writeHead(404).end()
   readFile(resolve(dir, req.url.slice(1))).then(
-    (js) => res.writeHead(200, { 'Content-Type': 'text/javascript' }).end(js),
+    (js) =>
+      res
+        .writeHead(200, {
+          'Content-Type': wasm ? 'application/wasm' : 'text/javascript',
+        })
+        .end(js),
     () => res.writeHead(404).end()
   )
 }
@@ -133,6 +163,7 @@ async function createPage(browser, data) {
         dir,
         decodeURIComponent(u.pathname.slice(1)) || 'index.html'
       )
+    if (u.pathname.endsWith('.wasm')) wasmRequests++
     if (
       u.origin === new URL(root).origin &&
       path.startsWith(dir + sep) &&
@@ -200,7 +231,9 @@ async function createPage(browser, data) {
     Storage.prototype.setItem = function (k, v) {
       if (k.startsWith('zzz_generatedBuildList_')) {
         timings.saved = now()
-        timings.result = JSON.parse(v).builds
+        const list = JSON.parse(v)
+        timings.result = list.builds
+        timings.partial = list.partial
       }
       return save.call(this, k, v)
     }
@@ -272,6 +305,7 @@ async function measurePayload(browser) {
     try {
       await page.goto(root)
       await ready(page, 'Release fixture')
+      assert.equal(wasmRequests, 0, 'WASM loaded on Home')
       const home = new Set(files)
       if (!rows.home) {
         rows.home = await bytes(home)
@@ -284,6 +318,7 @@ async function measurePayload(browser) {
         location.hash = route
       }, hash)
       await ready(page, marker)
+      assert.equal(wasmRequests, 0, 'WASM loaded before Search')
       rows[hash] = await bytes(files.difference(home))
     } finally {
       await page.context().close()
@@ -427,7 +462,26 @@ async function measureRoute(browser, route) {
   }
 }
 
-async function measureSearch(browser) {
+async function measureSearch(browser, wasm = false) {
+  wasmRequests = 0
+  // page.workers() omits nested dedicated workers. Check their actual
+  // browser target IDs too, including disposal on Cancel.
+  const cdp = await browser.newBrowserCDPSession()
+  async function liveWorkers() {
+    const { targetInfos } = await cdp.send('Target.getTargets')
+    return targetInfos
+      .filter((t) => t.type === 'worker' && t.url.startsWith(root))
+      .map((t) => t.targetId)
+      .sort()
+  }
+  async function checkCancelled() {
+    // Chrome removes dedicated worker targets asynchronously after terminate().
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (!(await liveWorkers()).length) return
+      await delay(50)
+    }
+    assert.deepEqual(await liveWorkers(), [], 'Orphaned workers after Cancel')
+  }
   const data = { ...seed }
 
   const cfg = JSON.parse(data.zzz_optConfig_0)
@@ -473,6 +527,7 @@ async function measureSearch(browser) {
       }
     })
     await p.keyboard.press('Escape')
+    assert.equal(wasmRequests, 0, 'WASM loaded before Optimize')
     const go = button(/^optimize$/i)
     if (mode === 'grouped') {
       // Cancel at the first opportunity, including the paint before dispatch.
@@ -499,17 +554,35 @@ async function measureSearch(browser) {
       assert.equal(await p.evaluate(() => timings.saved), undefined)
     }
 
+    await checkCancelled()
+    const previousRequests = wasmRequests
     const results = []
-    let rankedIds
+    let pool
     let warm = 0
     for (let i = 0; i < repeats; i++) {
       await p.evaluate(() => window.resetTimings())
       await go.click()
       await p.waitForFunction(() => timings.saved || timings.error, null, {
-        timeout: 90000,
+        timeout: 300000,
       })
       const t = await p.evaluate(() => timings)
       assert(!t.error, t.error)
+      assert.equal(
+        wasmRequests - previousRequests,
+        Number(wasm),
+        'Unexpected WASM requests'
+      )
+      const live = await liveWorkers()
+      assert(live.length > 1, 'Expected a coordinator and children')
+      if (pool) {
+        // TypeScript discards children with a pending steal at completion.
+        // Rust retains its entire pool and can add children on demand.
+        const reused = pool.filter((id) => live.includes(id))
+        assert(reused.length > 1, 'No child worker reused')
+        if (wasm)
+          assert.deepEqual(reused, pool, 'Rust discarded a pooled worker')
+      }
+      pool = live
       if (workers) assert.equal(t.workers, Number(workers))
       assert.equal(t.requests, warm + t.created, 'Idle workers were not reused')
       warm = t.requests - t.stopped
@@ -525,6 +598,7 @@ async function measureSearch(browser) {
       )
       assert.equal(new Set(ids.map((id) => JSON.stringify(id))).size, 5)
       for (const build of t.result) {
+        if (mode === 'five-hits') assert.equal(build.hitValues.length, 5)
         if (cfg.optWengine)
           assert(
             data[build.wengineId] && build.wengineId.startsWith('zzz_wengine_')
@@ -541,17 +615,18 @@ async function measureSearch(browser) {
         if (mode === 'partitioned') assert(sets.BranchBladeSong >= 4)
       }
       if (results.length) {
-        assert.deepEqual(results[0].scores, scores)
-        assert.deepEqual(rankedIds, ids)
+        assert.deepEqual(results[0].builds, t.result)
       } else {
-        rankedIds = ids
         console.log(
           cfg.optWengine ? 'Ranked equipment IDs' : 'Ranked disc IDs',
           JSON.stringify(ids)
         )
       }
       const out = {
+        builds: t.result,
         workers: t.workers,
+        liveWorkers: live.length,
+        wasmRequests: wasmRequests - previousRequests,
         created: t.created,
         dispatch: t.dispatched - t.start,
         ready: t.ready - t.start,
@@ -559,11 +634,46 @@ async function measureSearch(browser) {
         saved: t.saved - t.start,
         scores,
       }
+      console.log('Search ms', { ready: out.ready, saved: out.saved })
       results.push(out)
     }
+    if (mode === 'five-hits' && count >= 2000) {
+      // Only a long Search leaves the user enough time to keep partial results.
+      await p.evaluate(() => window.resetTimings())
+      await go.click()
+      await button(/^stop and keep best$/i).evaluate((b) => b.click())
+      await p.waitForFunction(() => timings.saved || timings.error)
+      const stopped = await p.evaluate(() => timings)
+      assert(!stopped.error, stopped.error)
+      assert(
+        stopped.partial && stopped.result.length,
+        'Stop did not save partial results'
+      )
+      // TypeScript discards busy children on Stop. Rust drains and reuses them.
+      const retained = await liveWorkers()
+      assert(retained.length && retained.every((id) => pool.includes(id)))
+      if (wasm) assert.deepEqual(retained, pool, 'Stop disposed pooled workers')
+      edit.retained = retained.length
+      edit.kept = stopped.result.length
+
+      await p.evaluate(() => window.resetTimings())
+      await go.click()
+      await p.waitForFunction(() => timings.progress)
+      await button(/^cancel$/i).evaluate((b) => b.click())
+      await go.waitFor()
+      assert.equal(await p.evaluate(() => timings.saved), undefined)
+      await checkCancelled()
+      edit.cancel = await p.evaluate(() => timings.terminated - timings.cancel)
+    }
+    assert.equal(
+      wasmRequests - previousRequests,
+      Number(wasm),
+      'Unexpected reload of WASM'
+    )
     console.log({ interaction: edit })
     return results
   } finally {
+    await cdp.detach()
     await p.context().close()
   }
 }
@@ -656,16 +766,20 @@ async function main() {
       'routes',
       'payload',
       'grouped',
+      'five-hits',
       'rainbow',
       'partitioned',
       'scroll',
       'filters',
     ].includes(mode)
   )
-  const browser = await chromium.launch()
+  const browser = await chromium.launch({
+    channel: 'chrome',
+    chromiumSandbox: true,
+  })
   const server = createServer(serveWorker)
   try {
-    if (['grouped', 'partitioned', 'rainbow'].includes(mode)) {
+    if (['grouped', 'partitioned', 'rainbow', 'five-hits'].includes(mode)) {
       server.listen(0, '127.0.0.1')
       await once(server, 'listening')
       root = `http://127.0.0.1:${server.address().port}/`
@@ -686,21 +800,39 @@ async function main() {
       results =
         mode === 'routes'
           ? await measureRoutes(browser)
-          : await measureSearch(browser)
+          : await measureSearch(
+              browser,
+              !wasmDirectory && process.env.ZZZ_WASM === '1'
+            )
     }
-    if (results[0].scores) console.log({ scores: results[0].scores })
-    const samples = results.slice(repeats >= 3 ? 2 : 0)
-    const medians = {}
-    for (const key of Object.keys(samples[0])) {
-      if (key === 'scores') continue
-      const values = samples.map((row) => row[key]).sort((a, b) => a - b)
-      assert(values.every(Number.isFinite), key)
-      medians[key] = values[Math.floor(values.length / 2)]
+    report(results)
+    if (wasmDirectory) {
+      assert(results[0].builds, 'Pass a Search mode for a WASM comparison')
+      dir = resolve(wasmDirectory)
+      console.log('Rust WASM')
+      const rust = await measureSearch(browser, true)
+      assert.deepEqual(
+        rust[0].builds,
+        results[0].builds,
+        'Ranked builds differ'
+      )
+      report(rust)
     }
-    console.table(medians)
   } finally {
     server.close()
     await browser.close()
   }
+}
+function report(results) {
+  if (results[0].scores) console.log({ scores: results[0].scores })
+  const samples = results.slice(repeats >= 3 ? 2 : 0)
+  const medians = {}
+  for (const key of Object.keys(samples[0])) {
+    if (key === 'scores' || key === 'builds') continue
+    const values = samples.map((row) => row[key]).sort((a, b) => a - b)
+    assert(values.every(Number.isFinite), key)
+    medians[key] = values[Math.floor(values.length / 2)]
+  }
+  console.table(medians)
 }
 main()

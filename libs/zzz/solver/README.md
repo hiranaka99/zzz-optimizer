@@ -82,15 +82,27 @@ installation. With rustup installed, run the following from the repository root.
 ```sh
 cd libs/zzz/solver/wasm
 cargo test --locked
-cargo build --locked --release --target wasm32-unknown-unknown
 cd ../../../..
-ZZZ_WASM=1 node node_modules/vitest/vitest.mjs run --config libs/zzz/solver/vitest.config.mts -t "Rust WASM"
+node tools/scripts/check-zzz-wasm.mjs
+ZZZ_WASM=only node node_modules/vitest/vitest.mjs run --config libs/zzz/solver/vitest.config.mts
+ZZZ_WASM=1 node node_modules/vitest/vitest.mjs run --config libs/zzz/solver/vitest.config.mts
+node tools/scripts/measure-startup.mjs --check --compare-wasm
 ```
 
-In PowerShell, set `$env:ZZZ_WASM = '1'` before the Node command. Rebuild after
-editing Rust. Vite and the Node test workers use the same ignored release
-artifact in the crate's `target` directory. Only an explicit import includes
-the experimental worker in a browser build.
+In PowerShell, set `$env:ZZZ_WASM` to `'only'` or `'1'` before the respective
+Vitest command, then run `Remove-Item Env:ZZZ_WASM`. Rebuild after editing Rust.
+Vite and the Node test workers use the same ignored release artifact in the
+crate's `target` directory. The CI job and local check build
+the locked release again in a clean target directory and compare its bytes.
+For a quicker rebuild, run `cargo build --locked --release --target wasm32-unknown-unknown`
+in the crate directory. For Vitest, `only` replays the original tests with the
+Rust coordinator selected. Tests of the underlying Game-opt Solver still
+exercise that TypeScript library. The `1` run keeps the TypeScript default and
+adds differential and lifecycle tests that explicitly select the Rust worker.
+
+For an experimental production build, set `ZZZ_WASM=1` for the Vite command
+only. See the [production profiler](../../../docs/zzz-performance.md#comparing-the-experimental-search-worker)
+for side-by-side builds. A caller can also select the backend explicitly.
 
 ```ts
 import { createBuildSolver } from '@genshin-optimizer/zzz/solver'
@@ -210,7 +222,16 @@ node_modules/.bin/esbuild libs/zzz/solver/searchBenchmark.ts --bundle --platform
 node tmp/solver-search.mjs 2 500,1000,2000
 ```
 
-It searches the best five 4+2 builds for Ellen with one W-Engine, no set
+To compare both backends, prefix the Node command with `ZZZ_WASM=1` or set
+`$env:ZZZ_WASM='1'` in PowerShell. For example, run
+`ZZZ_WASM=1 node tmp/solver-search.mjs 2 500,2000 '5 hits'`. Each measured
+Search must return the same ranked builds. The benchmark reports time through
+the first progress message (`readyMs`, including preparation) and completion
+(`totalMs`). The additional `limits` and `engines, rainbow` cases use
+two-sided stat limits and a four-piece filter with separate W-Engine
+configurations and a duplicate, respectively.
+
+The original benchmark searches the best five 4+2 builds for Ellen with one W-Engine, no set
 preferences and no stat limits, in the same seeded inventories as above. The
 targets are one direct hit, three direct hits, and those three with an
 Attribute Anomaly and a Disorder, each with its own count. In the mixed case,

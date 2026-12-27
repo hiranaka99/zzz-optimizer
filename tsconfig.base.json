@@ -142,6 +142,9 @@
       ],
       "@genshin-optimizer/zzz/schema": ["./libs/zzz/schema/src/index.ts"],
       "@genshin-optimizer/zzz/solver": ["./libs/zzz/solver/src/index.ts"],
+      "@genshin-optimizer/zzz/solver/backend": [
+        "./libs/zzz/solver/src/backend.mts"
+      ],
       "@genshin-optimizer/zzz/solver/wasm": [
         "./libs/zzz/solver/src/wasm/backend.mts"
       ],

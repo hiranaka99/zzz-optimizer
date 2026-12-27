@@ -3,18 +3,13 @@ import {
   workerErrorReason,
 } from '@genshin-optimizer/common/util'
 import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
+import createCoordinator from '@genshin-optimizer/zzz/solver/backend'
 import type { OptimizeResponse, StopRequest } from './coordinator.js'
 import type { OptimizeRequest } from './request.js'
 
 export type SolverOptions = {
   /** Create a fresh coordinator that speaks the OptimizeRequest/StopRequest protocol. */
   experimentalBackend?: () => Worker
-}
-
-function createCoordinator() {
-  return new Worker(new URL('./coordinator.ts', import.meta.url), {
-    type: 'module',
-  })
 }
 
 // Keep one coordinator per Optimize workspace. Its child workers are pooled

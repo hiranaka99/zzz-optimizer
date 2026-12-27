@@ -4,3 +4,5 @@ export function rustWasm() {
     type: 'module',
   })
 }
+
+export default rustWasm

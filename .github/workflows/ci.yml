@@ -63,6 +63,26 @@ jobs:
       - name: Test the built site
         uses: ./.github/actions/test-built-site
 
+  experimental-search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-workspace
+      - name: Reproduce the pinned release WASM in a clean target directory
+        run: node tools/scripts/check-zzz-wasm.mjs
+      - name: Check native Search oracles
+        working-directory: libs/zzz/solver/wasm
+        run: cargo test --locked
+      - name: Replay solver tests on Rust and compare both engines
+        env:
+          NODE_OPTIONS: --max-old-space-size=4608
+        run: |
+          ZZZ_WASM=only yarn vitest run --config libs/zzz/solver/vitest.config.mts
+          ZZZ_WASM=1 yarn vitest run --config libs/zzz/solver/vitest.config.mts
+      - name: Verify the lazy production asset and unchanged landing page
+        run: node tools/scripts/measure-startup.mjs --check --compare-wasm
+
   gen-file:
     runs-on: ubuntu-latest
     timeout-minutes: 15

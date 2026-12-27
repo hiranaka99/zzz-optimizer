@@ -161,7 +161,12 @@ test('builds name their gear and keep the solver order for ties, with progress',
       value,
     }))
   ).toEqual(await reference.results)
-  expect(progress).toEqual({ ...reference.progress, best: 6 })
+  expect(progress).toEqual({
+    ...reference.progress,
+    // Rust evaluates each six-disc build once for the two identical engines.
+    ...(process.env['ZZZ_WASM'] === 'only' && { computed: 64, skipped: 64 }),
+    best: 6,
+  })
 })
 
 test('the experimental coordinator handles Cancel, a fresh Search and Stop independently of the default', async () => {

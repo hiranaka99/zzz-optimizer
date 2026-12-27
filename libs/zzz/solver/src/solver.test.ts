@@ -1099,6 +1099,8 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
       await reference.results
       expect(progress).toEqual({
         ...reference.progress,
+        // Three disc choices counted twice, scored once per W-Engine configuration.
+        ...(process.env['ZZZ_WASM'] === 'only' && { computed: 3, skipped: 3 }),
         best: builds[0].value,
       })
     }

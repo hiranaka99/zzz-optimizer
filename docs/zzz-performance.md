@@ -7,7 +7,7 @@ Run the grouped setup benchmark in [the solver guide](../libs/zzz/solver/README.
 These PowerShell commands bundle the profiler into the ignored `tmp` directory. They use the normal Vite production build, intercepted local files and fixture release notes. The route and search checks use a fresh profile with four populated databases, one equipped W-Engine, a saved target and a conditional. No user storage, network service or running development server is needed.
 
 ```powershell
-node node_modules/playwright-core/cli.js install chromium
+node node_modules/playwright-core/cli.js install chrome
 node_modules/.bin/esbuild.cmd tools/scripts/profile-zzz.mjs --tsconfig=tsconfig.base.json --bundle --platform=node --external:playwright-core --outfile=tmp/profile/run.cjs
 $env:NX_URL_GITHUB_API_GO_RELEASES='http://localhost/release/'
 Push-Location apps/zzz-frontend
@@ -41,6 +41,47 @@ Run `node tools/scripts/measure-startup.mjs --check` to test the production depe
 - For Settings, upload a scanner export of the same inventory, toggle both options through all four combinations, then cancel. Confirm a fresh preview, reload, swap to a second database and back, and compare the export. In an isolated test profile also download a backup, delete the fixture, restore the download and reload. Check character equipment, team frames and disc IDs throughout.
 
 These measurements describe one machine. CPU contention, browser caching and the selected number of workers all affect them. Keep timing thresholds out of correctness tests.
+
+## Comparing the experimental Search worker
+
+Install Chrome if needed. The profiler launches the installed Chrome channel
+headlessly with its sandbox enabled. Use the same release fixture for both
+builds. Build the ordinary site first as above, then run these PowerShell
+commands from the repository root with rustup installed.
+
+```powershell
+node tools/scripts/check-zzz-wasm.mjs
+node tools/scripts/measure-startup.mjs --check --compare-wasm
+$env:ZZZ_WASM='1'
+Push-Location apps/zzz-frontend
+node ../../node_modules/vite/bin/vite.js build --outDir ../../dist/apps/zzz-wasm --emptyOutDir
+Pop-Location
+Remove-Item Env:ZZZ_WASM
+node tmp/profile/run.cjs dist/apps/zzz-frontend grouped 500 3 8 dist/apps/zzz-wasm
+node tmp/profile/run.cjs dist/apps/zzz-frontend rainbow 100 3 8 dist/apps/zzz-wasm
+node tmp/profile/run.cjs dist/apps/zzz-frontend partitioned 145 3 8 dist/apps/zzz-wasm
+node tmp/profile/run.cjs dist/apps/zzz-frontend five-hits 2000 1 8 dist/apps/zzz-wasm
+$env:ZZZ_WASM='1'
+node tmp/profile/run.cjs dist/apps/zzz-wasm five-hits 2000 3 8
+Remove-Item Env:ZZZ_WASM
+```
+
+Passing a second build directory runs the same fixture in a fresh context against the
+experimental build and checks every saved build, including IDs, scores, order
+and hit values. For Rust alone, set `ZZZ_WASM=1` and pass just the experimental
+build. The profiler checks for zero WASM requests before Search,
+one per Rust coordinator across repeats, and none on TypeScript. It compares
+Chrome worker target IDs across repeats, including nested workers.
+`five-hits` uses the Node benchmark's five rows and counts. At 2,000 discs
+and above it also stops a Search after a score arrives, checks for saved
+partial results and an intact Rust pool, then cancels another active Search and
+checks for orphaned workers and stale saves.
+
+Compare `ready` (click through the first progress message, including dispatch,
+worker startup and preparation) and `saved` (click through persistence).
+The startup check compares all static imports through Home after normalizing
+Vite's same-length JS filename hashes. Those hashes can change compressed
+sizes slightly even when the code and raw sizes are identical.
 
 ## Drive Disc scrolling
 

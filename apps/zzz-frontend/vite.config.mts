@@ -42,6 +42,16 @@ function clientDefines(mode: string) {
 export default defineConfig(({ mode }) => ({
   resolve: {
     tsconfigPaths: true,
+    // Opt in at build time. The ordinary site never resolves a Rust artifact.
+    alias:
+      process.env['ZZZ_WASM'] === '1'
+        ? {
+            '@genshin-optimizer/zzz/solver/backend': resolve(
+              import.meta.dirname,
+              '../../libs/zzz/solver/src/wasm/backend.mts'
+            ),
+          }
+        : undefined,
   },
   base: '',
   root: import.meta.dirname,

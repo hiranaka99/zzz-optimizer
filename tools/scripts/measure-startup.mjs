@@ -9,22 +9,29 @@ process.chdir('apps/zzz-frontend')
 // inspecting or printing any real build-host settings.
 const marker = 'zzz-unrelated-environment-value'
 process.env.ZZZ_BUILD_TEST = marker
-const { output } = await build({
-  mode: 'production',
-  logLevel: 'error',
-  build: { write: false, sourcemap: false },
-})
-const chunks = new Map(
-  output
-    .filter((file) => file.type === 'chunk')
-    .map((chunk) => [chunk.fileName, chunk])
-)
+const compareWasm = process.argv.includes('--compare-wasm')
+if (compareWasm) delete process.env.ZZZ_WASM
+const production = () =>
+  build({
+    mode: 'production',
+    logLevel: 'error',
+    build: { write: false, sourcemap: false },
+  })
+const { output } = await production()
+const jsChunks = (output) =>
+  new Map(
+    output
+      .filter((file) => file.type === 'chunk')
+      .map((chunk) => [chunk.fileName, chunk])
+  )
+
+const chunks = jsChunks(output)
 
 // Follow static imports only. Shared dependencies count once per cold load.
-function staticImports(roots) {
+function staticImports(roots, graph = chunks) {
   const files = new Set(roots)
   for (const name of files) {
-    for (const imported of chunks.get(name).imports) files.add(imported)
+    for (const imported of graph.get(name).imports) files.add(imported)
   }
   return files
 }
@@ -101,6 +108,12 @@ report('Startup including Characters with saved targets', savedRoster)
 for (const [page, files] of pages)
   if (page !== 'home') report(`After home: ${page}`, files.difference(home))
 if (process.argv.includes('--check')) {
+  checkModules(home, /\/zzz\/solver\//, 'Search reached startup')
+  if (process.env.ZZZ_WASM !== '1')
+    assert(
+      !output.some((file) => file.fileName.endsWith('.wasm')),
+      'Default build emitted WASM'
+    )
   const html = output.find((file) => file.fileName === 'index.html').source
   const font = output.find((file) =>
     /\/inter-latin-wght-normal-[^/]+\.woff2$/.test(file.fileName)
@@ -377,4 +390,66 @@ if (process.argv.includes('--check')) {
     !featuresIn(routes).has('OCR'),
     'A route loads Tesseract before scanning'
   )
+}
+
+// A changed worker URL propagates through Vite's content hashes into
+// dynamic imports in the entry. Only these same-length hashes may change.
+if (compareWasm) {
+  process.env.ZZZ_WASM = '1'
+  const { output: experimental } = await production()
+  const assets = experimental.filter((file) => file.fileName.endsWith('.wasm'))
+  assert.equal(assets.length, 1, 'Expected one external Search WASM asset')
+  const [{ fileName, source }] = assets
+  const binary = readFileSync(
+    '../../libs/zzz/solver/wasm/target/wasm32-unknown-unknown/release/zzz_search.wasm'
+  )
+  assert(
+    binary.equals(Buffer.from(source)),
+    'Vite emitted a different WASM binary'
+  )
+  console.log(fileName, { bytes: binary.length, gzip: gzipSync(binary).length })
+  const coordinator = experimental.find((file) =>
+    /\/coordinator-[\w-]+\.js$/.test(file.fileName)
+  )
+  assert(
+    coordinator &&
+      Buffer.from(coordinator.source)
+        .toString()
+        .includes(fileName.split('/').at(-1)),
+    'Missing coordinator WASM reference'
+  )
+  const graph = jsChunks(experimental)
+  const roots = [...graph.values()].filter(
+    (chunk) =>
+      chunk.isEntry ||
+      normalizePath(chunk.facadeModuleId ?? '').endsWith(
+        '/zzz/page-home/src/index.tsx'
+      )
+  )
+  const landing = staticImports(
+    roots.map((chunk) => chunk.fileName),
+    graph
+  )
+  const normalize = (code) => code.replace(/-[\w-]{8}\.js\b/g, '-[hash].js')
+  const expected = new Set(
+    [...home].map((name) => normalize(chunks.get(name).code))
+  )
+  let bytes = 0
+  let gzip = 0
+  for (const name of landing) {
+    const chunk = graph.get(name)
+    bytes += Buffer.byteLength(chunk.code)
+    gzip += gzipSync(chunk.code, { level: 6 }).length
+    assert(!chunk.code.includes('.wasm'), 'Eager WASM reference')
+    assert(
+      expected.delete(normalize(chunk.code)),
+      `Changed startup chunk: ${name}`
+    )
+  }
+  assert.equal(expected.size, 0, 'Missing startup chunks')
+  console.log('Identical startup including Home apart from asset hashes', {
+    chunks: landing.size,
+    bytes,
+    gzip,
+  })
 }
