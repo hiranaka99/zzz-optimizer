@@ -13,12 +13,14 @@ import {
   STAT_SHEET,
   toTag,
 } from '@genshin-optimizer/zzz/formula'
+import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { render, waitFor } from '@testing-library/react'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, expect, it } from 'vitest'
 import burniceLabels from '../../localization/assets/locales/en/char_Burnice.json'
 import evelynLabels from '../../localization/assets/locales/en/char_Evelyn.json'
+import remielleLabels from '../../localization/assets/locales/en/char_Remielle.json'
 import yuzuhaLabels from '../../localization/assets/locales/en/char_Yuzuha.json'
 import { damageTypeKeysMap } from './char/util'
 import { qtMap } from './components/qtMap'
@@ -94,57 +96,28 @@ async function listedTitles(
   )
 }
 
-describe('custom hits with a skill type', () => {
-  it.each([
-    [
-      'Evelyn',
-      { 'm6_follow_up_dmg_:standardDmg': evelynLabels.m6_follow_up_dmg },
-    ],
-    [
-      'Burnice',
-      {
-        'core_afterburn_dmg:standardDmg': burniceLabels.core_afterburn_dmg,
-        'core_afterburn_anomBuildup:anomBuildup':
-          burniceLabels.core_afterburn_anomBuildup,
-        'm6_additional_afterburn_dmg:standardDmg':
-          burniceLabels.m6_additional_afterburn_dmg,
-      },
-    ],
-    ['Yuzuha', { 'm6_dmg:standardDmg': yuzuhaLabels.m6_dmg }],
-  ] as const)('shows the titles of %s’s sheet', async (key, expected) => {
-    const titles = await listedTitles(key)
-    for (const [target, title] of Object.entries(expected))
-      expect(titles[target], target).toEqual({
-        picker: [title],
-        selected: [title],
-        tag: [title],
-      })
-  })
-})
-
-describe('hits that are one of several', () => {
-  it('says that Zhu Yuan’s Mindscape 6 target is one of four bullets', async () => {
-    const title = 'Ether Buckshot DMG (1 of 4 Bullets)'
-    const titles = await listedTitles('ZhuYuan')
-    expect(titles['m6_ether_afterglow:standardDmg']).toEqual({
-      picker: [title],
-      selected: [title],
-      tag: [title],
-    })
-  })
-})
-
-describe('buffs that are targets', () => {
-  it('says that Lucia’s Sheer Force target is the one from Darkbreaker', async () => {
-    const title = 'Darkbreaker Sheer Force'
-    const titles = await listedTitles('Lucia')
-    expect(titles['exSpecial_sheerForce:sheerForce']).toEqual({
-      picker: [title],
-      selected: [title],
-      tag: [title],
-    })
-  })
-})
+const sheetTitles: Partial<Record<FormulaSheet, Record<string, string>>> = {
+  Evelyn: { 'm6_follow_up_dmg_:standardDmg': evelynLabels.m6_follow_up_dmg },
+  Burnice: {
+    'core_afterburn_dmg:standardDmg': burniceLabels.core_afterburn_dmg,
+    'core_afterburn_anomBuildup:anomBuildup':
+      burniceLabels.core_afterburn_anomBuildup,
+    'm6_additional_afterburn_dmg:standardDmg':
+      burniceLabels.m6_additional_afterburn_dmg,
+  },
+  ZhuYuan: {
+    'm6_ether_afterglow:standardDmg': 'Ether Buckshot DMG (1 of 4 Bullets)',
+  },
+  Lucia: { 'exSpecial_sheerForce:sheerForce': 'Darkbreaker Sheer Force' },
+  Yuzuha: { 'm6_dmg:standardDmg': yuzuhaLabels.m6_dmg },
+  Remielle: {
+    'ult_luminize_dmg:derivedDmg': remielleLabels.ult_luminize_dmg,
+    'basic_rainbowsEnd_luminize_dmg:derivedDmg':
+      remielleLabels.basic_rainbowsEnd_luminize_dmg,
+    'basic_fleetingGrace_luminize_dmg:derivedDmg':
+      remielleLabels.basic_fleetingGrace_luminize_dmg,
+  },
+}
 
 // A title without a translation falls back to a key (`m6_dmg`, `heal`,
 // `BasicAttackTurboVolt`) or to the number of the hit
@@ -186,45 +159,54 @@ function targetsTitled(
   )
 }
 
-describe('titles of the listed formulas', () => {
-  it.each(
-    (Object.keys(formulaCatalog) as FormulaSheet[]).filter(
-      // The stat targets are the Agent's own stats
-      (sheet) => sheet !== STAT_SHEET
-    )
-  )('say which effect gives a stat for %s', async (sheet) => {
+it.each(Object.keys(formulaCatalog) as FormulaSheet[])(
+  'gives each listed target of %s a readable, specific title',
+  async (sheet) => {
     const titles = await listedTitles(sheet)
-    const statOnly = targetsTitled(
-      titles,
-      (title, name) => name !== genericBuildup && isStatName(title.join(' '))
-    )
-    expect(statOnly).toEqual({})
-  })
+    expect(Object.keys(titles).length).toBeGreaterThan(0)
+    for (const [target, title] of Object.entries(sheetTitles[sheet] ?? {}))
+      expect(titles[target], target).toEqual({
+        picker: [title],
+        selected: [title],
+        tag: [title],
+      })
 
-  it.each(Object.keys(formulaCatalog) as FormulaSheet[])(
-    'say which hit, heal or shield is meant for %s',
-    async (sheet) => {
-      const titles = await listedTitles(sheet)
-      const vague = targetsTitled(
-        titles,
-        (title, name) =>
-          // Every Agent's generic DMG has no hit to name
-          !isGenericDmgInstName(name) && vagueTitle.test(title.join(' '))
+    // Check every numbered hit against its generated locale in the same render.
+    for (const { name, skill, abilityKey, hitIndex, dims } of Object.values(
+      formulaCatalog[sheet]!
+    )) {
+      if (!skill || !abilityKey || hitIndex === undefined) continue
+      const ability = i18n.getResource(
+        'en',
+        `char_${sheet}_gen`,
+        `${skill}.${abilityKey}`
       )
-      expect(vague).toEqual({})
+      const label = ability.params[hitIndex].trim() || ability.name
+      for (const dim of Object.keys(dims))
+        expect(titles[`${name}:${dim}`].tag.join(' '), name).toBe(label)
     }
-  )
-
-  it.each(Object.keys(formulaCatalog) as FormulaSheet[])(
-    'never shows an internal key for %s',
-    async (sheet) => {
-      const titles = await listedTitles(sheet)
-      expect(Object.keys(titles).length).toBeGreaterThan(0)
-      const unreadable = targetsTitled(
+    expect(
+      targetsTitled(
         titles,
         (title) => !title.length || title.some((text) => internalKey.test(text))
       )
-      expect(unreadable).toEqual({})
-    }
-  )
-})
+    ).toEqual({})
+    // Generic damage has no hit to name.
+    expect(
+      targetsTitled(
+        titles,
+        (title, name) =>
+          !isGenericDmgInstName(name) && vagueTitle.test(title.join(' '))
+      )
+    ).toEqual({})
+    // Stat targets are the Agent's own stats.
+    if (sheet !== STAT_SHEET)
+      expect(
+        targetsTitled(
+          titles,
+          (title, name) =>
+            name !== genericBuildup && isStatName(title.join(' '))
+        )
+      ).toEqual({})
+  }
+)

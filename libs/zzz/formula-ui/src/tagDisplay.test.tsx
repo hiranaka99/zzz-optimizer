@@ -1,11 +1,9 @@
 import { formulaCatalog, STAT_SHEET } from '@genshin-optimizer/zzz/formula'
-import * as Anby from '@genshin-optimizer/zzz/formula/meta/char/Anby'
 import * as Soldier0Anby from '@genshin-optimizer/zzz/formula/meta/char/Soldier0Anby'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { getCondMap, tagFieldSubset } from './char/tagFieldMap'
-import { TagDisplay } from './components/TagDisplay'
 import { TagLabel } from './components/TagLabel'
 import { TagTitle } from './components/TagTitle'
 import { trans } from './sheetTranslate'
@@ -77,22 +75,6 @@ describe('tagFieldSubset', () => {
 })
 
 describe('TagTitle', () => {
-  it('uses CharBase title for anomaly inst formulas', () => {
-    const tag = Anby.formulas.anomalyDmgInst.tag
-    expect(tagFieldSubset(tag)[0]?.title).toBeDefined()
-    const { container } = render(<TagTitle tag={tag} />)
-    expect(container.textContent).toContain('Anomaly')
-    expect(container.textContent).not.toBe('anomalyDmg')
-  })
-
-  it('titles ability tags from the tag, not the formula name', () => {
-    const tag =
-      formulaCatalog.Soldier0Anby!.UltimateVoidstrike_aftershock0.dims
-        .standardDmg
-    const { container } = render(<TagTitle tag={tag} />)
-    expect(container.textContent).toBe('UltimateVoidstrike')
-  })
-
   it('qualifies dmg_ with the live listing attribute', () => {
     const live = {
       ...formulaCatalog[STAT_SHEET]!.dmg_.dims.final!,
@@ -100,15 +82,6 @@ describe('TagTitle', () => {
     }
     const { container } = render(<TagTitle tag={live} />)
     expect(container.textContent).toContain('Electric DMG Bonus')
-  })
-})
-
-describe('TagDisplay', () => {
-  it('uses CharBase title for inst formula tags', () => {
-    const tag = Anby.formulas.anomalyDmgInst.tag
-    const { container } = render(<TagDisplay tag={tag} />)
-    expect(container.textContent).toContain('Anomaly')
-    expect(container.textContent).not.toBe('anomalyDmg')
   })
 })
 

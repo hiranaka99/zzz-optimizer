@@ -2,7 +2,7 @@ import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { formulaCatalog } from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { render } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { AbilityRowTitle } from './abilityFormulaLabels'
 
 const anbyTurboVoltHit3 =
@@ -11,28 +11,9 @@ const anbyTurboVoltHit3 =
 const s0AnbyAftershockUlt =
   formulaCatalog.Soldier0Anby!.UltimateVoidstrike_aftershock0.dims.standardDmg
 
-const s0AnbyUltHit0 =
-  formulaCatalog.Soldier0Anby!.UltimateVoidstrike_0.dims.standardDmg
-
 function rowText(tag: Tag): string {
   const { container } = render(<AbilityRowTitle tag={tag} />)
   return container.textContent ?? ''
-}
-
-function mockBlankUltimateVoidstrikeParam() {
-  return vi.spyOn(i18n, 't').mockImplementation(((
-    key: unknown,
-    opts: unknown
-  ) => {
-    if (
-      typeof key === 'string' &&
-      key === 'chain.UltimateVoidstrike.params.0'
-    ) {
-      return ' '
-    }
-    const options = opts as { defaultValue?: string } | undefined
-    return options?.defaultValue ?? key
-  }) as typeof i18n.t)
 }
 
 describe('AbilityRowTitle', () => {
@@ -52,20 +33,46 @@ describe('AbilityRowTitle', () => {
     expect(rowText(s0AnbyAftershockUlt)).not.toContain('_aftershock')
   })
 
-  it('falls back to ability name when hit param text is blank', () => {
-    mockBlankUltimateVoidstrikeParam()
-
-    expect(rowText(s0AnbyUltHit0)).toBe('UltimateVoidstrike')
-
-    vi.restoreAllMocks()
-  })
-
-  it('falls back to abilityKey when ability name is not translated', () => {
+  // 3.4 HakushinData c89ce79, character/<id>.json. A blank hit label
+  // falls back to the ability name. Grace’s Cycle has a per-throw label.
+  it.each([
+    [
+      'AstraYao',
+      'BasicAttackInterlude',
+      ['1st-Hit', '2nd-Hit', '3rd-Hit', '4th-Hit', '5th-Hit'],
+    ],
+    ['Corin', 'DodgeCounterNope', ['Dodge Counter: Nope!']],
+    ['Grace', 'SpecialAttackObstructionRemovalCycle', ['Per throw']],
+    [
+      'Roxy',
+      'EXSpecialAttackDontCatchAChill',
+      ["EX Special Attack: Don't Catch a Chill", 'Whirlwind Per Second'],
+    ],
+    [
+      'Yixuan',
+      'EXSpecialAttackInkManifestation',
+      [
+        'EX Special Attack: Ink Manifestation',
+        'Additional on Full Charge',
+        'EX Special Attack: Celestial Cloud Blitz - Break Total',
+        'EX Special Attack: Qingming Eruption - Break Total',
+      ],
+    ],
+    [
+      'Lycaon',
+      'SpecialAttackTimeToHunt',
+      ['Special Attack: Time to Hunt', 'Charged Attack'],
+    ],
+  ] as const)('labels the hits of %s %s', async (key, ability, labels) => {
+    const locale = await import(
+      `../../../dm-localization/assets/locales/en/char_${key}_gen.json`
+    )
+    i18n.addResourceBundle('en', `char_${key}_gen`, locale.default)
+    const hits = Object.values(formulaCatalog[key]!).filter(({ name }) =>
+      new RegExp(`^${ability}_\\d+$`).test(name)
+    )
     expect(
-      rowText({
-        ...anbyTurboVoltHit3,
-        name: 'UnknownAbilityName',
-      })
-    ).toBe('UnknownAbilityName')
+      hits.map(({ dims }) => rowText(Object.values(dims)[0]).trim())
+    ).toEqual(labels)
   })
 })

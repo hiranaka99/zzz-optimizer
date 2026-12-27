@@ -21,27 +21,13 @@ function readsFromCatalog(sheet: FormulaSheet, names: string[]): Read<Tag>[] {
 }
 
 describe('joinCatalogRows', () => {
-  it('keeps normal and aftershock UltimateVoidstrike as separate catalog names', () => {
-    const rows = joinCatalogRows(
-      'Soldier0Anby',
-      readsFromCatalog('Soldier0Anby', [
-        'UltimateVoidstrike_0',
-        'UltimateVoidstrike_aftershock0',
-      ])
-    )
-    const names = new Set(rows.map((row) => row.entry.name))
-    expect(names.has('UltimateVoidstrike_0')).toBe(true)
-    expect(names.has('UltimateVoidstrike_aftershock0')).toBe(true)
-  })
-
   it('groups both UltimateVoidstrike variants under chain', () => {
+    const names = ['UltimateVoidstrike_0', 'UltimateVoidstrike_aftershock0']
     const rows = joinCatalogRows(
       'Soldier0Anby',
-      readsFromCatalog('Soldier0Anby', [
-        'UltimateVoidstrike_0',
-        'UltimateVoidstrike_aftershock0',
-      ])
+      readsFromCatalog('Soldier0Anby', names)
     )
+    expect(rows.map(({ entry }) => entry.name).sort()).toEqual(names)
     const bySkill = abilityFieldsBySkillFromRows(rows)
     expect(bySkill.chain?.UltimateVoidstrike?.length).toBe(2)
   })

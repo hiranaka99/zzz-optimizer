@@ -18,284 +18,214 @@ import { renderSheet, setupSheets } from './sheetTestUtils'
 
 setupSheets()
 
-type Case = Omit<Setup, 'mindscape'> & {
-  key: CharacterKey
-  /** Rows whose bonus covers only certain hits */
-  labels: string[]
-  /** Rows whose bonus covers every hit of the type they name */
-  wholeType?: string[]
-}
-
-// The lines are the ZZZ 3.4 text of each bonus in HakushinData c89ce79. A label
-// names what the formula covers, which the game data can widen or narrow. The
-// formula has the source for that, e.g. for Harumasa's Mindscape 2.
-const cases: Case[] = [
+// The sweep below detects generic titles on buffs for named hits. Rendering
+// also checks that the right labels appear under their conditions, including
+// rows with no named hit and labels that occur twice. Keep exact text for
+// those exceptions and for bonuses covering an entire hit type.
+// Line numbers refer to ZZZ 3.4 HakushinData c89ce79.
+it.each<[CharacterKey, Omit<Setup, 'mindscape'>, string[], string[]?]>([
   // character/1401.json:1742
-  {
-    key: 'Alice',
-    labels: [
-      'Basic Attack: Celestial Overture (enhanced 5th hit) Anomaly Buildup increase',
-    ],
-  },
+  ['Alice', {}, ['m4_basic_anomBuildup_']],
   // character/1011.json:1451
-  {
-    key: 'Anby',
-    team: [conditionalEntries('enemy', 'Anby', null)('isStunned', 1)],
-    labels: ['Basic Attack: Thunderbolt DMG Bonus'],
-  },
+  [
+    'Anby',
+    { team: [conditionalEntries('enemy', 'Anby', null)('isStunned', 1)] },
+    ['m2_stunned_basic_dmg_'],
+  ],
   // character/1471.json:2296 and 2314
-  {
-    key: 'Banyue',
-    conds: { tremor: 1 },
-    labels: [
-      "EX Special Attack: Lion's Roar and Mountain Tremor (including Wrath) Sheer DMG Bonus",
-      'Basic Attack: Toppling Mountain and Crushing Peaks Sheer DMG Bonus',
-      "EX Special Attack: Lion's Roar - Wrath and Mountain Tremor - Wrath DMG Bonus",
-      'Basic Attack: Toppling Mountain and Crushing Peaks DMG Bonus',
+  [
+    'Banyue',
+    { conds: { tremor: 1 } },
+    [
+      'm1_exSpecial_sheer_dmg_',
+      'm1_basic_sheer_dmg_',
+      'm4_exSpecial_dmg_',
+      'm4_basic_dmg_',
     ],
-  },
+  ],
   // character/1171.json:1846
-  {
-    key: 'Burnice',
-    squad: ['Caesar'],
-    labels: [
-      'Basic Attack: Mixed Flame Blend, EX Special Attack and Afterburn Fire Anomaly Buildup Increase',
-    ],
-  },
+  ['Burnice', { squad: ['Caesar'] }, ['ability_fire_anomBuildup_']],
   // character/1611.json:2102 and 2140
-  {
-    key: 'Claret',
-    conds: { perfectDodge: 1 },
-    labels: [
-      'Basic Attack: Bloodbloom Oath - Starforging (3rd hit) and Subduing Axe DMG Bonus',
-      'Basic Attack: Bloodbloom Oath - Starforging (3rd hit) DMG Bonus',
-    ],
-    wholeType: ['Chain DMG Bonus', 'Ultimate DMG Bonus'],
-  },
+  [
+    'Claret',
+    { conds: { perfectDodge: 1 } },
+    ['core_basic_dmg_', 'm4_basic_dmg_'],
+    ['Chain DMG Bonus', 'Ultimate DMG Bonus'],
+  ],
   // character/1191.json:2308 and 2358
-  {
-    key: 'Ellen',
-    potential: 1,
-    conds: { feast_begins: 1 },
-    labels: [
-      'Basic Attack: Flash Freeze Trimming CRIT DMG (also Glacial Blade Wave and Icy Blade from Potential Lv. 1)',
-      'Dash Attack: Arctic Ambush (Charged Scissors) CRIT DMG',
-      'Dash Attack: Arctic Ambush (Charged Scissors) DMG Bonus',
-    ],
-    wholeType: ['Chain CRIT DMG', 'Ultimate CRIT DMG'],
-  },
+  [
+    'Ellen',
+    { potential: 1, conds: { feast_begins: 1 } },
+    ['core_basic_crit_dmg_', 'core_dash_crit_dmg_', 'm6_dash_dmg_'],
+    ['Chain CRIT DMG', 'Ultimate CRIT DMG'],
+  ],
   // character/1181.json:1603 and 1615
-  {
-    key: 'Grace',
-    conds: { chargeConsumed: 1, fullZap: 1 },
-    labels: [
+  [
+    'Grace',
+    { conds: { chargeConsumed: 1, fullZap: 1 } },
+    ['m6_special_mv_mult_', 'm6_exSpecial_mv_mult_'],
+    [
       'Basic Attack: High-Pressure Spike and Dash Attack: Quick Inspection Energy Generation Rate',
-      'Special Attack: Obstruction Removal DMG (2 grenades at 200% instead of 1)',
-      'EX Special Attack: Supercharged Obstruction Removal DMG (3 grenades at 200% instead of 2)',
     ],
-  },
+  ],
   // character/1201.json:2010 and 2036
-  {
-    key: 'Harumasa',
-    potential: 2,
-    conds: { gleaming_edge: 6, electro_blitz: 1, focus: 1 },
-    labels: [
-      'Dash Attack: Hiten no Tsuru - Slash CRIT Rate (also Chasing Thunder from Potential Lv. 1)',
-      'Dash Attack: Hiten no Tsuru - Slash CRIT DMG (also Chasing Thunder from Potential Lv. 1)',
-      'Dash Attack: Hiten no Tsuru - Slash DMG Bonus (also Chasing Thunder from Potential Lv. 1)',
-    ],
-    wholeType: ['Electric Dash Direct DMG RES Ignore'],
-  },
+  [
+    'Harumasa',
+    { potential: 2, conds: { gleaming_edge: 6, electro_blitz: 1, focus: 1 } },
+    ['core_dash_crit_', 'core_dash_crit_dmg_', 'm2_dash_dmg_'],
+    ['Electric Dash Direct DMG RES Ignore'],
+  ],
   // character/1291.json:1888, 1907, 1913 and 1937. The Additional Ability and
   // Mindscape 6 have the same label.
-  {
-    key: 'Hugo',
-    squad: ['Ellen'],
-    conds: { dark_abyss_reverb: 1 },
-    labels: [
-      'EX Special Attack: Soul Hunter - Punishment (Finishing Move) DMG Bonus',
-      'EX Special Attack: Soul Hunter - Punishment (Finishing Move) DMG Bonus',
-      'EX Special Attack: Soul Hunter - Punishment (Finishing Move) CRIT Rate',
-      'EX Special Attack: Soul Hunter - Punishment (Finishing Move) CRIT DMG',
-      'EX Special Attack: Soul Hunter - Punishment (Finishing Move) DEF ignore',
+  [
+    'Hugo',
+    { squad: ['Ellen'], conds: { dark_abyss_reverb: 1 } },
+    [
+      'ability_exSpecial_dmg_',
+      'm6_exSpecial_dmg_',
+      'm1_exSpecial_crit_',
+      'm1_exSpecial_crit_dmg_',
+      'm2_exSpecial_defIgn_',
     ],
-  },
+  ],
   // character/1261.json:2040 and 2164
-  {
-    key: 'Jane',
-    potential: 6,
-    conds: { gnawed: 1 },
-    labels: ["Jane's Assault CRIT DMG", 'DEF ignore, except for Disorder DMG'],
-  },
+  [
+    'Jane',
+    { potential: 6, conds: { gnawed: 1 } },
+    ['potential_assault_crit_dmg_'],
+    ['DEF ignore, except for Disorder DMG'],
+  ],
   // character/1651.json:726, 1793 and 1823
-  {
-    key: 'Kafka',
-    conds: { no_electric_anomaly: 1, m6_after_ult: 1 },
-    labels: [
-      'EX Special Attack: Nocturne Hunt - Aria Anomaly Buildup increase',
-      'Lightning Surge All-Attribute RES ignore',
-      'EX Special Attack: Nocturne Hunt - Recitative and its Lightning Surge DEF ignore',
-      'EX Special Attack: Nocturne Hunt - Recitative Anomaly Buildup increase',
+  [
+    'Kafka',
+    { conds: { no_electric_anomaly: 1, m6_after_ult: 1 } },
+    [
+      'aria_anomBuildup_',
+      'm1_lightningSurge_resIgn_',
+      'm6_recitative_defIgn_',
+      'm6_recitative_anomBuildup_',
     ],
-  },
+  ],
   // character/1101.json:266
-  {
-    key: 'Koleda',
-    potential: 1,
-    conds: { furnaceFire: 1 },
-    labels: [
-      'Enhanced Basic Attack 2nd hit DMG Bonus',
-      'Enhanced Basic Attack 2nd hit Daze Increase',
-    ],
-  },
+  [
+    'Koleda',
+    { potential: 1, conds: { furnaceFire: 1 } },
+    ['basic_dmg_', 'basic_dazeInc_'],
+  ],
   // character/1151.json:1772
-  {
-    key: 'Lucy',
-    conds: { cheerOn: 1 },
-    labels: ["Guard boars' additional ATK"],
-  },
+  ['Lucy', { conds: { cheerOn: 1 } }, [], ["Guard boars' additional ATK"]],
   // character/1141.json:2147
-  {
-    key: 'Lycaon',
-    potential: 1,
-    conds: { durationLeft: 1 },
-    labels: [
-      'Basic Attack: Moon Hunter (charged attacks) Daze Increase',
-      'Assist Follow-Up: Vengeful Counterattack - Glacial Waltz Daze Increase',
-    ],
-  },
+  [
+    'Lycaon',
+    { potential: 1, conds: { durationLeft: 1 } },
+    ['core_basic_dazeInc_', 'core_assistFollowUp_dazeInc_'],
+  ],
   // character/1441.json:2073
-  {
-    key: 'Manato',
-    conds: { consumingHp_consecutiveStrikes: 1 },
-    labels: [
-      'Basic Attack: Blazing Wind - Misty Slash CRIT DMG',
-      'Assist Follow-Up: Lone Shadow - Breaking Fang (consecutive slashes) CRIT DMG',
-    ],
-  },
+  [
+    'Manato',
+    { conds: { consumingHp_consecutiveStrikes: 1 } },
+    ['core_basic_crit_dmg_', 'core_assistFollowUp_crit_dmg_'],
+  ],
   // character/1301.json:1779 and 1797
-  {
-    key: 'OrphieMagus',
-    labels: [
-      'Corrosive Flash, Crimson Vortex, Heat Charge and Fiery Eruption Fire RES ignore',
-      'EX Special Attack: Heat Charge and Ultimate: Dance With Fire DMG Bonus',
-    ],
-  },
+  ['OrphieMagus', {}, ['m1_fire_resIgn_', 'm4_common_dmg_']],
   // character/1351.json:1441
-  {
-    key: 'Pulchra',
-    labels: ['Special Attack: Rending Claw - Nightmare Shadow DMG Bonus'],
-  },
+  ['Pulchra', {}, ['m6_special_dmg_']],
   // character/1251.json:271, 1156 and 1770
-  {
-    key: 'Qingyi',
-    conds: { flash_connect_consumed: 25, subjugation: 20 },
-    labels: [
-      'Basic Attack: Enchanted Moonlit Blossoms DMG Bonus',
-      'Basic Attack: Enchanted Moonlit Blossoms Daze Increase',
-      'Chain Attack DMG Bonus',
-      'Basic Attack: Enchanted Moonlit Blossoms CRIT DMG',
+  [
+    'Qingyi',
+    { conds: { flash_connect_consumed: 25, subjugation: 20 } },
+    [
+      'flash_connect_dmg_',
+      'flash_connect_dazeInc_',
+      'chain_dmg_',
+      'm6_crit_dmg_',
     ],
-  },
+  ],
   // character/1621.json:1799 and 1823
-  {
-    key: 'Roxy',
-    labels: [
-      "EX Special Attack: Don't Catch a Chill Daze increase",
-      'Giant Windstorm DMG Multiplier (of its original value)',
-      'Giant Windstorm Daze increase',
-    ],
-  },
+  [
+    'Roxy',
+    {},
+    ['m2_exSpecial_dazeInc_', 'm6_special_mv_mult_', 'm6_special_dazeInc_'],
+  ],
   // character/1461.json:1627 and 1646
-  {
-    key: 'Seed',
-    squad: ['Soldier11'],
-    labels: [
-      'Basic Attack: Falling Petals - Slaughter and Downfall DMG Bonus',
-      'Basic Attack: Falling Petals - Slaughter and Downfall Electric RES ignore',
-      'Basic Attack: Falling Petals - Downfall CRIT DMG',
+  [
+    'Seed',
+    { squad: ['Soldier11'] },
+    [
+      'ability_basic_dmg_',
+      'ability_basic_electric_resIgn_',
+      'm1_basic_crit_dmg_',
     ],
-    wholeType: ['Ultimate DMG Bonus'],
-  },
+    ['Ultimate DMG Bonus'],
+  ],
   // character/1271.json:1591
-  {
-    key: 'Seth',
-    labels: [
-      'Basic Attack: Lightning Strike - Electrified Electric Anomaly Buildup increase',
-    ],
-    wholeType: ['Defensive Assist Daze Increase'],
-  },
+  [
+    'Seth',
+    {},
+    ['m2_basic_electric_anomBuildup_'],
+    ['Defensive Assist Daze Increase'],
+  ],
   // character/1631.json:1733
-  {
-    key: 'Severian',
-    labels: [
+  [
+    'Severian',
+    {},
+    [],
+    [
       "Final hit of Basic Attack: Azure Wind's Shadowhunt • Additional DMG Multiplier",
     ],
-  },
+  ],
   // character/1601.json:2805
-  {
-    key: 'Sunbringer',
-    labels: [
-      'Assist Follow-Up: Unfaltering Zeal and Unwavering Devotion Gash Buildup Rate',
-      'Assist Follow-Up: Unfaltering Zeal and Unwavering Devotion DMG Bonus',
-    ],
-  },
+  [
+    'Sunbringer',
+    {},
+    ['core_assistFollowUp_gashBuildup_', 'core_assistFollowUp_dmg_'],
+  ],
   // character/1221.json:1749
-  {
-    key: 'Yanagi',
-    labels: [
-      'EX Special Attack: Gekka Ruten (thrust attack) Electric Anomaly Buildup increase',
-    ],
-  },
+  ['Yanagi', {}, ['m2_electric_anomBuildup_']],
   // character/1431.json:2656 and 2682
-  {
-    key: 'YeShunguang',
-    labels: [
-      // Shown again at Mindscape 4, which raises it
+  [
+    'YeShunguang',
+    {},
+    ['m2_exSpecial_defIgn_', 'm2_ult_defIgn_'],
+    [
       'Enlightened Mind skills and Ultimates • Veil Vulnerability cap',
       'Enlightened Mind skills and Ultimates • Veil Vulnerability cap',
-      'EX Special Attack: Enlightened Mind - Soaring Light DEF ignore',
-      'Ultimate: Cleaving Heavens DEF ignore',
     ],
-  },
+  ],
   // character/1411.json:287
-  {
-    key: 'Yuzuha',
-    labels: [
-      // Under both skills
-      'Basic Attack: Sugarburst Sparkles (including Max) Anomaly Buildup increase',
-      'Basic Attack: Sugarburst Sparkles (including Max) Anomaly Buildup increase',
-    ],
-  },
+  ['Yuzuha', {}, ['basic_anomBuildup_', 'basic_anomBuildup_']],
   // character/1341.json:266 and 1663
-  {
-    key: 'Zhao',
-    conds: { chargeTime: 5 },
-    labels: [
-      'Basic Attack: Final Verdict Flat DMG Bonus',
-      'Basic Attack: Final Verdict CRIT DMG',
-    ],
-    wholeType: [
+  [
+    'Zhao',
+    { conds: { chargeTime: 5 } },
+    ['basic_flat_dmg', 'm4_basic_crit_dmg_'],
+    [
       'Chain Flat DMG Bonus',
       'Assist Follow Up Flat DMG Bonus',
       'Ultimate CRIT DMG',
       'Chain CRIT DMG',
     ],
-  },
-]
-
-it.each(cases)(
-  'names the hits that the bonuses of $key cover',
-  async ({ key, labels, wholeType = [], ...setup }) => {
-    const [english, generated] = await Promise.all([
-      import(`../../../localization/assets/locales/en/char_${key}.json`),
-      import(`../../../dm-localization/assets/locales/en/char_${key}_gen.json`),
-      loadTeamSheets([key, ...(setup.squad ?? [])], []),
-    ])
-    i18n.addResourceBundle('en', `char_${key}`, english.default)
-    i18n.addResourceBundle('en', `char_${key}_gen`, generated.default)
+  ],
+  // character/1641.json:278
+  [
+    'Phoenix',
+    { conds: { basicAbloom: 1 } },
+    [],
+    ['Basic Attack Abloom DMG Multiplier'],
+  ],
+])(
+  'shows the scoped bonus labels of %s',
+  async (key, setup, buffs, exactLabels = []) => {
+    await loadTeamSheets([key, ...(setup.squad ?? [])], [])
     const view = renderSheet(key, { ...setup, mindscape: 6 })
-    const expected = [...labels, ...wholeType]
+    const expected = [
+      ...buffs.map((name) => {
+        const label = i18n.t(name, { ns: `char_${key}` })
+        expect(label).not.toBe(name)
+        return label
+      }),
+      ...exactLabels,
+    ]
     const shown = [...new Set(expected)].flatMap((label) =>
       view
         .queryAllByText(label)
