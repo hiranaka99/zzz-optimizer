@@ -100,6 +100,10 @@
     "teams": "Teams:",
     "squads": "Squads:",
     "builds": "Builds:",
+    "bangboo": "Bangboo:",
+    "items": "Item types:",
+    "channels": "Signal channels:",
+    "pulls": "Pulls:",
     "new": "New:",
     "unchanged": "Unchanged:",
     "upgraded": "Upgraded:",
@@ -159,6 +163,10 @@
     "keepGearOn": "The import turns on \"Keep this Agent's gear\" for:",
     "keepGearOff": "The import turns off \"Keep this Agent's gear\" for:",
     "omittedTeammates": "The import leaves out unknown teammates from:",
+    "accountData": {
+      "title": "Account data",
+      "otherAccount": "This is from another game account, so it replaces the account data and pulls in this database."
+    },
     "dbSource": "Data source:",
     "replaceDatabase": "Update Database"
   }

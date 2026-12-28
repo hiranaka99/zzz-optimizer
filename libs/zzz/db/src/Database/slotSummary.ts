@@ -10,10 +10,15 @@ export type SlotSummary = {
   numChar: number
   numDiscs: number
   numWengines: number
+  // Left out while there are none.
+  numItems?: number
+  numBangboo?: number
+  numPulls?: number
 }
 
 export function saveSlotSummary(db: ZzzDatabase) {
   const { name, lastEdit } = db.dbMeta.get()
+  const { items, bangboo } = db.accountData.get()
   const summary: SlotSummary = {
     accountId: db.liveImport.accountId,
     name,
@@ -21,6 +26,9 @@ export function saveSlotSummary(db: ZzzDatabase) {
     numChar: db.chars.size,
     numDiscs: db.discs.size,
     numWengines: db.wengines.size,
+    numItems: items?.length || undefined,
+    numBangboo: bangboo?.length || undefined,
+    numPulls: db.pullHistory.get().pulls.length || undefined,
   }
   const key = slotSummaryKey(db.dbIndex)
   const value = JSON.stringify(summary)
@@ -45,9 +53,14 @@ function readSlotSummary(slot: number): SlotSummary | undefined {
       (summary.accountId === undefined ||
         typeof summary.accountId === 'string') &&
       Number.isFinite(summary.lastEdit) &&
-      [summary.numChar, summary.numDiscs, summary.numWengines].every(
-        (n) => Number.isSafeInteger(n) && n >= 0
-      )
+      [
+        summary.numChar,
+        summary.numDiscs,
+        summary.numWengines,
+        summary.numItems ?? 0,
+        summary.numBangboo ?? 0,
+        summary.numPulls ?? 0,
+      ].every((n) => Number.isSafeInteger(n) && n >= 0)
     )
       return summary
   } catch {

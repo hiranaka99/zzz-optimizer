@@ -20,7 +20,7 @@ import {
 } from 'react'
 import { useDatabaseContext } from '../context'
 import { useOutdated } from '../hooks'
-import type { LiveImportState } from './client'
+import type { LiveImportState, ReceivedAccountData } from './client'
 import { isLiveImportOrigin } from './origin'
 import type { LiveDelta } from './wire'
 
@@ -176,6 +176,24 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       return true
     }
   )
+  // Kept for the whole login, as the account can still get another slot.
+  const accountData = useRef<ReceivedAccountData | undefined>(undefined)
+  function saveAccountData() {
+    const received = accountData.current
+    if (received?.accountId !== database.liveImport.accountId) return
+    if (!received || !isActive()) return
+    try {
+      database.accountData.receive(received.data)
+    } catch {
+      // The storage is full, which the gear reports. The next update has all of
+      // this again.
+    }
+  }
+  const receiveAccountData = useEffectEvent((received: ReceivedAccountData) => {
+    accountData.current = received
+    saveAccountData()
+  })
+  const catchUpAccountData = useEffectEvent(saveAccountData)
   const receive = useEffectEvent((next: LiveImportState) => {
     synced.current = undefined
     latest.current = () => next
@@ -221,13 +239,25 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
     const current = latest.current()
     if (current.snapshot) receive(current)
   }, [database, databases, connected, ready])
+  // The account data can come before its slot is linked or active.
+  const { liveAccountId } = state
+  useEffect(() => {
+    if (connected && database.liveImport.accountId === liveAccountId)
+      catchUpAccountData()
+  }, [database, connected, liveAccountId])
   useEffect(() => {
     if (!connected) {
+      accountData.current = undefined
       receive({ status: 'connecting' })
       return
     }
     if (ready && client)
-      return client.connectLiveImport(window.origin, receive, receiveDelta)
+      return client.connectLiveImport(
+        window.origin,
+        receive,
+        receiveDelta,
+        receiveAccountData
+      )
     let cancelled = false
     loadLiveImportClient().then(
       () => {

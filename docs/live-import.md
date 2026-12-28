@@ -16,6 +16,12 @@ To keep unmatched local gear, turn off **Mirror game gear** before choosing **Li
 
 While Live Import manages the inventory, a build offers **Show swaps** instead of **Equip** or **Review**. The list names each piece to equip and who wears it now, and ticks off each swap that the game reports. It changes nothing itself and isn't saved: open it again to see what is left. If Live Import stops, or another tab is using it, the list says that its progress may be out of date.
 
+## Account data and pull history
+
+ZZZ-Fetcher also reports items, Bangboo, signal channels, the Inter-Knot level and, if turned on there, the pull history. The optimizer stores them in the linked slot for later features. The database card shows how many there are, and **Download** includes them. They arrive a few seconds after a change, also before the gear is complete. An older ZZZ-Fetcher doesn't offer them to Live Import, but its JSON file can have them.
+
+Uploads and Live Import add new pulls to the stored ones, since HoYoverse only lists the last months. The other parts take the newest version. Data of a different game account replaces all of it. The upload preview warns about that.
+
 ## Restore the pre-sync backup
 
 On the active database card, choose **Download pre-sync backup**. Use **Upload** on an empty slot to restore that file without changing the linked inventory. The file includes the original gear, flags and builds. It excludes the account link. Each slot keeps one pre-sync backup. Download it before clearing the slot, clearing site data or linking again with mirroring.

@@ -55,6 +55,15 @@ const engine: IWengine = {
 
 /** Something in every part of the export, with values other than the defaults. */
 function fill(db: ZzzDatabase) {
+  db.accountData.receive({
+    version: 1,
+    gameVersion: '3.4',
+    items: [{ id: 100, count: 5 }],
+    pullHistory: {
+      channels: [{ type: 2, readAt: 6 }],
+      pulls: [{ id: '7', channelType: 2, itemId: 1011, rank: 3, time: 5 }],
+    },
+  })
   db.chars.set('Billy', { key: 'Billy', level: 41, core: 3, mindscape: 2 })
   db.chars.set('Anby', { key: 'Anby', level: 50, basic: 7, potential: 1 })
   const discIds = [
@@ -214,6 +223,7 @@ const other = {
 }
 
 const exportedParts = [
+  'accountData',
   'characters',
   'discs',
   'wengines',
@@ -286,12 +296,14 @@ it('restores every kind of data after a delete, which leaves none of it in the s
       dbMeta: { ...empty.dbMeta, lastEdit },
     })
   expect(Object.keys(records()).sort()).toEqual([
+    'zzz_accountData',
     'zzz_dbIndex',
     'zzz_dbMeta',
     'zzz_db_ver',
     'zzz_display_character',
     'zzz_display_disc',
     'zzz_display_wengine',
+    'zzz_pullHistory',
   ])
   expect(content(await restore(deleted))).toEqual(before)
   expect(records()).toEqual(stored)

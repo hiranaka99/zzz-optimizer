@@ -7,11 +7,13 @@ import gap from '@genshin-optimizer/zzz/db/liveImport/examples/06-interrupted-ca
 import change from '@genshin-optimizer/zzz/db/liveImport/examples/07-new-login-and-account-switch.json'
 import tabs from '@genshin-optimizer/zzz/db/liveImport/examples/08-competing-tabs-and-handover.json'
 import invalid from '@genshin-optimizer/zzz/db/liveImport/examples/09-invalid-messages.json'
+import account from '@genshin-optimizer/zzz/db/liveImport/examples/10-account-data.json'
 import {
   connectLiveImport,
   type LiveImportState,
+  type ReceivedAccountData,
 } from '@genshin-optimizer/zzz/db-ui'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   Fetcher,
   login,
@@ -24,10 +26,21 @@ beforeEach(stubFetcher)
 function connect(origin = 'http://localhost:4200') {
   let state: LiveImportState
   const index = Fetcher.sockets.length
-  const stop = connectLiveImport(origin, (next) => {
-    state = next
-  })
-  return { state: () => state, stop, socket: () => Fetcher.sockets[index] }
+  const received: ReceivedAccountData[] = []
+  const stop = connectLiveImport(
+    origin,
+    (next) => {
+      state = next
+    },
+    undefined,
+    (data) => received.push(data)
+  )
+  return {
+    state: () => state,
+    stop,
+    socket: () => Fetcher.sockets[index],
+    received,
+  }
 }
 
 it('waits for complete verified inventory before offering review', () => {
@@ -326,4 +339,63 @@ it.each([
     ...login.slice(2)
   )
   expect(state()).toEqual({ status: 'invalidMessage' })
+})
+
+describe('account data', () => {
+  const [hello, request, lease, status, full, update] = account.steps.map(
+    (step) => step.message
+  )
+  const otherAccount = change.steps[1].message.account
+
+  it('asks for it only if ZZZ-Fetcher offers it, on each connection', () => {
+    vi.useFakeTimers()
+    const { socket, stop } = connect()
+    socket().emit(...login)
+    expect(socket().sent).toEqual([])
+    socket().onclose?.({ code: 1001 })
+    vi.advanceTimersByTime(3000)
+    Fetcher.sockets[1].emit(hello)
+    expect(Fetcher.sockets[1].sent).toEqual([request])
+    stop()
+  })
+
+  it('keeps the parts that an update leaves out, before the gear is complete', () => {
+    const { socket, state, received } = connect()
+    socket().emit(hello, lease, status, full, update)
+    expect(state()).toEqual({ status: 'waitingForInventory' })
+    expect(received).toHaveLength(2)
+    expect(received[1]).toEqual({
+      accountId: 'America:10000001',
+      data: {
+        ...full.data,
+        ...update.data,
+      },
+    })
+    expect(received[1].data).toHaveProperty('pullHistory')
+  })
+
+  it('starts over with a new login and ignores the old one', () => {
+    const { socket, received } = connect()
+    const next = { captureSession: 2, account: otherAccount }
+    socket().emit(hello, lease, status, full)
+    socket().emit({ ...status, ...next }, full, { ...update, ...next })
+    expect(received).toHaveLength(2)
+    expect(received[1]).toEqual({
+      accountId: 'Europe:20000002',
+      data: update.data,
+    })
+  })
+
+  it('stops at data of another account, but never at unreadable parts', () => {
+    const { socket, state, received } = connect()
+    socket().emit(hello, lease, status, {
+      ...update,
+      data: { version: 2, items: 'later' },
+    })
+    expect(received).toHaveLength(1)
+    expect(socket().closed).toBeUndefined()
+    socket().emit({ ...full, account: otherAccount })
+    expect(received).toHaveLength(1)
+    expect(state()).toEqual({ status: 'invalidMessage' })
+  })
 })

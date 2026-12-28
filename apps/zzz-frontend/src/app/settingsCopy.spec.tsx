@@ -42,6 +42,16 @@ async function fillSlot(slot: ZzzDatabase['dbIndex']) {
     slot === 1 ? new DBLocalStorage(localStorage) : new SandboxStorage()
   )
   db.chars.getOrCreate('Billy')
+  db.accountData.receive({
+    version: 1,
+    interKnotLevel: 60,
+    pullHistory: {
+      channels: [{ type: 2, readAt: 1766000000 }],
+      pulls: [
+        { id: '987654321', channelType: 2, itemId: 1011, rank: 3, time: 5 },
+      ],
+    },
+  })
   const worn = db.discs.new({ ...disc, location: 'Anby', lock: true })
   db.discs.new({ ...disc, setKey: 'SwingJazz', trash: true })
   db.discs.new({ ...disc, slotKey: '2', mainStatKey: 'atk' })
@@ -757,12 +767,14 @@ it.each([
     const stored = storedEntries()
     // Everything else is named here, so that nothing new goes unnoticed.
     const active = [
+      'zzz_accountData',
       'zzz_dbIndex',
       'zzz_dbMeta',
       'zzz_db_ver',
       'zzz_display_character',
       'zzz_display_disc',
       'zzz_display_wengine',
+      'zzz_pullHistory',
     ]
     expect(Object.keys(stored).sort()).toEqual(
       [
@@ -777,7 +789,7 @@ it.each([
     )
     expect(Object.keys(ZzzDatabase.loadBackup(slot)).sort()).toEqual(active)
     expect(JSON.stringify(stored)).not.toMatch(
-      /Anby|Billy|FangedMetal|SwingJazz|SteamOven|My note|Mine|europe:1|original/
+      /Anby|Billy|FangedMetal|SwingJazz|SteamOven|My note|Mine|europe:1|original|interKnotLevel|987654321/
     )
   }
 )

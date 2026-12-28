@@ -5,6 +5,7 @@ import type {
   IWengine,
   RejectReason,
 } from '@genshin-optimizer/zzz/schema'
+import type { AccountDataResult } from './DataEntries/AccountDataEntry'
 
 function newCounter<T>(): ImportResultCounter<T> {
   return {
@@ -154,6 +155,8 @@ export type ImportResult = {
   wengines: ImportResultCounter<IWengine>
   characters: ImportResultCounter<ICharacter>
   squads: SquadImportResult
+  /** Unset if the file has none that this version can read. */
+  accountData?: AccountDataResult
   /**
    * IDs that rejected gear has in the file. Results and saved builds in the
    * file mean that gear, never other gear with the same ID.

@@ -531,6 +531,8 @@ function applyImport(
         )(db.discs, result)
       importWengines(db.wengines, zood, result)
       importSquads(db, zood, result)
+      result.accountData = db.accountData.receive(zood['accountData'])
+      if (result.accountData?.changed) db.dbMeta.markEdited()
       db.dataEntries.forEach((de) => de.importZOOD(zood))
     })
   } finally {

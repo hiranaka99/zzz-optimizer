@@ -8,6 +8,17 @@ ZOOD files downloaded from the app bring their own dates, and a new disc without
 
 The date isn't part of what makes a disc the same. Leave it out wherever discs are compared, as with `lock` and `trash`.
 
+## Account data
+
+`accountData` in a ZOD file, or in an `account_data` message of Live Import, is what ZZZ-Fetcher reports besides gear and Agents ([format](https://github.com/hiranaka99/ZZZ-Fetcher/blob/main/docs/reference.md#account-data-in-the-export)). IDs are the game's own and aren't checked against the catalog. `AccountDataEntry.receive` is the only way in:
+
+- Each part is checked on its own. A damaged one is left out, and so is a block with another `version`.
+- A part that is left out is unknown, not empty, so the stored one stays. Of two versions, the one with the later `updatedAt` wins.
+- Pulls are joined by ID and never dropped, as HoYoverse only lists the last months.
+- Files don't name the account. If none of the pulls match and the Agents were obtained at other times, it is a different one and replaces everything.
+
+`zzz_accountData` and `zzz_pullHistory` are separate entries because items change all the time. Pulls are stored as `id,channelType,itemId,rank,time`, which takes about half the room of the objects.
+
 ## Inventory benchmark
 
 Run from the root with dependencies installed. Copy the benchmark source into the same location on the baseline revision before bundling it there.

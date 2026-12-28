@@ -117,10 +117,22 @@ function ActiveDataCard(actions: SlotActions) {
   const numChar = useDataManagerSize(database.chars)
   const numDiscs = useDataManagerSize(database.discs)
   const numWengines = useDataManagerSize(database.wengines)
+  const { items, bangboo } = useDataEntryBase(database.accountData)
+  const { pulls } = useDataEntryBase(database.pullHistory)
   return (
     <DataCard
       index={database.dbIndex - 1}
-      summary={{ name, lastEdit, numChar, numDiscs, numWengines, accountId }}
+      summary={{
+        name,
+        lastEdit,
+        numChar,
+        numDiscs,
+        numWengines,
+        numItems: items?.length,
+        numBangboo: bangboo?.length,
+        numPulls: pulls.length,
+        accountId,
+      }}
       {...actions}
     />
   )
@@ -146,6 +158,12 @@ function DataCard({
   } = useDatabaseContext()
   const [reset, setReset] = useState(0)
   const { name, lastEdit, numChar, numDiscs, numWengines, accountId } = summary
+  // Only ZZZ-Fetcher reports these.
+  const accountCounts = [
+    ['bangboo', summary.numBangboo],
+    ['items', summary.numItems],
+    ['pulls', summary.numPulls],
+  ] as const
   const current = mainDB.dbIndex === index + 1
   const locked = useInventoryLocked(summary)
   const { t } = useTranslation('page_settings')
@@ -154,7 +172,9 @@ function DataCard({
   const blocked = saving || outdated
   // A newer version may have saved the other slots in its own format.
   const canOpen = () => current || !isOutdated()
-  const hasData = Boolean(numChar || numDiscs || numWengines)
+  const hasData =
+    Boolean(numChar || numDiscs || numWengines) ||
+    accountCounts.some(([, count]) => count)
   const canCopy = hasData && (current || !outdated)
   const copyToClipboard = () => {
     if (!canOpen()) return
@@ -329,6 +349,14 @@ function DataCard({
               <Trans t={t} i18nKey="count.wengines" />{' '}
               <strong>{numWengines}</strong>
             </Typography>
+            {accountCounts.map(
+              ([key, count]) =>
+                !!count && (
+                  <Typography noWrap key={key}>
+                    {t(`count.${key}`)} <strong>{count}</strong>
+                  </Typography>
+                )
+            )}
           </Box>
           <Box>
             <Grid container spacing={1} columns={{ xs: 2 }}>

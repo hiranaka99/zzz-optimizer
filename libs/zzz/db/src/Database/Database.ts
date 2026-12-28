@@ -18,7 +18,13 @@ import {
 import { parseFormulaRef } from '@genshin-optimizer/zzz/formula/persistence'
 import type { IZZZDatabase } from '../Interfaces'
 import { zzzSource } from '../Interfaces'
-import { DBMetaEntry, DisplayDiscEntry, type IDBMeta } from './DataEntries/'
+import {
+  AccountDataEntry,
+  DBMetaEntry,
+  DisplayDiscEntry,
+  type IDBMeta,
+  PullHistoryEntry,
+} from './DataEntries/'
 import { DisplayCharacterEntry } from './DataEntries/DisplayCharacterEntry'
 import { DisplayWengineEntry } from './DataEntries/DisplayWengineEntry'
 import { CharacterDataManager } from './DataManagers/CharacterDataManager'
@@ -100,6 +106,8 @@ export class ZzzDatabase extends Database {
   displayCharacter: DisplayCharacterEntry
   displayWengine: DisplayWengineEntry
   generatedBuildList: GeneratedBuildListDataManager
+  accountData: AccountDataEntry
+  pullHistory: PullHistoryEntry
   dbIndex: 1 | 2 | 3 | 4
   dbVer: number
 
@@ -178,6 +186,8 @@ export class ZzzDatabase extends Database {
       this,
       seed?.displayWengine.get()
     )
+    this.pullHistory = new PullHistoryEntry(this, seed?.pullHistory.get())
+    this.accountData = new AccountDataEntry(this, seed?.accountData.get())
     this.liveImport = new LiveImport(this, (incremental) => {
       if (!incremental) return this.cloneForPreview()
       const staged = new ZzzDatabase(
@@ -293,6 +303,8 @@ export class ZzzDatabase extends Database {
       this.displayDisc,
       this.displayCharacter,
       this.displayWengine,
+      this.accountData,
+      this.pullHistory,
     ] as const
   }
 
@@ -693,6 +705,8 @@ export class ZzzDatabase extends Database {
         manager.followStore(() => edited('update'))
       ),
       this.dbMeta.follow(metaEdited),
+      this.accountData.follow(edited),
+      this.pullHistory.follow(edited),
     ]
     const onVisibilityChange = async () => {
       if (

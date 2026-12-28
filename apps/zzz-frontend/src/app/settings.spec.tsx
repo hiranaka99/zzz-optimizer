@@ -600,6 +600,55 @@ function addSquad(db: ZzzDatabase, key: 'Anby' | 'Billy' | 'JuFufu', n = 0) {
   db.teams.set(key, { teammates: [{ characterKey: key, optConfigId }] })
 }
 
+it('previews and stores the account data of ZZZ-Fetcher', async () => {
+  const pull = (id: string) => ({
+    id,
+    channelType: 2,
+    itemId: 1011,
+    rank: 3,
+    time: 1765000000,
+  })
+  const accountData = (obtainedAt: number, ...ids: string[]) => ({
+    version: 1,
+    gameVersion: '3.4',
+    updatedAt: 1766000000,
+    items: [{ id: 100, count: 5 }],
+    bangboo: [],
+    agents: [{ id: 1011, obtainedAt }],
+    pullHistory: {
+      channels: [{ type: 2, readAt: 1766000000 }],
+      pulls: ids.map(pull),
+    },
+  })
+  const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+  db.accountData.receive(accountData(1, '11', '10'))
+  settings()
+  expect(screen.getByText('Pulls:').textContent).toBe('Pulls: 2')
+  await previewUpload({ accountData: accountData(2, '20') })
+  expect(previewSection('Account data')).toEqual([
+    'Account data',
+    'Bangboo: 0',
+    'Item types: 1',
+    'Pulls: 1',
+    'New: 1 / 1',
+    'Merged Total: 2 -> 1',
+    'This is from another game account, so it replaces the account data and pulls in this database.',
+  ])
+  await previewUpload({ accountData: accountData(1, '12', '11') })
+  expect(previewSection('Account data').slice(3)).toEqual([
+    'Pulls: 2',
+    'New: 1 / 2',
+    'Merged Total: 2 -> 3',
+  ])
+  fireEvent.click(screen.getByText('Update Database'))
+  await waitFor(() =>
+    expect(
+      new ZzzDatabase(1, new DBLocalStorage(localStorage)).pullHistory.get()
+        .pulls
+    ).toHaveLength(3)
+  )
+})
+
 it('explains each combination of the options, and does that', async () => {
   const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
   const engine = { key: 'SteamOven', level: 60, modification: 5 } as const

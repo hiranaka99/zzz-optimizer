@@ -14,6 +14,7 @@ import upgrade from '@genshin-optimizer/zzz/db/liveImport/examples/04-upgrade-an
 import gap from '@genshin-optimizer/zzz/db/liveImport/examples/06-interrupted-capture-and-resync.json'
 import change from '@genshin-optimizer/zzz/db/liveImport/examples/07-new-login-and-account-switch.json'
 import tabs from '@genshin-optimizer/zzz/db/liveImport/examples/08-competing-tabs-and-handover.json'
+import accountSteps from '@genshin-optimizer/zzz/db/liveImport/examples/10-account-data.json'
 import {
   DatabaseProvider,
   LiveImportProvider,
@@ -1357,5 +1358,93 @@ describe('in a tab that is older than the saved data', () => {
       Fetcher.sockets[0].emit(...serverMessages(swap))
     })
     expect(Fetcher.sockets[0].closed).toBe(1000)
+  })
+})
+
+describe('account data', () => {
+  const [, , , full, partial] = serverMessages(accountSteps)
+  const { runId, captureSession } = inventory
+  const receive = (message: unknown) =>
+    act(() =>
+      Fetcher.sockets[0].emit({
+        ...(message as object),
+        runId,
+        captureSession,
+      })
+    )
+  const pulls = () => activeDatabase().pullHistory.get().pulls.length
+  const items = () => activeDatabase().accountData.get().items
+
+  it('waits until the player links the account, then stays current', () => {
+    startImport()
+    receive(full)
+    expect(activeDatabase().accountData.isEmpty).toBe(true)
+    click('Review inventory')
+    click('Link and import')
+    expect(pulls()).toBe(2)
+    expect(items()).toHaveLength(2)
+    expect(screen.getByText('Pulls:').textContent).toBe('Pulls: 2')
+    expect(screen.getByText('Bangboo:').textContent).toBe('Bangboo: 1')
+    receive(partial)
+    expect(items()).toEqual([{ id: 100, count: 14400 }])
+    expect(pulls()).toBe(2)
+    expect(activeDatabase().accountData.get().bangboo).toHaveLength(1)
+  })
+
+  it('arrives before the gear of a linked slot, and even while that is out of date', () => {
+    const db = activeDatabase()
+    approveInventory(db)
+    localStorage.setItem('zzzLiveImportEnabled', 'true')
+    render(page())
+    act(() => Fetcher.sockets[0].emit(...login.slice(0, -1)))
+    receive(full)
+    expect(pulls()).toBe(2)
+    act(() => Fetcher.sockets[0].emit(stale))
+    receive(partial)
+    expect(items()).toEqual([{ id: 100, count: 14400 }])
+  })
+
+  it('never reaches another slot, and catches up when the linked one is back', () => {
+    linkInventory()
+    fireEvent.click(screen.getAllByText('Swap')[0])
+    receive(full)
+    expect(activeDatabase().dbIndex).toBe(2)
+    expect(activeDatabase().accountData.isEmpty).toBe(true)
+    fireEvent.click(screen.getAllByText('Swap')[0])
+    expect(activeDatabase().dbIndex).toBe(1)
+    expect(pulls()).toBe(2)
+  })
+
+  it('ignores a slot linked to another account', () => {
+    linkInventory()
+    act(() => Fetcher.sockets[0].emit(...changed))
+    act(() =>
+      Fetcher.sockets[0].emit({
+        ...(full as object),
+        runId,
+        captureSession: 2,
+        account: (changed[1] as LiveSnapshot).account,
+      })
+    )
+    expect(Fetcher.sockets[0].closed).toBeUndefined()
+    expect(activeDatabase().accountData.isEmpty).toBe(true)
+  })
+
+  it('keeps syncing gear if the browser has no room for it', () => {
+    linkInventory()
+    const setItem = Storage.prototype.setItem
+    const write = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(function (this: Storage, key, value) {
+        if (key === 'zzz_pullHistory') throw new DOMException('full')
+        setItem.call(this, key, value)
+      })
+    receive(full)
+    act(() => Fetcher.sockets[0].emit(...serverMessages(swap)))
+    expect(screen.getByRole('status').textContent).toContain('Live.')
+    expect(pulls()).toBe(0)
+    write.mockRestore()
+    receive(partial)
+    expect(pulls()).toBe(2)
   })
 })

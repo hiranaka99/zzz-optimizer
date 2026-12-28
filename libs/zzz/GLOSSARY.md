@@ -19,7 +19,7 @@ An ally that an Agent calls into battle and that fights with stats of its own, s
 ### Bangboo
 
 **Bangboo**:
-The companion that a squad takes along besides its Agents. It belongs to the squad, not to an Agent, and counts for every hit of the target. The player chooses it by hand, as Live Import doesn't report it. Only Bangboo that raise an Agent's DMG can be chosen. Their own DMG isn't included.
+The companion that a squad takes along besides its Agents. It belongs to the squad, not to an Agent, and counts for every hit of the target. The player chooses it by hand. The Bangboo in the **Account data** aren't used for that. Only Bangboo that raise an Agent's DMG can be chosen. Their own DMG isn't included.
 _Avoid_: Teammate, squad member (these are Agents)
 
 **Active Skill level**:
@@ -247,6 +247,14 @@ Moving one piece of a build onto its Agent. Whoever wore the piece gets the one 
 _Avoid_: Transfer, change
 
 ### Databases
+
+**Account data**:
+What ZZZ-Fetcher reports about a game account besides its gear and Agents: items, Bangboo, signal channels, the Inter-Knot level and the **Pull history**. It is stored with a database, but no calculation uses it.
+_Avoid_: Resources, inventory (that is the gear)
+
+**Pull history**:
+Every pull that a database has seen for its game account, including those that HoYoverse no longer lists. An opt-in part of the **Account data**.
+_Avoid_: Gacha log, wish history
 
 **Saved copy**:
 What a database held just before it was last replaced by an upload or a restore, or deleted. There is one for each database, made automatically, and its card in Settings offers Restore and Delete copy. A database that only has default entries is not copied, so an older copy stays.

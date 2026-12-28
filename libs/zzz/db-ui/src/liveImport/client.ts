@@ -3,7 +3,28 @@ import {
   type LiveSnapshot,
   trackInventory,
 } from '@genshin-optimizer/zzz/db'
-import { type CaptureStatus, decodeFrame, type LiveDelta } from './wire'
+import {
+  type CaptureStatus,
+  decodeFrame,
+  type LiveAccountData,
+  type LiveDelta,
+} from './wire'
+
+/** The latest of each part of the account data that arrived since login. */
+export type ReceivedAccountData = {
+  accountId: string
+  data: LiveAccountData['data']
+}
+
+/**
+ * ZZZ-Fetcher lists what it offers beyond the first version in the build
+ * metadata of its own. Older ones close the connection on a request that they
+ * don't know.
+ */
+function offersAccountData(serverVersion: string) {
+  return !!serverVersion.split('+')[1]?.split('.').includes('account-data')
+}
+
 export type LiveImportState = {
   status:
     | 'off'
@@ -31,7 +52,8 @@ export type LiveImportState = {
 export function connectLiveImport(
   origin: string,
   publish: (state: LiveImportState) => void,
-  onDelta?: (changes: LiveDelta, current: () => LiveImportState) => boolean
+  onDelta?: (changes: LiveDelta, current: () => LiveImportState) => boolean,
+  onAccountData?: (received: ReceivedAccountData) => void
 ) {
   // Keep only the run cursor across sockets. Each connection must obtain a
   // lease, ready status and a complete snapshot before publishing inventory.
@@ -39,6 +61,7 @@ export function connectLiveImport(
   let accountId: string | undefined
   let session = 0
   let minimumSeq = 0
+  let accountData: LiveAccountData['data'] | undefined
   let blocked: 'outOfDate' | 'unverifiable' | undefined
   let current: WebSocket | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -48,6 +71,7 @@ export function connectLiveImport(
     accountId = undefined
     blocked = undefined
     minimumSeq = 0
+    accountData = undefined
   }
 
   function retry() {
@@ -118,6 +142,14 @@ export function connectLiveImport(
         clientId = message.clientId
         if (runId !== message.runId) resetCapture(0)
         runId = message.runId
+        if (onAccountData && offersAccountData(message.serverVersion))
+          socket.send(
+            JSON.stringify({
+              protocolVersion: 1,
+              type: 'account_data_request',
+              runId,
+            })
+          )
         return
       }
       if (!clientId || message.runId !== runId) return invalid()
@@ -145,6 +177,8 @@ export function connectLiveImport(
         if (active && message.type !== 'status')
           publish({ status: 'waitingForInventory' })
       }
+      // This doesn't need the complete inventory that a blocked capture lacks.
+      if (message.type === 'account_data') return receiveAccountData(message)
       if (blocked) return
       if (message.type === 'status') return updateStatus(message)
       receiveInventory(message)
@@ -173,6 +207,14 @@ export function connectLiveImport(
             ? 'waitingForLogin'
             : 'waitingForInventory'),
       })
+    }
+
+    function receiveAccountData({ account, data }: LiveAccountData) {
+      if (!active) return
+      accountId ??= account.id
+      if (account.id !== accountId) return invalid()
+      accountData = { ...accountData, ...data }
+      onAccountData?.({ accountId, data: accountData })
     }
 
     function receiveInventory(message: LiveSnapshot | LiveDelta) {

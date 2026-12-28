@@ -18,7 +18,7 @@ import {
 import { z } from 'zod'
 
 // Strictly reject invalid data. The manual import schemas sanitize it instead.
-// Source and synthetic fixtures: https://github.com/hiranaka99/ZZZ-Fetcher/tree/0cc4715/contracts/live-import/v1
+// Source and synthetic fixtures: https://github.com/hiranaka99/ZZZ-Fetcher/tree/4d4363c/contracts/live-import/v1
 const text = z.string().regex(/\S/)
 const key = z.string().regex(/^\S(.*\S)?$/)
 const location = z.union([z.literal(''), key])

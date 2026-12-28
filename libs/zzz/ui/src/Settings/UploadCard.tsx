@@ -4,6 +4,7 @@ import { CardThemed } from '@genshin-optimizer/common/ui'
 import { shorten } from '@genshin-optimizer/common/util'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
+  type AccountDataResult,
   type ImportResult,
   type ImportResultCounter,
   type IZenlessObjectDescription,
@@ -24,6 +25,7 @@ import CheckBoxOutlineBlank from '@mui/icons-material/CheckBoxOutlineBlank'
 import DiscFullIcon from '@mui/icons-material/DiscFull'
 import FileOpen from '@mui/icons-material/FileOpen'
 import GroupsIcon from '@mui/icons-material/Groups'
+import InventoryIcon from '@mui/icons-material/Inventory2'
 import PersonIcon from '@mui/icons-material/Person'
 import StorageIcon from '@mui/icons-material/Storage'
 import TextSnippetIcon from '@mui/icons-material/TextSnippet'
@@ -274,7 +276,7 @@ function UploadOption({
 }
 
 function ZOODUploadInfo({
-  importResult: { source, discs, characters, wengines, squads },
+  importResult: { source, discs, characters, wengines, squads, accountData },
   importedDatabase,
 }: {
   importResult: ImportResult
@@ -308,6 +310,12 @@ function ZOODUploadInfo({
             type="chars"
           />
           <SquadResult result={squads} dbTotal={importedDatabase.teams.size} />
+          {accountData && (
+            <AccountDataInfo
+              result={accountData}
+              numPulls={importedDatabase.pullHistory.get().pulls.length}
+            />
+          )}
         </Box>
       </CardContent>
     </CardThemed>
@@ -597,6 +605,68 @@ function SquadResult({
         </div>
       )}
     </PreviewSection>
+  )
+}
+
+/** What a file from ZZZ-Fetcher has besides gear and Agents. */
+function AccountDataInfo({
+  result: { received, newPulls, pullsBefore, otherAccount },
+  numPulls,
+}: {
+  result: AccountDataResult
+  numPulls: number
+}) {
+  const { t } = useTranslation('page_settings')
+  const titleId = useId()
+  const { bangboo, items, channels, pullHistory } = received
+  const counts = [
+    ['bangboo', bangboo?.length],
+    ['items', items?.length],
+    ['channels', channels?.length],
+  ] as const
+  return (
+    <CardThemed
+      role="region"
+      aria-labelledby={titleId}
+      bgt="light"
+      sx={{ borderRadius: '12px', flexGrow: 1, minWidth: 0 }}
+    >
+      <CardContent sx={{ py: 1 }}>
+        <Typography id={titleId}>
+          <InventoryIcon {...iconInlineProps} />{' '}
+          {t('uploadCard.accountData.title')}
+        </Typography>
+      </CardContent>
+      <Divider />
+      <CardContent>
+        {counts.map(
+          ([key, count]) =>
+            count !== undefined && (
+              <Typography key={key}>
+                {t(`count.${key}`)} <strong>{count}</strong>
+              </Typography>
+            )
+        )}
+        {pullHistory && (
+          <>
+            <Typography>
+              {t('count.pulls')} <strong>{pullHistory.pulls.length}</strong>
+            </Typography>
+            <CountRow
+              label="new"
+              count={newPulls}
+              total={pullHistory.pulls.length}
+            />
+            <MergedTotal before={pullsBefore} after={numPulls} />
+          </>
+        )}
+        {otherAccount && (
+          <Typography sx={{ color: 'warning.main' }}>
+            {t('uploadCard.accountData.otherAccount')}
+          </Typography>
+        )}
+      </CardContent>
+    </CardThemed>
   )
 }
 
