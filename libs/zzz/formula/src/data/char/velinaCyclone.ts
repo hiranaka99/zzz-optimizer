@@ -159,22 +159,20 @@ function tinted(
 // summon. Windbite's summon shares its settings, so it is assumed to match:
 // https://github.com/hiranaka99/zzz-optimizer/issues/275#issuecomment-7890088812
 export const convertedHit = {
-  special: {
-    SweepingCyclone: {
-      1: [
-        tinted('standardDmg', tint),
-        tinted('dazeBuildup', ordinaryTint),
-        // M2 allows only ordinary buildup and mutes its Anomaly Effect Strength.
-        // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_UniqueSkill.json#L553-L597
-        tinted('anomBuildup', cmpGE(own.char.mindscape, 2, ordinaryTint)),
-        [
-          ownBuff.formula.standardDmgBase.name(name).add(dmgBase),
-          ownBuff.formula.dazeBuildupBase.name(name).add(ordinary.dazeBase),
-          ownBuff.formula.anomBuildupBase
-            .name(name)
-            .add(prod(ordinary.anomBase, 1 / singleHitShare)),
-        ],
-      ],
-    },
-  },
+  skillType: 'special' as const,
+  name,
+  entries: [
+    tinted('standardDmg', tint),
+    tinted('dazeBuildup', ordinaryTint),
+    // M2 allows only ordinary buildup and mutes its Anomaly Effect Strength.
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_UniqueSkill.json#L553-L597
+    tinted('anomBuildup', cmpGE(own.char.mindscape, 2, ordinaryTint)),
+    [
+      ownBuff.formula.standardDmgBase.name(name).add(dmgBase),
+      ownBuff.formula.dazeBuildupBase.name(name).add(ordinary.dazeBase),
+      ownBuff.formula.anomBuildupBase
+        .name(name)
+        .add(prod(ordinary.anomBase, 1 / singleHitShare)),
+    ],
+  ],
 }

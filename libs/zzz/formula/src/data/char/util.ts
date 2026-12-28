@@ -1,4 +1,3 @@
-import { crawlObject, layeredAssignment } from '@genshin-optimizer/common/util'
 import {
   cmpEq,
   cmpGE,
@@ -80,12 +79,17 @@ import { catsGaze } from './sunnaCatsGaze'
 
 type AbilityScalingType = SkillKey
 type MappedStats = Record<AbilityScalingType, Record<string, SkillParam[]>>
-type SkillOverides = Partial<
-  Record<
-    AbilityScalingType,
-    Partial<Record<string, Record<number, TagMapNodeEntries[]>>>
-  >
->
+type HitRow = {
+  row: SkillParam
+  name: string
+  skillType: SkillKey
+}
+
+type HitOverride = {
+  skillType: SkillKey
+  name: string
+  entries: TagMapNodeEntries[]
+}
 
 /**
  * Registers an Anomaly CRIT buff that covers Attribute Anomaly (including
@@ -319,58 +323,46 @@ export function dmgDazeAndAnom(
   ]
 }
 
-/** Override one hit in `registerAllDmgDazeAndAnom`, with any hit-specific buffs. */
-export function dmgDazeAndAnomOverride<
-  Stats extends MappedStats,
-  S extends SkillKey,
->(
-  mappedStats: Stats,
-  skillType: S,
-  name: keyof Stats[S],
-  hitNumber: number,
-  dmgTag: DmgTag,
-  stat: Stat | Read,
-  ...extra: TagMapNodeEntries
+// Keep ability names tied to their skill in every override, including sheet-specific ones.
+export function defineHitOverride<Args extends unknown[]>(
+  build: (hit: HitRow, ...args: Args) => TagMapNodeEntries[]
 ) {
-  return gatedHitOverride(
-    mappedStats,
-    skillType,
-    name,
-    hitNumber,
-    dmgTag,
-    stat,
-    {},
-    ...extra
-  )
-}
-
-/** Use the condition for both the listing and the hit's damage, daze and buildup. */
-export function gatedHitOverride<Stats extends MappedStats, S extends SkillKey>(
-  mappedStats: Stats,
-  skillType: S,
-  name: keyof Stats[S],
-  hitNumber: number,
-  dmgTag: DmgTag,
-  stat: Stat | Read,
-  arg: FormulaArg,
-  ...extra: TagMapNodeEntries
-) {
-  return {
-    [skillType]: {
-      [name]: {
-        [hitNumber]: dmgDazeAndAnom(
-          mappedStats[skillType][name][hitNumber],
-          `${name as string}_${hitNumber}`,
-          dmgTag,
-          stat,
-          skillType,
-          arg,
-          ...extra
-        ),
-      },
-    },
+  return function override<Stats extends MappedStats, S extends SkillKey>(
+    mappedStats: Stats,
+    skillType: S,
+    ability: keyof Stats[S],
+    hitNumber: number,
+    ...args: Args
+  ): HitOverride {
+    const row = mappedStats[skillType][ability][hitNumber]
+    const name = `${String(ability)}_${hitNumber}`
+    return {
+      skillType,
+      name,
+      entries: build({ row, name, skillType }, ...args),
+    }
   }
 }
+
+export const dmgDazeAndAnomOverride = defineHitOverride(
+  (
+    { row, name, skillType },
+    dmgTag: DmgTag,
+    stat: Stat | Read,
+    ...extra: TagMapNodeEntries
+  ) => dmgDazeAndAnom(row, name, dmgTag, stat, skillType, {}, ...extra)
+)
+
+/** Use the condition for both the listing and the hit's damage, daze and buildup. */
+export const gatedHitOverride = defineHitOverride(
+  (
+    { row, name, skillType },
+    dmgTag: DmgTag,
+    stat: Stat | Read,
+    arg: FormulaArg,
+    ...extra: TagMapNodeEntries
+  ) => dmgDazeAndAnom(row, name, dmgTag, stat, skillType, arg, ...extra)
+)
 
 /**
  * Lists a hit's `q` once under fixed tags, with a value that may read its whole
@@ -400,126 +392,51 @@ function listedUnderFixedTags(
  * each listed value may read its whole formula under other tags.
  * @param read The listed value, given the formula it reads
  */
-function fixedTagsOverride<
-  Stats extends MappedStats,
-  SkillName extends SkillKey,
-  AbilityName extends keyof Stats[SkillName],
->(
-  mappedStats: Stats,
-  skillType: SkillName,
-  ability: AbilityName,
-  hitNumber: number,
+export function fixedTagsHit(
+  { row, name, skillType }: HitRow,
   dmgTag: DmgTag,
   read: (formula: Read) => NumNode,
   extra: TagMapNodeEntries
 ) {
-  const name = `${ability as string}_${hitNumber}`
   const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
-  const { dmgBase, dazeBase, anomBase } = skillHitBases(
-    mappedStats[skillType][ability][hitNumber],
-    'atk',
-    skillType
-  )
+  const { dmgBase, dazeBase, anomBase } = skillHitBases(row, 'atk', skillType)
   const values = [
     ['standardDmg', dmgBase],
     ['dazeBuildup', dazeBase],
     ['anomBuildup', anomBase],
   ] as const
-  return {
-    [skillType]: {
-      [ability]: {
-        [hitNumber]: [
-          ...values.map(([q, base]) =>
-            listedUnderFixedTags(name, hitTag, q, base, read(own.formula[q]))
-          ),
-          extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
-        ],
-      },
-    },
+  return [
+    ...values.map(([q, base]) =>
+      listedUnderFixedTags(name, hitTag, q, base, read(own.formula[q]))
+    ),
+    extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
+  ]
+}
+
+/**
+ * Saved targets need one listing per name. Keep the listing's original tags
+ * and read the whole formula with the second type when Potential unlocks it.
+ */
+export const gainedTypeOverride = defineHitOverride(
+  (
+    hit,
+    dmgTag: Omit<DmgTag, 'damageType2' | 'skillType2'>,
+    gainedType: Pick<DmgTag, 'damageType2' | 'skillType2'>,
+    ...extra: TagMapNodeEntries
+  ) => {
+    const gained = cmpGE(own.char.potential, 1, 1)
+    return fixedTagsHit(
+      hit,
+      dmgTag,
+      (formula) => cmpGE(gained, 1, tag(formula, gainedType), formula),
+      extra
+    )
   }
-}
+)
 
-/**
- * Like `dmgDazeAndAnomOverride`, for a hit that scales with ATK and gains a
- * second damage type or skill type under a condition, such as Potential Lv. 1.
- *
- * A listed hit has fixed tags, and saved targets need one listing per name. So
- * the hit is listed without the second type, and each listed value reads the
- * whole formula again with that type while the hit has it.
- * @param dmgTag The hit's tags whether or not it has the second type
- * @param gainedType The type gained, e.g. `{ damageType2: 'dash' }`
- * @param gained 1 while the hit has `gainedType`, else 0
- * @param extra Buffs that should only apply to this damage instance
- */
-export function gainedTypeOverride<
-  Stats extends MappedStats,
-  SkillName extends SkillKey,
-  AbilityName extends keyof Stats[SkillName],
->(
-  mappedStats: Stats,
-  skillType: SkillName,
-  ability: AbilityName,
-  hitNumber: number,
-  dmgTag: Omit<DmgTag, 'damageType2' | 'skillType2'>,
-  gainedType: Pick<DmgTag, 'damageType2' | 'skillType2'>,
-  gained: NumNode,
-  ...extra: TagMapNodeEntries
-) {
-  return fixedTagsOverride(
-    mappedStats,
-    skillType,
-    ability,
-    hitNumber,
-    dmgTag,
-    (formula) => cmpGE(gained, 1, tag(formula, gainedType), formula),
-    extra
-  )
-}
-
-/**
- * Like `dmgDazeAndAnomOverride`, for a hit that scales with ATK and whose
- * attribute depends on the squad or a setting. It is listed without one.
- * @param attribute The attribute of the hit's DMG, Daze and Anomaly Buildup
- * @param extra Buffs that should only apply to this damage instance
- */
-export function dynamicAttributeOverride<
-  Stats extends MappedStats,
-  SkillName extends SkillKey,
-  AbilityName extends keyof Stats[SkillName],
->(
-  mappedStats: Stats,
-  skillType: SkillName,
-  ability: AbilityName,
-  hitNumber: number,
-  dmgTag: Omit<DmgTag, 'attribute'>,
-  attribute: StrNode,
-  ...extra: TagMapNodeEntries
-) {
-  return fixedTagsOverride(
-    mappedStats,
-    skillType,
-    ability,
-    hitNumber,
-    dmgTag,
-    (formula) => dynTag(formula, { attribute }),
-    extra
-  )
-}
-
-/**
- * Overrides the DMG of a hit that scales with ATK, and registers its Daze and
- * Anomaly Buildup as usual
- * @param dmgEntries Registers the DMG, from the hit's name, tags and bases
- */
-function standardDmgOverride<
-  Stats extends MappedStats,
-  SkillName extends SkillKey,
-  AbilityName extends keyof Stats[SkillName],
->(
-  mappedStats: Stats,
-  skillType: SkillName,
-  ability: AbilityName,
-  hitNumber: number,
+/** Replace damage alone, keeping the hit's usual daze and anomaly buildup. */
+function standardDmgHit(
+  { row, name, skillType }: HitRow,
   dmgTag: DmgTag & Required<Pick<DmgTag, 'attribute'>>,
   dmgEntries: (
     name: string,
@@ -527,29 +444,17 @@ function standardDmgOverride<
     bases: ReturnType<typeof skillHitBases>
   ) => TagMapNodeEntries
 ) {
-  const name = `${ability as string}_${hitNumber}`
   const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
-  const bases = skillHitBases(
-    mappedStats[skillType][ability][hitNumber],
-    'atk',
-    skillType
-  )
-  return {
-    [skillType]: {
-      [ability]: {
-        [hitNumber]: [
-          dmgEntries(name, hitTag, bases),
-          customDaze(name, hitTag, bases.dazeBase),
-          customAnomalyBuildup(name, hitTag, bases.anomBase),
-        ],
-      },
-    },
-  }
+  const bases = skillHitBases(row, 'atk', skillType)
+  return [
+    dmgEntries(name, hitTag, bases),
+    customDaze(name, hitTag, bases.dazeBase),
+    customAnomalyBuildup(name, hitTag, bases.anomBase),
+  ]
 }
 
 /**
- * Like `dmgDazeAndAnomOverride`, for a hit that scales with ATK and deals part
- * of its DMG as another attribute, while its Daze and Anomaly Buildup stay
+ * Split an ATK hit across two attributes. Its Daze and Anomaly Buildup stay
  * whole and keep the attribute of `dmgTag`.
  *
  * The DMG stays one listing, so saved targets keep working. It adds up the
@@ -560,27 +465,15 @@ function standardDmgOverride<
  * @param dmgTag The hit's tags, with the attribute that deals the rest
  * @param secondary The other attribute and its share of the hit's DMG, 0 to 1
  */
-export function splitAttributeOverride<
-  Stats extends MappedStats,
-  SkillName extends SkillKey,
-  AbilityName extends keyof Stats[SkillName],
->(
-  mappedStats: Stats,
-  skillType: SkillName,
-  ability: AbilityName,
-  hitNumber: number,
-  dmgTag: DmgTag & Required<Pick<DmgTag, 'attribute'>>,
-  secondary: { attribute: NonNullable<DmgTag['attribute']>; share: number }
-) {
-  const shareOf = (attribute: DmgTag['attribute'], share: number) =>
-    prod(percent(share), tag(own.formula.standardDmg, { attribute }))
-  return standardDmgOverride(
-    mappedStats,
-    skillType,
-    ability,
-    hitNumber,
-    dmgTag,
-    (name, hitTag, { dmgBase }) =>
+export const splitAttributeOverride = defineHitOverride(
+  (
+    hit,
+    dmgTag: DmgTag & Required<Pick<DmgTag, 'attribute'>>,
+    secondary: { attribute: NonNullable<DmgTag['attribute']>; share: number }
+  ) => {
+    const shareOf = (attribute: DmgTag['attribute'], share: number) =>
+      prod(percent(share), tag(own.formula.standardDmg, { attribute }))
+    return standardDmgHit(hit, dmgTag, (name, hitTag, { dmgBase }) =>
       listedUnderFixedTags(
         name,
         hitTag,
@@ -591,8 +484,9 @@ export function splitAttributeOverride<
           shareOf(dmgTag.attribute, 1 - secondary.share)
         )
       )
-  )
-}
+    )
+  }
+)
 
 /**
  * Registers a direct hit by a summon that has stats of its own. See `summonDmg`
@@ -625,30 +519,17 @@ export function customSummonDmg(
 }
 
 /**
- * Like `dmgDazeAndAnomOverride`, for a summon's hit that scales with ATK, see
- * `customSummonDmg`. Only its DMG is the summon's own: its Daze and Anomaly
- * Buildup still take the Agent's bonuses.
+ * Only the DMG uses the summon's stats (see `customSummonDmg`). Daze and
+ * Anomaly Buildup still take the Agent's bonuses.
  */
-export function summonHitOverride<
-  Stats extends MappedStats,
-  SkillName extends SkillKey,
-  AbilityName extends keyof Stats[SkillName],
->(
-  mappedStats: Stats,
-  skillType: SkillName,
-  ability: AbilityName,
-  hitNumber: number,
-  dmgTag: DmgTag & Required<Pick<DmgTag, 'attribute'>>,
-  critMult: NumNode,
-  ...extra: TagMapNodeEntries
-) {
-  return standardDmgOverride(
-    mappedStats,
-    skillType,
-    ability,
-    hitNumber,
-    dmgTag,
-    (name, hitTag, { dmgMulti }) =>
+export const summonHitOverride = defineHitOverride(
+  (
+    hit,
+    dmgTag: DmgTag & Required<Pick<DmgTag, 'attribute'>>,
+    critMult: NumNode,
+    ...extra: TagMapNodeEntries
+  ) => {
+    return standardDmgHit(hit, dmgTag, (name, hitTag, { dmgMulti }) =>
       customSummonDmg(
         name,
         hitTag,
@@ -657,45 +538,38 @@ export function summonHitOverride<
         {},
         ...extra
       )
-  )
+    )
+  }
+)
+
+// Hit names identify saved targets. Include the skill in the lookup as well,
+// so an override cannot replace a row from another skill.
+function hitKey(skill: SkillKey, name: string) {
+  return `${skill}.${name}`
 }
 
-/**
- * Registers all damage, daze and anomaly buildup instances for a character.
- * To change the attribute, damage type or stat of a hit, or to add buffs to it, pass the hit overrides of this file,
- * `partDmg.ts` or the sheet.
- * @param key Character key
- * @param mappedStats Characters entire mappedStats object
- * @param overrides Keyed objects that replace the default hits
- * @returns Array of TagMapNodeEntries representing all of the damage instance, daze and anomaly buildup
- */
 export function registerAllDmgDazeAndAnom(
   key: CharacterKey,
   mappedStats: MappedStats,
-  ...overrides: SkillOverides[]
+  ...overrides: HitOverride[]
 ): TagMapNodeEntries[] {
   const { attribute, specialty } = getCharacterMeta(key)
-  const flatOverrides = overrides.reduce((combined, current) => {
-    crawlObject(
-      current,
-      undefined,
-      (o) => Array.isArray(o),
-      (o, keys) => (combined = layeredAssignment(combined, keys, o))
-    )
-    return combined
-  }, {})
+  const byHit = new Map<string, TagMapNodeEntries[]>()
+  for (const { skillType, name, entries } of overrides)
+    byHit.set(hitKey(skillType, name), entries)
   return (
     Object.entries(mappedStats)
       // Remove core, ability, and mindscape mapped stats
       .filter(([key]) => allSkillKeys.includes(key))
       .flatMap(([sKey, skill]) =>
         Object.entries(skill).flatMap(([abilityName, params]) =>
-          params.flatMap(
-            (param, index) =>
-              flatOverrides[sKey]?.[abilityName]?.[index] ??
+          params.flatMap((param, index) => {
+            const name = `${abilityName}_${index}`
+            return (
+              byHit.get(hitKey(sKey, name)) ??
               dmgDazeAndAnom(
                 param,
-                `${abilityName}_${index}`,
+                name,
                 {
                   attribute,
                   damageType1: inferDamageType(key, abilityName),
@@ -708,7 +582,8 @@ export function registerAllDmgDazeAndAnom(
                     : 'atk',
                 sKey
               )
-          )
+            )
+          })
         )
       )
   )

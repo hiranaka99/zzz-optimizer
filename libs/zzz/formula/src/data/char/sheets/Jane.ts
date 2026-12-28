@@ -70,8 +70,7 @@ const sheet = register(
       'BasicAttackDancingBlades',
       5,
       { ...baseTag, damageType1: 'basic' },
-      { damageType2: 'dash' },
-      cmpGE(char.potential, 1, 1)
+      { damageType2: 'dash' }
     ),
     gainedTypeOverride(
       dm,
@@ -79,8 +78,7 @@ const sheet = register(
       'EXSpecialAttackAerialSweepClearout',
       0,
       { ...baseTag, damageType1: 'exSpecial' },
-      { damageType2: 'dash' },
-      cmpGE(char.potential, 1, 1)
+      { damageType2: 'dash' }
     )
   ),
 

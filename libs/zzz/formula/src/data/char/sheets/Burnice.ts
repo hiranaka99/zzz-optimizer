@@ -122,25 +122,16 @@ const sheet = register(
     // Dodge Fluttering Steps is partially physical
     // Also counts as Assist Attack DMG from Potential Lv. 1 (HakushinData
     // c89ce79, character/1171.json:265-272)
-    gainedTypeOverride(
-      dm,
-      'basic',
-      'BasicAttackMixedFlameBlend',
-      0,
-      { ...baseTag, damageType1: 'basic' },
-      { skillType2: 'assistSkill' },
-      enhancedKit,
-      ability_fire_anomBuildup_
-    ),
-    gainedTypeOverride(
-      dm,
-      'basic',
-      'BasicAttackMixedFlameBlend',
-      1,
-      { ...baseTag, damageType1: 'basic' },
-      { skillType2: 'assistSkill' },
-      enhancedKit,
-      ability_fire_anomBuildup_
+    ...[0, 1].map((hit) =>
+      gainedTypeOverride(
+        dm,
+        'basic',
+        'BasicAttackMixedFlameBlend',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        { skillType2: 'assistSkill' },
+        ability_fire_anomBuildup_
+      )
     ),
     ...[0, 1].map((hit) =>
       dmgDazeAndAnomOverride(

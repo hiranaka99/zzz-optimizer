@@ -1,6 +1,7 @@
 import type { NumNode } from '@genshin-optimizer/pando/engine'
 import {
   cmpGE,
+  dynTag,
   max,
   min,
   prod,
@@ -24,9 +25,10 @@ import {
   teamBuff,
 } from '../../util'
 import {
+  defineHitOverride,
   dmgDazeAndAnomOverride,
-  dynamicAttributeOverride,
   entriesForChar,
+  fixedTagsHit,
   listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
@@ -75,6 +77,15 @@ const tanukiHelperHit = (hit: number) =>
     own.initial.atk
   )
 
+const sugarburst = defineHitOverride((hit) =>
+  fixedTagsHit(
+    hit,
+    { damageType1: 'basic' },
+    (formula) => dynTag(formula, { attribute: flavorMatchAttribute }),
+    basic_anomBuildup_
+  )
+)
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
@@ -101,24 +112,8 @@ const sheet = register(
     // Anomaly Buildup: it is taken to follow, since the attack itself changes.
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1411.json#L967
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yuzuha_MapleScar.json#L232-L262
-    dynamicAttributeOverride(
-      dm,
-      'basic',
-      'BasicAttackSugarburstSparkles',
-      0,
-      { damageType1: 'basic' },
-      flavorMatchAttribute,
-      ...basic_anomBuildup_
-    ),
-    dynamicAttributeOverride(
-      dm,
-      'basic',
-      'BasicAttackSugarburstSparklesMax',
-      0,
-      { damageType1: 'basic' },
-      flavorMatchAttribute,
-      ...basic_anomBuildup_
-    )
+    sugarburst(dm, 'basic', 'BasicAttackSugarburstSparkles', 0),
+    sugarburst(dm, 'basic', 'BasicAttackSugarburstSparklesMax', 0)
   ),
 
   // The powerful shells are Assist Follow-Up hits: M4's file lists both shell
