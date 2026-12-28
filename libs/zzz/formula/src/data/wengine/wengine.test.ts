@@ -153,10 +153,11 @@ describe('W-Engine sheets', () => {
     const val = wearing('DrillRigRedAxis', {
       gearConds: { exSpecialOrChainUsed: 1 },
     })
-    expect(val(own.final.dmg_.electric.basic[0])).toBeCloseTo(0.8)
-    expect(val(own.final.dmg_.electric.dash[0])).toBeCloseTo(0.8)
-    expect(val(own.final.dmg_.electric.special[0])).toBeCloseTo(0)
-    expect(val(own.final.dmg_.fire.basic[0])).toBeCloseTo(0)
+    const { electric, fire } = own.final.dmg_
+    expect(val(electric.withDmgType('basic')[0])).toBeCloseTo(0.8)
+    expect(val(electric.withDmgType('dash')[0])).toBeCloseTo(0.8)
+    expect(val(electric.withDmgType('special')[0])).toBeCloseTo(0)
+    expect(val(fire.withDmgType('basic')[0])).toBeCloseTo(0)
 
     // One row covers both damage types
     expect(Object.keys(DrillRigRedAxis.buffs)).toEqual([
@@ -196,7 +197,7 @@ describe('W-Engine sheets', () => {
   it('GildedBlossom', () => {
     const val = wearing('GildedBlossom')
     expect(val(own.combat.atk_)).toBeCloseTo(0.096)
-    expect(val(own.final.dmg_.exSpecial[0])).toBeCloseTo(0.24)
+    expect(val(own.final.dmg_.withDmgType('exSpecial')[0])).toBeCloseTo(0.24)
   })
 
   it('HailstormShrine', () => {
@@ -424,10 +425,10 @@ describe('W-Engine sheets', () => {
 
   it('LunarPleniluna', () => {
     const val = wearing('LunarPleniluna')
-    expect(val(own.final.dmg_.basic[0])).toBeCloseTo(0.2)
-    expect(val(own.final.dmg_.dash[0])).toBeCloseTo(0.2)
-    expect(val(own.final.dmg_.dodgeCounter[0])).toBeCloseTo(0.2)
-    expect(val(own.final.dmg_.special[0])).toBeCloseTo(0)
+    expect(val(own.final.dmg_.withDmgType('basic')[0])).toBeCloseTo(0.2)
+    expect(val(own.final.dmg_.withDmgType('dash')[0])).toBeCloseTo(0.2)
+    expect(val(own.final.dmg_.withDmgType('dodgeCounter')[0])).toBeCloseTo(0.2)
+    expect(val(own.final.dmg_.withDmgType('special')[0])).toBeCloseTo(0)
 
     // One row covers all three damage types
     expect(Object.keys(LunarPleniluna.buffs)).toEqual([
@@ -500,7 +501,9 @@ describe('W-Engine sheets', () => {
       })
       expect(val(own.combat.anomProf)).toBeCloseTo(ap)
       expect(val(own.final.common_dmg_)).toBeCloseTo(dmg)
-      expect(val(own.final.buff_.disorder[0])).toBeCloseTo(disorder)
+      expect(val(own.final.buff_.withDmgType('disorder')[0])).toBeCloseTo(
+        disorder
+      )
     }
   )
 
@@ -526,7 +529,7 @@ describe('W-Engine sheets', () => {
     const val = wearing('RiotSuppressorMarkVI', { gearConds: { charge: 1 } })
     // Base + wengine bonus
     expect(val(own.final.crit_)).toBeCloseTo(0.05 + 0.3)
-    expect(val(own.final.dmg_.ether.basic[0])).toBeCloseTo(0.7)
+    expect(val(own.final.dmg_.ether.withDmgType('basic')[0])).toBeCloseTo(0.7)
   })
 
   it('RoaringRide', () => {

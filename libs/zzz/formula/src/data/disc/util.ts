@@ -78,9 +78,8 @@ export function sharedDmgTypeBonus(
     (value, type) => cmpNE(tagVal('damageType1'), type, value),
     value
   )
-  return types.flatMap((type) =>
-    stat[type].map((read) =>
-      read.add(read.tag.damageType2 ? asSecondType : value)
-    )
-  )
+  return types.flatMap((type) => {
+    const [primary, secondary] = stat.withDmgType(type)
+    return [primary.add(value), secondary.add(asSecondType)]
+  })
 }

@@ -115,7 +115,7 @@ describe('Gash Buildup Rate', () => {
     function assistFollowUpGash(mindscape: number, hit: string) {
       return testCalculator('Sunbringer', mindscape)
         .withTag({ src: 'Sunbringer', dst: 'Sunbringer', name: hit })
-        .compute(own.final.gashBuildup_.assistFollowUp[0]).val
+        .compute(own.final.gashBuildup_.withDmgType('assistFollowUp')[0]).val
     }
     const eldredaAndLindverne = [
       'AssistFollowUpUnfalteringZeal_0',

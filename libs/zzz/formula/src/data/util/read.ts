@@ -100,18 +100,26 @@ export class Read extends BaseRead<Tag> {
     return entry
   }
 
+  withDmgType(type: DamageType): [Read, Read] {
+    return [super.with('damageType1', type), super.with('damageType2', type)]
+  }
+
   addWithDmgType(
     dmgType: DamageType,
     val: number | string | AnyNode
   ): TagMapNodeEntry[] {
-    return this[dmgType].map((r) => r.add(val))
+    return this.withDmgType(dmgType).map((r) => r.add(val))
+  }
+
+  withSkillType(type: SkillType): [Read, Read] {
+    return [super.with('skillType1', type), super.with('skillType2', type)]
   }
 
   addWithSkillType(
     skillType: SkillType,
     val: number | string | AnyNode
   ): TagMapNodeEntry[] {
-    return this[skillType].map((r) => r.add(val))
+    return this.withSkillType(skillType).map((r) => r.add(val))
   }
 
   override toString(): string {
@@ -141,169 +149,6 @@ export class Read extends BaseRead<Tag> {
   }
   get lumiflux(): Read {
     return super.with('attribute', 'lumiflux')
-  }
-
-  // Skill type
-  get basicSkill(): Read[] {
-    return [
-      super.with('skillType1', 'basicSkill'),
-      super.with('skillType2', 'basicSkill'),
-    ]
-  }
-  get dodgeSkill(): Read[] {
-    return [
-      super.with('skillType1', 'dodgeSkill'),
-      super.with('skillType2', 'dodgeSkill'),
-    ]
-  }
-  get specialSkill(): Read[] {
-    return [
-      super.with('skillType1', 'specialSkill'),
-      super.with('skillType2', 'specialSkill'),
-    ]
-  }
-  get chainSkill(): Read[] {
-    return [
-      super.with('skillType1', 'chainSkill'),
-      super.with('skillType2', 'chainSkill'),
-    ]
-  }
-  get assistSkill(): Read[] {
-    return [
-      super.with('skillType1', 'assistSkill'),
-      super.with('skillType2', 'assistSkill'),
-    ]
-  }
-
-  // Damage type
-  get basic(): Read[] {
-    return [
-      super.with('damageType1', 'basic'),
-      super.with('damageType2', 'basic'),
-    ]
-  }
-  get dash(): Read[] {
-    return [
-      super.with('damageType1', 'dash'),
-      super.with('damageType2', 'dash'),
-    ]
-  }
-  get dodgeCounter(): Read[] {
-    return [
-      super.with('damageType1', 'dodgeCounter'),
-      super.with('damageType2', 'dodgeCounter'),
-    ]
-  }
-  get special(): Read[] {
-    return [
-      super.with('damageType1', 'special'),
-      super.with('damageType2', 'special'),
-    ]
-  }
-  get exSpecial(): Read[] {
-    return [
-      super.with('damageType1', 'exSpecial'),
-      super.with('damageType2', 'exSpecial'),
-    ]
-  }
-  get chain(): Read[] {
-    return [
-      super.with('damageType1', 'chain'),
-      super.with('damageType2', 'chain'),
-    ]
-  }
-  get ult(): Read[] {
-    return [super.with('damageType1', 'ult'), super.with('damageType2', 'ult')]
-  }
-  get entrySkill(): Read[] {
-    return [
-      super.with('damageType1', 'entrySkill'),
-      super.with('damageType2', 'entrySkill'),
-    ]
-  }
-  get quickAssist(): Read[] {
-    return [
-      super.with('damageType1', 'quickAssist'),
-      super.with('damageType2', 'quickAssist'),
-    ]
-  }
-  get defensiveAssist(): Read[] {
-    return [
-      super.with('damageType1', 'defensiveAssist'),
-      super.with('damageType2', 'defensiveAssist'),
-    ]
-  }
-  get evasiveAssist(): Read[] {
-    return [
-      super.with('damageType1', 'evasiveAssist'),
-      super.with('damageType2', 'evasiveAssist'),
-    ]
-  }
-  get counterAssist(): Read[] {
-    return [
-      super.with('damageType1', 'counterAssist'),
-      super.with('damageType2', 'counterAssist'),
-    ]
-  }
-  get assistFollowUp(): Read[] {
-    return [
-      super.with('damageType1', 'assistFollowUp'),
-      super.with('damageType2', 'assistFollowUp'),
-    ]
-  }
-  get anomaly(): Read[] {
-    return [
-      super.with('damageType1', 'anomaly'),
-      super.with('damageType2', 'anomaly'),
-    ]
-  }
-  get disorder(): Read[] {
-    return [
-      super.with('damageType1', 'disorder'),
-      super.with('damageType2', 'disorder'),
-    ]
-  }
-  get aftershock(): Read[] {
-    return [
-      super.with('damageType1', 'aftershock'),
-      super.with('damageType2', 'aftershock'),
-    ]
-  }
-  get elemental(): Read[] {
-    return [
-      super.with('damageType1', 'elemental'),
-      super.with('damageType2', 'elemental'),
-    ]
-  }
-  get sheer(): Read[] {
-    return [
-      super.with('damageType1', 'sheer'),
-      super.with('damageType2', 'sheer'),
-    ]
-  }
-  get abloom(): Read[] {
-    return [
-      super.with('damageType1', 'abloom'),
-      super.with('damageType2', 'abloom'),
-    ]
-  }
-  get vortex(): Read[] {
-    return [
-      super.with('damageType1', 'vortex'),
-      super.with('damageType2', 'vortex'),
-    ]
-  }
-  get sharp(): Read[] {
-    return [
-      super.with('damageType1', 'sharp'),
-      super.with('damageType2', 'sharp'),
-    ]
-  }
-  get maim(): Read[] {
-    return [
-      super.with('damageType1', 'maim'),
-      super.with('damageType2', 'maim'),
-    ]
   }
 
   // For `count` usage, use lighter footprint so it doesn't pollute autocomplete

@@ -50,9 +50,10 @@ describe('Disc sheets test', () => {
       const { dmg_ } = own.final
       expect(val(dmg_.fire)).toBeCloseTo(elemental)
       expect(val(dmg_.electric)).toBeCloseTo(elemental)
-      expect(val(dmg_.special[0])).toBeCloseTo(0)
-      expect(val(dmg_.exSpecial[0])).toBeCloseTo(skill)
-      expect(val(dmg_.assistSkill[0])).toBeCloseTo(skill)
+      expect(val(dmg_.withDmgType('special')[0])).toBeCloseTo(0)
+      expect(val(dmg_.withDmgType('exSpecial')[0])).toBeCloseTo(skill)
+      for (const hit of dmg_.withSkillType('assistSkill'))
+        expect(val(hit)).toBeCloseTo(skill)
     }
   )
   it('ChaoticMetal', () => {
@@ -135,7 +136,7 @@ describe('Disc sheets test', () => {
       gearConds: { launching_ult: 1 },
     })
     expect(val(own.final.pen_)).toBeCloseTo(0.08) // 2p passive
-    expect(val(own.final.dmg_.ult[0])).toBeCloseTo(0.2) // 4p passive
+    expect(val(own.final.dmg_.withDmgType('ult')[0])).toBeCloseTo(0.2) // 4p passive
     expect(val(own.combat.atk_)).toBeCloseTo(0.15) // 4p cond
   })
   it('SoulRock', () => {
@@ -321,7 +322,7 @@ describe('BloodwingNocturne', () => {
       expect(gain(charKey, dazeInc_), charKey).toBeCloseTo(0.05)
       for (const attack of ['basic', 'exSpecial', 'chain', 'ult'] as const)
         expect(
-          gain(charKey, dazeInc_[attack][0]),
+          gain(charKey, dazeInc_.withDmgType(attack)[0]),
           `${charKey} ${attack}`
         ).toBeCloseTo(0.05)
     }
