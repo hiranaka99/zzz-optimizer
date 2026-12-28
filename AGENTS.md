@@ -24,6 +24,30 @@ For in-game behaviour that skill text and guides leave open (per-hit damage type
 - **Caveat**: `AbilitySpecials` values are often placeholders that the game overrides at runtime. Norma's M6 file lists 0.2 where the game uses 30%, and her M1 duration is 0. Use the dump for logic (formulas, conditions, which hits an effect targets), and take numbers from HakushinData (`libs/zzz/dm/HakushinData`).
 - **Citing**: cite the commit and path as a permalink, e.g. `https://git.mero.moe/dimbreath/ZenlessData/src/commit/<sha>/Data/_unsorted/<file>.json#L<a>-L<b>`.
 
+## ZZZ-Fetcher compatibility
+
+[ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher), the same owner's Windows app, reads the player's inventory from the game and sends it here as a JSON file or over Live Import. They are released separately, so players run any mix of old and new versions. Check the other repo before you change:
+
+- file imports (ZOD), including `accountData`
+- the Live Import client, its schema or how updates are merged
+- keys or rules for Agents, W-Engines, Drive Discs and stats: Fetcher bundles them from a pinned commit of this repo
+- the address of the site, which Fetcher allows by its exact origin
+- text or docs that describe what Fetcher does
+
+**Where to look:** `C:\Coding\ZZZ-Fetcher` is a checkout shared by other sessions. Don't edit it or switch its branch. Run `git fetch origin` there and read `origin/main`. If it is missing, use GitHub.
+
+- `docs/live-import-contract.md` and `contracts/live-import/v1` define Live Import and are the source of truth. `libs/zzz/db/src/lib/liveImport` here has its own schema and copies of the examples.
+- `docs/reference.md` describes the exported JSON.
+- `assets/README.md` and `assets/lock.json` name the optimizer commit that Fetcher's keys come from.
+
+**Keep every mix working:**
+
+- Keep accepting files and messages from released Fetcher versions. Treat a missing field as unknown, not empty, and keep the stored value.
+- Both sides reject unknown fields and message types in Live Import, so sending even an optional one breaks released Fetchers. Send it only if `hello.serverVersion` lists support, as for `account-data`. Change the contract in ZZZ-Fetcher first, then the schema and examples here.
+- Renamed or removed keys must still import, because released Fetchers keep sending the old ones. New game content needs an asset refresh in ZZZ-Fetcher once it is on `master` here.
+
+If a change needs work in ZZZ-Fetcher, say so and offer to do it there too. In the final report, say what you checked in ZZZ-Fetcher and which versions work together. Release the side that must accept the new data first, unless older versions already ignore it.
+
 ## Releasing
 
 Releases and the public site follow `RELEASING.md`. Tags are `vX.Y.Z`; ignore the inherited upstream tags.
