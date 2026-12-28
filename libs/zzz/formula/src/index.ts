@@ -88,12 +88,17 @@ const teams = new WeakMap<
   }
 >()
 
+function teamOf(calc: Calculator) {
+  const team = teams.get(calc.nodes)
+  if (!team) throw new Error('Expected a ZZZ team calculator')
+  return team
+}
+
 export async function calculatorForWengines(
   calc: Calculator,
   keys: readonly WengineKey[]
 ) {
-  const team = teams.get(calc.nodes)
-  if (!team) throw new Error('Expected a ZZZ team calculator')
+  const team = teamOf(calc)
   await loadFormulaSheets([], keys)
   // Untagged team calculators default to the first squad member.
   let { src } = calc.cache.tag as Tag
@@ -108,8 +113,7 @@ export async function calculatorForWengines(
 
 /** The same squad without the effect of its Bangboo */
 export function calculatorWithoutBangboo(calc: Calculator, key: BangbooKey) {
-  const team = teams.get(calc.nodes)
-  if (!team) throw new Error('Expected a ZZZ team calculator')
+  const team = teamOf(calc)
   return zzzCalculatorWithEntries(
     // Leaves out only the entry that adds its sheet to the squad's stats.
     team.extras.filter(
@@ -126,8 +130,7 @@ export function calculatorForCandidates(
   src: CharacterKey,
   scope?: CandidateWengines
 ) {
-  const team = teams.get(calc.nodes)
-  if (!team) return calc
+  const team = teamOf(calc)
   const compiled = compiledSheets()
   if (scope || team.search?.compiled !== compiled || team.search.src !== src) {
     // Replace only this member's equipment. The equipped engine can be

@@ -74,7 +74,11 @@ import {
   createOptimizeRequest,
   createSolverConfig,
 } from './config'
-import { countWenginesBySpecialty, getEligibleEquipment } from './eligibility'
+import {
+  countWenginesBySpecialty,
+  type EquipmentFilters,
+  getEligibleEquipment,
+} from './eligibility'
 import { rainbowFilter } from './filters'
 import {
   candidateConfig,
@@ -497,7 +501,7 @@ test.each([1, 4])(
   }
 )
 
-const filters: Parameters<typeof getEligibleEquipment>[3] = {
+const filters: EquipmentFilters = {
   levelLow: 12,
   levelHigh: 15,
   useEquipped: false,
@@ -515,7 +519,6 @@ test('a level filter that empties a slot prevents both grouped and rainbow searc
   const equipment = getEligibleEquipment(
     'Anby',
     ['Anby'],
-    [],
     { ...filters, optWengine: false, levelHigh: 14 },
     allDiscSlotKeys.map((slot) => ({
       ...disc(slot, 'AstralVoice'),
@@ -565,8 +568,7 @@ test('specialty counts follow the level and owner filters but not the chosen spe
   ) =>
     countWenginesBySpecialty(
       'Anby',
-      squad,
-      protectedAgents,
+      [...squad, ...protectedAgents],
       { ...filters, ...change },
       wengines
     )
@@ -591,7 +593,6 @@ test('specialty counts follow the level and owner filters but not the chosen spe
       getEligibleEquipment(
         'Anby',
         ['Anby'],
-        [],
         { ...filters, wEngineTypes: [type] },
         [],
         wengines
@@ -605,7 +606,6 @@ test('only eligible equipment can appear in the ranked builds', async () => {
   const equipment = getEligibleEquipment(
     'Anby',
     ['Anby'],
-    [],
     filters,
     [
       ...discs,
@@ -767,8 +767,7 @@ test.each([
       const cfg = createOptimizeConfig({
         ...getEligibleEquipment(
           key,
-          squad,
-          protectedAgents,
+          [...squad, ...protectedAgents],
           {
             levelLow: 0,
             levelHigh: 15,

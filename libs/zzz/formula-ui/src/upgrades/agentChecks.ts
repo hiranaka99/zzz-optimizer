@@ -65,8 +65,7 @@ export function readAgentChecks(
         ),
         discs: getUpgradeDiscs(
           key,
-          setup.squad.members,
-          protectedAgents,
+          [...setup.squad.members, ...protectedAgents],
           filters,
           discs
         ),

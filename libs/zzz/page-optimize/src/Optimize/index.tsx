@@ -175,6 +175,10 @@ function OptimizeWrapper({
   const discs = useDataManagerValues(database.discs)
   const wengines = useDataManagerValues(database.wengines)
   const protectedAgents = useProtectedAgents()
+  const keepsGear = useMemo(
+    () => [...team.members, ...protectedAgents],
+    [team.members, protectedAgents]
+  )
   const generatedBuildList = useDataManagerBase(
     database.generatedBuildList,
     optConfig.generatedBuildListId ?? ''
@@ -186,20 +190,12 @@ function OptimizeWrapper({
     () =>
       getEligibleEquipment(
         characterKey,
-        team.members,
-        protectedAgents,
+        keepsGear,
         equipmentFilters,
         discs,
         wengines
       ),
-    [
-      characterKey,
-      team.members,
-      protectedAgents,
-      equipmentFilters,
-      discs,
-      wengines,
-    ]
+    [characterKey, keepsGear, equipmentFilters, discs, wengines]
   )
   const target = useMemo(
     () => targetFrames(resolvedTarget, filteredWengines, characterKey),
@@ -302,7 +298,7 @@ function OptimizeWrapper({
               {targetAgent && <SecondStatCard agent={targetAgent} />}
               <WengineFilter
                 wengines={filteredWengines}
-                squad={team.members}
+                keepsGear={keepsGear}
                 opener={wengineFilters}
               />
               <DiscFilter
@@ -346,6 +342,7 @@ function OptimizeWrapper({
                 missingWengine={!filteredWengines.length}
                 missingSlots={missingSlots}
                 squad={team.members}
+                keepsGear={keepsGear}
                 discs={discs}
                 wengines={wengines}
                 discFilters={discFilters}

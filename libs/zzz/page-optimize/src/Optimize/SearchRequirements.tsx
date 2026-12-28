@@ -10,7 +10,6 @@ import {
   useCharacterContext,
   useDatabaseContext,
   useInventoryLocked,
-  useProtectedAgents,
 } from '@genshin-optimizer/zzz/db-ui'
 import { CharacterEditor } from '@genshin-optimizer/zzz/formula-ui'
 import {
@@ -171,6 +170,7 @@ export function SearchRequirements({
   missingWengine,
   missingSlots,
   squad,
+  keepsGear,
   discs,
   wengines,
   discFilters,
@@ -181,6 +181,7 @@ export function SearchRequirements({
   missingWengine: boolean
   missingSlots: DiscSlotKey[]
   squad: readonly CharacterKey[]
+  keepsGear: readonly CharacterKey[]
   discs: readonly ICachedDisc[]
   wengines: readonly ICachedWengine[]
   discFilters: TriggerRef
@@ -197,10 +198,9 @@ export function SearchRequirements({
   )
   const absent = missingSlots.filter((slot) => !owned.has(slot))
   const excluded = missingSlots.filter((slot) => owned.has(slot))
-  const protectedAgents = useProtectedAgents()
   // What the same filters would allow if nobody's gear were left out.
   const withHeldGear = useMemo(
-    () => getEligibleEquipment(key, [], [], optConfig, discs, wengines),
+    () => getEligibleEquipment(key, [], optConfig, discs, wengines),
     [key, optConfig, discs, wengines]
   )
   /** Who wears the gear, as the end of the message's translation key. */
@@ -221,14 +221,13 @@ export function SearchRequirements({
     const filters = { ...optConfig, ...anyDiscRules() }
     const { discsBySlot } = getEligibleEquipment(
       key,
-      squad,
-      protectedAgents,
+      keepsGear,
       filters,
       discs,
       []
     )
     return (slot: DiscSlotKey) => !!discsBySlot[slot].length
-  }, [key, squad, protectedAgents, optConfig, discs])
+  }, [key, keepsGear, optConfig, discs])
   return (
     <Box role="status">
       <Stack component="ul" spacing={0.5} sx={{ m: 0, p: 0 }}>

@@ -243,8 +243,7 @@ describe('which discs are candidates', () => {
   const candidates = (discs: ICachedDisc[], change: Partial<OptConfig> = {}) =>
     getUpgradeDiscs(
       key,
-      [key, 'Soukaku'],
-      ['Lycaon'],
+      [key, 'Soukaku', 'Lycaon'],
       { ...open, ...change },
       discs
     )

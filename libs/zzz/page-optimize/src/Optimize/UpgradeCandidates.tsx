@@ -153,7 +153,13 @@ function useUpgradeDiscs() {
     allowRainbow,
   })
   return useMemo(
-    () => getUpgradeDiscs(key, members, protectedAgents, filters, inventory),
+    () =>
+      getUpgradeDiscs(
+        key,
+        [...members, ...protectedAgents],
+        filters,
+        inventory
+      ),
     [key, members, protectedAgents, filters, inventory]
   )
 }

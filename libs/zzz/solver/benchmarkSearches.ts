@@ -78,16 +78,18 @@ export async function benchmarkSearches() {
   const engine = { ...maxedDevWengine('DeepSeaVisitor'), id: 'engine' }
   const supportEngine = { ...maxedDevWengine('BashfulDemon'), id: 'engine' }
   await loadFormulaSheets([key, support], [engine.key, supportEngine.key])
+  const maxed = (key: CharacterKey) =>
+    charTagMapNodeEntries({
+      ...initialCharacterData(key),
+      level: 60,
+      promotion: 5,
+      core: 6,
+    })
   const calc = zzzCalculatorWithEntries([
     ...teamData([key]),
     ...withMember(
       key,
-      ...charTagMapNodeEntries({
-        ...initialCharacterData(key),
-        level: 60,
-        promotion: 5,
-        core: 6,
-      }),
+      ...maxed(key),
       ...wengineTagMapNodeEntries(engine),
       // Links the discs' stats to the sheets, also without any equipped.
       ...discsToTagMapNodeEntries([])
@@ -101,13 +103,6 @@ export async function benchmarkSearches() {
     enemy.common.stun_.add(1.5),
     enemy.common.unstun_.add(1),
   ]).withTag({ src: key, dst: key })
-  const maxed = (key: CharacterKey) =>
-    charTagMapNodeEntries({
-      ...initialCharacterData(key),
-      level: 60,
-      promotion: 5,
-      core: 6,
-    })
   const squad = zzzCalculatorWithEntries([
     ...teamData([key, support]),
     ...withMember(

@@ -9,7 +9,6 @@ import {
   OptConfigContext,
   useCharacterContext,
   useDatabaseContext,
-  useProtectedAgents,
   useTargetSetting,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
@@ -50,11 +49,11 @@ import { LevelFilter } from './LevelFilter'
 import { ProtectedAgentsButton } from './ProtectedAgents'
 export const WengineFilter = memo(function WengineFilter({
   wengines,
-  squad,
+  keepsGear,
   opener,
 }: {
   wengines: ICachedWengine[]
-  squad: readonly CharacterKey[]
+  keepsGear: readonly CharacterKey[]
   opener: RefObject<HTMLButtonElement | null>
 }) {
   const { database } = useDatabaseContext()
@@ -102,7 +101,7 @@ export const WengineFilter = memo(function WengineFilter({
                 conditionals="wengine"
               >
                 <LevelFilter gear="wengine" />
-                <SpecialtySelector squad={squad} />
+                <SpecialtySelector keepsGear={keepsGear} />
                 <EquipmentFilterToggle
                   selected={optConfig.useEquippedWengine}
                   onClick={() =>
@@ -134,26 +133,27 @@ export const WengineFilter = memo(function WengineFilter({
   )
 })
 
-function SpecialtySelector({ squad }: { squad: readonly CharacterKey[] }) {
+function SpecialtySelector({
+  keepsGear,
+}: {
+  keepsGear: readonly CharacterKey[]
+}) {
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { wEngineTypes, wlevelLow, wlevelHigh, useEquippedWengine } = optConfig
   const wengines = useDataManagerValues(database.wengines)
   const { key: characterKey } = useCharacterContext()!
-  const protectedAgents = useProtectedAgents()
   const totals = useMemo(
     () =>
       countWenginesBySpecialty(
         characterKey,
-        squad,
-        protectedAgents,
+        keepsGear,
         { wlevelLow, wlevelHigh, useEquippedWengine },
         wengines
       ),
     [
       characterKey,
-      squad,
-      protectedAgents,
+      keepsGear,
       wengines,
       wlevelLow,
       wlevelHigh,

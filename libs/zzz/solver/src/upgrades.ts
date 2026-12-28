@@ -40,12 +40,11 @@ export type UpgradeFilters = Pick<
  * rules of that Agent's search, except for its level range, which leaves out
  * unfinished discs by default. A finished disc that the Agent already wears is
  * no upgrade, but an unfinished one can be levelled further.
- * @param squad See `getEligibleEquipment`, as for `protectedAgents`
+ * @param keepsGear See `getEligibleEquipment`
  */
 export function getUpgradeDiscs(
   characterKey: CharacterKey,
-  squad: readonly CharacterKey[],
-  protectedAgents: readonly CharacterKey[],
+  keepsGear: readonly CharacterKey[],
   filters: UpgradeFilters,
   discs: readonly ICachedDisc[]
 ): ICachedDisc[] {
@@ -54,7 +53,7 @@ export function getUpgradeDiscs(
     (disc) =>
       sets.has(disc.setKey) &&
       !(disc.location === characterKey && isMaxLevel(disc)) &&
-      mayUseDisc(characterKey, squad, protectedAgents, filters, disc)
+      mayUseDisc(characterKey, keepsGear, filters, disc)
   )
 }
 

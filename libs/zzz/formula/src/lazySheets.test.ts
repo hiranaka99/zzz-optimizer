@@ -8,6 +8,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import {
   Calculator,
+  calculatorForCandidates,
   calculatorForWengines,
   charTagMapNodeEntries,
   conditionalEntries,
@@ -21,6 +22,7 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '.'
+import { compiledSheets } from './data/runtime'
 
 const members = ['Ben', 'Caesar'] as const
 const agent = {
@@ -114,6 +116,14 @@ it('loads teammate W-Engine buffs once and leaves existing calculators intact', 
       before.compute(own.final.laceration_dmg_).val
   ).toBeCloseTo(0.24)
   expect(before.compute(own.final.common_dmg_).val).toBe(0)
+})
+
+it('rejects candidate scoring without the original team inputs', () => {
+  const { keys, values } = compiledSheets()
+  const catalog = new Calculator(keys, values)
+  expect(() => calculatorForCandidates(catalog, 'Anby')).toThrow(
+    'Expected a ZZZ team calculator'
+  )
 })
 
 it('keeps the active team and its conditionals when scoring a new W-Engine candidate', async () => {

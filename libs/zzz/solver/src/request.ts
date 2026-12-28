@@ -149,7 +149,7 @@ export function decodeBuild({
   }
 }
 
-function discCandidate(
+export function discCandidate(
   disc: ICachedDisc,
   reads: Set<string>
 ): Candidate<string> {

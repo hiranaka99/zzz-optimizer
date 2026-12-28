@@ -9,7 +9,7 @@ import { calculatorForWengines } from '@genshin-optimizer/zzz/formula'
 import type { BuildSolverArgs } from './buildSolver'
 import { buildDetachedSolverBase } from './config'
 import { rainbowFilter, setsInBuilds } from './filters'
-import { discStats, readStats, wengineCandidate } from './request'
+import { discCandidate, readStats, wengineCandidate } from './request'
 import { scoreTolerance } from './tolerance'
 
 export type GearEffectArgs = Pick<
@@ -65,10 +65,7 @@ export async function gearCanChange({
       discsBySlot[slot]
         .filter(({ setKey }) => sets.has(setKey))
         .map((disc) => {
-          candidates.set(disc.id, {
-            id: disc.id,
-            ...discStats(disc, reads),
-          } as Candidate<string>)
+          candidates.set(disc.id, discCandidate(disc, reads))
           return disc.id
         })
     ),
