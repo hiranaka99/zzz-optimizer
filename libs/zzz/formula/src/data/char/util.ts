@@ -573,7 +573,6 @@ export function registerAllDmgDazeAndAnom(
                 {
                   attribute,
                   damageType1: inferDamageType(key, abilityName),
-                  skillType1: `${sKey}Skill`,
                 },
                 specialty === 'rupture'
                   ? 'sheerForce'

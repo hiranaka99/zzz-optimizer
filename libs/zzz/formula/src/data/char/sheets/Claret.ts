@@ -65,7 +65,7 @@ const sheet = register(
         'basic',
         'BasicAttackBloodbloomOathStarforging',
         hit,
-        { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
+        { ...baseTag, damageType1: 'basic' },
         'def',
         ...core_basic_dmg_,
         ...m4_basic_dmg_
@@ -76,7 +76,7 @@ const sheet = register(
       'basic',
       'BasicAttackBloodbloomOathSubduingAxe',
       0,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
+      { ...baseTag, damageType1: 'basic' },
       'def',
       ...core_basic_dmg_
     ),
@@ -85,11 +85,7 @@ const sheet = register(
       'special',
       'SpecialAttackBloodbloomOathCleavingGoldAndIron',
       2,
-      {
-        ...baseTag,
-        damageType1: 'maim',
-        skillType1: 'specialSkill',
-      },
+      { ...baseTag, damageType1: 'maim' },
       'def'
     ),
     dmgDazeAndAnomOverride(
@@ -97,7 +93,7 @@ const sheet = register(
       'chain',
       'ChainAttackBloodbloomOathResonantBloodPact',
       0,
-      { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
+      { ...baseTag, damageType1: 'chain' },
       'def',
       ...m4_chain_dmg_
     ),
@@ -106,7 +102,7 @@ const sheet = register(
       'chain',
       'UltimateBloodbloomOathTrialAfterTrial',
       0,
-      { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
+      { ...baseTag, damageType1: 'ult' },
       'def',
       ...m4_ult_dmg_
     )
@@ -155,9 +151,7 @@ const sheet = register(
           )
         )
       )
-    ),
-    undefined,
-    true
+    )
   ),
   registerBuff(
     'm1_gashBuildup_',

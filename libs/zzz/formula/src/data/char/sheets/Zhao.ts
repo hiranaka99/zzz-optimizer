@@ -114,7 +114,7 @@ const sheet = register(
       'basic',
       'BasicAttackGlacialJudgment',
       0,
-      { damageType1: 'basic', skillType1: 'basicSkill', attribute: 'physical' },
+      { damageType1: 'basic', attribute: 'physical' },
       'atk'
     ),
     dmgDazeAndAnomOverride(
@@ -122,11 +122,7 @@ const sheet = register(
       'basic',
       'BasicAttackFinalVerdict',
       0,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-        skillType1: 'basicSkill',
-      },
+      { ...baseTag, damageType1: 'basic' },
       'atk',
       ...basic_flat_dmg,
       ...m4_basic_crit_dmg_
@@ -136,7 +132,7 @@ const sheet = register(
       'chain',
       'ChainAttackTemporaryAlliance',
       0,
-      { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
+      { ...baseTag, damageType1: 'chain' },
       'atk',
       ...chain_flat_dmg,
       ...m4_chain_crit_dmg_
@@ -146,7 +142,7 @@ const sheet = register(
       'chain',
       'UltimateBunnyBarrage',
       0,
-      { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
+      { ...baseTag, damageType1: 'ult' },
       'atk',
       ...m4_ult_crit_dmg_
     ),
@@ -155,7 +151,7 @@ const sheet = register(
       'assist',
       'AssistFollowUpFrostlightReflection',
       0,
-      { ...baseTag, damageType1: 'assistFollowUp', skillType1: 'assistSkill' },
+      { ...baseTag, damageType1: 'assistFollowUp' },
       'atk',
       ...assistFollowUp_flat_dmg
     )
@@ -184,17 +180,13 @@ const sheet = register(
     'core_hp_',
     teamBuff.combat.hp_.add(
       wellspringHp_(key, etherVeilWellspring, dm.core.hp_)
-    ),
-    undefined,
-    true
+    )
   ),
   registerBuff(
     'core_atk',
     teamBuff.combat.atk.add(
       etherVeilWellspring.ifOn(subscript(char.core, dm.core.atk))
-    ),
-    undefined,
-    true
+    )
   ),
   registerBuff(
     'ability_common_dmg_',
@@ -219,9 +211,7 @@ const sheet = register(
           )
         )
       )
-    ),
-    undefined,
-    true
+    )
   ),
   // `DamageResistModifier` ignores All-Attribute RES in `OnHitOther`, which only
   // covers direct hits (#378):
@@ -230,9 +220,7 @@ const sheet = register(
     'm1_resIgn_',
     teamBuff.combat.direct_resIgn_.add(
       cmpGE(char.mindscape, 1, offField.ifOn(percent(dm.m1.resIgn_)))
-    ),
-    undefined,
-    true
+    )
   ),
   registerBuff(
     'm2_atk_',
@@ -244,9 +232,7 @@ const sheet = register(
     'm2_team_atk_',
     notOwnBuff.combat.atk_.add(
       cmpGE(char.mindscape, 2, recoversHp.ifOn(percent(dm.m2.team_atk_)))
-    ),
-    undefined,
-    true
+    )
   ),
   listHitBonus('m4_ult_crit_dmg_', m4_ult_crit_dmg_),
   listHitBonus('m4_chain_crit_dmg_', m4_chain_crit_dmg_),

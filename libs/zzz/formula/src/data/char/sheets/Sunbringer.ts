@@ -62,7 +62,7 @@ const hits = registerAllDmgDazeAndAnom(
     'basic',
     'BasicAttackThornbreak',
     4,
-    { ...baseTag, damageType1: 'maim', skillType1: 'basicSkill' },
+    { ...baseTag, damageType1: 'maim' },
     'def'
   ),
   dmgDazeAndAnomOverride(
@@ -70,7 +70,7 @@ const hits = registerAllDmgDazeAndAnom(
     'basic',
     'BasicAttackFlagbearer',
     4,
-    { ...baseTag, damageType1: 'maim', skillType1: 'basicSkill' },
+    { ...baseTag, damageType1: 'maim' },
     'def'
   ),
   dmgDazeAndAnomOverride(
@@ -78,7 +78,7 @@ const hits = registerAllDmgDazeAndAnom(
     'assist',
     'AssistFollowUpUnfalteringZeal',
     0,
-    { ...baseTag, damageType1: 'assistFollowUp', skillType1: 'assistSkill' },
+    { ...baseTag, damageType1: 'assistFollowUp' },
     'def',
     ...core_assistFollowUp_dmg_,
     ...core_assistFollowUp_gashBuildup_
@@ -88,7 +88,7 @@ const hits = registerAllDmgDazeAndAnom(
     'assist',
     'AssistFollowUpUnwaveringDevotion',
     0,
-    { ...baseTag, damageType1: 'assistFollowUp', skillType1: 'assistSkill' },
+    { ...baseTag, damageType1: 'assistFollowUp' },
     'def',
     ...core_assistFollowUp_dmg_,
     ...core_assistFollowUp_gashBuildup_
@@ -297,9 +297,7 @@ const sheet = register(
           )
         )
       )
-    ),
-    undefined,
-    true
+    )
   ),
   registerBuff(
     'm1_gashBuildup_',

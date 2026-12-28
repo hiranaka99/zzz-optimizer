@@ -49,11 +49,7 @@ const sheet = register(
       'basic',
       'BasicAttackAzureWindsShadowhunt',
       0,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-        skillType1: 'basicSkill',
-      },
+      { ...baseTag, damageType1: 'basic' },
       'atk',
       ...m6_basic_addlMult_
     )

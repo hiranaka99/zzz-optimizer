@@ -93,7 +93,7 @@ const sheet = register(
       'chain',
       'ChainAttackLeapingThunderstrike',
       0,
-      { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
+      { ...baseTag, damageType1: 'chain' },
       'atk',
       { cond: chainAndUlt_aftershock_off }
     ),
@@ -102,11 +102,7 @@ const sheet = register(
       'chain',
       'UltimateVoidstrike',
       0,
-      {
-        ...baseTag,
-        damageType1: 'ult',
-        skillType1: 'chainSkill',
-      },
+      { ...baseTag, damageType1: 'ult' },
       'atk',
       { cond: chainAndUlt_aftershock_off }
     )
@@ -115,12 +111,7 @@ const sheet = register(
   ...dmgDazeAndAnom(
     dm.chain.ChainAttackLeapingThunderstrike[0],
     'ChainAttackLeapingThunderstrike_aftershock0',
-    {
-      ...baseTag,
-      damageType1: 'chain',
-      damageType2: 'aftershock',
-      skillType1: 'chainSkill',
-    },
+    { ...baseTag, damageType1: 'chain', damageType2: 'aftershock' },
     'atk',
     'chain',
     { cond: chainAndUlt_aftershock_on }
@@ -128,12 +119,7 @@ const sheet = register(
   ...dmgDazeAndAnom(
     dm.chain.UltimateVoidstrike[0],
     'UltimateVoidstrike_aftershock0',
-    {
-      ...baseTag,
-      damageType1: 'ult',
-      damageType2: 'aftershock',
-      skillType1: 'chainSkill',
-    },
+    { ...baseTag, damageType1: 'ult', damageType2: 'aftershock' },
     'atk',
     'chain',
     { cond: chainAndUlt_aftershock_on }

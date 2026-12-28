@@ -99,7 +99,7 @@ const sheet = register(
         'basic',
         'BasicAttackSmashNBash',
         hit,
-        { damageType1: 'basic', skillType1: 'basicSkill' },
+        { damageType1: 'basic' },
         'atk'
       )
     ),
@@ -109,7 +109,7 @@ const sheet = register(
       'dodge',
       'DashAttackTremble',
       0,
-      { damageType1: 'dash', skillType1: 'dodgeSkill' },
+      { damageType1: 'dash' },
       'atk'
     ),
     dmgDazeAndAnomOverride(
@@ -117,7 +117,7 @@ const sheet = register(
       'basic',
       'BasicAttackSmashNBash',
       4,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
+      { ...baseTag, damageType1: 'basic' },
       'atk',
       core_dazeInc_
     ),
@@ -127,7 +127,7 @@ const sheet = register(
         'basic',
         'BasicAttackSmashNBash',
         hit,
-        { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
+        { ...baseTag, damageType1: 'basic' },
         'atk',
         core_dazeInc_,
         ...basic_dmg_,
@@ -139,7 +139,7 @@ const sheet = register(
       'special',
       'SpecialAttackHammerTime',
       1,
-      { ...baseTag, damageType1: 'special', skillType1: 'specialSkill' },
+      { ...baseTag, damageType1: 'special' },
       'atk',
       m1_explosion_dazeInc_
     ),
@@ -148,7 +148,7 @@ const sheet = register(
       'special',
       'SpecialAttackHammerTime',
       2,
-      { ...baseTag, damageType1: 'special', skillType1: 'specialSkill' },
+      { ...baseTag, damageType1: 'special' },
       'atk',
       m1_teamwork_dazeInc_
     ),
@@ -157,7 +157,7 @@ const sheet = register(
       'special',
       'EXSpecialAttackBoilingFurnace',
       1,
-      { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
+      { ...baseTag, damageType1: 'exSpecial' },
       'atk',
       ...exSpecial_dazeInc_,
       m1_explosion_dazeInc_,
@@ -168,7 +168,7 @@ const sheet = register(
       'special',
       'EXSpecialAttackBoilingFurnace',
       2,
-      { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
+      { ...baseTag, damageType1: 'exSpecial' },
       'atk',
       ...exSpecial_teamwork_dazeInc_,
       m1_teamwork_dazeInc_,
@@ -179,7 +179,7 @@ const sheet = register(
       'chain',
       'ChainAttackNaturalDisaster',
       0,
-      { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
+      { ...baseTag, damageType1: 'chain' },
       'atk',
       m6_explosion_addlMult_
     ),
@@ -189,7 +189,7 @@ const sheet = register(
         'chain',
         'UltimateHammerquake',
         hit,
-        { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
+        { ...baseTag, damageType1: 'ult' },
         'atk',
         m6_explosion_addlMult_
       )
@@ -203,9 +203,7 @@ const sheet = register(
     'basic_common_dmg_',
     teamBuff.combat.common_dmg_.add(
       cmpGE(char.potential, 1, cmpGE(furnaceFire, 1, percent(0.35)))
-    ),
-    undefined,
-    true
+    )
   ),
   listHitBonus('exSpecial_dazeInc_', exSpecial_dazeInc_),
   listHitBonus('exSpecial_teamwork_dazeInc_', exSpecial_teamwork_dazeInc_),
@@ -247,9 +245,7 @@ const sheet = register(
         'armorer',
         percent(subscript(char.potential, dm.potential.laceration_dmg_))
       )
-    ),
-    undefined,
-    true
+    )
   ),
   registerBuff(
     'potential_crit_dmg_',
@@ -259,9 +255,7 @@ const sheet = register(
         'armorer',
         percent(subscript(char.potential, dm.potential.crit_dmg_))
       )
-    ),
-    undefined,
-    true
+    )
   ),
   listHitBonus('m1_explosion_dazeInc_', m1_explosion_dazeInc_, 1),
   listHitBonus('m1_teamwork_dazeInc_', m1_teamwork_dazeInc_, 1),

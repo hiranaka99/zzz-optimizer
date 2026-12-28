@@ -89,11 +89,7 @@ const sheet = register(
         'special',
         'EXSpecialAttackDontCatchAChill',
         hit,
-        {
-          ...baseTag,
-          damageType1: 'exSpecial',
-          skillType1: 'specialSkill',
-        },
+        { ...baseTag, damageType1: 'exSpecial' },
         'atk',
         ...m2_exSpecial_dazeInc_
       )
@@ -103,7 +99,7 @@ const sheet = register(
       'special',
       'EyeOfTheStorm',
       2,
-      { ...baseTag, damageType1: 'special', skillType1: 'specialSkill' },
+      { ...baseTag, damageType1: 'special' },
       'atk',
       ...m6_special_mv_mult_,
       ...m6_special_dazeInc_
@@ -177,9 +173,7 @@ const sheet = register(
     'ability_stun_',
     enemyDebuff.common.stun_.add(
       abilityCheck(enemyHit.ifOn(percent(dm.ability.stun_)))
-    ),
-    undefined,
-    true
+    )
   ),
   // "the direct Wind DMG they take and the direct DMG they take of the
   // attribute that triggered Contamination are increased by 8%"
@@ -205,9 +199,7 @@ const sheet = register(
     'm1_resRed_',
     enemyDebuff.common.resRed_.add(
       cmpGE(char.mindscape, 1, kindlyHits.ifOn(percent(dm.m1.resRed_)))
-    ),
-    undefined,
-    true
+    )
   ),
   registerBuff(
     'm1_crit_dmg_',
