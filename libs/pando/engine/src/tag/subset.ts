@@ -1,6 +1,5 @@
-import type { RawTagMapValues, TagMapEntries, TagMapEntry } from './compilation'
-import type { TagId, TagMapKeys } from './keys'
-import { entryRef } from './symb'
+import type { RawTagMapKeys, TagMapEntries, TagMapEntry } from './compilation'
+import { type TagId, TagMapKeys } from './keys'
 
 type EntryOrder<V> = (a: TagMapEntry<V>, b: TagMapEntry<V>) => number
 
@@ -8,34 +7,22 @@ type EntryOrder<V> = (a: TagMapEntry<V>, b: TagMapEntry<V>) => number
 export class TagMapSubsetValues<V> {
   readonly #root: Internal<V>
 
+  /** Copy only the paths touched by these entries. Lazy sheets merge in
+   * catalog order, while team entries simply append. */
   constructor(
-    tagLen: number,
-    compiled: RawTagMapValues<V>,
-    base?: TagMapSubsetValues<V>,
-    // Lazy catalogs can arrive out of order. Team overlays simply append.
-    order?: EntryOrder<V>
-  ) {
-    this.#root = new Internal(
-      tagLen,
-      compiled,
-      base ? base.#root : undefined,
-      order
-    )
-  }
-
-  /** Build the overlay directly, copying only the paths touched by entries. */
-  static fromEntries<V>(
-    keys: TagMapKeys,
+    snapshot: RawTagMapKeys,
     entries: TagMapEntries<V>,
     base?: TagMapSubsetValues<V>,
     order?: EntryOrder<V>
   ) {
-    const index = new TagMapSubsetValues<V>(keys.tagLen, {}, base)
+    const keys = TagMapKeys.forSnapshot(snapshot)
+    const root = base ? base.#root : undefined
+    this.#root = new Internal(keys.tagLen, root)
     const mergedLeaves: TagMapEntries<V>[] = []
     for (const entry of entries) {
       const { id, mask } = keys.getMask(entry.tag)
-      let node = index.#root
-      let parent = base ? base.#root : undefined
+      let node = this.#root
+      let parent = root
       for (let i = 0; i < id.length; i++) {
         const inherited = parent?.branch(mask[i]!)
         const branch = node.writableBranch(mask[i]!, inherited, !!order)
@@ -43,7 +30,7 @@ export class TagMapSubsetValues<V> {
         parent = inherited?.get(word)
         let child = branch.get(word)
         if (!child || child === parent) {
-          child = new Internal(id.length - i - 1, undefined, parent, order)
+          child = new Internal(id.length - i - 1, parent, !!order)
           branch.set(word, child)
           if (order && parent && child.entries) mergedLeaves.push(child.entries)
         }
@@ -52,7 +39,6 @@ export class TagMapSubsetValues<V> {
       node.entries!.push(entry)
     }
     if (order) for (const leaf of mergedLeaves) leaf.sort(order)
-    return index
   }
 
   /** All matching values, ignoring categories absent from the entry tag. */
@@ -62,7 +48,7 @@ export class TagMapSubsetValues<V> {
     return result
   }
 
-  /** All matching entries, in the same order as mergeTagMapValues. */
+  /** All matching entries, in the same order as subset. */
   entries(id: TagId): TagMapEntries<V> {
     const result: TagMapEntries<V> = []
     this.#root.collect(id, 0, undefined, result)
@@ -82,7 +68,6 @@ class Branch<V> {
     catalog: boolean
   ) {
     if (!mask) {
-      this.wildcard = base?.wildcard
       this.base = undefined
       this.depth = 1
       return
@@ -116,47 +101,14 @@ class Internal<V> {
   readonly entries?: TagMapEntries<V>
   readonly baseLeaf: Internal<V> | undefined
 
-  constructor(
-    remLen: number,
-    vals: RawTagMapValues<V> | undefined,
-    base?: Internal<V>,
-    order?: EntryOrder<V>
-  ) {
-    if (!remLen) {
-      if (base && order) {
-        const entries: TagMapEntries<V> = []
-        base.appendEntries(entries)
-        this.entries = vals
-          ? entries.concat(vals[entryRef]!).sort(order)
-          : entries
-      } else {
-        this.entries = vals?.[entryRef] ?? []
-        this.baseLeaf = base
-      }
-      return
-    }
-
-    if (!vals) {
+  constructor(remLen: number, base?: Internal<V>, ordered = false) {
+    if (remLen) {
       this.branches = base?.branches?.slice() ?? []
       return
     }
-    // Object enumeration preserves the merged trie's mask order (including
-    // signed masks). Share whole branches unless compacting a deep overlay.
-    const branches: Record<number, Branch<V>> = {}
-    if (base?.branches)
-      for (const branch of base.branches) branches[branch.mask] = branch
-    for (const mask in vals) {
-      const parent = branches[+mask]
-      const branch = new Branch(+mask, parent, !!order)
-      const ids = vals[mask]!
-      for (const id in ids)
-        branch.set(
-          +id,
-          new Internal(remLen - 1, ids[id]!, parent?.get(+id), order)
-        )
-      branches[+mask] = branch
-    }
-    this.branches = Object.values(branches)
+    this.entries = []
+    if (ordered) base?.appendEntries(this.entries)
+    else this.baseLeaf = base
   }
 
   branch(mask: number) {
@@ -166,8 +118,8 @@ class Internal<V> {
 
   writableBranch(mask: number, base: Branch<V> | undefined, catalog: boolean) {
     const branches = this.branches!
-    // Like Object.keys on the compiled map, unsigned array indices precede
-    // negative masks, which retain insertion order.
+    // Preserve summation order. Nonnegative masks sort first, followed by
+    // negative masks in insertion order.
     let i = 0
     while (i < branches.length) {
       const branch = branches[i]!

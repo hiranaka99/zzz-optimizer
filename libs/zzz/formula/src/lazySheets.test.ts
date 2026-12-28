@@ -1,4 +1,4 @@
-import { compileTagMapValues } from '@genshin-optimizer/pando/engine'
+import { indexFormulas } from '@genshin-optimizer/game-opt/engine'
 import {
   allBangbooKeys,
   allCharacterKeys,
@@ -22,6 +22,7 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '.'
+import { compileKeys } from './data/compile'
 import { compiledSheets } from './data/runtime'
 
 const members = ['Ben', 'Caesar'] as const
@@ -162,8 +163,9 @@ it('matches a single catalog after interleaved reverse-order sheet loads', async
     conditionalEntries('SteamOven', 'Anby', null)('stacks', 4),
   ]
   const lazy = zzzCalculatorWithEntries(entries)
-  const { keys, values, data } = await import('./data/index.js')
-  const eager = new Calculator(keys, values, compileTagMapValues(keys, entries))
+  const { data } = await import('./data/index.js')
+  const keys = compileKeys()
+  const eager = new Calculator(keys, indexFormulas(keys, [...data, ...entries]))
   const seen = new Set<string>()
   for (const { tag } of data) {
     const id = eager.cache.keys.get(tag)

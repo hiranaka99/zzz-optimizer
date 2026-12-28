@@ -3,7 +3,7 @@ import {
   NumberInputLazy,
   TextFieldLazy,
 } from '@genshin-optimizer/common/ui'
-import { Calculator } from '@genshin-optimizer/game-opt/engine'
+import { Calculator, indexFormulas } from '@genshin-optimizer/game-opt/engine'
 import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalsDisplay,
@@ -11,11 +11,7 @@ import {
   SetConditionalContext,
   type SetConditionalFunc,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import {
-  compileTagMapKeys,
-  compileTagMapValues,
-  constant,
-} from '@genshin-optimizer/pando/engine'
+import { compileTagMapKeys, constant } from '@genshin-optimizer/pando/engine'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { act, fireEvent, render, screen } from '@testing-library/react'
@@ -221,7 +217,7 @@ const keys = compileTagMapKeys([{ category: 'q', values: new Set(['atk']) }])
 const anbyTag = { src: 'Anby', dst: 'Anby' }
 const calc = new Calculator(
   keys,
-  compileTagMapValues(keys, [{ tag: { q: 'atk' }, value: constant(17) }])
+  indexFormulas(keys, [{ tag: { q: 'atk' }, value: constant(17) }])
 )
 
 function Conditionals({
@@ -332,7 +328,7 @@ it('updates a conditional without repainting sibling controls when the calculato
       condKey="one"
       value={enabled ? 1 : 0}
       testTheme={testTheme}
-      calculator={new Calculator(keys, compileTagMapValues(keys, []))}
+      calculator={new Calculator(keys)}
     >
       <ConditionalsDisplay conditional={sibling} />
       <ConditionalsDisplay

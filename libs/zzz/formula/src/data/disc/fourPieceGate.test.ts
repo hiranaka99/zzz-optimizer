@@ -1,5 +1,4 @@
 import type { NumNode } from '@genshin-optimizer/pando/engine'
-import { compileTagMapValues } from '@genshin-optimizer/pando/engine'
 import {
   allDiscSetKeys,
   type CharacterKey,
@@ -11,13 +10,11 @@ import {
   teamData,
   withMember,
 } from '../..'
-import { Calculator } from '../../calculator'
-import { data, keys, values } from '..'
+import { data } from '..'
+import { testCalculator } from '../testCalculator'
 import { sheetSettings } from '../testFormulas'
 import { conditionalEntries, ownBuff, type TagMapNodeEntry } from '../util'
 import { entriesForDisc } from './util'
-
-Object.assign(values, compileTagMapValues(keys, data))
 
 // One wearer per Attribute, covering every specialty that a set asks for
 const wearers = [
@@ -34,36 +31,32 @@ const wearers = [
 /** The wearer of `count` pieces, with every setting of the set at its maximum */
 function wearing(set: DiscSetKey, count: number, wearer: CharacterKey) {
   const settings = sheetSettings(set)
-  return new Calculator(
-    keys,
-    values,
-    compileTagMapValues(keys, [
-      ...teamData([wearer]),
-      ...withMember(
-        wearer,
-        ...charTagMapNodeEntries({
-          level: 60,
-          promotion: 5,
-          key: wearer,
-          mindscape: 0,
-          potential: 0,
-          basic: 0,
-          dodge: 0,
-          special: 0,
-          assist: 0,
-          chain: 0,
-          core: 6,
-        }),
-        // Enough for the sets that ask for a minimum of a stat
-        ownBuff.initial.crit_.add(1),
-        ownBuff.initial.anomMas.add(500),
-        ...discTagMapNodeEntries({}, { [set]: count })
-      ),
-      ...settings.map(({ name, max }) =>
-        conditionalEntries(set, wearer, null)(name, max ?? 1)
-      ),
-    ])
-  ).withTag({ src: wearer, dst: wearer })
+  return testCalculator([
+    ...teamData([wearer]),
+    ...withMember(
+      wearer,
+      ...charTagMapNodeEntries({
+        level: 60,
+        promotion: 5,
+        key: wearer,
+        mindscape: 0,
+        potential: 0,
+        basic: 0,
+        dodge: 0,
+        special: 0,
+        assist: 0,
+        chain: 0,
+        core: 6,
+      }),
+      // Enough for the sets that ask for a minimum of a stat
+      ownBuff.initial.crit_.add(1),
+      ownBuff.initial.anomMas.add(500),
+      ...discTagMapNodeEntries({}, { [set]: count })
+    ),
+    ...settings.map(({ name, max }) =>
+      conditionalEntries(set, wearer, null)(name, max ?? 1)
+    ),
+  ]).withTag({ src: wearer, dst: wearer })
 }
 
 /** The rows that name a bonus in a list are not bonuses themselves */

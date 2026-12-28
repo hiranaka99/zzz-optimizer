@@ -39,8 +39,7 @@ export class DebugCalculator extends BaseCalculator<DebugMeta> {
     tagStr: TagStr = tagString,
     filter: Predicate = () => true
   ) {
-    super(calc.cache.keys)
-    this.nodes = calc.nodes
+    super(calc.cache.keys, calc.nodes)
     this.tagStr = tagStr
     this.filter = filter
     this.defaultAccu = (tag) => calc.defaultAccu(tag)

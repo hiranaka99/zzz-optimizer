@@ -1,11 +1,10 @@
 import { objKeyMap } from '@genshin-optimizer/common/util'
-import { compileTagMapValues, read } from '@genshin-optimizer/pando/engine'
+import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey, MilestoneKey } from '@genshin-optimizer/zzz/consts'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { charTagMapNodeEntries, teamData, withMember } from '../..'
-import { Calculator } from '../../calculator'
-import { enableDebugValues, keys, values } from '..'
 import { contaminatedAttributes } from '../common/anomaly'
+import { testCalculator } from '../testCalculator'
 import { formulas } from '../testFormulas'
 import {
   conditionalEntries,
@@ -15,8 +14,6 @@ import {
   ownBuff,
   type TagMapNodeEntries,
 } from '../util'
-
-enableDebugValues()
 
 export type CritMode = 'avg' | 'nonCrit' | 'crit' | 'doubleCrit'
 
@@ -126,7 +123,7 @@ export function squadCalculator(
     ...target,
     ...extra,
   ]
-  return new Calculator(keys, values, compileTagMapValues(keys, data))
+  return testCalculator(data)
 }
 
 /**

@@ -137,7 +137,7 @@ export function indexFormulas(
   ) => number
 ) {
   const keys = TagMapKeys.forSnapshot(snapshot)
-  const index = TagMapSubsetValues.fromEntries(keys, entries, base, order)
+  const index = new TagMapSubsetValues(keys, entries, base, order)
   const inherited = base && statNames.get(base)
   if (base && !inherited) return index
   let added: Set<number> | undefined

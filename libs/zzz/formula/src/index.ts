@@ -4,11 +4,7 @@ import type {
   ReRead,
   TagMapEntries,
 } from '@genshin-optimizer/pando/engine'
-import {
-  compileTagMapValues,
-  constant,
-  TagMapSubset,
-} from '@genshin-optimizer/pando/engine'
+import { constant, TagMapSubset } from '@genshin-optimizer/pando/engine'
 import {
   type BangbooKey,
   type CharacterKey,
@@ -201,5 +197,5 @@ export function createTagMap<V>(values: Array<{ tag: Tag; value: V }>) {
   // declares. An unregistered name would be filed as if the tag had none.
   for (const { tag } of values) if (tag.name) usedNames.add(tag.name)
   const keys = compileKeys(compiledSheets().keys)
-  return new TagMapSubset(keys, compileTagMapValues(keys, values))
+  return new TagMapSubset(keys, values)
 }

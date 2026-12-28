@@ -1,22 +1,12 @@
-import {
-  mergeTagMapValues,
-  TagMapKeys,
-  TagMapSubset,
-  TagMapSubsetValues,
-} from './'
-import type {
-  RawTagMapKeys,
-  RawTagMapValues,
-  TagMapEntries,
-} from './compilation'
-import { compileTagMapKeys, compileTagMapValues } from './compilation'
+import { TagMapKeys, TagMapSubset, TagMapSubsetValues } from './'
+import { compileTagMapKeys } from './compilation'
 
 function tagList(category: string, n: number) {
   return { category, values: new Set([...Array(n)].map((_, i) => `val${i}`)) }
 }
 
 describe('TagMapValues', () => {
-  it('inserts ordered sheets and team entries like a merged compiled map', () => {
+  it('inserts ordered sheets and team entries in the same order as one batch', () => {
     const keys = new TagMapKeys(
       compileTagMapKeys([
         { ...tagList('sheet', 2), bits: 31 },
@@ -26,6 +16,7 @@ describe('TagMapValues', () => {
       ])
     )
     const early = [
+      { tag: { flag: 'val0', sheet: 'val0' }, value: 8 },
       { tag: { flag: 'val0' }, value: 1 },
       { tag: {}, value: 2 },
       { tag: { sheet: 'val1', member: 'val0' }, value: 3 },
@@ -38,43 +29,39 @@ describe('TagMapValues', () => {
       { tag: {}, value: 6 },
       { tag: { flag: 'val0' }, value: 7 },
     ]
-    const first = TagMapSubsetValues.fromEntries(keys, late)
-    const catalog = TagMapSubsetValues.fromEntries(
+    const first = new TagMapSubsetValues(keys, late)
+    const catalog = new TagMapSubsetValues(
       keys,
       early,
       first,
       (a, b) => a.value - b.value
     )
-    const direct = TagMapSubsetValues.fromEntries(keys, team, catalog)
-    const merged = new TagMapSubsetValues(
-      keys.tagLen,
-      mergeTagMapValues(
-        [early, late, team].map((entries) => compileTagMapValues(keys, entries))
-      )
-    )
+    const layered = new TagMapSubsetValues(keys, team, catalog)
+    const merged = new TagMapSubsetValues(keys, [...early, ...late, ...team])
     for (const sheet of [null, 'val0', 'val1'])
       for (const member of [null, 'val0', 'val1']) {
         const id = keys.get({ sheet, member, flag: 'val0' })
-        expect(direct.entries(id)).toEqual(merged.entries(id))
-        expect(direct.subset(id)).toEqual(merged.subset(id))
+        expect(layered.entries(id)).toEqual(merged.entries(id))
+        expect(layered.subset(id)).toEqual(merged.subset(id))
       }
+    // Wildcards and positive masks come first, then signed masks in insertion order.
+    expect(layered.subset(keys.get({ sheet: 'val0', flag: 'val0' }))).toEqual([
+      2, 4, 6, 5, 8, 1, 7,
+    ])
     expect(first.subset(keys.get({}))).toEqual([4])
     expect(catalog.subset(keys.get({}))).toEqual([2, 4])
   })
   it('ordered overlays keep duplicate entries in catalog order across many loads', () => {
     const keys = new TagMapKeys(compileTagMapKeys([tagList('sheet', 20)]))
-    const first = new TagMapSubsetValues<number>(
-      keys.tagLen,
-      compileTagMapValues(keys, [{ tag: {}, value: 20 }])
-    )
+    const first = new TagMapSubsetValues(keys, [{ tag: {}, value: 20 }])
     let catalog = first
     for (let i = 19; i >= 0; i--) {
       catalog = new TagMapSubsetValues(
-        keys.tagLen,
-        compileTagMapValues(keys, [
+        keys,
+        [
           { tag: {}, value: i },
           { tag: { sheet: `val${i}` }, value: i },
-        ]),
+        ],
         catalog,
         (a, b) => a.value - b.value
       )
@@ -95,22 +82,19 @@ describe('TagMapValues', () => {
         tagList('c', 2),
       ])
     )
-    const base = compileTagMapValues(keys, [
+    const base = [
       { tag: { a: 'val0', c: 'val0' }, value: 1 },
       { tag: { b: 'val0' }, value: 2 },
       { tag: { b: 'val1' }, value: 3 },
-    ])
-    const extra = compileTagMapValues(keys, [
+    ]
+    const extra = [
       { tag: { a: 'val0' }, value: 4 },
       { tag: { a: 'val0', c: 'val0' }, value: 5 },
       { tag: {}, value: 6 },
-    ])
-    const shared = new TagMapSubsetValues(keys.tagLen, base)
-    const layered = new TagMapSubsetValues(keys.tagLen, extra, shared)
-    const merged = new TagMapSubsetValues(
-      keys.tagLen,
-      mergeTagMapValues([base, extra])
-    )
+    ]
+    const shared = new TagMapSubsetValues(keys, base)
+    const layered = new TagMapSubsetValues(keys, extra, shared)
+    const merged = new TagMapSubsetValues(keys, [...base, ...extra])
     for (const a of [null, 'val0', 'val1'])
       for (const b of [null, 'val0', 'val1'])
         for (const c of [null, 'val0', 'val1']) {
@@ -123,29 +107,29 @@ describe('TagMapValues', () => {
     expect(shared.subset(id)).toEqual([1, 2])
   })
   it('can process simple queries', () => {
-    const { keys, values } = compileTagMapEntries([
-        { value: 1, tag: { cat1: 'val1', cat2: 'val1' } },
-        { value: 2, tag: { cat1: 'val2', cat2: 'val1' } },
-        { value: 3, tag: { cat1: 'val3', cat2: 'val1' } },
-        { value: 4, tag: { cat1: 'val1', cat2: 'val2' } },
-        { value: 5, tag: { cat1: 'val2', cat2: 'val2' } },
-        { value: 6, tag: { cat1: 'val3', cat2: 'val2' } },
-      ]),
-      map = new TagMapSubset(keys, values)
+    const keys = compileTagMapKeys([tagList('cat1', 4), tagList('cat2', 3)])
+    const map = new TagMapSubset(keys, [
+      { value: 1, tag: { cat1: 'val1', cat2: 'val1' } },
+      { value: 2, tag: { cat1: 'val2', cat2: 'val1' } },
+      { value: 3, tag: { cat1: 'val3', cat2: 'val1' } },
+      { value: 4, tag: { cat1: 'val1', cat2: 'val2' } },
+      { value: 5, tag: { cat1: 'val2', cat2: 'val2' } },
+      { value: 6, tag: { cat1: 'val3', cat2: 'val2' } },
+    ])
 
-    expect(map.subset({}).sort()).toEqual([])
-    expect(map.subset({ cat1: 'val1' }).sort()).toEqual([])
-    expect(map.subset({ cat2: 'val2' }).sort()).toEqual([])
-    expect(map.subset({ cat1: 'val1', cat2: 'val2' }).sort()).toEqual([4])
+    expect(map.subset({})).toEqual([])
+    expect(map.subset({ cat1: 'val1' })).toEqual([])
+    expect(map.subset({ cat2: 'val2' })).toEqual([])
+    expect(map.subset({ cat1: 'val1', cat2: 'val2' })).toEqual([4])
   })
   it('can combine duplicate entries', () => {
-    const { keys, values } = compileTagMapEntries([
-        { value: 1, tag: { cat1: 'val1' } },
-        { value: 2, tag: { cat1: 'val1' } },
-      ]),
-      map = new TagMapSubset(keys, values)
+    const keys = compileTagMapKeys([tagList('cat1', 2)])
+    const map = new TagMapSubset(keys, [
+      { value: 1, tag: { cat1: 'val1' } },
+      { value: 2, tag: { cat1: 'val1' } },
+    ])
 
-    expect(map.subset({ cat1: 'val1' }).sort()).toEqual([1, 2])
+    expect(map.subset({ cat1: 'val1' })).toEqual([1, 2])
   })
   it('can support multiple-word lookup', () => {
     const keys = compileTagMapKeys([
@@ -153,36 +137,13 @@ describe('TagMapValues', () => {
       undefined,
       tagList('cat2', 16),
     ])
-    const values = compileTagMapValues(keys, [
-        { value: 1, tag: { cat1: 'val0' } },
-        { value: 2, tag: { cat1: 'val1', cat2: 'val0' } },
-      ]),
-      map = new TagMapSubset(keys, values)
+    const map = new TagMapSubset(keys, [
+      { value: 1, tag: { cat1: 'val0' } },
+      { value: 2, tag: { cat1: 'val1', cat2: 'val0' } },
+    ])
 
     expect(map.subset({ cat1: 'val0', cat2: 'val3' })).toEqual([1])
     expect(map.subset({ cat1: 'val1', cat2: 'val3' })).toEqual([])
     expect(map.subset({ cat1: 'val1', cat2: 'val0' })).toEqual([2])
   })
 })
-
-function compileTagMapEntries<V>(entries: TagMapEntries<V>): {
-  keys: RawTagMapKeys
-  values: RawTagMapValues<V>
-} {
-  const tags = new Map<string, Set<string>>()
-  for (const { tag } of entries) {
-    for (const [cat, val] of Object.entries(tag)) {
-      if (val == null) continue
-      if (!tags.has(cat)) tags.set(cat, new Set())
-      tags.get(cat)!.add(val)
-    }
-  }
-  const keys = compileTagMapKeys(
-    [...tags].map(([category, val]) => ({
-      category,
-      values: new Set([...val]),
-    }))
-  )
-  const values = compileTagMapValues(new TagMapKeys(keys), entries)
-  return { keys, values }
-}

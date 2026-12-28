@@ -1,4 +1,4 @@
-import type { RawTagMapKeys, RawTagMapValues } from './compilation'
+import type { RawTagMapKeys, TagMapEntries } from './compilation'
 import { TagMapKeys } from './keys'
 import { TagMapSubsetValues } from './subset'
 import type { Tag } from './type'
@@ -14,9 +14,9 @@ export class TagMapSubset<V> {
   keys: TagMapKeys
   values: TagMapSubsetValues<V>
 
-  constructor(keys: RawTagMapKeys, values: RawTagMapValues<V>) {
+  constructor(keys: RawTagMapKeys, values: TagMapEntries<V>) {
     this.keys = TagMapKeys.forSnapshot(keys)
-    this.values = new TagMapSubsetValues(keys.tagLen, values)
+    this.values = new TagMapSubsetValues(this.keys, values)
   }
 
   subset(tag: Tag): V[] {

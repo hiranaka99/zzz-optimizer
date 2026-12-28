@@ -1,4 +1,4 @@
-import { compileTagMapKeys, compileTagMapValues } from '../tag'
+import { compileTagMapKeys, TagMapSubsetValues } from '../tag'
 import { addCustomOperation } from '../util'
 import { Calculator } from './calc'
 import {
@@ -66,7 +66,7 @@ describe('optimization', () => {
     ])
     const calc = new Calculator(
       keys,
-      compileTagMapValues<NumTagFree>(keys, [
+      new TagMapSubsetValues<NumTagFree>(keys, [
         { tag, value: read0 },
         { tag, value: constant(3) },
       ])

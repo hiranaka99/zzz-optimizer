@@ -1,8 +1,4 @@
-import {
-  compileTagMapKeys,
-  compileTagMapValues,
-  TagMapSubsetValues,
-} from '../tag'
+import { compileTagMapKeys, TagMapSubsetValues } from '../tag'
 import { type CalcResult, Calculator } from './calc'
 import {
   cmpGE,
@@ -36,7 +32,7 @@ describe('Calculator', () => {
       ])
       const calc = new Calculator(
         keys,
-        compileTagMapValues(keys, [
+        new TagMapSubsetValues(keys, [
           { tag: { cat1: 'val1' }, value: constant(3) },
           { tag: { cat2: 'val1' }, value: constant(4) },
         ])
@@ -48,17 +44,6 @@ describe('Calculator', () => {
       expect(calc.gather(context)).toEqual([])
       expect(calc.withTag(context).compute(query).val).toBe(3)
     }
-  })
-  it('uses a published subset index directly and isolates team overrides', () => {
-    const tag = { cat1: 'val1' }
-    const compile = (n: number) =>
-      compileTagMapValues(keys, [{ tag, value: constant(n) }])
-    const index = new TagMapSubsetValues(keys.tagLen, compile(3))
-    const catalog = new Calculator(keys, index)
-    const team = new Calculator(keys, index, compile(4))
-    expect(team.compute(read(tag, 'sum')).val).toBe(7)
-    expect(catalog.nodes).toBe(index)
-    expect(catalog.compute(read(tag, 'sum')).val).toBe(3)
   })
   it('passes only the selected branch to metadata and keeps arithmetic identities', () => {
     type Operand = CalcResult<number | string, unknown[]>
@@ -93,13 +78,13 @@ describe('Calculator', () => {
   })
   it('shares a compiled catalog while isolating team entries and results', () => {
     const tag = { cat1: 'val1' }
-    const catalog = compileTagMapValues(keys, [{ tag, value: constant(5) }])
+    const entries = (n: number) => [{ tag, value: constant(n) }]
+    const catalog = new TagMapSubsetValues(keys, entries(5))
     const base = new Calculator(keys, catalog)
     const team = (value: number) =>
       new Calculator(
         keys,
-        catalog,
-        compileTagMapValues(keys, [{ tag, value: constant(value) }])
+        new TagMapSubsetValues(keys, entries(value), catalog)
       )
     const first = team(3)
     const second = team(7)
@@ -107,14 +92,15 @@ describe('Calculator', () => {
     expect(first.compute(query).val).toBe(8)
     expect(second.compute(query).val).toBe(12)
     expect(base.compute(query).val).toBe(5)
+    expect(base.nodes).toBe(catalog)
     expect(new Calculator(keys, catalog).nodes).toBe(base.nodes)
-    const updated = compileTagMapValues(keys, [{ tag, value: constant(9) }])
+    const updated = new TagMapSubsetValues(keys, entries(9))
     expect(new Calculator(keys, updated).compute(query).val).toBe(9)
   })
   it('can process queries matching multiple entries', () => {
     const calc = new Calculator(
       keys,
-      compileTagMapValues(keys, [
+      new TagMapSubsetValues(keys, [
         { tag: { cat1: 'val1', cat2: 'val1' }, value: constant(3) },
         {
           tag: { cat1: 'val1', cat2: 'val1', cat3: 'val2' },
@@ -134,7 +120,7 @@ describe('Calculator', () => {
   it('can differentiate between under- and overspecified tags', () => {
     const calc = new Calculator(
       keys,
-      compileTagMapValues(keys, [
+      new TagMapSubsetValues(keys, [
         { tag: { cat1: 'val1' }, value: constant(3) },
         {
           tag: { cat1: 'val1', cat2: 'val1', cat3: 'val2' },
@@ -158,7 +144,7 @@ describe('Calculator', () => {
         constructor(readonly team: { stats: number[] }) {
           super(
             keys,
-            compileTagMapValues(keys, [
+            new TagMapSubsetValues(keys, [
               { tag: { cat1: 'val1' }, value: constant(team.stats[0]) },
             ])
           )

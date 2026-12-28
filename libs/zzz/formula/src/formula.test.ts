@@ -1,5 +1,5 @@
 import { fail } from 'node:assert'
-import { compileTagMapValues, read } from '@genshin-optimizer/pando/engine'
+import { read } from '@genshin-optimizer/pando/engine'
 import {
   allCharacterKeys,
   allDiscSetKeys,
@@ -17,8 +17,8 @@ import {
   wengineTagMapNodeEntries,
   withMember,
 } from '.'
-import { Calculator } from './calculator'
-import { data, enableDebugValues, keys, values } from './data'
+import { data } from './data'
+import { testCalculator as calculator } from './data/testCalculator'
 import {
   conditionalEntries,
   convert,
@@ -39,7 +39,6 @@ import {
 } from './data/util'
 import { enemyMeta, Vivian } from './meta'
 
-enableDebugValues()
 describe('read test', () => {
   it('Throws an error when trying to add to dmg_ without modifier', () => {
     expect(() => ownBuff.final.dmg_.add(1)).toThrowError('dmg_')
@@ -74,10 +73,6 @@ function agent(
     }),
     ...entries
   )
-}
-
-function calculator(entries: TagMapNodeEntries) {
-  return new Calculator(keys, values, compileTagMapValues(keys, entries))
 }
 
 const anby = convert(ownTag, { et: 'own', src: 'Anby' })

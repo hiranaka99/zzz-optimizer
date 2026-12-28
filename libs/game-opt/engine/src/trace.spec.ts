@@ -1,12 +1,12 @@
 import type { AnyNode, ReRead } from '@genshin-optimizer/pando/engine'
 import {
   compileTagMapKeys,
-  compileTagMapValues,
   constant,
   max,
   min,
   prod,
   sum,
+  TagMapSubsetValues,
 } from '@genshin-optimizer/pando/engine'
 import { Calculator } from './calculator'
 import type { Tag, TagMapNodeEntries } from './read'
@@ -83,7 +83,7 @@ function calculator(...entries: TagMapNodeEntries<Tag>) {
         : ('sum' as const)
     }
   }
-  return new Sums(keys, compileTagMapValues<AnyNode | ReRead>(keys, all))
+  return new Sums(keys, new TagMapSubsetValues<AnyNode | ReRead>(keys, all))
 }
 
 /** The stat's value and sources, checked against the real calculation. */

@@ -1,14 +1,10 @@
-import { Calculator } from '@genshin-optimizer/game-opt/engine'
+import { Calculator, indexFormulas } from '@genshin-optimizer/game-opt/engine'
 import { CalcContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   FormulaTextContext,
   TagFieldDisplay,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import {
-  compileTagMapKeys,
-  compileTagMapValues,
-  constant,
-} from '@genshin-optimizer/pando/engine'
+import { compileTagMapKeys, constant } from '@genshin-optimizer/pando/engine'
 import {
   act,
   fireEvent,
@@ -198,7 +194,7 @@ it('reaches the debug view from the panel only with developer tools on', async (
 const keys = compileTagMapKeys([{ category: 'q', values: new Set(['atk']) }])
 const calc = new Calculator(
   keys,
-  compileTagMapValues(keys, [{ tag: { q: 'atk' }, value: constant(17) }])
+  indexFormulas(keys, [{ tag: { q: 'atk' }, value: constant(17) }])
 )
 
 it('builds the formula only when opened, and has no debug button without a debug view', async () => {

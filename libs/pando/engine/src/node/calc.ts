@@ -1,11 +1,6 @@
 import type { DebugCalculator } from '../debug'
-import type { DedupTag, RawTagMapKeys, RawTagMapValues, Tag } from '../tag'
-import {
-  DedupTags,
-  mergeTagMapValues,
-  TagMapKeys,
-  TagMapSubsetValues,
-} from '../tag'
+import type { DedupTag, RawTagMapKeys, Tag } from '../tag'
+import { DedupTags, TagMapKeys, TagMapSubsetValues } from '../tag'
 import {
   assertUnreachable,
   customOps,
@@ -52,37 +47,17 @@ function accumulate<M>(op: keyof typeof arithmetic, results: Result<M>[]) {
       return x[0]!.val / (x[0]!.val + x[1]!.val)
   }
 }
-type Catalog = RawTagMapValues<AnyNode | ReRead>
-const catalogs = new WeakMap<Catalog, TagMapSubsetValues<AnyNode | ReRead>>()
-
-function catalogIndex(tagLen: number, catalog: Catalog) {
-  let base = catalogs.get(catalog)
-  if (!base) {
-    base = new TagMapSubsetValues(tagLen, catalog)
-    catalogs.set(catalog, base)
-  }
-  return base
-}
 
 export class Calculator<M = any> {
-  nodes: TagMapSubsetValues<AnyNode | ReRead>
   cache: DedupTag<PreRead<M>>
   calc: DedupTag<this>
 
   /** Reuse an immutable catalog, including already indexed lazy sheets. */
   constructor(
     rawKeys: RawTagMapKeys,
-    catalog: Catalog | TagMapSubsetValues<AnyNode | ReRead> = {},
-    ...extras: Catalog[]
+    readonly nodes = new TagMapSubsetValues<AnyNode | ReRead>(rawKeys, [])
   ) {
     const keys = TagMapKeys.forSnapshot(rawKeys)
-    const base =
-      catalog instanceof TagMapSubsetValues
-        ? catalog
-        : catalogIndex(keys.tagLen, catalog)
-    this.nodes = extras.length
-      ? new TagMapSubsetValues(keys.tagLen, mergeTagMapValues(extras), base)
-      : base
     this.cache = new DedupTags(keys).at({})
     this.calc = new DedupTags(keys).at({})
     this.calc.val = this
