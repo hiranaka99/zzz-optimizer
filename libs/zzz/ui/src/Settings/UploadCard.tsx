@@ -34,14 +34,12 @@ import {
   CardContent,
   Divider,
   Grid,
-  styled,
   Tooltip,
   Typography,
 } from '@mui/material'
 import {
   Fragment,
   type ReactNode,
-  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -49,10 +47,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { replaceAfterCopying } from './SlotCopy'
-
-const InvisInput = styled('input')({ display: 'none' })
 
 function parseUpload(data: string): IZenlessObjectDescription | string {
   if (!data) return ''
@@ -77,6 +73,8 @@ export function UploadCard({
   const { databases } = useDatabaseContext()
   const database = databases[index]
   const { t } = useTranslation('page_settings')
+  const pasteId = useId()
+  const fileInput = useRef<HTMLInputElement>(null)
   const [paste, setPaste] = useState('')
   const [parsed, setParsed] = useState<IZenlessObjectDescription | string>('')
   const [filename, setFilename] = useState('')
@@ -107,12 +105,6 @@ export function UploadCard({
       return { errorMsg: 'uploadCard.error.unknown' }
     }
   }, [prepared, keepNotInImport, ignoreDups])
-  const reset = () => {
-    setParsed('')
-    setPaste('')
-    setFilename('')
-    onClose()
-  }
   const readFile = (file?: File) => {
     if (!file) return
     // A previous preview must not remain confirmable under the new filename.
@@ -143,110 +135,78 @@ export function UploadCard({
       }}
       sx={{ height: '100%' }}
     >
-      <CardContent sx={{ py: 1 }}>
-        <Trans t={t} i18nKey="uploadCard.title" />
-      </CardContent>
+      <CardContent sx={{ py: 1 }}>{t('uploadCard.title')}</CardContent>
       <CardContent>
         <Grid container spacing={2} sx={{ mb: 1 }}>
           <Grid>
-            <label htmlFor="icon-button-file">
-              <InvisInput
-                accept=".json"
-                id="icon-button-file"
-                type="file"
-                onChange={(e) => {
-                  readFile(e.target.files?.[0])
-                  e.target.value = '' // Allow selecting the same file again.
-                }}
-              />
-              <Button
-                component="span"
-                nativeButton={false}
-                color="info"
-                startIcon={<FileOpen />}
-              >
-                {t('uploadCard.buttons.open')}
-              </Button>
-            </label>
+            <input
+              ref={fileInput}
+              hidden
+              accept=".json"
+              type="file"
+              onChange={(e) => {
+                readFile(e.target.files?.[0])
+                e.target.value = '' // Allow selecting the same file again.
+              }}
+            />
+            <Button
+              onClick={() => fileInput.current?.click()}
+              color="info"
+              startIcon={<FileOpen />}
+            >
+              {t('uploadCard.buttons.open')}
+            </Button>
           </Grid>
-          <Grid
-            sx={{
-              flexGrow: 1,
-            }}
-          >
+          <Grid sx={{ flexGrow: 1 }}>
             <CardThemed sx={{ px: 2, py: 1 }}>
               <Typography>
                 {filename ? (
-                  <span>
-                    <TextSnippetIcon {...iconInlineProps} /> {filename}
-                  </span>
+                  <TextSnippetIcon {...iconInlineProps} />
                 ) : (
-                  <span>
-                    <ArrowBackIcon {...iconInlineProps} />{' '}
-                    <Trans t={t} i18nKey="uploadCard.hint" />
-                  </span>
-                )}
+                  <ArrowBackIcon {...iconInlineProps} />
+                )}{' '}
+                {filename || t('uploadCard.hint')}
               </Typography>
             </CardThemed>
           </Grid>
         </Grid>
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-          <Tooltip
-            title={
-              <Typography>
-                {ignoreDups
-                  ? t('uploadCard.tooltip.ignoreDup')
-                  : t('uploadCard.tooltip.detectDup')}
-              </Typography>
-            }
-            placement="top"
-            arrow
-          >
-            <Box sx={{ flexGrow: 1, flexBasis: '10em' }}>
-              <Button
-                fullWidth
-                disabled={!parsed}
-                color={ignoreDups ? 'primary' : 'success'}
-                onClick={() => setIgnoreDups(!ignoreDups)}
-                startIcon={ignoreDups ? <CheckBoxOutlineBlank /> : <CheckBox />}
-              >
-                {t('uploadCard.buttons.detectDups')}
-              </Button>
-            </Box>
-          </Tooltip>
-          <Tooltip
-            title={
-              <Typography>
-                {keepNotInImport
-                  ? t('uploadCard.tooltip.keepNotInImport')
-                  : ignoreDups
-                    ? t('uploadCard.tooltip.delNotInImportIgnoreDup')
-                    : t('uploadCard.tooltip.delNotInImport')}
-              </Typography>
-            }
-            placement="top"
-            arrow
-          >
-            <Box sx={{ flexGrow: 1, flexBasis: '10em' }}>
-              <Button
-                fullWidth
-                disabled={!parsed}
-                color={keepNotInImport ? 'primary' : 'success'}
-                onClick={() => setKeepNotInImport(!keepNotInImport)}
-                startIcon={
-                  keepNotInImport ? <CheckBoxOutlineBlank /> : <CheckBox />
-                }
-              >
-                {t('uploadCard.buttons.delNotInImport')}
-              </Button>
-            </Box>
-          </Tooltip>
+          <UploadOption
+            label={t('uploadCard.buttons.detectDups')}
+            tooltip={t(
+              ignoreDups
+                ? 'uploadCard.tooltip.ignoreDup'
+                : 'uploadCard.tooltip.detectDup'
+            )}
+            checked={!ignoreDups}
+            disabled={!parsed}
+            onClick={() => setIgnoreDups(!ignoreDups)}
+          />
+          <UploadOption
+            label={t('uploadCard.buttons.delNotInImport')}
+            tooltip={t(
+              keepNotInImport
+                ? 'uploadCard.tooltip.keepNotInImport'
+                : ignoreDups
+                  ? 'uploadCard.tooltip.delNotInImportIgnoreDup'
+                  : 'uploadCard.tooltip.delNotInImport'
+            )}
+            checked={!keepNotInImport}
+            disabled={!parsed}
+            onClick={() => setKeepNotInImport(!keepNotInImport)}
+          />
         </Box>
-        <Typography gutterBottom variant="caption">
-          <Trans t={t} i18nKey="uploadCard.hintPaste" />
+        <Typography
+          component="label"
+          htmlFor={pasteId}
+          gutterBottom
+          variant="caption"
+        >
+          {t('uploadCard.hintPaste')}
         </Typography>
         <Box
           component="textarea"
+          id={pasteId}
           sx={{
             width: '100%',
             fontFamily: 'monospace',
@@ -271,9 +231,45 @@ export function UploadCard({
         parsed={parsed}
         keepNotInImport={keepNotInImport}
         ignoreDups={ignoreDups}
-        reset={reset}
+        onClose={onClose}
       />
     </CardThemed>
+  )
+}
+
+function UploadOption({
+  label,
+  tooltip,
+  checked,
+  disabled,
+  onClick,
+}: {
+  label: string
+  tooltip: string
+  checked: boolean
+  disabled: boolean
+  onClick: () => void
+}) {
+  const descriptionId = useId()
+  return (
+    <Tooltip title={<Typography>{tooltip}</Typography>} placement="top" arrow>
+      <Box sx={{ flexGrow: 1, flexBasis: '10em' }}>
+        <Button
+          fullWidth
+          disabled={disabled}
+          aria-pressed={checked}
+          aria-describedby={descriptionId}
+          color={checked ? 'success' : 'primary'}
+          onClick={onClick}
+          startIcon={checked ? <CheckBox /> : <CheckBoxOutlineBlank />}
+        >
+          {label}
+        </Button>
+        <span hidden id={descriptionId}>
+          {tooltip}
+        </span>
+      </Box>
+    </Tooltip>
   )
 }
 
@@ -289,75 +285,46 @@ function ZOODUploadInfo({
     <CardThemed sx={{ borderRadius: '12px' }}>
       <CardContent sx={{ py: 1 }}>
         <Typography>
-          <StorageIcon {...iconInlineProps} />{' '}
-          <Trans t={t} i18nKey="uploadCard.dbSource" />
+          <StorageIcon {...iconInlineProps} /> {t('uploadCard.dbSource')}
           <strong> {source}</strong>
         </Typography>
       </CardContent>
       <Divider />
       <CardContent>
-        <Grid container spacing={2}>
-          <Grid container spacing={2}>
-            <Grid
-              sx={{
-                flexGrow: 1,
-              }}
-            >
-              <MergeResult
-                result={discs}
-                dbTotal={importedDatabase.discs.size}
-                type="discs"
-              />
-            </Grid>
-            <Grid
-              sx={{
-                flexGrow: 1,
-              }}
-            >
-              <MergeResult
-                result={wengines}
-                dbTotal={importedDatabase.wengines.size}
-                type="wengines"
-              />
-            </Grid>
-            <Grid
-              sx={{
-                flexGrow: 1,
-              }}
-            >
-              <MergeResult
-                result={characters}
-                dbTotal={importedDatabase.chars.size}
-                type="chars"
-              />
-            </Grid>
-            <Grid
-              sx={{
-                flexGrow: 1,
-              }}
-            >
-              <SquadResult
-                result={squads}
-                dbTotal={importedDatabase.teams.size}
-              />
-            </Grid>
-          </Grid>
-        </Grid>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+          <MergeResult
+            result={discs}
+            dbTotal={importedDatabase.discs.size}
+            type="discs"
+          />
+          <MergeResult
+            result={wengines}
+            dbTotal={importedDatabase.wengines.size}
+            type="wengines"
+          />
+          <MergeResult
+            result={characters}
+            dbTotal={importedDatabase.chars.size}
+            type="chars"
+          />
+          <SquadResult result={squads} dbTotal={importedDatabase.teams.size} />
+        </Box>
       </CardContent>
     </CardThemed>
   )
 }
 
 const maxNameLength = 60
+const fileListSx = {
+  my: 1,
+  pl: 3,
+  maxHeight: '15em',
+  overflowY: 'auto',
+  overflowWrap: 'anywhere',
+}
 
 /** Lists why rows were rejected. Rows with the same reasons share a line. */
-function Reasons({
-  reasons,
-  ...labels
-}: {
-  reasons: RejectReason[][]
-  'aria-label': string
-}) {
+function Reasons({ reasons }: { reasons: RejectReason[][] }) {
   const { t } = useTranslation('page_settings')
   const lines = useMemo(() => {
     const lines = new Map<string, { row: RejectReason[]; count: number }>()
@@ -372,14 +339,8 @@ function Reasons({
   return (
     <Box
       component="ul"
-      {...labels}
-      sx={{
-        my: 1,
-        pl: 3,
-        maxHeight: '15em',
-        overflowY: 'auto',
-        overflowWrap: 'anywhere',
-      }}
+      aria-label={t('uploadCard.rejected.reasons')}
+      sx={fileListSx}
     >
       {lines.map(([key, { row, count }]) => (
         <Typography component="li" key={key}>
@@ -425,23 +386,38 @@ const sectionIcons: Record<SectionType, ReactNode> = {
 /** One kind of record in the upload preview, with how many the file has. */
 function PreviewSection({
   type,
-  total,
+  result,
   children,
 }: {
   type: SectionType
-  total: number
+  result: ImportResultCounter<unknown> | SquadImportResult
   children: ReactNode
 }) {
   const { t } = useTranslation('page_settings')
+  const titleId = useId()
+  const total = result.import
   return (
-    <CardThemed bgt="light" sx={{ borderRadius: '12px' }}>
+    <CardThemed
+      role="region"
+      aria-labelledby={titleId}
+      bgt="light"
+      sx={{ borderRadius: '12px', flexGrow: 1, minWidth: 0 }}
+    >
       <CardContent sx={{ py: 1 }}>
-        <Typography>
+        <Typography id={titleId}>
           {sectionIcons[type]} {t(`count.${type}`)} {total}
         </Typography>
       </CardContent>
       <Divider />
-      <CardContent>{children}</CardContent>
+      <CardContent>
+        <CountRow label="new" count={result.new.length} total={total} />
+        <CountRow
+          label="unchanged"
+          count={result.unchanged.length}
+          total={total}
+        />
+        {children}
+      </CardContent>
     </CardThemed>
   )
 }
@@ -491,13 +467,7 @@ function MergeResult({
   // Agents take their values from the file, even lower ones, and always stay.
   const isAgents = type === 'chars'
   return (
-    <PreviewSection type={type} total={total}>
-      <CountRow label="new" count={result.new.length} total={total} />
-      <CountRow
-        label="unchanged"
-        count={result.unchanged.length}
-        total={total}
-      />
+    <PreviewSection type={type} result={result}>
       {isAgents ? (
         <CountRow label="updated" count={result.update.length} total={total} />
       ) : (
@@ -534,12 +504,10 @@ function MergeResult({
             total={total}
             color="error.main"
           />
-          <Reasons
-            reasons={result.invalidReasons}
-            aria-label={t('uploadCard.rejected.reasons')}
-          />
+          <Reasons reasons={result.invalidReasons} />
           <Box
             component="textarea"
+            aria-label={t('count.invalid')}
             sx={{
               width: '100%',
               fontFamily: 'monospace',
@@ -572,16 +540,19 @@ function SquadResult({
   const { t } = useTranslation(['page_settings', 'charNames_gen'])
   const omittedId = useId()
   const total = result.import
-  const names = (keys: CharacterKey[]) =>
-    keys.map((key) => t(`charNames_gen:${key}`)).join(', ')
+  function agents(label: string, keys: CharacterKey[], warn = true) {
+    if (!keys.length) return null
+    return (
+      <Typography sx={{ color: warn ? 'warning.main' : undefined }}>
+        {label}{' '}
+        <strong>
+          {keys.map((key) => t(`charNames_gen:${key}`)).join(', ')}
+        </strong>
+      </Typography>
+    )
+  }
   return (
-    <PreviewSection type="squads" total={total}>
-      <CountRow label="new" count={result.new.length} total={total} />
-      <CountRow
-        label="unchanged"
-        count={result.unchanged.length}
-        total={total}
-      />
+    <PreviewSection type="squads" result={result}>
       <CountRow
         label="replaced"
         count={result.replaced.length}
@@ -599,46 +570,16 @@ function SquadResult({
         <CountRow label="notInImportKept" count={result.notInImport} />
       )}
       <MergedTotal before={result.beforeMerge} after={dbTotal} />
-      {!!result.replaced.length && (
-        <Typography sx={{ color: 'warning.main' }}>
-          {t('uploadCard.replacedSquads')}{' '}
-          <strong>{names(result.replaced)}</strong>
-        </Typography>
-      )}
-      {!!result.replacedNotes.length && (
-        <Typography sx={{ color: 'warning.main' }}>
-          {t('uploadCard.replacedNotes')}{' '}
-          <strong>{names(result.replacedNotes)}</strong>
-        </Typography>
-      )}
-      {!!result.keepGearOn.length && (
-        <Typography>
-          {t('uploadCard.keepGearOn')}{' '}
-          <strong>{names(result.keepGearOn)}</strong>
-        </Typography>
-      )}
-      {!!result.keepGearOff.length && (
-        <Typography sx={{ color: 'warning.main' }}>
-          {t('uploadCard.keepGearOff')}{' '}
-          <strong>{names(result.keepGearOff)}</strong>
-        </Typography>
-      )}
+      {agents(t('uploadCard.replacedSquads'), result.replaced)}
+      {agents(t('uploadCard.replacedNotes'), result.replacedNotes)}
+      {agents(t('uploadCard.keepGearOn'), result.keepGearOn, false)}
+      {agents(t('uploadCard.keepGearOff'), result.keepGearOff)}
       {!!result.omittedTeammates.length && (
         <div>
           <Typography id={omittedId} sx={{ color: 'warning.main' }}>
             {t('uploadCard.omittedTeammates')}
           </Typography>
-          <Box
-            component="ul"
-            aria-labelledby={omittedId}
-            sx={{
-              my: 1,
-              pl: 3,
-              maxHeight: '15em',
-              overflowY: 'auto',
-              overflowWrap: 'anywhere',
-            }}
-          >
+          <Box component="ul" aria-labelledby={omittedId} sx={fileListSx}>
             {result.omittedTeammates.map(({ agent, teammates }) => (
               <Typography component="li" key={agent}>
                 <strong>{t(`charNames_gen:${agent}`)}</strong>
@@ -671,14 +612,14 @@ function ZOUploadAction({
   parsed,
   keepNotInImport,
   ignoreDups,
-  reset,
+  onClose,
 }: {
   index: number
   importedDatabase?: ZzzDatabase
   parsed: IZenlessObjectDescription | string
   keepNotInImport: boolean
   ignoreDups: boolean
-  reset: () => void
+  onClose: () => void
 }) {
   const {
     databases,
@@ -712,8 +653,8 @@ function ZOUploadAction({
   useLayoutEffect(() => {
     if (!locked || status === 'refused') return
     if (pending.current) pending.current.endedBy ??= 'liveImport'
-    reset()
-  }, [locked, reset, status])
+    onClose()
+  }, [locked, onClose, status])
   // Report once the reloaded database and its preview are on screen.
   useEffect(() => {
     if (status !== 'refused') return
@@ -721,11 +662,11 @@ function ZOUploadAction({
     if (isOutdated()) return
     // The save can notice Live Import before this page hears of it.
     if (locked || (accountId && active.liveImportEnabled())) {
-      reset()
+      onClose()
       alert(t('uploadCard.error.liveImport'))
     } else alert(t('uploadCard.error.databaseChanged'))
-  }, [accountId, active, locked, reset, status, t])
-  const replaceDB = useCallback(async () => {
+  }, [accountId, active, locked, onClose, status, t])
+  async function replaceDB() {
     if (!importedDatabase) return
     const controller = new AbortController()
     const { signal } = controller
@@ -746,7 +687,7 @@ function ZOUploadAction({
       )
       if (saved) {
         setDatabase(index, importedDatabase)
-        reset()
+        onClose()
       } else refused = saved === false
     } catch {
       refused = signal.aborted || isOutdated()
@@ -762,16 +703,7 @@ function ZOUploadAction({
     // The dialog has already closed.
     if (refused && upload.endedBy === 'liveImport')
       alert(t('uploadCard.error.liveImport'))
-  }, [
-    active,
-    database,
-    index,
-    importedDatabase,
-    reloadDatabases,
-    reset,
-    setDatabase,
-    t,
-  ])
+  }
 
   return (
     <>
@@ -783,7 +715,7 @@ function ZOUploadAction({
           onClick={replaceDB}
           startIcon={<UploadFileIcon />}
         >
-          <Trans t={t} i18nKey="uploadCard.replaceDatabase" />
+          {t('uploadCard.replaceDatabase')}
         </Button>
       </CardContent>
     </>

@@ -84,14 +84,17 @@ it('confirms an upload without rewriting unchanged equipment or repeating its ba
   fireEvent.click(screen.getAllByText('Upload')[0])
   const dialog = await screen.findByRole('dialog', { name: 'Database Upload' })
   expect(dialog.getAttribute('aria-modal')).toBe('true')
-  fireEvent.change(within(dialog).getByRole('textbox'), {
-    target: {
-      value: JSON.stringify({
-        ...db.exportZOOD(),
-        dbMeta: { name: 'Updated slot' },
-      }),
-    },
-  })
+  fireEvent.change(
+    within(dialog).getByRole('textbox', { name: /paste your data/i }),
+    {
+      target: {
+        value: JSON.stringify({
+          ...db.exportZOOD(),
+          dbMeta: { name: 'Updated slot' },
+        }),
+      },
+    }
+  )
   const button = screen.getByText('Update Database').closest('button')!
   const writes = vi.spyOn(Storage.prototype, 'setItem')
   const removals = vi.spyOn(Storage.prototype, 'removeItem')
@@ -139,9 +142,14 @@ it('previews large file uploads without placing the file in the paste box', asyn
     ],
     'large.json'
   )
-  fireEvent.change(document.querySelector('input[type=file]')!, {
-    target: { files: [file] },
-  })
+  const picker = document.querySelector<HTMLInputElement>('input[type=file]')!
+  const opened = vi.fn()
+  picker.addEventListener('click', opened)
+  const openButton = screen.getByRole('button', { name: 'Open' })
+  expect(openButton).toBeInstanceOf(HTMLButtonElement)
+  fireEvent.click(openButton)
+  expect(opened).toHaveBeenCalledOnce()
+  fireEvent.change(picker, { target: { files: [file] } })
   expect(await screen.findByText('File preview')).toBeTruthy()
   const paste = screen.getByRole<HTMLTextAreaElement>('textbox')
   expect(paste.value.length).toBe(0)
@@ -166,6 +174,17 @@ it('previews large file uploads without placing the file in the paste box', asyn
   expect(await screen.findByText('Edited')).toBeTruthy()
   expect(confirm.disabled).toBe(false)
   expect(screen.queryByText('large.json')).toBeNull()
+
+  fireEvent.keyDown(paste, { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.click(screen.getAllByText('Upload')[0])
+  expect((await screen.findByRole<HTMLTextAreaElement>('textbox')).value).toBe(
+    ''
+  )
+  expect(screen.queryByText('Edited')).toBeNull()
+  expect(screen.getByText('Update Database').closest('button')!.disabled).toBe(
+    true
+  )
 })
 
 it('downloads a multi-megabyte JSON Blob and restores every disc', async () => {
@@ -421,7 +440,9 @@ it('counts rejected discs in the upload preview, names what is unknown and warns
     'Entry could not be read',
   ])
   expect(errors).not.toHaveBeenCalled()
-  const rows = screen.getAllByRole<HTMLTextAreaElement>('textbox')[1]
+  const rows = within(
+    screen.getByRole('region', { name: 'Discs: 14' })
+  ).getByRole<HTMLTextAreaElement>('textbox', { name: 'Invalid:' })
   expect(rows.disabled).toBe(true)
   expect(rows.value).toContain(`"setKey": "${'x'.repeat(60)}…"`)
   expect(screen.getByText('Removed:').textContent).toBe('Removed: 1')
@@ -434,13 +455,10 @@ it('counts rejected discs in the upload preview, names what is unknown and warns
   expect(screen.getByText(/^Invalid:/)).toBeTruthy()
 })
 
-/** The lines of a section of the upload preview, without its heading. */
 function previewSection(heading: string) {
-  const card = screen
-    .getAllByText(heading, { exact: false, selector: 'p' })
-    .map((title) => title.closest<HTMLElement>('.MuiCard-root')!)
-    .find((card) => within(card).queryByText(/^Merged Total:/))!
-  // The heading starts with an icon.
+  const card = screen.getByRole('region', {
+    name: (name) => name.startsWith(heading),
+  })
   return Array.from(card.querySelectorAll('p'), (line) =>
     line.textContent?.trim()
   )
@@ -567,6 +585,7 @@ async function tooltip(button: HTMLElement) {
   const text = (await screen.findByRole('tooltip')).textContent
   fireEvent.mouseLeave(button)
   await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+  expect(screen.getByRole('button', { description: text! })).toBe(button)
   return text
 }
 
@@ -597,8 +616,14 @@ it('explains each combination of the options, and does that', async () => {
     discs: [disc],
     wengines: [{ ...engine, key: 'TheVault' }],
   })
-  const dups = screen.getByText('Detect Updates/Dupes')
-  const option = screen.getByText('Delete items not in import')
+  const dups = screen.getByRole('button', {
+    name: 'Detect Updates/Dupes',
+    pressed: true,
+  })
+  const option = screen.getByRole('button', {
+    name: 'Delete items not in import',
+    pressed: true,
+  })
   const replaces =
     'Squads, search settings, search results and notes in the import replace those of the same Agents. Other Agents keep theirs. Your saved builds stay, and those in the import are added.'
   const matching =
@@ -617,6 +642,7 @@ it('explains each combination of the options, and does that', async () => {
   expect([removed(), replaced()]).toEqual([2, true])
 
   fireEvent.click(dups)
+  expect(dups.getAttribute('aria-pressed')).toBe('false')
   expect(await tooltip(dups)).toBe(adding)
   expect(await tooltip(option)).toBe(
     `No discs or W-Engines will be deleted while Detect Updates/Dupes is off. ${replaces}`
@@ -624,6 +650,7 @@ it('explains each combination of the options, and does that', async () => {
   expect([removed(), replaced()]).toEqual([0, true])
 
   fireEvent.click(option)
+  expect(option.getAttribute('aria-pressed')).toBe('false')
   expect(await tooltip(dups)).toBe(adding)
   expect(await tooltip(option)).toBe(partial)
   expect([removed(), replaced()]).toEqual([0, false])
