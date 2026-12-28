@@ -10,6 +10,7 @@ import {
   isDamageRef,
   isGenericDmgInstName,
   listingJoinId,
+  lookupFormulaRef,
   STAT_SHEET,
   sameFormula,
 } from './formulaRef'
@@ -67,9 +68,9 @@ describe('FormulaRef catalog invariants', () => {
             damageType1: 'basic',
             damageType2: 'aftershock',
             attribute: 'fire',
-          }
+          } as const
           expect(validateFormulaRef(withOverlays)).toEqual(
-            validateFormulaRef(withOverlays, formulaCatalog)
+            lookupFormulaRef(withOverlays)?.ref
           )
           const tag = toTag(restored)
           expect(tag).toBeDefined()

@@ -188,19 +188,18 @@ export const conditionalRules = ${JSON.stringify(rules)} as const
 export const conditionalCatalog = ${JSON.stringify(conditionalCatalog)} as const
 `
   const catalog = compactCatalog(formulaCatalog)
-  const { sheets: _sheets, ...details } = catalog
   files[path.join(root, 'targetIndex.ts')] = `
 // WARNING: Generated file, do not modify
-import { expandTargetIndex } from '../targetIndex'
+import type { TargetIndex } from '../targetIndex'
 
-export const targetIndex = expandTargetIndex(${JSON.stringify(buildTargetIndex(catalog))})
+export const targetIndex: TargetIndex = ${JSON.stringify(buildTargetIndex(catalog))}
 `
   files[path.join(root, 'formulaCatalog.ts')] = `
 // WARNING: Generated file, do not modify
 import { expandCatalog } from '../compactCatalog'
 import { targetIndex } from './targetIndex'
 
-export const formulaCatalog = expandCatalog({ ...${JSON.stringify(details)}, sheets: targetIndex.sheets })
+export const formulaCatalog = expandCatalog({ templates: ${JSON.stringify(catalog.templates)}, sheets: targetIndex.sheets })
 `
   await formatAndWriteFiles(files)
 
