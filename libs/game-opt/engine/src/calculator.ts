@@ -361,7 +361,7 @@ export class Calculator<
     let tracer = traceCalculators.get(this.nodes)
     if (!tracer) {
       tracer = new TraceCalculator(this, {
-        defaultAccu: (tag) => this.defaultAccu(tag as Tag_),
+        defaultAccu: (tag) => this.defaultAccu(tag),
         gatherCache: (cache) => this.gatherCache(cache),
         isSourceSheet: (sheet) => !gatheringSheets.has(sheet),
       })

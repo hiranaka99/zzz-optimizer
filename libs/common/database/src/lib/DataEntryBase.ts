@@ -79,11 +79,7 @@ export class DataEntryBase<
       value = valueOrFunc(old) ?? old
     } else value = valueOrFunc
     const validated = this.validate({ ...old, ...value })
-    if (!validated) {
-      this.trigger('invalid', value)
-      return false
-    }
-    const cached = this.toCache(validated)
+    const cached = validated && this.toCache(validated)
     if (!cached) {
       this.trigger('invalid', value)
       return false
@@ -99,9 +95,7 @@ export class DataEntryBase<
   }
   clear() {
     const data = this.toCache(this.init(this.database))
-    if (!data) return
-    this.data = data
-    this.setCached(this.data)
+    if (data) this.setCached(data)
   }
   saveStorage() {
     this.database.storage.set(this.toStorageKey(), this.deCache(this.data))

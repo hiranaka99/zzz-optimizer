@@ -62,7 +62,9 @@ export interface Progress {
   best?: number // value of the best build so far
 }
 
-export function buildCount<V>(candidates: readonly (readonly V[])[]): number {
+export function buildCount(
+  candidates: readonly (readonly unknown[])[]
+): number {
   return candidates.reduce((num, cnds) => num * cnds.length, 1)
 }
 

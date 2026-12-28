@@ -154,21 +154,15 @@ export function setReader<Tag_ extends Tag>(reader_: Read<Tag_>) {
 export const usedNames = new Set<string>()
 export const usedQ = new Set('_')
 
-export function tag<Tag_ extends Tag>(
-  v: number | NumNode,
-  tag: Tag_
-): TagOverride<NumNode>
-export function tag<Tag_ extends Tag>(
-  v: string | StrNode,
-  tag: Tag_
-): TagOverride<StrNode>
-export function tag<Tag_ extends Tag>(
+export function tag(v: number | NumNode, tag: Tag): TagOverride<NumNode>
+export function tag(v: string | StrNode, tag: Tag): TagOverride<StrNode>
+export function tag(
   v: number | string | AnyNode,
-  tag: Tag_
+  tag: Tag
 ): TagOverride<AnyNode>
-export function tag<Tag_ extends Tag>(
+export function tag(
   v: number | string | AnyNode,
-  tag: Tag_
+  tag: Tag
 ): TagOverride<AnyNode> {
   return typeof v === 'object' && v.op === 'tag'
     ? baseTag(v.x[0], { ...v.tag, ...tag }) // Fold nested tag nodes

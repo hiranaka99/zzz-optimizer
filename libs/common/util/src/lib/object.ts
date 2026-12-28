@@ -1,32 +1,14 @@
-// crawl an object, calling a callback on every object that passes a validation function
-export function crawlObject<T, O>(
-  obj: Record<string, T> | T,
-  keys: string[] = [],
-  validate: (o: unknown, keys: string[]) => boolean,
+/** Visit matching values and their paths, descending only into unmatched objects. */
+export function crawlObject<O>(
+  obj: unknown,
+  keys: string[],
+  validate: (o: unknown, keys: string[]) => o is O,
   cb: (o: O, keys: string[]) => void
 ) {
-  if (validate(obj as T, keys)) cb(obj as O, keys)
-  else
-    obj &&
-      typeof obj === 'object' &&
-      Object.entries(obj).forEach(([key, val]) =>
-        crawlObject(val, [...keys, key], validate, cb)
-      )
-}
-
-// crawl an object, calling a callback on every object that passes a validation function
-export async function crawlObjectAsync<T, O>(
-  obj: Record<string, T> | T,
-  keys: string[] = [],
-  validate: (o: unknown, keys: string[]) => boolean,
-  cb: (o: O, keys: string[]) => Promise<void>
-) {
-  if (validate(obj as T, keys)) await cb(obj as O, keys)
-  else if (obj && typeof obj === 'object') {
-    for (const [key, val] of Object.entries(obj)) {
-      crawlObjectAsync(val, [...keys, key], validate, cb)
-    }
-  }
+  if (validate(obj, keys)) cb(obj, keys)
+  else if (obj && typeof obj === 'object')
+    for (const [key, val] of Object.entries(obj))
+      crawlObject(val, [...keys, key], validate, cb)
 }
 
 // assign a value to a nested object, creating the path if it doesn't exist yet. obj.[keys...] = value
@@ -119,15 +101,6 @@ export function objKeyValMap<K, K2 extends string | number, V>(
   return Object.fromEntries(items.map((t, i) => map(t, i))) as Record<K2, V>
 }
 
-export const getObjectKeysRecursive = (obj: unknown): string[] =>
-  typeof obj === 'object'
-    ? Object.values(obj as Record<string, unknown>)
-        .flatMap(getObjectKeysRecursive)
-        .concat(Object.keys(obj as Record<string, unknown>))
-    : typeof obj === 'string'
-      ? [obj]
-      : []
-
 export function deepFreeze<T>(obj: T, layers = 5): T {
   if (!layers || !obj || typeof obj !== 'object' || Object.isFrozen(obj))
     return obj
@@ -151,38 +124,16 @@ export class ObjNotMatchError extends Error {
   }
 }
 
-/**
- * Checks if an object has exactly the keys provided.
- * Narrows the object type using a type predicate on success.
- * Throws an error otherwise
- * @param obj Object to check
- * @param keys Exact keys to be present in the object
- */
 export function verifyObjKeys<K extends string, V>(
   obj: Partial<Record<K, V>>,
   keys: readonly K[]
 ): asserts obj is Record<K, V> {
-  const extraKeys = extraneousObjKeys(obj, keys)
-  const missingKeys = missingObjKeys(obj, keys)
-  if (extraKeys.length > 0 || missingKeys.length > 0) {
+  const actual: string[] = Object.keys(obj)
+  const expected: readonly string[] = keys
+  const extraKeys = actual.filter((key) => !expected.includes(key))
+  const missingKeys = expected.filter((key) => !actual.includes(key))
+  if (extraKeys.length || missingKeys.length)
     throw new ObjNotMatchError(extraKeys, missingKeys)
-  }
-}
-
-export function extraneousObjKeys<K extends string, V>(
-  obj: Partial<Record<K, V>>,
-  keys: readonly K[]
-) {
-  return Object.keys(obj).filter(
-    (k) => !(keys as readonly string[]).includes(k)
-  )
-}
-
-export function missingObjKeys<K extends string, V>(
-  obj: Partial<Record<K, V>>,
-  keys: readonly K[]
-) {
-  return keys.filter((k) => !(Object.keys(obj) as string[]).includes(k))
 }
 
 export function shallowCompareObj<T extends Record<string, any>>(

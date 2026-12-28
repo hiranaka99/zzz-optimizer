@@ -56,8 +56,8 @@ export function findHistogramRange(
   for (let i = 0; i < length; i++) {
     const maxed = histogram[i] > hMax
     if (!maxed) a = Number.NEGATIVE_INFINITY
-    else if (maxed && a < 0) a = i
-    else if (maxed && i - a >= window) break
+    else if (a < 0) a = i
+    else if (i - a >= window) break
   }
   if (a < 0) a = 0
 
@@ -65,8 +65,8 @@ export function findHistogramRange(
   for (let i = length - 1; i >= 0; i--) {
     const maxed = histogram[i] > hMax
     if (!maxed) b = Number.POSITIVE_INFINITY
-    else if (maxed && b > length - 1) b = i
-    else if (maxed && b - i >= window) break
+    else if (b > length - 1) b = i
+    else if (b - i >= window) break
   }
   if (b > length - 1) b = length - 1
   return [a, b]

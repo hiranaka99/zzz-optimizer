@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { histogramContAnalysis } from './processing'
+import { findHistogramRange, histogramContAnalysis } from './processing'
 
 it('keeps the longest border run per column and row inside inclusive scan bounds', () => {
   const rows = ['██·██', '·███·', '█·███', '██·██']
@@ -21,4 +21,9 @@ it('keeps the longest border run per column and row inside inclusive scan bounds
   expect(
     histogramContAnalysis(image, dark, light, false, [0.07, 0.93])
   ).toEqual(new Uint32Array([0, 3, 3, 2]))
+})
+
+it('skips short peaks on both sides and stops at the first sustained peaks', () => {
+  const bins = [10, 10, 7, 9, 9, 9, 0, 9, 9, 9, 7, 10, 10]
+  expect(findHistogramRange(bins, 0.7, 2)).toEqual([3, 9])
 })

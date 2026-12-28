@@ -13,18 +13,10 @@ import type {
 import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
-import type { SliderProps } from '@mui/material'
 import { Box, Button, MenuItem, Slider, Stack, Typography } from '@mui/material'
+import type { SliderOwnProps } from '@mui/material/Slider'
 import type { ReactNode } from 'react'
-import {
-  memo,
-  use,
-  useCallback,
-  useContext,
-  useId,
-  useMemo,
-  useState,
-} from 'react'
+import { memo, use, useContext, useId, useMemo, useState } from 'react'
 import {
   ConditionalValuesContext,
   type CondValue,
@@ -114,10 +106,6 @@ const ConditionalDisplay = memo(function ConditionalDisplay({
   const { header, fields } = conditional
   const { sheet, name } = conditional.metadata
   const setConditional = useContext(SetConditionalContext)
-  const setValue = useCallback(
-    (value: number) => setConditional(sheet, name, src, dst, value),
-    [setConditional, sheet, name, src, dst]
-  )
   const tag = useContext(TagContext)
   const newTag = useMemo(
     () => ({
@@ -133,7 +121,7 @@ const ConditionalDisplay = memo(function ConditionalDisplay({
       {!!header && <HeaderDisplay header={header} />}
       <ConditionalSelector
         conditional={conditional}
-        setValue={setValue}
+        setValue={(next) => setConditional(sheet, name, src, dst, next)}
         value={value}
       />
       {!!fields && (
@@ -279,7 +267,7 @@ function NumConditional({ conditional, setValue, value }: ConditionalProps) {
           },
         }}
         value={value}
-        onChange={(newVal) => setValue(newVal)}
+        onChange={setValue}
       />
     )
   const labelId = `${inputId}-label`
@@ -302,13 +290,13 @@ function NumConditional({ conditional, setValue, value }: ConditionalProps) {
         min={min}
         step={int_only ? 1 : 0.01}
         value={value}
-        onChangeCommitted={(_e, v) => setValue(v as number)}
+        onChangeCommitted={(_e, v) => setValue(v)}
         valueLabelDisplay="auto"
       />
     </Box>
   )
 }
-function CondSlider(props: Omit<SliderProps, 'onChange'>) {
+function CondSlider(props: Omit<SliderOwnProps<number>, 'onChange'>) {
   const [innerValue, setInnerValue] = useState(props.value)
 
   // Handle multiple sliders, currently only works in non strict mode
@@ -319,7 +307,7 @@ function CondSlider(props: Omit<SliderProps, 'onChange'>) {
   return (
     <Slider
       {...props}
-      onChange={(_e, v) => setInnerValue(v as number)}
+      onChange={(_e, v) => setInnerValue(v)}
       value={innerValue}
     />
   )

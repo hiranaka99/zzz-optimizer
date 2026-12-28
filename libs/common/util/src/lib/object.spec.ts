@@ -1,6 +1,5 @@
 import {
   crawlObject,
-  getObjectKeysRecursive,
   layeredAssignment,
   ObjNotMatchError,
   verifyObjKeys,
@@ -23,18 +22,6 @@ test('layeredAssignment', () => {
   const keys = ['a', 'b', 'c', 'd']
   const expected = { a: { b: { c: { d: 'test' } } } }
   expect(layeredAssignment(obj, keys, 'test')).toEqual(expected)
-})
-
-describe('getObjectKeysRecursive', () => {
-  test('should get keys', () => {
-    const obj = { a: { b: { c: 3 }, d: 'e' } }
-    expect(getObjectKeysRecursive(obj).sort()).toEqual(
-      ['a', 'b', 'c', 'd', 'e'].sort()
-    )
-  })
-  test('should handle string', () => {
-    expect(getObjectKeysRecursive('test').sort()).toEqual(['test'].sort())
-  })
 })
 
 describe('verifyObjKeys', () => {
