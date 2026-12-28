@@ -2,9 +2,8 @@ import type { Tag } from '@genshin-optimizer/game-opt/engine'
 import type { ReactNode } from 'react'
 
 export type FormulaText = {
-  name: ReactNode | undefined
+  name: ReactNode
   formula: ReactNode
-  sheet: string | undefined
   prec: number
 
   deps: FormulaText[]

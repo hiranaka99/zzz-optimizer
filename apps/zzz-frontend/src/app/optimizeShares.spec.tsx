@@ -407,7 +407,7 @@ it('names the target in its row and in older results, without outdating current 
     const field = dialog.getByRole<HTMLInputElement>('textbox', {
       name: 'Name (optional)',
     })
-    field.focus()
+    act(() => field.focus())
     fireEvent.change(field, { target: { value: name } })
     // Leaving the field saves it.
     fireEvent.blur(field)

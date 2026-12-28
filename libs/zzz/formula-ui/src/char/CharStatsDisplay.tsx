@@ -13,7 +13,6 @@ import {
   statHighlightSx,
   statOverlaySx,
 } from '@genshin-optimizer/zzz/ui/highlight'
-import { ListItem } from '@mui/material'
 import { memo, useCallback, useMemo } from 'react'
 import type { CatalogJoinedRow } from '../catalogListing'
 import { dimReadForDisplay } from '../catalogListing'
@@ -53,7 +52,7 @@ export function CharStatsDisplay() {
 
   return (
     <ZCard>
-      <FieldDisplayList sx={{ m: 0 }} bgt="normal">
+      <FieldDisplayList sx={{ m: 0 }}>
         <OptFormulaSections
           statRows={statRows}
           otherRows={otherRows}
@@ -143,47 +142,41 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
   )
 
   const sampleTag = displayed[0]?.tag
-  const tagQStatKey = sampleTag ? statKeyFromListingTag(sampleTag) : ''
   const fieldRefs = useMemo(
     () => displayed.map(({ dim, tag }) => ({ label: dimLabel(dim), ref: tag })),
     [displayed]
   )
 
-  const rowSx = useMemo(
-    () =>
-      tagQStatKey
-        ? {
-            ...statHighlightSx(tagQStatKey),
-            position: 'relative' as const,
-            '::after': {
-              content: '""',
-              position: 'absolute' as const,
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              ...statOverlaySx,
-            },
-          }
-        : undefined,
-    [tagQStatKey]
-  )
-
-  const field = useMemo(() => {
-    if (!sampleTag) return
-    const title = <TagTitle tag={sampleTag} />
-    return { title, fieldRef: sampleTag, fieldRefs }
-  }, [sampleTag, fieldRefs])
-  if (!field) return null
+  if (!sampleTag) return null
+  const tagQStatKey = statKeyFromListingTag(sampleTag)
+  const rowSx = tagQStatKey
+    ? {
+        ...statHighlightSx(tagQStatKey),
+        position: 'relative' as const,
+        '::after': {
+          content: '""',
+          position: 'absolute' as const,
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+          ...statOverlaySx,
+        },
+      }
+    : undefined
+  const field = {
+    title: <TagTitle tag={sampleTag} />,
+    fieldRef: sampleTag,
+    fieldRefs,
+  }
 
   if (displayed.length === 1) {
-    const { read } = displayed[0]!
+    const { read } = displayed[0]
     return (
       <TagFieldDisplay
         field={field}
         calcRead={read}
         showZero
-        component={ListItem}
         data-stat={tagQStatKey || undefined}
         rowSx={rowSx}
       />
@@ -195,7 +188,6 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
       field={field}
       getRead={getRead}
       showZero
-      component={ListItem}
       rowSx={rowSx}
       data-stat={tagQStatKey || undefined}
     />

@@ -1,16 +1,11 @@
 import { useStableValue } from '@genshin-optimizer/common/react-util'
 import { notEmpty, objKeyMap } from '@genshin-optimizer/common/util'
-import type {
-  CalcMeta,
-  Calculator,
-  Tag,
-} from '@genshin-optimizer/game-opt/engine'
+import type { CalcMeta, Tag } from '@genshin-optimizer/game-opt/engine'
 import { CalcContext } from '@genshin-optimizer/game-opt/formula-ui'
 import type {
   FormulaText,
   FormulaTextFunc,
   FullTagDisplayComponent,
-  TagDisplayComponent,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   ConditionalValuesContext,
@@ -20,7 +15,6 @@ import {
   NestedStatsContext,
   SheetStructureContext,
   StatSourceNameContext,
-  TagDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
@@ -65,7 +59,7 @@ import {
   squadInputs,
   squadSettings,
 } from '../agentCalculator'
-import { FullTagDisplay, StatSourceName, TagDisplay } from '../components'
+import { FullTagDisplay, StatSourceName } from '../components'
 import { formulaText } from '../formulaText'
 import { type TeamEntries, TeamEntriesContext } from '../hooks/useSetupOwner'
 import { nestedStats } from '../nestedStats'
@@ -151,7 +145,7 @@ export function BuildCalcProvider({
   // Buff discovery also needs the squad and gear, but never live field values.
   // biome-ignore lint/correctness/useExhaustiveDependencies: frame edits don't change this structure.
   const structure = useMemo(
-    () => calc as Calculator,
+    () => calc,
     [shared.members, shared.teammates, shared.squad.bangboo?.key, agent]
   )
   // New map per calc so formula tooltips do not reuse stale nodes after gear/opt changes.
@@ -160,9 +154,7 @@ export function BuildCalcProvider({
   return (
     <ZzzSheetUiProviders formulaTextCache={formulaTextCache}>
       <SheetStructureContext.Provider value={structure}>
-        <CalcContext.Provider value={calc as Calculator}>
-          {children}
-        </CalcContext.Provider>
+        <CalcContext.Provider value={calc}>{children}</CalcContext.Provider>
       </SheetStructureContext.Provider>
     </ZzzSheetUiProviders>
   )
@@ -194,17 +186,15 @@ export function ZzzSheetUiProviders({
   return (
     <FormulaTextCacheContext.Provider value={formulaTextCache}>
       <FormulaTextContext.Provider value={formulaText as FormulaTextFunc}>
-        <TagDisplayContext.Provider value={TagDisplay as TagDisplayComponent}>
-          <FullTagDisplayContext.Provider
-            value={FullTagDisplay as FullTagDisplayComponent}
-          >
-            <StatSourceNameContext.Provider value={StatSourceName}>
-              <NestedStatsContext.Provider value={nestedStats}>
-                {children}
-              </NestedStatsContext.Provider>
-            </StatSourceNameContext.Provider>
-          </FullTagDisplayContext.Provider>
-        </TagDisplayContext.Provider>
+        <FullTagDisplayContext.Provider
+          value={FullTagDisplay as FullTagDisplayComponent}
+        >
+          <StatSourceNameContext.Provider value={StatSourceName}>
+            <NestedStatsContext.Provider value={nestedStats}>
+              {children}
+            </NestedStatsContext.Provider>
+          </StatSourceNameContext.Provider>
+        </FullTagDisplayContext.Provider>
       </FormulaTextContext.Provider>
     </FormulaTextCacheContext.Provider>
   )
@@ -366,7 +356,7 @@ export function CharCalcMockCountProvider({
   return (
     <ZzzSheetUiProviders formulaTextCache={formulaTextCache}>
       <SheetStructureContext.Provider value={null}>
-        <CalcContext.Provider value={calc as Calculator}>
+        <CalcContext.Provider value={calc}>
           <ConditionalValuesContext.Provider value={ownConditionals}>
             {children}
           </ConditionalValuesContext.Provider>

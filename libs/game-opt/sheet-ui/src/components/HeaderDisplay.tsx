@@ -1,7 +1,7 @@
 import { CardHeaderCustom } from '@genshin-optimizer/common/ui'
 import { Divider } from '@mui/material'
 import { createContext, useContext } from 'react'
-import type { Document, Header } from '../types'
+import type { Header } from '../types'
 
 export type DocumentHeading = 'h3' | 'h4' | 'h5' | 'h6'
 export const DocumentGroupContext = createContext<DocumentHeading | undefined>(
@@ -14,7 +14,7 @@ export function HeaderDisplay({
   compact = false,
 }: {
   header: Header
-  hideDivider?: boolean | ((section: Document) => boolean)
+  hideDivider?: boolean
   compact?: boolean
 }) {
   const { icon, text: title, additional: action } = header

@@ -139,7 +139,6 @@ function format(
   switch (op) {
     case 'const':
       formula = displayVal
-      prec = Number.POSITIVE_INFINITY
       break
     case 'sum':
       prec = details.sum.prec
@@ -196,21 +195,19 @@ function format(
     default:
       assertUnreachable(op)
   }
-  let name: ReactNode, sheet: string | undefined
+  let name: ReactNode
   if (usedTag) {
     name = (
       <span>
         <FormulaName tag={labelTag(data, usedTag, !!outerHit)} /> {displayVal}
       </span>
     )
-    sheet = undefined
   }
 
   const result: DamageFormulaText = {
     name,
     formula,
     prec,
-    sheet,
     deps: [...deps],
     factorRows: [...factorRows],
     stats: [...stats],
@@ -401,10 +398,7 @@ function labelTag(
   const { tag } = data.meta
   if (!tag || (!tag.name && !tag.damageType1 && !(inHit && tag.et === 'own')))
     return usedTag
-  const label = objFilter(
-    usedTag,
-    (_, k) => !hitQualifiers.has(k as keyof Tag)
-  ) as Tag
+  const label = objFilter(usedTag, (_, k) => !hitQualifiers.has(k)) as Tag
   if (label.q !== 'dmg_') return label
   // `dmg_` is the DMG Bonus that the hit's attribute and damage types select,
   // next to the generic DMG Bonus of every hit (`common_dmg_`). They tell the
@@ -420,5 +414,5 @@ function labelTag(
 function nameTag(data: CalcResult<number, Output>): Tag | undefined {
   const { tag, usedCats, categoryBits } = data.meta
   if (!isNamedMeta(data.meta)) return undefined
-  return objFilter(tag!, (_, k) => !!(usedCats & categoryBits[k]!)) as Tag
+  return objFilter(tag!, (_, k) => !!(usedCats & categoryBits[k])) as Tag
 }

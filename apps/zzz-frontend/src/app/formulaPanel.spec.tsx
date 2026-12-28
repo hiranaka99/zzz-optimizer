@@ -9,7 +9,14 @@ import {
   compileTagMapValues,
   constant,
 } from '@genshin-optimizer/pando/engine'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -59,7 +66,7 @@ function press(button: HTMLElement) {
 async function pressAndWaitForClose(close: () => void) {
   const open = screen.getAllByRole('dialog').length
   close()
-  await vi.waitFor(() =>
+  await waitFor(() =>
     expect(screen.queryAllByRole('dialog')).toHaveLength(open - 1)
   )
 }
@@ -126,7 +133,7 @@ it('opens on a tap without showing the tooltip first', async () => {
   expect(panel()).toBeTruthy()
 })
 
-it('opens the clicked value of a row with several values', async () => {
+it('opens each formula in a row and moves focus between them by keyboard', async () => {
   await openAnby()
   const row = screen
     .getAllByRole('listitem')
@@ -143,6 +150,12 @@ it('opens the clicked value of a row with several values', async () => {
     expect(document.activeElement).toBe(help)
   }
   expect(seen.size).toBe(icons.length)
+  const [first, second] = icons
+  act(() => first.focus())
+  fireEvent.keyDown(first, { key: 'ArrowDown' })
+  expect(document.activeElement).toBe(second)
+  expect(first.tabIndex).toBe(-1)
+  expect(second.tabIndex).toBe(0)
 })
 
 it('shows only the expanded debug listing', async () => {
@@ -198,7 +211,6 @@ it('builds the formula only when opened, and has no debug button without a debug
   const formula = vi.fn(() => ({
     name: 'Attack',
     formula: 'Base attack = 17',
-    sheet: undefined,
     deps: [],
     prec: 0,
   }))

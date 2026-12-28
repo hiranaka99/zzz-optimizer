@@ -19,16 +19,7 @@ import { read } from '@genshin-optimizer/pando/engine'
 import HelpIcon from '@mui/icons-material/Help'
 import type { ListProps, PaletteColor, SxProps, Theme } from '@mui/material'
 import { Box, List, ListItem, styled, Typography } from '@mui/material'
-import type { ElementType, ReactNode } from 'react'
-import {
-  isValidElement,
-  memo,
-  useContext,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { memo, useContext, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   CompareCalcContext,
@@ -36,9 +27,6 @@ import {
   RovingFocus,
   RovingFocusContext,
   TagRowIdContext,
-  TagRowSxContext,
-  TagTitleColorContext,
-  type TagTitleColorFunc,
   useRovingFocus,
 } from '../context'
 import type { Field, MultiTagField, TagField, TextField } from '../types'
@@ -53,7 +41,6 @@ const fieldRow = {
   gap: 1,
   py: 0.25,
 } as const
-const emphasizedRow = { ...fieldRow, boxShadow: '0px 0px 0px 2px red inset' }
 const multiRow = { ...fieldRow, alignItems: 'center' }
 const stackedRow = { ...fieldRow, alignItems: 'flex-start' }
 const fieldTitle = {
@@ -82,15 +69,9 @@ const changeStyle = { ml: 0.5 }
 
 function rowStyles(
   base: typeof fieldRow,
-  context?: SxProps<Theme>,
   custom?: SxProps<Theme>
 ): SxProps<Theme> {
-  if (!context && !custom) return base
-  return [
-    base,
-    ...(context ? (Array.isArray(context) ? context : [context]) : []),
-    ...(custom ? (Array.isArray(custom) ? custom : [custom]) : []),
-  ]
+  return custom ? [base, ...(Array.isArray(custom) ? custom : [custom])] : base
 }
 
 /**
@@ -146,16 +127,6 @@ export function CompareValueDisplay({
   )
 }
 
-function titleWithTagColor(
-  title: ReactNode,
-  tag: Tag | undefined,
-  getTitleColor: TagTitleColorFunc | undefined
-) {
-  if (isValidElement(title) && title.type === ColorText) return title
-  const color = getTitleColor?.(tag)
-  return color ? <ColorText color={color}>{title}</ColorText> : title
-}
-
 function useCompareCalcValue(
   fieldRead: Read | BaseRead,
   contextTag: Tag
@@ -183,43 +154,25 @@ export function FieldsDisplay({
   )
 }
 
-function FieldDisplay({
-  field,
-  component = ListItem,
-}: {
-  field: Field
-  component?: ElementType
-}) {
-  if ('fieldValue' in field)
-    return <TextFieldDisplay field={field} component={component} />
-  if (isMultiTagField(field)) {
-    return <MultiTagFieldDisplay field={field} component={component} />
-  }
-  if ('fieldRef' in field) {
-    return <TagFieldDisplay field={field} component={component} />
-  }
-  return null
+function FieldDisplay({ field }: { field: Field }) {
+  if ('fieldValue' in field) return <TextFieldDisplay field={field} />
+  if (isMultiTagField(field)) return <MultiTagFieldDisplay field={field} />
+  return <TagFieldDisplay field={field} />
 }
 
-export function TextFieldDisplay({
-  field,
-  component,
-}: {
-  field: TextField
-  component?: ElementType
-}) {
+function TextFieldDisplay({ field }: { field: TextField }) {
   const { title, subtitle, variant, toFixed, fieldValue, unit } = field
   const titleEle = <span>{title}</span>
   const subtitleEle = subtitle && <span> {subtitle}</span>
   return (
-    <Box component={component ?? 'div'} sx={fieldRow}>
+    <Box component={ListItem} sx={fieldRow}>
       <Typography component="div" color={variant}>
         {titleEle}
         {subtitleEle}
       </Typography>
       <Typography component="div">
         {typeof fieldValue === 'number' && toFixed !== undefined
-          ? fieldValue.toFixed?.(toFixed)
+          ? fieldValue.toFixed(toFixed)
           : fieldValue}
         {unit}
       </Typography>
@@ -229,32 +182,22 @@ export function TextFieldDisplay({
 
 export function MultiTagFieldDisplay({
   field,
-  component = ListItem,
   showZero = process.env['NODE_ENV'] === 'development',
   rowSx,
   'data-stat': stat,
-  onMouseEnter,
-  onMouseLeave,
   getRead,
-  valueAdjust,
 }: {
   field: MultiTagField
-  component?: ElementType
   showZero?: boolean
   rowSx?: SxProps<Theme>
   'data-stat'?: string
-  onMouseEnter?: () => void
-  onMouseLeave?: () => void
   /** Resolve a listing `Read` instead of `read(fieldRef)`. */
   getRead?: (tag: Tag) => Read | BaseRead
-  valueAdjust?: (tag: Tag, value: number) => number
 }) {
   const calc = useContext(CalcContext)
   const compareCalc = useContext(CompareCalcContext)?.calc
   const contextTag = useContext(TagContext)
   const getRowId = useContext(TagRowIdContext)
-  const getTagRowSx = useContext(TagRowSxContext)
-  const getTitleColor = useContext(TagTitleColorContext)
   const { icon, title, subtitle, fieldRefs } = field
   const titleId = useId()
 
@@ -287,20 +230,15 @@ export function MultiTagFieldDisplay({
     [fieldRefs, getRead, taggedCalc, taggedCompareCalc]
   )
 
-  const rowId = useMemo(() => {
-    if (!getRowId) return
+  let rowId: string | undefined
+  if (getRowId) {
     for (const { ref } of fieldRefs) {
-      const id = getRowId(ref)
-      if (id) return id
+      rowId = getRowId(ref)
+      if (rowId) break
     }
-    return undefined
-  }, [getRowId, fieldRefs])
+  }
   const stackValues = fieldRefs.length > 1
-  const styles = useMemo(() => {
-    const context =
-      getTagRowSx && fieldRefs.map(({ ref }) => getTagRowSx(ref)).find(Boolean)
-    return rowStyles(stackValues ? stackedRow : multiRow, context, rowSx)
-  }, [getTagRowSx, fieldRefs, stackValues, rowSx])
+  const styles = rowStyles(stackValues ? stackedRow : multiRow, rowSx)
 
   if (!calc) return null
 
@@ -308,21 +246,10 @@ export function MultiTagFieldDisplay({
     return null
 
   return (
-    <Box
-      data-tag-row={rowId}
-      data-stat={stat}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      component={component ?? 'div'}
-      sx={styles}
-    >
+    <Box data-tag-row={rowId} data-stat={stat} component={ListItem} sx={styles}>
       <Typography id={titleId} component="div" sx={fieldTitle}>
         {icon}
-        {titleWithTagColor(
-          title,
-          computed[0]?.valueCalcRes.meta.tag,
-          getTitleColor
-        )}
+        {title}
         {subtitle}
       </Typography>
       <Typography
@@ -335,15 +262,8 @@ export function MultiTagFieldDisplay({
             index
           ) => {
             const labelId = `${titleId}-${index}`
-            const rawValue = valueCalcRes.val as number
-            const calcValue = valueAdjust
-              ? valueAdjust(fieldRef, rawValue)
-              : rawValue
-            const compareValue =
-              compareCalcValue !== undefined && valueAdjust
-                ? valueAdjust(fieldRef, compareCalcValue as number)
-                : compareCalcValue
-            if (!showZero && !calcValue && !compareValue) return null
+            const calcValue = valueCalcRes.val
+            if (!showZero && !calcValue && !compareCalcValue) return null
             const tag = fieldRead.tag ?? fieldRef
             const unit = getUnitStr(tag['name'] || tag['q'] || '')
             return (
@@ -363,7 +283,7 @@ export function MultiTagFieldDisplay({
                 )}
                 <CompareValueDisplay
                   calcValue={calcValue}
-                  compareCalcValue={compareValue}
+                  compareCalcValue={compareCalcValue}
                   unit={unit}
                 />
                 <FormulaHelpIcon
@@ -382,45 +302,24 @@ export function MultiTagFieldDisplay({
 
 export function TagFieldDisplay({
   field,
-  component = ListItem,
-  emphasize,
   showZero = field.showZero ?? process.env['NODE_ENV'] === 'development',
   calcRead: calcReadOverride,
-  valueAdjust,
   rowSx,
   'data-stat': stat,
-  onMouseEnter,
-  onMouseLeave,
 }: {
   field: TagField
-  component?: ElementType
-  emphasize?: boolean
 
   // Show field, even if the value is zero
   showZero?: TagField['showZero']
   /** Use when `listFormulas` returns a full `Read`. */
   calcRead?: Read
-  /** Adjust displayed value; formula tooltip still uses raw `calcRead`. */
-  valueAdjust?: (value: number) => number
   rowSx?: SxProps<Theme>
   'data-stat'?: string
-  onMouseEnter?: () => void
-  onMouseLeave?: () => void
 }) {
   const calc = useContext(CalcContext)
   const contextTag = useContext(TagContext)
   const getRowId = useContext(TagRowIdContext)
-  const getTagRowSx = useContext(TagRowSxContext)
-  const getTitleColor = useContext(TagTitleColorContext)
-  const styles = useMemo(
-    () =>
-      rowStyles(
-        emphasize ? emphasizedRow : fieldRow,
-        getTagRowSx?.(field.fieldRef),
-        rowSx
-      ),
-    [emphasize, getTagRowSx, field.fieldRef, rowSx]
-  )
+  const styles = rowStyles(fieldRow, rowSx)
   const fieldRead = useMemo(
     () => calcReadOverride ?? read(field.fieldRef),
     [calcReadOverride, field.fieldRef]
@@ -435,18 +334,10 @@ export function TagFieldDisplay({
 
   if (!calc || !valueCalcRes) return null
 
-  const { multi, icon, title, subtitle, unit: unitOverride } = field
-  const multiDisplay = multi && <span>{multi}&#215;</span>
+  const { icon, title, subtitle, unit: unitOverride } = field
 
-  const calcValue = valueAdjust
-    ? valueAdjust(valueCalcRes.val as number)
-    : valueCalcRes.val
-  const compareValue =
-    compareCalcValue !== undefined && valueAdjust
-      ? valueAdjust(compareCalcValue as number)
-      : compareCalcValue
-
-  if (!calcValue && !compareValue) {
+  const calcValue = valueCalcRes.val
+  if (!calcValue && !compareCalcValue) {
     const visible =
       typeof showZero === 'function'
         ? showZero(calc.withTag(contextTag))
@@ -460,7 +351,7 @@ export function TagFieldDisplay({
   const fieldVal = (
     <CompareValueDisplay
       calcValue={calcValue}
-      compareCalcValue={compareValue}
+      compareCalcValue={compareCalcValue}
       unit={unit}
       toFixed={field.toFixed}
     />
@@ -470,18 +361,15 @@ export function TagFieldDisplay({
     <Box
       data-tag-row={getRowId?.(field.fieldRef)}
       data-stat={stat}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      component={component ?? 'div'}
+      component={ListItem}
       sx={styles}
     >
       <Typography id={titleId} component="div" sx={fieldTitle}>
         {icon}
-        {titleWithTagColor(title, valueCalcRes.meta.tag, getTitleColor)}
+        {title}
         {subtitle}
       </Typography>
       <Typography component="div" sx={fieldValue}>
-        {multiDisplay}
         {fieldVal}
       </Typography>
       <FormulaHelpIcon
@@ -602,9 +490,8 @@ const FormulaHelpIcon = memo(function FormulaHelpIcon({
   )
 })
 
-export interface FieldDisplayListProps extends ListProps {
+type FieldDisplayListProps = Pick<ListProps, 'children' | 'sx'> & {
   bgt?: CardBackgroundColor
-  palletOption?: keyof PaletteColor
 }
 const StyledFieldList = styled(List)<FieldDisplayListProps>(
   ({ theme, bgt = 'normal' }) => {
@@ -629,20 +516,11 @@ const StyledFieldList = styled(List)<FieldDisplayListProps>(
 )
 
 /** Striped stat rows. Their formula buttons are one tab stop, with arrow keys. */
-export function FieldDisplayList({
-  onKeyDown,
-  ...props
-}: FieldDisplayListProps) {
+export function FieldDisplayList(props: FieldDisplayListProps) {
   const [focus] = useState(() => new RovingFocus())
   return (
     <RovingFocusContext.Provider value={focus}>
-      <StyledFieldList
-        {...props}
-        onKeyDown={(event) => {
-          onKeyDown?.(event)
-          moveRovingFocus(event)
-        }}
-      />
+      <StyledFieldList {...props} onKeyDown={moveRovingFocus} />
     </RovingFocusContext.Provider>
   )
 }

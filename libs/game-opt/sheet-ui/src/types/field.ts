@@ -11,7 +11,6 @@ export type TagField = {
   fieldRef: Tag
   subtitle?: ReactNode // appears after title
   icon?: ReactNode
-  multi?: number // for multi-hits, displayed before a number, e.g. 3x100
   /** Overrides unit inferred from `fieldRef.q` (`%` from keys ending `_`). */
   unit?: Unit
   /** Decimal places for fractional values, overriding the unit default. */

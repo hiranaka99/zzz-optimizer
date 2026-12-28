@@ -11,7 +11,6 @@ export type FormulaTextFunc = (
 export const FormulaTextContext = createContext<FormulaTextFunc>(() => ({
   name: undefined,
   formula: undefined,
-  sheet: undefined,
   prec: 0,
   deps: [],
 }))

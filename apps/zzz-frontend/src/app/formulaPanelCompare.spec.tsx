@@ -3,8 +3,8 @@ import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { fireEvent, screen, within } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { expect, it } from 'vitest'
 import { addDisc } from './gearTestUtils'
 import { renderOptimize } from './optimizeTestUtils'
 
@@ -77,7 +77,7 @@ it('opens the formulas of both the generated and the equipped build', async () =
         fireEvent.click(dialog.getByRole('tab', { name })),
       close: async () => {
         fireEvent.click(dialog.getByRole('button', { name: 'Close' }))
-        await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
       },
     }
   }

@@ -15,22 +15,16 @@ export function TagDisplay({
   return <TagTitle tag={tag} showPercent={showPercent} includeCond />
 }
 
-export function FullTagDisplay({
-  tag,
-  showPercent,
-}: {
-  tag: Tag
-  showPercent?: boolean
-}) {
+export function FullTagDisplay({ tag }: { tag: Tag }) {
   return (
     <>
-      <TagDisplay tag={tag} showPercent={showPercent} />
+      <TagDisplay tag={tag} />
       {getDmgType(tag).map((dmgType) => (
         <SqBadge key={dmgType}>{damageTypeKeysMap[dmgType]}</SqBadge>
       ))}
       {tag.attribute && !isLuminize(tag) && (
         <SqBadge color={tag.attribute}>
-          {<AttributeName attribute={tag.attribute} />}
+          <AttributeName attribute={tag.attribute} />
         </SqBadge>
       )}
     </>
