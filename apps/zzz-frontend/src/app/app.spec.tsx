@@ -38,6 +38,8 @@ import App from './App'
 import Header from './Header'
 import { stubPhone } from './stubPhone'
 
+const settleImports = () => act(() => vi.dynamicImportSettled())
+
 /**
  * Opens a new app, since each page is imported only once. `loadPage` returns a
  * page's component, or throws like the import of a file that isn't there.
@@ -154,19 +156,21 @@ describe('App', () => {
     }
   )
 
-  it('reserves viewport space while the initial page loads', () => {
+  it('reserves viewport space while the initial page loads', async () => {
     const app = render(<App />)
     const placeholder = screen.getByRole('progressbar')
     const height = Number.parseFloat(getComputedStyle(placeholder).height)
     expect(height).toBeGreaterThan(window.innerHeight / 2)
     expect(height).toBeLessThan(window.innerHeight)
     app.unmount()
+    await settleImports()
   })
 
   it('connects once on a cold opt-in even when the first shell unmounts during loading', async () => {
     localStorage.setItem('zzzLiveImportEnabled', 'true')
     onTestFinished(() => localStorage.clear())
     vi.stubGlobal('origin', 'http://localhost:4200')
+    vi.stubGlobal('fetch', async () => Response.json({})) // Home release notes
     const connections: string[] = []
     vi.stubGlobal(
       'WebSocket',
@@ -183,6 +187,7 @@ describe('App', () => {
       expect(connections).toEqual(['ws://127.0.0.1:23314/ws'])
     )
     active.unmount()
+    await settleImports()
   })
 
   it('starts on data of an older version and migrates it', async () => {
@@ -463,7 +468,7 @@ describe('App', () => {
       const reload = stubReload()
       const app = await openApp('discs', () => () => 'The discs page')
       await screen.findByText('The discs page')
-      const { assetMissing } = await import('./reload.js')
+      const { assetMissing } = await import('@genshin-optimizer/zzz/util')
       expect(assetMissing()).toBe(true)
       expect(reload).toHaveBeenCalledOnce()
       // Reloading fires pagehide; the worker reload attempt must still be remembered.
@@ -958,7 +963,6 @@ describe('App', () => {
 
     // Load the page and its lazy parts before looking for anything, so that a
     // slow import can't pass for a blank page.
-    const settleImports = () => act(() => vi.dynamicImportSettled())
     const openOptimize = async () => {
       await act(async () => {
         await import('@genshin-optimizer/zzz/page-optimize')

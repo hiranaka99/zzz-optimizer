@@ -1,8 +1,6 @@
-import { isLoadError, loadBackupCodec } from '@genshin-optimizer/common/util'
+import { loadBackupCodec } from '@genshin-optimizer/common/util'
+import { pageShown } from '@genshin-optimizer/zzz/util'
 import { type ComponentType, createElement, lazy, useEffect } from 'react'
-import { pageShown } from './reload'
-
-export { isLoadError }
 
 // React.lazy and speculative navigation share the browser's module cache.
 const imports = {

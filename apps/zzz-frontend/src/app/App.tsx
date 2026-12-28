@@ -1,4 +1,5 @@
 import { ScrollTop } from '@genshin-optimizer/common/ui'
+import { isLoadError } from '@genshin-optimizer/common/util'
 import { isOutdated } from '@genshin-optimizer/zzz/db'
 import {
   DatabaseProvider,
@@ -10,6 +11,7 @@ import {
 import '@genshin-optimizer/zzz/i18n' // import to load translations
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { NotFound } from '@genshin-optimizer/zzz/ui/not-found'
+import { pageMissing } from '@genshin-optimizer/zzz/util'
 import Refresh from '@mui/icons-material/Refresh'
 import {
   Alert,
@@ -33,8 +35,7 @@ import Footer from './Footer'
 import Header from './Header'
 import { OutdatedMessage } from './OutdatedMessage'
 import { PageTitle } from './PageTitle'
-import { isLoadError, lazyPage, pageOf, renewFailedPages } from './pages'
-import { pageMissing } from './reload'
+import { lazyPage, pageOf, renewFailedPages } from './pages'
 
 const PageHome = lazyPage('/')
 const PageDiscs = lazyPage('/discs')

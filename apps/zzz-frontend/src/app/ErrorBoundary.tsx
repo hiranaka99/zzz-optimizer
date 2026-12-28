@@ -1,5 +1,5 @@
+import { isDialogOpen, reloadTimeout } from '@genshin-optimizer/zzz/util'
 import { Component, type ReactNode } from 'react'
-import { isDialogOpen, reloadTimeout } from './reload'
 
 type Props = {
   children: ReactNode

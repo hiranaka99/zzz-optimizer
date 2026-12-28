@@ -1,3 +1,4 @@
+import { isLoadError } from '@genshin-optimizer/common/util'
 import type { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
   downloadDatabase,
@@ -9,7 +10,6 @@ import Download from '@mui/icons-material/Download'
 import Refresh from '@mui/icons-material/Refresh'
 import { Alert, Box, Button } from '@mui/material'
 import { useTranslation } from 'react-i18next'
-import { isLoadError } from './pages'
 
 /**
  * Shown in place of a page or of the whole app. Another file may be the one
