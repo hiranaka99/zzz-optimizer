@@ -5,7 +5,7 @@ import type {
   SpecialtyKey,
   WengineKey,
 } from '@genshin-optimizer/zzz/consts'
-import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
+import { isWengineKey } from '@genshin-optimizer/zzz/consts'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import { discTagMapNodeEntries, wengineTagMapNodeEntries } from '..'
 import type * as meta from '../meta'
@@ -14,12 +14,9 @@ import { conditionalEntries, type TagMapNodeEntries } from './util'
 
 export type GearKey = DiscSetKey | WengineKey
 
-const isWengine = (gear: GearKey): gear is WengineKey =>
-  (allWengineKeys as readonly string[]).includes(gear)
-
 /** A Lv. 60 W-Engine, or `count` pieces of a disc set, for its wearer */
 export const gearEntries = (gear: GearKey, phase: 1 | 5 = 1, count = 4) =>
-  isWengine(gear)
+  isWengineKey(gear)
     ? wengineTagMapNodeEntries({
         key: gear,
         level: 60,
@@ -57,7 +54,7 @@ export function wearing<G extends GearKey>(
   extra: TagMapNodeEntries = []
 ) {
   const squad = [wearers].flat().map((wearer) => ({
-    key: isWengine(gear) ? wearerOf[getWengineStat(gear).type] : 'Anby',
+    key: isWengineKey(gear) ? wearerOf[getWengineStat(gear).type] : 'Anby',
     skills: 0,
     core: 0,
     ...wearer,

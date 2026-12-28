@@ -1,5 +1,5 @@
 import type { Tag } from './data/util'
-import { dmgQs, skillFromSkillType } from './formulaMeta'
+import { isDmgQ, skillFromSkillType } from './formulaMeta'
 import {
   type FormulaCatalog,
   type FormulaCatalogEntry,
@@ -37,9 +37,6 @@ const CATALOG_DIM_ORDER = [
 ] as const
 
 const catalogDimOrderSet = new Set<string>(CATALOG_DIM_ORDER)
-
-/** An entry has at most one DMG dim. Anomaly DMG is listed under its own entries. */
-const CATALOG_DMG_DIMS = dmgQs.filter((q) => q !== 'anomalyDmg')
 
 /** Stable dim key order: known preference, then leftover names. */
 export function orderCatalogDimKeys(dims: Iterable<string>): string[] {
@@ -122,9 +119,8 @@ function finalizeCatalogEntry(entry: FormulaCatalogEntry) {
       unknown
     )
   }
-  const dmgDims = dimKeys.filter((dim) =>
-    (CATALOG_DMG_DIMS as readonly string[]).includes(dim)
-  )
+  // Anomaly DMG is listed under its own entries.
+  const dmgDims = dimKeys.filter((dim) => dim !== 'anomalyDmg' && isDmgQ(dim))
   if (dmgDims.length > 1) {
     throw new Error(
       `[zzz-formula] ${entry.sheet}/${entry.name} has multiple damage dims (${dmgDims.join(', ')})`

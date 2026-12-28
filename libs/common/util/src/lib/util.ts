@@ -9,8 +9,9 @@ export function assertUnreachable(value: never): never {
   throw new Error(`Should not reach this with value ${value}`)
 }
 
-export function isIn<T>(values: readonly T[], val: any): val is T {
-  return values.includes(val)
+export function isIn<T>(values: readonly T[], val: unknown): val is T {
+  const candidates: readonly unknown[] = values
+  return candidates.includes(val)
 }
 
 export function nameToKey(name: string) {

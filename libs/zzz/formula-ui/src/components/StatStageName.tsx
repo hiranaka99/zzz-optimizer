@@ -1,3 +1,4 @@
+import { isIn } from '@genshin-optimizer/common/util'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
@@ -54,7 +55,7 @@ export function StatStageName({
         })
       case 'combat':
         return t(
-          flat || (flatAndPercentStats as readonly string[]).includes(tag.q!)
+          flat || isIn(flatAndPercentStats, tag.q)
             ? 'statStages.combatFlat'
             : 'statStages.combat',
           { stat }

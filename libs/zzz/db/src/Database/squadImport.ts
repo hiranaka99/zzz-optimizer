@@ -1,6 +1,6 @@
 import {
-  allCharacterKeys,
   type CharacterKey,
+  isCharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import type { IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
 import type { IZenlessObjectDescription } from '../Interfaces'
@@ -246,12 +246,8 @@ function importNotes(
   if (!Array.isArray(rows)) return
   const beforeKeepGear = new Map<CharacterKey, boolean>()
   for (const row of rows) {
-    const key =
-      typeof row?.id === 'string' &&
-      (allCharacterKeys as readonly string[]).includes(row.id)
-        ? (row.id as CharacterKey)
-        : undefined
-    if (!key) continue
+    const key: unknown = row?.id
+    if (!isCharacterKey(key)) continue
     if (!beforeKeepGear.has(key))
       beforeKeepGear.set(key, !!charMeta.get(key).keepGear)
     const old = charMeta.data[key]

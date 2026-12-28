@@ -233,8 +233,7 @@ function RuleButtons({
   const { optConfigId } = useContext(OptConfigContext)
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
   const { isDefault, changed, restore } = useRestoreDefaults(kind)
-  const isDefaultRule = ({ clear }: Rule) =>
-    (Object.keys(clear) as FilterField[]).every(isDefault)
+  const isDefaultRule = ({ clear }: Rule) => Object.keys(clear).every(isDefault)
   const defaultRules = rules.filter(isDefaultRule)
   function group(items: Rule[], heading?: string, more?: ReactNode) {
     if (!items.length && !more) return null

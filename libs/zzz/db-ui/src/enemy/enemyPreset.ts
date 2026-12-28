@@ -1,3 +1,4 @@
+import { isIn } from '@genshin-optimizer/common/util'
 import { allAttributeKeys } from '@genshin-optimizer/zzz/consts'
 import type { TeamEnemy } from '@genshin-optimizer/zzz/db'
 // Only types: the table behind this module loads on demand, see useEnemies.
@@ -13,8 +14,7 @@ export const resKeys = [
   'dazeRes_',
   'anomBuildupRes_',
 ] as const satisfies EnemyResKey[]
-export const isResKey = (q: string): q is EnemyResKey =>
-  resKeys.includes(q as EnemyResKey)
+export const isResKey = (q: string): q is EnemyResKey => isIn(resKeys, q)
 
 /** What a preset gives for an Attribute. It has no RES for Lumiflux. */
 export const presetRes = (

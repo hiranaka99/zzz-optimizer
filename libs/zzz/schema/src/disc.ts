@@ -226,7 +226,7 @@ export const discValidationSchema = discValidationBaseSchema.superRefine(
         ctx.addIssue({
           code: 'custom',
           path: ['substats', subIndex, 'upgrades'],
-          message: `Substat ${statKeyTextMap[substat.key as keyof typeof statKeyTextMap] ?? substat.key} has > 1 upgrade, but not all substats are unlocked.`,
+          message: `Substat ${statKeyTextMap[substat.key] ?? substat.key} has > 1 upgrade, but not all substats are unlocked.`,
         })
       }
     }

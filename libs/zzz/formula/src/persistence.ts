@@ -1,3 +1,4 @@
+import { isIn } from '@genshin-optimizer/common/util'
 import {
   type AttributeKey,
   allAttributeKeys,
@@ -9,8 +10,8 @@ import {
 import type { DamageType } from './data/util'
 import { isDmgQ } from './formulaMeta'
 
+export { isCharacterKey as isMember } from '@genshin-optimizer/zzz/consts'
 export { remielleSpecialSources } from './data/char/remielleSpecialSources'
-export { isMember } from './data/util/members'
 
 /** Catalog/DB namespace for listing stats. Not a Pando sheet. */
 export const STAT_SHEET = 'stat'
@@ -45,10 +46,6 @@ export const specificDmgTypeKeys = [
 ] as const satisfies readonly DamageType[]
 export type SpecificDmgTypeKey = (typeof specificDmgTypeKeys)[number]
 
-function isSpecificDmgTypeKey(key: string): key is SpecificDmgTypeKey {
-  return (specificDmgTypeKeys as readonly string[]).includes(key)
-}
-
 export type FormulaRef = {
   sheet: FormulaSheet
   name: string
@@ -82,9 +79,7 @@ export function overlayFields(
   overlays: CatalogOverlays | undefined
 ): Pick<FormulaRef, 'damageType1' | 'damageType2' | 'attribute'> {
   const damageType1 =
-    overlays?.damageType1 &&
-    ref.damageType1 &&
-    isSpecificDmgTypeKey(ref.damageType1)
+    overlays?.damageType1 && isIn(specificDmgTypeKeys, ref.damageType1)
       ? ref.damageType1
       : undefined
   const damageType2 =
@@ -93,10 +88,8 @@ export function overlayFields(
       ? ref.damageType2
       : undefined
   const attribute =
-    overlays?.attribute &&
-    ref.attribute &&
-    (allAttributeKeys as readonly string[]).includes(ref.attribute)
-      ? (ref.attribute as AttributeKey)
+    overlays?.attribute && isIn(allAttributeKeys, ref.attribute)
+      ? ref.attribute
       : undefined
 
   return {

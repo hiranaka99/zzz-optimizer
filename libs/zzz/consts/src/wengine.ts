@@ -1,3 +1,5 @@
+import { isIn } from '@genshin-optimizer/common/util'
+
 export const allWengineRarityKeys = ['S', 'A', 'B'] as const
 export type WengineRarityKey = (typeof allWengineRarityKeys)[number]
 
@@ -113,7 +115,7 @@ export const allWengineKeys = [
 export type WengineKey = (typeof allWengineKeys)[number]
 
 export function isWengineKey(key: unknown): key is WengineKey {
-  return typeof key === 'string' && allWengineKeys.includes(key as WengineKey)
+  return isIn(allWengineKeys, key)
 }
 
 export const allWengineSubStatKeys = [

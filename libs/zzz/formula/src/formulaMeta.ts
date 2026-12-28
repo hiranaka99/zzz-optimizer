@@ -1,3 +1,4 @@
+import { isIn } from '@genshin-optimizer/common/util'
 import { isSkillKey, type SkillKey } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from './data/util'
 
@@ -21,15 +22,15 @@ export const dmgQs = [...hitDmgQs, 'derivedDmg'] as const
 export type DmgQ = (typeof dmgQs)[number]
 
 export function isHitDmgQ(q: string | null | undefined): q is HitDmgQ {
-  return !!q && (hitDmgQs as readonly string[]).includes(q)
+  return isIn(hitDmgQs, q)
 }
 
 export function isDmgQ(q: string | null | undefined): q is DmgQ {
-  return !!q && (dmgQs as readonly string[]).includes(q)
+  return isIn(dmgQs, q)
 }
 
 export function isAbilityDim(q: string | null | undefined): q is AbilityDim {
-  return !!q && (abilityDims as readonly string[]).includes(q)
+  return isIn(abilityDims, q)
 }
 
 /** The skill that a hit's `skillType1` names, such as `basic` for `basicSkill` */

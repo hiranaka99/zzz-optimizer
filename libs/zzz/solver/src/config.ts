@@ -76,6 +76,8 @@ type DetachedSolverBase = {
   secondNode?: NumTagFree
 }
 
+const discSetKeys = new Set<string>(allDiscSetKeys)
+
 // A new calculator represents a new team, its equipment and conditionals.
 // Keep only the latest formula per calculator. Filter arrays are re-created
 // by database validation, even when saving a result leaves them unchanged.
@@ -99,7 +101,7 @@ export function buildDetachedSolverBase(
   grouped: boolean
 ): DetachedSolverBase {
   const calc = calculatorForCandidates(teamCalc, characterKey)
-  const wengineKeys = new Set(wengines.map(({ key }) => key))
+  const wengineKeys = new Set<string>(wengines.map(({ key }) => key))
   const keys = allWengineKeys.filter((key) => wengineKeys.has(key))
   const first = wengines[0]
   const fixed =
@@ -126,7 +128,6 @@ export function buildDetachedSolverBase(
   const cached = lastFormula.get(calc)
   if (cached?.key === key) return cached.base
 
-  const discSetKeys = new Set(allDiscSetKeys)
   const term = (frame: TargetFrame) =>
     prod(
       frame.multiplier,
@@ -156,32 +157,27 @@ export function buildDetachedSolverBase(
   // converts game-specific calc into a more general representation usable by solver.
   // This will be reused across any number of builds
   const search = calculatorForCandidates(calc, characterKey, { keys, fixed })
-  const dynamicTag = (tag: Tag) => {
-    // Removes disc and wengine nodes from the opt character, while retaining data from the rest of the team.
-    if (tag['src'] !== characterKey) return undefined // Wrong member
-    if (tag['et'] !== 'own') return undefined // Not applied (only) to self
+  const dynamicTag = ({ src, et, sheet, qt, q, attribute }: Tag) => {
+    if (src !== characterKey || et !== 'own') return undefined
 
-    // dyn is added as a layer in `discTagMapNodeEntries`
-    // only `initial` stats are in main/subs of discs.
-    if (tag['sheet'] === 'dyn' && tag['qt'] === 'initial')
-      if (tag.q === 'dmg_') return { q: `${tag.attribute}_dmg_` }
-      else return { q: tag['q']! } // Disc stat bonus
+    // Disc main stats and substats are initial stats on the dynamic sheet.
+    if (sheet === 'dyn' && qt === 'initial')
+      return { q: q === 'dmg_' ? `${attribute}_dmg_` : q! }
 
-    // Disc set counter
-    if (tag['q'] === 'count' && discSetKeys.has(tag['sheet'] as any))
-      return { q: tag['sheet']! }
-
-    if (fixed) return undefined
-    // wengine bonus
+    // Only the candidate W-Engines can change during the search.
     if (
-      tag['qt'] === 'wengine' &&
-      ['lvl', 'phase', 'modification'].includes(tag['q'] as string)
+      q === 'count' &&
+      sheet &&
+      (discSetKeys.has(sheet) || (!fixed && wengineKeys.has(sheet)))
     )
-      return { q: tag['q']! }
+      return { q: sheet }
 
-    // wengine counter
-    if (tag['q'] === 'count' && wengineKeys.has(tag['sheet'] as any))
-      return { q: tag['sheet']! }
+    if (
+      !fixed &&
+      qt === 'wengine' &&
+      (q === 'lvl' || q === 'phase' || q === 'modification')
+    )
+      return { q }
 
     return undefined
   }

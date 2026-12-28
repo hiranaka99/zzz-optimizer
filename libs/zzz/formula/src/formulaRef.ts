@@ -1,3 +1,4 @@
+import { isIn } from '@genshin-optimizer/common/util'
 import type { SkillKey } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from './data/util'
 import { formulaCatalog } from './meta/formulaCatalog'
@@ -29,7 +30,7 @@ export type GenericDmgInstName = (typeof genericDmgInstNames)[number]
 export function isGenericDmgInstName(
   name: string | null | undefined
 ): name is GenericDmgInstName {
-  return !!name && (genericDmgInstNames as readonly string[]).includes(name)
+  return isIn(genericDmgInstNames, name)
 }
 
 export type FormulaCatalogEntry = {

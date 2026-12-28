@@ -449,14 +449,14 @@ function changedInput(old: SearchInputs, next: SearchInputs) {
     if (rule && old[key] !== next[key] && !rule.same(old[key], next[key]))
       changed.add(rule.reason)
   }
-  for (const key of Object.keys(inputRules) as InputKey[]) compare(key)
+  for (const key of Object.keys(inputRules)) compare(key)
   if (changed.has('inventory') && onlyProtectionChanged(old, next)) {
     changed.delete('inventory')
     changed.add('protectedAgents')
   }
   // Saving builds revalidates the config, which copies its arrays.
   if (old.filters !== next.filters)
-    for (const group of Object.keys(filterReasons) as FilterGroup[])
+    for (const group of Object.keys(filterReasons))
       if (!sameJson(filterValues(old, group), filterValues(next, group)))
         changed.add(filterReasons[group])
   return stopReasons.find((reason) => changed.has(reason))

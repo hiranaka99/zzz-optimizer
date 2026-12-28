@@ -2,7 +2,6 @@ import {
   filterFunction,
   handleMultiSelect,
 } from '@genshin-optimizer/common/util'
-import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import {
   allDiscMainStatKeys,
   allDiscRarityKeys,
@@ -240,7 +239,7 @@ export const DiscInventory = memo(function DiscInventory({
                 aria-label={t('slotName', { slotKey })}
                 onClick={() =>
                   filterOptionDispatch({
-                    slotKeys: slotHandler(slotKeys, slotKey) as DiscSlotKey[],
+                    slotKeys: slotHandler(slotKeys, slotKey),
                   })
                 }
               >

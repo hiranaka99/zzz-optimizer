@@ -1,3 +1,4 @@
+import { isIn } from '@genshin-optimizer/common/util'
 import { entryTypes as baseEt } from '@genshin-optimizer/game-opt/engine'
 import {
   allAttributeKeys,
@@ -7,8 +8,9 @@ import {
   allFactionKeys,
   allSpecialtyKeys,
   allWengineKeys,
+  type CharacterKey,
+  isCharacterKey,
 } from '@genshin-optimizer/zzz/consts'
-import type { Member } from './members'
 
 export const stats = [
   'hp',
@@ -136,7 +138,11 @@ export const sheets = [
   ...commonSheets,
 ] as const
 
-export { isMember, type Member, members } from './members'
+export {
+  allCharacterKeys as members,
+  type CharacterKey as Member,
+  isCharacterKey as isMember,
+}
 
 export const specialties = [...allSpecialtyKeys] as const
 
@@ -158,12 +164,12 @@ export type Attribute = (typeof attributes)[number]
 export type DamageType = (typeof damageTypes)[number]
 export type SkillType = (typeof skillTypes)[number]
 export type Sheet = (typeof sheets)[number]
-export type Src = Member
-export type Dst = Member | null
+export type Src = CharacterKey
+export type Dst = CharacterKey | null
 export type Specialty = (typeof specialties)[number]
 export type Faction = (typeof factions)[number]
 export type EntryType = (typeof entryTypes)[number]
 
 export function isSheet(x: string): x is Sheet {
-  return sheets.includes(x as Sheet)
+  return isIn(sheets, x)
 }

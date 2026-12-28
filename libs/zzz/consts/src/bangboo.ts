@@ -1,3 +1,5 @@
+import { isIn } from '@genshin-optimizer/common/util'
+
 /** The Bangboo that raise the values of an Agent. */
 export const allBangbooKeys = [
   'Snap',
@@ -8,7 +10,7 @@ export const allBangbooKeys = [
 ] as const
 export type BangbooKey = (typeof allBangbooKeys)[number]
 export const isBangbooKey = (key: unknown): key is BangbooKey =>
-  allBangbooKeys.includes(key as BangbooKey)
+  isIn(allBangbooKeys, key)
 
 export const allBangbooRarityKeys = ['S', 'A'] as const
 export type BangbooRarityKey = (typeof allBangbooRarityKeys)[number]

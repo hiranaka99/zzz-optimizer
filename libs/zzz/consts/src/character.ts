@@ -1,3 +1,5 @@
+import { isIn } from '@genshin-optimizer/common/util'
+
 export const allCharacterKeys = [
   'Alice',
   'Anby',
@@ -67,6 +69,10 @@ export const allCharacterKeys = [
 ] as const
 export type CharacterKey = (typeof allCharacterKeys)[number]
 
+export function isCharacterKey(key: unknown): key is CharacterKey {
+  return isIn(allCharacterKeys, key)
+}
+
 export const allLocationKeys = [...allCharacterKeys, ''] as const
 export type LocationKey = (typeof allLocationKeys)[number]
 
@@ -117,7 +123,7 @@ export const allSkillKeys = [
 ] as const
 export type SkillKey = (typeof allSkillKeys)[number]
 export function isSkillKey(tKey: string): tKey is SkillKey {
-  return allSkillKeys.includes(tKey as SkillKey)
+  return isIn(allSkillKeys, tKey)
 }
 
 // The EX Special Attack and Pulse describe these extra grenades (3.4, character/1181.json:722–731).

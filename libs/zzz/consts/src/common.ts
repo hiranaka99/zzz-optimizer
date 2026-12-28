@@ -1,4 +1,4 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { isIn, objKeyMap } from '@genshin-optimizer/common/util'
 import { allDiscMainStatKeys, allDiscSubStatKeys } from './disc'
 
 export const otherStatKeys = [
@@ -276,8 +276,7 @@ export const maxLevel = 60
 export const milestoneMaxLevel = [10, 20, 30, 40, 50, 60] as const
 
 export const ambiguousLevel = (level: number) =>
-  level !== maxLevel &&
-  milestoneMaxLevel.includes(level as (typeof milestoneMaxLevel)[number])
+  level !== maxLevel && isIn(milestoneMaxLevel, level)
 
 export const milestoneLevels = [
   [60, 5],

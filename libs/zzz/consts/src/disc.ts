@@ -1,3 +1,4 @@
+import { isIn } from '@genshin-optimizer/common/util'
 import type { PandoStatKey } from './common'
 
 export const allDiscSlotKeys = ['1', '2', '3', '4', '5', '6'] as const
@@ -40,7 +41,7 @@ export const allDiscSetKeys = [
 export type DiscSetKey = (typeof allDiscSetKeys)[number]
 
 export function isDiscSetKey(key: unknown): key is DiscSetKey {
-  return typeof key === 'string' && allDiscSetKeys.includes(key as DiscSetKey)
+  return isIn(allDiscSetKeys, key)
 }
 
 export const allDiscSubStatKeys = [
