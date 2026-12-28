@@ -10,7 +10,7 @@ const dm = {
   shield_: data_gen[o++],
   dmg_: data_gen[o++],
   daze_: data_gen[o++],
-  duration: data_gen[o++]?.[1],
+  duration: data_gen[o++][1],
 } as const
 
 export default dm

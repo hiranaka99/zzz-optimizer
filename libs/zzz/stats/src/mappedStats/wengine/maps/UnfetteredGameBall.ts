@@ -8,7 +8,7 @@ let o = 0
 
 const dm = {
   crit_: data_gen[o++],
-  duration: data_gen[o++]?.[1] ?? 0,
+  duration: data_gen[o++][1],
 } as const
 
 export default dm
