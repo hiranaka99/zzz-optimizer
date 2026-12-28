@@ -59,7 +59,7 @@ it('clears both legacy and squad teammate toggles in one team update', async () 
   ])
 })
 
-it('resets all Emberburst inputs in one team update and keeps unrelated settings', async () => {
+it('edits Emberburst counts and damage, then resets only the panel in one update', async () => {
   const { database } = setupAnby({})
   const key = 'Sunbringer'
   database.chars.getOrCreate(key)
@@ -68,11 +68,40 @@ it('resets all Emberburst inputs in one team update and keeps unrelated settings
   for (const name of ['maimInstances', 'teammateMaimDmg'])
     database.teams.setConditional(key, key, name, key, null, 1)
   database.teams.setConditional(key, 'enemy', 'isStunned', key, null, 1)
+  database.teams.setConditional(key, key, 'eternalDay', key, null, 1)
   await renderOptimize(database, false)
   const panel = within(screen.getByRole('region', { name: 'Emberburst' }))
   const reset = await panel.findByRole<HTMLButtonElement>('button', {
     name: 'Reset',
   })
+  const maim = within(panel.getByRole('region', { name: 'Maim' }))
+  const count = maim.getByLabelText<HTMLInputElement>(
+    "Sunbringer's Maim triggers"
+  )
+  const damage = maim.getByLabelText<HTMLInputElement>(
+    'Maim DMG dealt by teammates'
+  )
+  const fewer = maim.getByRole<HTMLButtonElement>('button', {
+    name: 'One use fewer',
+    description: "Sunbringer's Maim triggers",
+  })
+  expect(fewer.tabIndex).toBe(-1)
+  fireEvent.keyDown(count, { key: 'ArrowDown' })
+  expect(count.value).toBe('0')
+  expect(fewer.disabled).toBe(true)
+  fireEvent.keyDown(count, { key: 'ArrowUp' })
+  expect(count.value).toBe('1')
+  fireEvent.click(maim.getByRole('button', { name: 'One more use' }))
+  expect(count.value).toBe('2')
+  fireEvent.click(fewer)
+  expect(count.value).toBe('1')
+  fireEvent.change(damage, { target: { value: '12.5' } })
+  fireEvent.blur(damage)
+  expect(database.teams.get(key)!.frames[0].conditionals).toContainEqual(
+    expect.objectContaining({ condKey: 'teammateMaimDmg', condValue: 12.5 })
+  )
+  fireEvent.keyDown(damage, { key: 'ArrowUp' })
+  expect(damage.value).toBe('12.5')
   const saved: string[][] = []
   database.teams.follow(key, () =>
     saved.push(
@@ -80,8 +109,10 @@ it('resets all Emberburst inputs in one team update and keeps unrelated settings
     )
   )
   fireEvent.click(reset)
-  expect(saved).toEqual([['isStunned']])
+  expect(saved).toEqual([['isStunned', 'eternalDay']])
   expect(reset.disabled).toBe(true)
+  expect(count.value).toBe('0')
+  expect(damage.value).toBe('0')
 })
 
 it('prioritizes the active Agent portrait on Setup', async () => {

@@ -8,6 +8,7 @@ import {
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   allAttributeKeys,
+  allSkillKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
@@ -26,6 +27,7 @@ import {
   isSheet,
   validateFormulaRef,
 } from '@genshin-optimizer/zzz/formula'
+import { conditionals as sunbringerSettings } from '@genshin-optimizer/zzz/formula/meta/char/Sunbringer'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
@@ -56,7 +58,7 @@ import sunbringer from '../../../localization/assets/locales/en/char_Sunbringer.
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { ResolvedOptTargetProvider, useEquippedOptTargetValue } from '../hooks'
 import { OptTargetSelectedLabel } from '../optTargetDisplay'
-import { loadTeamSheets } from '../teamSheets'
+import { charSheets, loadTeamSheets } from '../teamSheets'
 import { CharCalcProvider } from './CharCalcProvider'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 
@@ -889,6 +891,17 @@ it('uses the new agent’s unlocks when switching from M6 Anby to M0 Claret', ()
   expect(screen.queryByRole('button', { name: anby.m6Cond })).toBeNull()
   expectField('Gash Buildup Rate', '0%')
   expectClaretM0()
+})
+
+it('lists every Embermark counter once on the skill sheet', () => {
+  const isCounter = (name: string) => name.endsWith('_uses')
+  const counters = Object.keys(sunbringerSettings).filter(isCounter)
+  const listed = allSkillKeys.flatMap((skill) =>
+    charSheets.Sunbringer![skill]!.documents.flatMap((doc) =>
+      doc.type === 'conditional' ? [doc.conditional.metadata.name] : []
+    )
+  )
+  expect(listed.filter(isCounter).sort()).toEqual(counters.sort())
 })
 
 it('keeps Sunbringer’s bonus Embermark skill list out of the tab order until M4', () => {

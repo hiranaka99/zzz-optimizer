@@ -1,10 +1,11 @@
+import { ImgIcon } from '@genshin-optimizer/common/ui'
 import {
   commonDefIcon,
   mindscapeDefIcon,
 } from '@genshin-optimizer/zzz/assets/common'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import { Box, IconButton, ListSubheader } from '@mui/material'
+import { Box, IconButton, ListSubheader, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import type {
   OptFieldSectionKey,
@@ -24,6 +25,49 @@ export function talentSheetElementIcon(key: string): string | undefined {
   const match = /^m(\d)$/.exec(key)
   if (match) return mindscapeDefIcon(Number(match[1]) as 1 | 2 | 3 | 4 | 5 | 6)
   return undefined
+}
+
+export function CharMechanicsSectionHeader({
+  iconSrc,
+  title,
+  detail,
+  wrap = false,
+}: {
+  wrap?: boolean
+  iconSrc?: string
+  title: ReactNode
+  detail?: ReactNode
+}) {
+  return (
+    <Box
+      sx={(theme) => ({
+        display: 'flex',
+        alignItems: 'center',
+        flexWrap: wrap ? 'wrap' : 'nowrap',
+        columnGap: 1,
+        px: 2,
+        py: 1.25,
+        borderBottom: `1px solid ${theme.palette.contentLight.light}`,
+      })}
+    >
+      {iconSrc && <ImgIcon src={iconSrc} size={1.5} />}
+      <Typography
+        variant="h6"
+        component="h3"
+        sx={{ fontSize: '1.1rem', fontWeight: 700, lineHeight: 1.3 }}
+      >
+        {title}
+      </Typography>
+      {detail && (
+        <Typography
+          variant="body2"
+          sx={{ ml: 'auto', color: 'text.secondary' }}
+        >
+          {detail}
+        </Typography>
+      )}
+    </Box>
+  )
 }
 
 export function OptCollapsibleSectionHeader({

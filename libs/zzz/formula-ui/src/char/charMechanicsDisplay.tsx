@@ -1,4 +1,3 @@
-import { ImgIcon } from '@genshin-optimizer/common/ui'
 import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   DocumentContent,
@@ -9,7 +8,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
 import { own } from '@genshin-optimizer/zzz/formula'
 import { ZCard } from '@genshin-optimizer/zzz/ui/card'
-import { Box, Stack, Typography } from '@mui/material'
+import { Box, Stack } from '@mui/material'
 import { type ReactNode, useMemo } from 'react'
 import {
   useCharCatalogRows,
@@ -17,6 +16,7 @@ import {
   useZzzCalcContext,
 } from '../hooks'
 import {
+  CharMechanicsSectionHeader,
   talentSheetElementIcon,
   talentSheetElementLabel,
 } from '../optPanelSections'
@@ -26,37 +26,6 @@ import { st } from '../util'
 import { allMindscapeSheetElementKeys, coreAndPotentialKeys } from './consts'
 import { withoutEnhancedAbilities } from './sheetDocuments'
 import { injectAbilityFieldsIntoSkillDocuments } from './skillDocuments'
-
-function CharMechanicsSectionHeader({
-  iconSrc,
-  children,
-}: {
-  iconSrc?: string
-  children: ReactNode
-}) {
-  return (
-    <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1,
-        px: 2,
-        py: 1.25,
-        borderBottom: (theme) =>
-          `1px solid ${theme.palette.contentLight.light}`,
-      }}
-    >
-      {iconSrc && <ImgIcon src={iconSrc} size={1.5} />}
-      <Typography
-        variant="h6"
-        component="h3"
-        sx={{ fontSize: '1.1rem', fontWeight: 700, lineHeight: 1.3 }}
-      >
-        {children}
-      </Typography>
-    </Box>
-  )
-}
 
 function documentStartsSection(doc: Document): boolean {
   return (doc.type === 'text' || doc.type === 'fields') && doc.header != null
@@ -114,9 +83,7 @@ function CharMechanicsSectionCard({
 }) {
   return (
     <ZCard bgt="light" sx={{ overflow: 'hidden' }}>
-      <CharMechanicsSectionHeader iconSrc={iconSrc}>
-        {title}
-      </CharMechanicsSectionHeader>
+      <CharMechanicsSectionHeader iconSrc={iconSrc} title={title} />
       <Box sx={{ px: 1.5, py: 1.5 }}>{children}</Box>
     </ZCard>
   )

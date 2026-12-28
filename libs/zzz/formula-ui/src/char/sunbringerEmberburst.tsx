@@ -1,5 +1,8 @@
 import { objMap } from '@genshin-optimizer/common/util'
-import type { IConditionalData } from '@genshin-optimizer/game-opt/engine'
+import type {
+  IConditionalData,
+  INumConditionalData,
+} from '@genshin-optimizer/game-opt/engine'
 import type { Document, TagField } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
@@ -26,14 +29,14 @@ export type EmbermarkUses = {
   ability: string
   /** Only builds up Embermark from Mindscape 2 */
   m2: boolean
-  metadata: IConditionalData
+  metadata: INumConditionalData
 }
 
 /** Every Embermark use-count conditional of the formula sheet, in the order of the skill sheet */
-const usesConditionals: EmbermarkUses[] = Object.values(cond)
+export const sunbringerEmbermarkUses: EmbermarkUses[] = Object.values(cond)
   .flatMap((metadata) => {
     const match = metadata.name.match(usesConditionalName)
-    if (!match) return []
+    if (!match || metadata.type !== 'num') return []
     const [, m2, ability] = match
     const skill = allSkillKeys.find((skill) => ability in dm[skill])
     if (!skill)
@@ -48,12 +51,6 @@ const usesConditionals: EmbermarkUses[] = Object.values(cond)
       Object.keys(dm[a.skill]).indexOf(a.ability) -
         Object.keys(dm[b.skill]).indexOf(b.ability)
   )
-
-/** Use counts of the Core Passive skills, then of the skills that count from Mindscape 2 */
-export const sunbringerEmbermarkUses = {
-  core: usesConditionals.filter(({ m2 }) => !m2),
-  m2: usesConditionals.filter(({ m2 }) => m2),
-}
 
 function conditionalDoc(
   metadata: IConditionalData,
@@ -74,17 +71,13 @@ const usesLabel = ch('embermarkUses')
 const m2UsesLabel = ch('m2_embermarkUses')
 
 /** Use counts shown under each skill ability, for `createBaseSheet`'s `perSkillAbility` */
-export const sunbringerEmberburstUsesPerAbility = usesConditionals.reduce(
-  (bySkill, { skill, ability, m2, metadata }) => {
-    const byAbility = (bySkill[skill] ??= {})
-    byAbility[ability] = [
-      ...(byAbility[ability] ?? []),
-      conditionalDoc(metadata, m2 ? m2UsesLabel : usesLabel),
-    ]
-    return bySkill
-  },
-  {} as Partial<Record<SkillKey, Record<string, Document[]>>>
-)
+export const sunbringerEmberburstUsesPerAbility: Partial<
+  Record<SkillKey, Record<string, Document[]>>
+> = {}
+for (const { skill, ability, m2, metadata } of sunbringerEmbermarkUses) {
+  const byAbility = (sunbringerEmberburstUsesPerAbility[skill] ??= {})
+  byAbility[ability] = [conditionalDoc(metadata, m2 ? m2UsesLabel : usesLabel)]
+}
 
 export const sunbringerMaimDocuments: Document[] = [
   conditionalDoc(cond.maimInstances, ch('maimInstances')),
