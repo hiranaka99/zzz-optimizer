@@ -25,14 +25,6 @@ export type CatalogJoinedRow = {
   reads: Map<string, Read<Tag>>
 }
 
-function buildListingJoinMap(reads: Read<Tag>[]): Map<string, Read<Tag>> {
-  const map = new Map<string, Read<Tag>>()
-  for (const read of reads) {
-    map.set(listingJoinId(read.tag), read)
-  }
-  return map
-}
-
 /** Whether the build of `calc` lists a formula, such as its W-Engine's hit. */
 export function listsFormula(
   calc: Calculator,
@@ -67,7 +59,7 @@ export function joinCatalogRows(
   charKey: CharacterKey,
   reads: Read<Tag>[]
 ): CatalogJoinedRow[] {
-  const joinMap = buildListingJoinMap(reads)
+  const joinMap = new Map(reads.map((read) => [listingJoinId(read.tag), read]))
   const rows: CatalogJoinedRow[] = []
   const entries = catalogEntriesForChar(charKey)
   // Only live W-Engine hits belong to this build, including imported targets.
@@ -153,14 +145,9 @@ export function dimReadForDisplay(
   }
 }
 
-export function groupJoinedRows(rows: CatalogJoinedRow[]): {
-  statRows: CatalogJoinedRow[]
-  otherRows: CatalogJoinedRow[]
-  categorySections: Array<{
-    category: TalentSheetElementKey
-    rows: CatalogJoinedRow[]
-  }>
-} {
+export type GroupedRows = ReturnType<typeof groupJoinedRows>
+
+export function groupJoinedRows(rows: CatalogJoinedRow[]) {
   const statRows: CatalogJoinedRow[] = []
   const otherRows: CatalogJoinedRow[] = []
   const byCategory = new Map<TalentSheetElementKey, CatalogJoinedRow[]>()

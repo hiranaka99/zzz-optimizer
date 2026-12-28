@@ -10,7 +10,7 @@ import {
 } from './catalogListing'
 import { abilityFieldsBySkillFromRows } from './catalogRowField'
 import { skillAbilityTextDocument } from './char/sheetDocuments'
-import { injectAllAbilityFieldsIntoSkillDocuments } from './char/skillDocuments'
+import { injectAbilityFieldsIntoSkillDocuments } from './char/skillDocuments'
 
 function readsFromCatalog(sheet: FormulaSheet, names: string[]): Read<Tag>[] {
   return names.flatMap((name) => {
@@ -140,7 +140,7 @@ describe('refFromJoinedRow', () => {
   })
 })
 
-describe('injectAllAbilityFieldsIntoSkillDocuments', () => {
+describe('injectAbilityFieldsIntoSkillDocuments', () => {
   it('inserts fields after the matching ability header doc', () => {
     const rows = joinCatalogRows(
       'Soldier0Anby',
@@ -157,10 +157,9 @@ describe('injectAllAbilityFieldsIntoSkillDocuments', () => {
         text: 'desc',
       }),
     ]
-    const injected = injectAllAbilityFieldsIntoSkillDocuments(
+    const injected = injectAbilityFieldsIntoSkillDocuments(
       staticDocs,
-      'chain',
-      bySkill
+      bySkill.chain
     )
     expect(injected).toHaveLength(2)
     expect(injected[1]?.type).toBe('fields')

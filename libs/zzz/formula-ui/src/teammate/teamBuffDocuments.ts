@@ -125,8 +125,6 @@ export function filterDocumentsForTeamBuffs(
         }
         break
       }
-      default:
-        break
     }
   }
   // Same DB conditional key → one toggle; union remaining team-buff fields.
@@ -182,27 +180,16 @@ export function mergeConditionalDocumentsByKey(
   return merged
 }
 
-function mergeUniqueTagFields(
-  left: Field[] | undefined,
-  right: Field[] | undefined
-): Field[] | undefined {
-  const combined = [...(left ?? []), ...(right ?? [])]
-  if (!combined.length) return undefined
-
+function mergeUniqueTagFields(left: Field[] = [], right: Field[] = []) {
   const seen = new Set<string>()
-  const fields: Field[] = []
-  for (const field of combined) {
-    if (!isTagField(field)) {
-      fields.push(field)
-      continue
-    }
+  const fields = [...left, ...right].filter((field) => {
+    if (!isTagField(field)) return true
     const key = teamBuffListingKey(field.fieldRef)
-    if (key) {
-      if (seen.has(key)) continue
-      seen.add(key)
-    }
-    fields.push(field)
-  }
+    if (!key) return true
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
   return fields.length ? fields : undefined
 }
 

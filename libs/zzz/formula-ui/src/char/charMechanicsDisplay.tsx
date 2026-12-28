@@ -25,7 +25,7 @@ import { charSheets } from '../teamSheets'
 import { st } from '../util'
 import { allMindscapeSheetElementKeys, coreAndPotentialKeys } from './consts'
 import { withoutEnhancedAbilities } from './sheetDocuments'
-import { injectAllAbilityFieldsIntoSkillDocuments } from './skillDocuments'
+import { injectAbilityFieldsIntoSkillDocuments } from './skillDocuments'
 
 function CharMechanicsSectionHeader({
   iconSrc,
@@ -139,10 +139,9 @@ export function CharMechanicsGroupedDisplay({
           const staticDocs = enhanced
             ? allDocs
             : withoutEnhancedAbilities(allDocs)
-          const documents = injectAllAbilityFieldsIntoSkillDocuments(
+          const documents = injectAbilityFieldsIntoSkillDocuments(
             staticDocs,
-            skill,
-            abilityFieldsBySkill
+            abilityFieldsBySkill[skill]
           )
           return { skill, documents }
         })

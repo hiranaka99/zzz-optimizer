@@ -8,7 +8,6 @@ import { Box, IconButton, ListSubheader } from '@mui/material'
 import type { ReactNode } from 'react'
 import type {
   OptFieldSectionKey,
-  OptPanelSectionKey,
   useOptCategoryCollapse,
 } from './hooks/useOptCategoryCollapse'
 
@@ -36,8 +35,6 @@ export function OptCollapsibleSectionHeader({
   sectionKey: OptFieldSectionKey
   children: ReactNode
 }) {
-  const collapsed = collapse?.isCollapsed(sectionKey) ?? false
-
   if (!collapse) {
     return (
       <ListSubheader
@@ -54,6 +51,7 @@ export function OptCollapsibleSectionHeader({
     )
   }
 
+  const collapsed = collapse.isCollapsed(sectionKey)
   return (
     <ListSubheader
       disableSticky
@@ -90,21 +88,5 @@ export function OptCollapsibleSectionHeader({
         )}
       </IconButton>
     </ListSubheader>
-  )
-}
-
-export function OptPanelSectionHeader({
-  section,
-  collapse,
-  children,
-}: {
-  collapse: ReturnType<typeof useOptCategoryCollapse>
-  section: OptPanelSectionKey
-  children: ReactNode
-}) {
-  return (
-    <OptCollapsibleSectionHeader sectionKey={section} collapse={collapse}>
-      {children}
-    </OptCollapsibleSectionHeader>
   )
 }

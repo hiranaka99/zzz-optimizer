@@ -18,9 +18,7 @@ export function useSetupColumns(
 ) {
   const ref = useRef<HTMLDivElement>(null)
   const [count, setCount] = useState(() =>
-    typeof window === 'undefined'
-      ? 1
-      : columns(window.innerWidth - setupInset, minWidth, gap, max)
+    columns(window.innerWidth - setupInset, minWidth, gap, max)
   )
   useLayoutEffect(() => {
     const node = ref.current!

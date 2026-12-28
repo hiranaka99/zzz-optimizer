@@ -11,23 +11,19 @@ function nameI18nKey(ability: AbilityIdentity): string {
   return `${ability.skill}.${ability.abilityKey}.name`
 }
 
-function hitParamI18nKey(ability: AbilityIdentity): string | undefined {
-  if (!ability.hitIndex) return undefined
-  const hitIndex = ability.hitIndex.replace(/\D/g, '')
-  return `${ability.skill}.${ability.abilityKey}.params.${hitIndex}`
-}
-
 function hitParamString(
   charKey: CharacterKey,
   ability: AbilityIdentity
 ): string | undefined {
-  const paramKey = hitParamI18nKey(ability)
-  if (!ability.hitIndex || !paramKey) return undefined
-
-  const paramTranslated = i18n.t(paramKey, {
-    ns: `char_${charKey}_gen`,
-    defaultValue: ability.hitIndex.replace(/\D/g, ''),
-  })
+  if (!ability.hitIndex) return undefined
+  const hit = ability.hitIndex.replace(/\D/g, '')
+  const paramTranslated = i18n.t(
+    `${ability.skill}.${ability.abilityKey}.params.${hit}`,
+    {
+      ns: `char_${charKey}_gen`,
+      defaultValue: hit,
+    }
+  )
   return paramTranslated.trim() ? paramTranslated : undefined
 }
 

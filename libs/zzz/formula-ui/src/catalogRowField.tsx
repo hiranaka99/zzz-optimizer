@@ -1,45 +1,23 @@
-import type {
-  Field,
-  MultiTagField,
-  TagField,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import type { Field } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { SkillKey } from '@genshin-optimizer/zzz/consts'
 import type { CatalogJoinedRow } from './catalogListing'
 import { TagTitle } from './components/TagTitle'
 import { dimLabel } from './dimLabels'
 
-export type AbilityFieldsBySkill = Partial<
-  Record<SkillKey, Record<string, Field[]>>
->
+type AbilityFieldsBySkill = Partial<Record<SkillKey, Record<string, Field[]>>>
 
-export function catalogRowToField({
-  reads,
-}: CatalogJoinedRow): Field | undefined {
-  const dim = reads.keys().next().value
-  const titleTag = dim ? reads.get(dim)?.tag : undefined
-  if (!titleTag) return undefined
-  const title = <TagTitle tag={titleTag} />
-  if (reads.size === 1) {
-    const field: TagField = {
-      title,
-      fieldRef: titleTag,
-    }
-    return field
-  }
-  const fieldRefs: MultiTagField['fieldRefs'] = []
-  for (const dim of reads.keys()) {
-    const tag = reads.get(dim)?.tag
-    if (!tag) return undefined
-    fieldRefs.push({
+function catalogRowToField({ reads }: CatalogJoinedRow): Field | undefined {
+  const first = reads.values().next().value
+  if (!first) return undefined
+  const title = <TagTitle tag={first.tag} />
+  if (reads.size === 1) return { title, fieldRef: first.tag }
+  return {
+    title,
+    fieldRefs: Array.from(reads, ([dim, { tag }]) => ({
       label: dimLabel(dim),
       ref: tag,
-    })
+    })),
   }
-  const field: MultiTagField = {
-    title,
-    fieldRefs,
-  }
-  return field
 }
 
 export function abilityFieldsBySkillFromRows(

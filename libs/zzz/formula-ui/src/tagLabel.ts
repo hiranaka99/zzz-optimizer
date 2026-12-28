@@ -49,15 +49,6 @@ export function stagedStatKey(
   return undefined
 }
 
-function firstMappedKey(
-  ...keys: Array<string | undefined | null>
-): string | undefined {
-  for (const key of keys) {
-    if (key && statKeyTextMap[key]) return key
-  }
-  return undefined
-}
-
 export function getTagLabel(tag: Tag | undefined | null): string {
   if (!tag) return ''
   const { et, q, qt, attribute } = tag
@@ -67,9 +58,10 @@ export function getTagLabel(tag: Tag | undefined | null): string {
   const attributedKey = attribute && q ? `${attribute}_${q}` : undefined
   const staged = attribute ? undefined : stagedStatKey(qt, q)
   const listing = statKeyFromListingTag(tag) || undefined
-  const mapped = firstMappedKey(attributedKey, staged, listing, q)
-  if (mapped) return mapped
-  return listing ?? q ?? ''
+  const mapped = [attributedKey, staged, listing, q].find(
+    (key) => key && statKeyTextMap[key]
+  )
+  return mapped ?? listing ?? q ?? ''
 }
 
 /** Label for an enemy stat read: "Enemy …", unless the stat name says so already. */
@@ -87,20 +79,13 @@ export function qualifyMappedLabel(
 ): string {
   const attrInKey = !!(tag.attribute && key.startsWith(`${tag.attribute}_`))
   const qualifyTag = attrInKey ? { ...tag, attribute: undefined } : tag
-  if (
-    qualifyTag.attribute ||
-    qualifyTag.damageType1 ||
-    qualifyTag.damageType2
-  ) {
-    return tagQualifierLabel(qualifyTag, mapped)
-  }
-  return mapped
+  return tagQualifierLabel(qualifyTag, mapped)
 }
 
 /** Dev-only: log when a tag falls through to a raw q / stat key with no display mapping. */
 export function warnUnresolvedTagLabel(tag: Tag, label: string): void {
   if (!shouldShowDevComponents || !label) return
-  if (statKeyTextMap[label as keyof typeof statKeyTextMap]) return
+  if (statKeyTextMap[label]) return
   console.error(
     '[zzz-formula-ui] Unresolved tag label: expected a mapped stat or sheet title',
     { tag, label }

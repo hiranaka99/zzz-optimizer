@@ -123,11 +123,10 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
     return dims
   }, [entry, reads, optRefs])
 
-  const readByJoinId = useMemo(() => {
-    const map = new Map<string, Read<ZzzTag>>()
-    for (const dim of displayed) map.set(listingJoinId(dim.tag), dim.read)
-    return map
-  }, [displayed])
+  const readByJoinId = useMemo(
+    () => new Map(displayed.map(({ tag, read }) => [listingJoinId(tag), read])),
+    [displayed]
+  )
 
   const getRead = useCallback(
     (tag: Tag) => {

@@ -1,24 +1,12 @@
-import type { Attribute, DamageType, Tag } from '@genshin-optimizer/zzz/formula'
+import type { DamageType, Tag } from '@genshin-optimizer/zzz/formula'
 import { isDmgQ } from '@genshin-optimizer/zzz/formula'
 
-export function getVariant(tag: Tag) {
-  const { attribute } = tag
-  // if (q === 'heal' || q === 'heal_') return 'heal'
-  if (attribute) return attribute as Attribute
-  // TODO: shield?
-  return
-}
-export function isDmg(tag: Tag) {
-  return isDmgQ(tag.q)
-}
-
-export function getDmgType(tag: Tag) {
-  const { damageType1, damageType2 } = tag
-  const dmgType: Array<DamageType> = []
-  if (!isDmg(tag)) return []
-  if (damageType1) dmgType.push(damageType1 as DamageType)
-  if (damageType2) dmgType.push(damageType2 as DamageType)
-  return dmgType
+export function getDmgType({ q, damageType1, damageType2 }: Tag) {
+  if (!isDmgQ(q)) return []
+  const types: DamageType[] = []
+  if (damageType1) types.push(damageType1)
+  if (damageType2) types.push(damageType2)
+  return types
 }
 
 // TODO: translation

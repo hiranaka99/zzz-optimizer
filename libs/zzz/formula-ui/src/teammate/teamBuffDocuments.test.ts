@@ -1,4 +1,4 @@
-import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
+import type { Document, Field } from '@genshin-optimizer/game-opt/sheet-ui'
 import { describe, expect, it } from 'vitest'
 import {
   filterDocumentsForTeamBuffs,
@@ -13,20 +13,10 @@ const etherVeilMeta = {
   type: 'bool' as const,
 }
 
-function condDoc(
-  label: string,
-  fields: { title: string; fieldRef: { sheet: string; name: string } }[]
-): Document {
+function condDoc(label: string, fields: Field[]): Document {
   return {
     type: 'conditional',
-    conditional: {
-      label,
-      metadata: etherVeilMeta,
-      fields: fields.map((field) => ({
-        title: field.title,
-        fieldRef: field.fieldRef,
-      })),
-    },
+    conditional: { label, metadata: etherVeilMeta, fields },
   }
 }
 
@@ -45,38 +35,22 @@ describe('isKitSheetSectionUnlocked', () => {
 })
 
 describe('mergeConditionalDocumentsByKey', () => {
-  it('merges same conditional key and unions unique team fields', () => {
-    const docs: Document[] = [
-      condDoc('Ether Veil', [
-        {
-          title: 'HP%',
-          fieldRef: { sheet: 'Lucia', name: 'core_hp_' },
-        },
-      ]),
-      condDoc('Ether Veil', [
-        {
-          title: 'Sheer',
-          fieldRef: { sheet: 'Lucia', name: 'm2_sheer_dmg_' },
-        },
-      ]),
-      condDoc('Ether Veil', [
-        {
-          title: 'HP% again',
-          fieldRef: { sheet: 'Lucia', name: 'core_hp_' },
-        },
-      ]),
-    ]
-
-    const merged = mergeConditionalDocumentsByKey(docs)
-    expect(merged).toHaveLength(1)
-    expect(merged[0].type).toBe('conditional')
-    if (merged[0].type !== 'conditional') return
-    expect(merged[0].conditional.fields).toHaveLength(2)
-    expect(
-      merged[0].conditional.fields?.map((f) =>
-        'fieldRef' in f ? f.fieldRef.name : undefined
-      )
-    ).toEqual(['core_hp_', 'm2_sheer_dmg_'])
+  it('keeps the first label per listing and retains fields without a listing key', () => {
+    const hp = { title: 'HP%', fieldRef: { sheet: 'Lucia', name: 'core_hp_' } }
+    const sheer = {
+      title: 'Sheer',
+      fieldRef: { sheet: 'Lucia', name: 'm2_sheer_dmg_' },
+    }
+    const control = { title: 'Control', fieldValue: 'On' }
+    const unlisted = { title: 'Unlisted', fieldRef: { sheet: 'Lucia' } }
+    const merged = mergeConditionalDocumentsByKey([
+      condDoc('Ether Veil', [hp, control]),
+      condDoc('Ether Veil', [sheer, unlisted]),
+      condDoc('Ether Veil', [{ ...hp, title: 'HP% again' }, unlisted]),
+    ])
+    expect(merged).toEqual([
+      condDoc('Ether Veil', [hp, control, sheer, unlisted, unlisted]),
+    ])
   })
 })
 

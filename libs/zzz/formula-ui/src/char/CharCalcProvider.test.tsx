@@ -1036,6 +1036,31 @@ it('highlights matching stats across gear and the stat list without a React comm
   expect(onRender).not.toHaveBeenCalled()
 })
 
+it('restores collapsed stats and keeps other section choices when toggling', async () => {
+  const { database, wrapper } = setup()
+  await loadTeamSheets(['Anby'], [])
+  const { charMeta } = database
+  charMeta.set('Anby', { collapsedOptCategories: ['basic', 'stats'] })
+  const view = render(
+    <ThemeProvider theme={theme}>
+      <CharStatsDisplay />
+    </ThemeProvider>,
+    { wrapper }
+  )
+  const stats = await view.findByText('Stats')
+  const attack = () => view.container.querySelector('[data-stat="atk"]')
+  expect(attack()).toBeNull()
+  fireEvent.click(stats)
+  expect(attack()).toBeTruthy()
+  expect(charMeta.get('Anby').collapsedOptCategories).toEqual(['basic'])
+  fireEvent.click(stats)
+  expect(attack()).toBeNull()
+  expect(charMeta.get('Anby').collapsedOptCategories).toEqual([
+    'basic',
+    'stats',
+  ])
+})
+
 it('shares live catalog rows across consumers only for the same calculator and agent', async () => {
   const { wrapper } = setup()
   const { result } = renderHook(

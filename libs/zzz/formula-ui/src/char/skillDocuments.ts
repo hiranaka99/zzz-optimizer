@@ -1,6 +1,4 @@
 import type { Document, Field } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { SkillKey } from '@genshin-optimizer/zzz/consts'
-import type { AbilityFieldsBySkill } from '../catalogRowField'
 import { isSkillAbilityTextDocument } from './sheetDocuments'
 
 /** Insert render-time ability formula fields after each ability header text doc. */
@@ -20,15 +18,4 @@ export function injectAbilityFieldsIntoSkillDocuments(
   }
 
   return result
-}
-
-export function injectAllAbilityFieldsIntoSkillDocuments(
-  staticDocs: Document[],
-  skill: SkillKey,
-  abilityFieldsBySkill: AbilityFieldsBySkill
-): Document[] {
-  return injectAbilityFieldsIntoSkillDocuments(
-    staticDocs,
-    abilityFieldsBySkill[skill]
-  )
 }

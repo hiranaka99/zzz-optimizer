@@ -1,8 +1,7 @@
 import { Fragment, memo, type ReactNode } from 'react'
-import type { CatalogJoinedRow } from './catalogListing'
-import type { TalentSheetElementKey } from './char/consts'
+import type { CatalogJoinedRow, GroupedRows } from './catalogListing'
 import type { useOptCategoryCollapse } from './hooks/useOptCategoryCollapse'
-import { OptPanelSectionHeader } from './optPanelSections'
+import { OptCollapsibleSectionHeader } from './optPanelSections'
 import { OptTargetCategorySectionHeader } from './optTargetDisplay'
 
 export const OptFormulaSections = memo(function OptFormulaSections({
@@ -11,29 +10,22 @@ export const OptFormulaSections = memo(function OptFormulaSections({
   categorySections,
   collapse,
   renderRow,
-}: {
-  statRows: CatalogJoinedRow[]
-  otherRows: CatalogJoinedRow[]
-  categorySections: Array<{
-    category: TalentSheetElementKey
-    rows: CatalogJoinedRow[]
-  }>
+}: GroupedRows & {
   collapse: ReturnType<typeof useOptCategoryCollapse>
   renderRow: (row: CatalogJoinedRow) => ReactNode
 }) {
   return (
     <>
-      <OptPanelSectionHeader collapse={collapse} section="stats">
+      <OptCollapsibleSectionHeader collapse={collapse} sectionKey="stats">
         Stats
-      </OptPanelSectionHeader>
-      {!(collapse?.isCollapsed('stats') ?? false) &&
-        statRows.map((row) => renderRow(row))}
+      </OptCollapsibleSectionHeader>
+      {!collapse?.isCollapsed('stats') && statRows.map((row) => renderRow(row))}
       {otherRows.length > 0 && (
         <>
-          <OptPanelSectionHeader collapse={collapse} section="other">
+          <OptCollapsibleSectionHeader collapse={collapse} sectionKey="other">
             Other
-          </OptPanelSectionHeader>
-          {!(collapse?.isCollapsed('other') ?? false) &&
+          </OptCollapsibleSectionHeader>
+          {!collapse?.isCollapsed('other') &&
             otherRows.map((row) => renderRow(row))}
         </>
       )}
@@ -43,7 +35,7 @@ export const OptFormulaSections = memo(function OptFormulaSections({
             collapse={collapse}
             category={category}
           />
-          {!(collapse?.isCollapsed(category) ?? false) &&
+          {!collapse?.isCollapsed(category) &&
             rows.map((row) => renderRow(row))}
         </Fragment>
       ))}

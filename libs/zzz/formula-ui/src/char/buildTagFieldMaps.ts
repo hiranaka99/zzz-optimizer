@@ -4,6 +4,7 @@ import {
   isMultiTagField,
   isTagField,
   type TagField,
+  type UISheetElement,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import {
@@ -51,15 +52,23 @@ export function buildTagFieldMaps() {
     return !!targets && !!name && Object.hasOwn(targets, name)
   }
 
-  function addCond(strKey: string, cond: ConditionalDocument['conditional']) {
-    const existing = condMap.get(strKey)
+  function addCond(cond: ConditionalDocument['conditional']) {
+    const { sheet, name } = cond.metadata
+    const key = `${sheet}:${name}`
+    const existing = condMap.get(key)
     if (existing) {
       if (existing.metadata !== cond.metadata) {
-        throw new Error(`Duplicate conditional ${strKey}`)
+        throw new Error(`Duplicate conditional ${key}`)
       }
       return
     }
-    condMap.set(strKey, cond)
+    condMap.set(key, cond)
+  }
+
+  function addSheetConditionals(sheet: Record<string, UISheetElement>) {
+    for (const { documents } of Object.values(sheet))
+      for (const document of documents)
+        if (document.type === 'conditional') addCond(document.conditional)
   }
 
   Object.values(charSheets).forEach((sheet) =>
@@ -75,10 +84,7 @@ export function buildTagFieldMaps() {
           // their stat's label.
           for (const field of doc.conditional.fields ?? [])
             if (isTagField(field) && isTarget(field)) addFieldToTagMap(field)
-          addCond(
-            `${doc.conditional.metadata.sheet}:${doc.conditional.metadata.name}`,
-            doc.conditional
-          )
+          addCond(doc.conditional)
         }
       })
     )
@@ -95,36 +101,12 @@ export function buildTagFieldMaps() {
         for (const field of document.fields)
           if (isTagField(field) && field.fieldRef['qt'] === 'formula')
             addFieldToTagMap(field)
-      document.type === 'conditional' &&
-        addCond(
-          `${document.conditional.metadata.sheet}:${document.conditional.metadata.name}`,
-          document.conditional
-        )
+      if (document.type === 'conditional') addCond(document.conditional)
     })
   })
-  Object.values(bangbooUiSheets).forEach((sheet) =>
-    Object.values(sheet).forEach(({ documents }) => {
-      documents.forEach((document) => {
-        document.type === 'conditional' &&
-          addCond(
-            `${document.conditional.metadata.sheet}:${document.conditional.metadata.name}`,
-            document.conditional
-          )
-      })
-    })
-  )
+  Object.values(bangbooUiSheets).forEach(addSheetConditionals)
   if (loadedDiscs['disc'])
-    Object.values(loadedDiscs['disc']).forEach((sheets) =>
-      Object.values(sheets).forEach(({ documents }) => {
-        documents.forEach((document) => {
-          document.type === 'conditional' &&
-            addCond(
-              `${document.conditional.metadata.sheet}:${document.conditional.metadata.name}`,
-              document.conditional
-            )
-        })
-      })
-    )
+    Object.values(loadedDiscs['disc']).forEach(addSheetConditionals)
 
   return {
     tagFieldMap: createTagMap<TagField>(tagValue),

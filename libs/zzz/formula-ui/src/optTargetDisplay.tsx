@@ -26,7 +26,7 @@ import { isAbilityFormulaTag } from './abilityTag'
 import { withLiveAttribute } from './catalogListing'
 import { abilityLabelParts } from './char/abilityFormulaLabels'
 import type { TalentSheetElementKey } from './char/consts'
-import { damageTypeKeysMap, getVariant } from './char/util'
+import { damageTypeKeysMap } from './char/util'
 import { TagTitle } from './components/TagTitle'
 import {
   dynamicAttribute,
@@ -64,12 +64,6 @@ export const OptTargetSelectedLabel = memo(function OptTargetSelectedLabel({
   return <TagTitle tag={tag} />
 })
 
-function secondaryDamageType(tag: Tag) {
-  return tag.damageType2 && tag.damageType2 in damageTypeKeysMap
-    ? damageTypeKeysMap[tag.damageType2 as keyof typeof damageTypeKeysMap]
-    : null
-}
-
 /** The picker already has the team's sheets. Share translation and
  * attribute subscriptions across hits and keep authored titles for non-ability rows. */
 export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
@@ -89,18 +83,18 @@ export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
       if (!parts) return <TagTitle tag={tag} />
       const attribute =
         tag.sheet === key && hasDynamicAttribute(tag) ? dynamic : undefined
-      const variant = attribute ?? getVariant(tag)
+      const variant = attribute ?? tag.attribute
       // The picker's headings name the skill
       const details = [
         attribute && elementalData[attribute],
-        secondaryDamageType(tag),
+        tag.damageType2 && damageTypeKeysMap[tag.damageType2],
       ]
         .filter(Boolean)
         .join(' · ')
       return (
         <>
           <ImgIcon src={commonDefIcon(`${parts.skill}Flat`)} size={1.25} />
-          <span style={{ color: variant && palette[variant].main }}>
+          <span style={{ color: variant ? palette[variant].main : undefined }}>
             {parts.name}
             {parts.hitLabel && (
               <>
@@ -137,7 +131,7 @@ function AbilityOptTargetLabel({
     return null
   }
 
-  const variant = dynamic ?? getVariant(tag)
+  const variant = dynamic ?? tag.attribute
   const { skill, name: abilityName } = parts
   const skillName = (
     <>
@@ -146,7 +140,7 @@ function AbilityOptTargetLabel({
     </>
   )
   const hitLabel = parts.hitLabel ?? null
-  const damageType2Label = secondaryDamageType(tag)
+  const damageType2Label = tag.damageType2 && damageTypeKeysMap[tag.damageType2]
   const iconSize = inline ? 1.1 : 1.25
   const colorSx = variant ? { color: `${variant}.main` } : undefined
 

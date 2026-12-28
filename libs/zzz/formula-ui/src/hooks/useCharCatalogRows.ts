@@ -5,23 +5,17 @@ import {
   groupJoinedRows,
   liveCatalogRows,
 } from '../catalogListing'
-import {
-  type AbilityFieldsBySkill,
-  abilityFieldsBySkillFromRows,
-} from '../catalogRowField'
-import type { TalentSheetElementKey } from '../char/consts'
+import { abilityFieldsBySkillFromRows } from '../catalogRowField'
 
-const emptyGrouped = {
-  rows: [] as CatalogJoinedRow[],
-  abilityFieldsBySkill: {} as AbilityFieldsBySkill,
-  statRows: [] as CatalogJoinedRow[],
-  otherRows: [] as CatalogJoinedRow[],
-  categorySections: [] as Array<{
-    category: TalentSheetElementKey
-    rows: CatalogJoinedRow[]
-  }>,
+function catalogFromRows(rows: CatalogJoinedRow[]) {
+  return {
+    rows,
+    abilityFieldsBySkill: abilityFieldsBySkillFromRows(rows),
+    ...groupJoinedRows(rows),
+  }
 }
 
+const emptyGrouped = catalogFromRows([])
 const catalogs = new WeakMap<
   Calculator,
   Map<CharacterKey, typeof emptyGrouped>
@@ -40,12 +34,7 @@ export function useCharCatalogRows(
   }
   const cached = byCharacter.get(charKey)
   if (cached) return cached
-  const rows = liveCatalogRows(charKey, calc)
-  const catalog = {
-    rows,
-    abilityFieldsBySkill: abilityFieldsBySkillFromRows(rows),
-    ...groupJoinedRows(rows),
-  }
+  const catalog = catalogFromRows(liveCatalogRows(charKey, calc))
   byCharacter.set(charKey, catalog)
   return catalog
 }

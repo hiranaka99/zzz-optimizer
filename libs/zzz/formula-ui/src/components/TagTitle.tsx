@@ -1,13 +1,11 @@
 import { ColorText } from '@genshin-optimizer/common/ui'
 import { evalIfFunc } from '@genshin-optimizer/common/util'
-import type { Calculator as GameOptCalculator } from '@genshin-optimizer/game-opt/engine'
 import { elementalData } from '@genshin-optimizer/zzz/consts'
 import { Read, type Tag } from '@genshin-optimizer/zzz/formula'
 import { isValidElement, type ReactNode, useMemo } from 'react'
 import { isAbilityFormulaTag } from '../abilityTag'
 import { AbilityRowTitle } from '../char/abilityFormulaLabels'
 import { getCondMap, tagFieldSubset } from '../char/tagFieldMap'
-import { getVariant } from '../char/util'
 import { isLuminize, useDynamicAttribute } from '../hooks/useDynamicAttribute'
 import { useZzzCalcContext } from '../hooks/useZzzCalcContext'
 import { sheetRevision } from '../teamSheets'
@@ -60,7 +58,7 @@ function TagTitleContent({
     if (cond)
       return evalIfFunc(
         cond.label,
-        calc as GameOptCalculator,
+        calc,
         calc.compute(new Read(tag, 'max')).val
       )
   }
@@ -85,7 +83,7 @@ export function TagTitle({
   // Match CharBase's generic damage title without changing the saved read.
   const generic = dynamic && tag.name === 'standardDmgInst'
   return (
-    <ColorText color={dynamic ?? getVariant(tag)}>
+    <ColorText color={dynamic ?? tag.attribute ?? undefined}>
       {dynamic && !generic && `${elementalData[dynamic]} · `}
       <TagTitleContent
         tag={generic ? { ...tag, et: 'own', attribute: dynamic } : tag}
