@@ -1267,24 +1267,162 @@ it('applies explicit known flags and additions without republishing unchanged in
   expect(db.wengines.get(first.wengineId)).toBe(stableEngine)
 })
 
-it('refuses to repurpose a stable ID for different gear', () => {
+// The game can give the ID of dismantled gear to a new piece.
+describe.each(['mirror', 'link', 'delta'] as const)(
+  'when the game reuses IDs for different gear (%s)',
+  (mode) => {
+    const newDisc = {
+      ...disc,
+      id: 'disc:104',
+      setKey: 'WoodpeckerElectro',
+      slotKey: '4',
+      mainStatKey: 'crit_',
+      substats: [
+        { key: 'atk_', upgrades: 1 },
+        { key: 'def_', upgrades: 1 },
+        { key: 'hp_', upgrades: 1 },
+      ],
+      location: 'Anby',
+    } as const
+    const newEngine = {
+      ...engine,
+      id: 'wengine:57',
+      key: 'LunarPleniluna',
+      location: 'Anby',
+    } as const
+
+    function reuse(wornBy: '' | 'Anby') {
+      const { db, first, second, choices, list } = setup()
+      const before = {
+        ...snapshot,
+        discs: [disc, { ...snapshot.discs[1], location: wornBy }],
+        wengines: [engine, { ...snapshot.wengines[1], location: wornBy }],
+      }
+      approve(db, mode === 'mirror' ? 'mirror' : choices, before)
+      const local = db.liveImport
+      // Mirroring picks the pairs by itself.
+      const gone = local.gameId(first.discId) === 'disc:104' ? first : second
+      const kept = gone === first ? second : first
+      expect(local.gameId(gone.wengineId)).toBe('wengine:57')
+      const builds = gone === first ? [0, 1] : [1, 0]
+      const after = {
+        ...next,
+        discs: [disc, newDisc],
+        wengines: [engine, newEngine],
+      }
+      const result =
+        mode === 'delta'
+          ? local.applyDelta(
+              validatedDelta.parse({
+                ...delta,
+                agents: { upsert: next.agents },
+                discs: { upsert: [newDisc] },
+                wengines: { upsert: [newEngine] },
+              })
+            )
+          : local.apply(after)
+      return { db, gone, kept, builds, list, after, result }
+    }
+
+    it.each(['', 'Anby'] as const)(
+      'replaces the old pieces worn by "%s" and syncs the rest',
+      (wornBy) => {
+        const { db, gone, kept, builds, list, after, result } = reuse(wornBy)
+        expect(result).toBe('applied')
+        for (const current of [db, new ZzzDatabase(1, db.storage)]) {
+          expect(current.chars.get('Anby')?.core).toBe(6)
+          expect(current.discs.size).toBe(2)
+          expect(current.wengines.size).toBe(2)
+          expect(current.discs.get(gone.discId)).toBeUndefined()
+          expect(current.wengines.get(gone.wengineId)).toBeUndefined()
+          const added = current.discs.values.find(
+            ({ setKey }) => setKey === 'WoodpeckerElectro'
+          )!
+          const addedEngine = current.wengines.values.find(
+            ({ key }) => key === 'LunarPleniluna'
+          )!
+          // The flags of the old pieces don't carry over.
+          expect(added).toMatchObject({
+            slotKey: '4',
+            lock: false,
+            trash: false,
+          })
+          expect(addedEngine.lock).toBe(false)
+          expect(current.chars.get('Anby')).toMatchObject({
+            equippedDiscs: { 4: added.id, 6: '' },
+            equippedWengine: addedEngine.id,
+          })
+          const { liveImport } = current
+          expect(liveImport.gameId(added.id)).toBe('disc:104')
+          expect(liveImport.gameId(addedEngine.id)).toBe('wengine:57')
+          expect(liveImport.gameId(gone.discId)).toBeUndefined()
+          expect(liveImport.gameId(gone.wengineId)).toBeUndefined()
+          // A saved build loses the old piece, and never gets the new one.
+          const saved = current.generatedBuildList.get(list)!.builds
+          const [emptied, intact] = builds.map((i) => saved[i])
+          expect(Object.values(emptied.discIds).filter(Boolean)).toEqual([])
+          expect(emptied.wengineId).toBeUndefined()
+          expect(intact.discIds[6]).toBe(kept.discId)
+          expect(intact.wengineId).toBe(kept.wengineId)
+          expect(liveImport.apply(after)).toBe('duplicate')
+        }
+      }
+    )
+
+    it('follows the new pieces from then on', () => {
+      const { db, after } = reuse('')
+      const [added] = db.discs.values.filter(({ slotKey }) => slotKey === '4')
+      const current = new ZzzDatabase(1, db.storage)
+      expect(
+        current.liveImport.apply({
+          ...after,
+          runId: 'run-2',
+          discs: [
+            disc,
+            {
+              ...newDisc,
+              level: 3,
+              location: '',
+              substats: [...newDisc.substats, { key: 'pen', upgrades: 1 }],
+            },
+          ],
+        })
+      ).toBe('applied')
+      expect(current.discs.size).toBe(2)
+      expect(current.discs.get(added.id)).toMatchObject({
+        level: 3,
+        location: '',
+      })
+    })
+  }
+)
+
+it('keeps unlinked gear when the game reuses an ID and mirroring is off', () => {
+  const { db, choices } = setup()
+  const local = db.discs.new({
+    ...disc,
+    substats: [...disc.substats],
+    lock: false,
+    trash: false,
+  })
+  approve(db, choices)
+  const reused = { ...disc, setKey: 'WoodpeckerElectro' }
+  expect(db.liveImport.apply({ ...snapshot, seq: 2, discs: [reused] })).toBe(
+    'applied'
+  )
+  expect(db.discs.get(local)?.setKey).toBe('SwingJazz')
+  expect(db.discs.size).toBe(2)
+})
+
+it('refuses a reused ID in a repeat of the last inventory', () => {
   const { db, choices } = setup()
   approve(db, choices)
   const before = db.exportZOOD()
+  const reused = { ...disc, setKey: 'WoodpeckerElectro' }
   expect(
-    db.liveImport.apply({
-      ...next,
-      discs: [{ ...disc, setKey: 'WoodpeckerElectro' }],
-    })
-  ).toBe('invalid')
-  expect(
-    db.liveImport.apply({
-      ...next,
-      wengines: [{ ...engine, key: 'LunarPleniluna' }],
-    })
-  ).toBe('invalid')
+    db.liveImport.apply({ ...snapshot, discs: [reused, snapshot.discs[1]] })
+  ).toBe('stale')
   expect(db.exportZOOD()).toEqual(before)
-  expect(db.liveImport.apply(next)).toBe('applied')
 })
 
 it('does not remove a different W-Engine installed with the same local ID by a manual file', async () => {

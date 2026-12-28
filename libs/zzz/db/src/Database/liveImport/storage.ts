@@ -61,7 +61,10 @@ export class LiveImport {
   get accountId() {
     return this.link?.accountId
   }
-  /** The game's ID of a piece. No other piece gets it, unlike a local ID. */
+  /**
+   * The game's ID of a piece. Once the piece is gone, the game can give its ID
+   * to a new one. That one gets a different local ID.
+   */
   gameId(localId: string) {
     return this.remoteIds.get(localId)
   }
@@ -94,8 +97,8 @@ export class LiveImport {
   private updateIds(patch: IdPatch) {
     for (const remote in patch) {
       const local = patch[remote]
-      if (!local) this.removeId(remote)
-      else {
+      this.removeId(remote)
+      if (local) {
         this.localIds.set(remote, local)
         this.remoteIds.set(local, remote)
       }

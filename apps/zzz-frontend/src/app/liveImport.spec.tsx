@@ -1041,7 +1041,7 @@ describe('with items that this version does not know', () => {
       { agents: [...agents.slice(1), { ...nekomata, specialty: 'stun' }] },
       3
     )
-    expect(alert()).toContain('invalid data')
+    expect(alert()).toContain("can't use the data")
     send({ agents }, 4)
     expect(alert()).toBe(doesNotKnow('Made Up Agent 12'))
     send({}, 5)
@@ -1053,7 +1053,7 @@ describe('with items that this version does not know', () => {
     ['a wrong specialty', { ...nekomata, specialty: 'stun' }, 'alert'],
   ] as const)('and with %s', (_, broken, unlinkedRole) => {
     const invalidData =
-      'Paused. ZZZ-Fetcher sent invalid data. Check for updates, then turn Live Import off and on.'
+      "Paused. Zenless Optimizer can't use the data from ZZZ-Fetcher. Check both for updates, then turn Live Import off and on."
     const agents = [
       unknownAgent,
       broken,
@@ -1177,7 +1177,9 @@ it.each(['Review inventory', 'Back up, link and mirror'])(
     ]
     send({ agents: broken })
     click(button)
-    expect(screen.getByRole('alert').textContent).toContain('invalid data')
+    expect(screen.getByRole('alert').textContent).toContain(
+      "can't use the data"
+    )
 
     send({}, 3)
     expect(screen.queryByRole('alert')).toBeNull()

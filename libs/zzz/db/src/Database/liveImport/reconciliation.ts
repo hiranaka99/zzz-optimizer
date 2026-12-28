@@ -69,6 +69,32 @@ function gearManager(db: ZzzDatabase, remote: string) {
   return remote.startsWith('disc:') ? db.discs : db.wengines
 }
 
+type Replaced = { remote: string; local: string }
+
+// The game can give the ID of dismantled gear to a new piece. Those linked
+// pieces are gone, so their mappings must not carry over to the new ones.
+function takeReplaced(
+  db: ZzzDatabase,
+  { discs, wengines }: Pick<Inventory, 'discs' | 'wengines'>,
+  prior: Record<string, string>
+) {
+  const replaced: Replaced[] = []
+  function take(remote: string, same: boolean) {
+    if (same) return
+    replaced.push({ remote, local: prior[remote] })
+    delete prior[remote]
+  }
+  for (const disc of discs) {
+    const old = db.discs.get(prior[disc.id])
+    if (old) take(disc.id, sameGroup(old, disc))
+  }
+  for (const engine of wengines) {
+    const old = db.wengines.get(prior[engine.id])
+    if (old) take(engine.id, old.key === engine.key)
+  }
+  return replaced
+}
+
 function compareId(a: string, b: string) {
   return a < b ? -1 : a > b ? 1 : 0
 }
@@ -321,6 +347,7 @@ function reconcile(
   db: ZzzDatabase,
   snapshot: Inventory,
   prior: Record<string, string>,
+  replaced: Replaced[],
   mirror: boolean,
   consumed: (id: string) => boolean
 ) {
@@ -345,6 +372,8 @@ function reconcile(
         if (ids[remote]) continue
         gearManager(db, remote).remove(local)
       }
+      for (const { remote, local } of replaced)
+        gearManager(db, remote).remove(local)
     }
   })
   return ids
@@ -383,7 +412,6 @@ function upsert(
       !discStatsChanged(old, disc)
     )
       continue
-    if (old && !sameGroup(old, disc)) return
     if (!db.discs.set(id, { ...disc, lock, trash, addedDate })) return
   }
   for (const engine of snapshot.wengines) {
@@ -392,7 +420,6 @@ function upsert(
     const old = db.wengines.get(id)
     const lock =
       (consumed(engine.id) ? undefined : engine.lock) ?? old?.lock ?? false
-    if (old && old.key !== engine.key) return
     if (
       old &&
       !wengineStatsChanged(old, engine) &&
@@ -552,10 +579,11 @@ export class Reconciliation {
         )
           return
       }
+      const replaced = takeReplaced(staged, rows, prior)
       const ids = upsert(staged, rows, prior, () => false)
       if (!ids) return
       for (const remote in ids) if (!prior[remote]) patch[remote] = ids[remote]
-      if (removed.length) {
+      if (removed.length || replaced.length) {
         const lists = staged.generatedBuildList
         lists.stageFrom(db.generatedBuildList)
         lists.cachedEntries = db.generatedBuildList.entries
@@ -566,6 +594,8 @@ export class Reconciliation {
             gearManager(staged, remote).remove(local)
             patch[remote] = null
           }
+          for (const { remote, local } of replaced)
+            gearManager(staged, remote).remove(local)
         })
       }
       return ids
@@ -631,10 +661,13 @@ export class Reconciliation {
       if (!pending.current(input, data)) return 'stale'
       prior = matchedIds(review)
     }
+    const replaced = takeReplaced(db, data, prior)
+    // The same sequence can't bring new gear.
+    if (replay && replaced.length) return 'stale'
     const mirror = link?.mirror ?? review?.mirror ?? false
     const staged = this.clone()
     const ids = staged.dbMeta.batchEdits(() =>
-      reconcile(staged, data, prior, mirror, consumed)
+      reconcile(staged, data, prior, replaced, mirror, consumed)
     )
     if (!ids) return 'invalid'
     if (replay && link && Object.keys(prior).some((id) => !ids[id]))

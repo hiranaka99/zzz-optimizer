@@ -260,7 +260,7 @@ async function run() {
       seq: latest.seq + 1,
       discs: { upsert: [{ ...latest.discs[0], unexpected: true }] },
     })
-    await status(second, /invalid data/)
+    await status(second, /can't use the data/)
     assert.deepEqual(
       new Set((await download(second)).discs),
       new Set(current.discs)
