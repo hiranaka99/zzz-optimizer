@@ -1,13 +1,8 @@
 import CloseIcon from '@mui/icons-material/Close'
-import {
-  Alert,
-  Button,
-  IconButton,
-  Snackbar,
-  type SnackbarCloseReason,
-} from '@mui/material'
+import { Button, IconButton, type SnackbarCloseReason } from '@mui/material'
 import { type Ref, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
+import { NoticeSnackbar, undoButtonProps } from '../Components/NoticeSnackbar'
 import type { GearNotice } from './useGearMove'
 import { noticeSeverity, useGearMoveText } from './useGearMoveText'
 
@@ -41,54 +36,35 @@ function Notice({
   const { lines } = useGearMoveText(notice.kind)
   const { move, result } = notice
   return (
-    <Snackbar
+    <NoticeSnackbar
       ref={ref}
       key={result ?? notice.kind + move.moved.id + move.moved.location}
-      open
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       autoHideDuration={move ? (moveDuration ?? null) : 4000}
-      onClose={(_, reason) => {
-        if (reason !== 'clickaway') onClose(reason)
-      }}
-    >
-      <Alert
-        severity={noticeSeverity(notice)}
-        onClose={() => onClose()}
-        action={
-          move && (
-            <>
-              <Button
-                size="small"
-                variant="text"
+      severity={noticeSeverity(notice)}
+      onClose={onClose}
+      action={
+        move && (
+          <>
+            <Button size="small" {...undoButtonProps} onClick={onUndo}>
+              {t('gearMove.undo')}
+            </Button>
+            {!moveDuration && (
+              <IconButton
+                aria-label={t('close')}
                 color="inherit"
-                sx={{ minHeight: 44, fontWeight: 700 }}
-                onClick={onUndo}
+                sx={{ width: 44, height: 44 }}
+                onClick={() => onClose()}
               >
-                {t('gearMove.undo')}
-              </Button>
-              {!moveDuration && (
-                <IconButton
-                  aria-label={t('close')}
-                  color="inherit"
-                  sx={{ width: 44, height: 44 }}
-                  onClick={() => onClose()}
-                >
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              )}
-            </>
-          )
-        }
-        sx={{
-          alignItems: 'center',
-          bgcolor: 'contentNormal.main',
-          color: 'text.primary',
-        }}
-      >
-        {lines(notice).map((line) => (
-          <div key={line}>{line}</div>
-        ))}
-      </Alert>
-    </Snackbar>
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            )}
+          </>
+        )
+      }
+    >
+      {lines(notice).map((line) => (
+        <div key={line}>{line}</div>
+      ))}
+    </NoticeSnackbar>
   )
 }

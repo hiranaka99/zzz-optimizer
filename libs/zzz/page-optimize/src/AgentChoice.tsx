@@ -1,10 +1,11 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext, useOutdated } from '@genshin-optimizer/zzz/db-ui'
 import { CharacterSingleSelectionModal } from '@genshin-optimizer/zzz/ui/character'
+import { EmptyState } from '@genshin-optimizer/zzz/ui/components'
 import { optimizeAddress } from '@genshin-optimizer/zzz/util'
 import AddIcon from '@mui/icons-material/Add'
-import { Box, Button, Stack, Typography } from '@mui/material'
-import { type ReactNode, useState } from 'react'
+import { Box, Button, Typography } from '@mui/material'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type NavigateOptions, useNavigate } from 'react-router-dom'
 import { chooseAgentState } from './useShownAgent'
@@ -27,14 +28,14 @@ export function AgentChoice() {
   const [show, setShow] = useState(true)
   const chooseAgent = useChooseAgent()
   return (
-    <Message title={t('agentChoice.title')}>
+    <EmptyState title={t('agentChoice.title')}>
       <Button onClick={() => setShow(true)}>{t('agentChoice.open')}</Button>
       <CharacterSingleSelectionModal
         show={show}
         onHide={() => setShow(false)}
         onSelect={(key) => chooseAgent(key, { replace: true })}
       />
-    </Message>
+    </EmptyState>
   )
 }
 
@@ -46,7 +47,7 @@ export function AddAgent({ characterKey }: { characterKey: CharacterKey }) {
   const outdated = useOutdated()
   const agent = t(`charNames_gen:${characterKey}`)
   return (
-    <Message title={t('agentChoice.addTitle', { agent })}>
+    <EmptyState title={t('agentChoice.addTitle', { agent })}>
       <Typography>{t('agentChoice.addText')}</Typography>
       <Box
         sx={{
@@ -75,20 +76,6 @@ export function AddAgent({ characterKey }: { characterKey: CharacterKey }) {
           {t('agentChoice.other')}
         </Button>
       </Box>
-    </Message>
-  )
-}
-
-function Message({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Stack
-      spacing={1.5}
-      sx={{ py: 6, px: 2, textAlign: 'center', alignItems: 'center' }}
-    >
-      <Typography variant="h5" component="h2">
-        {title}
-      </Typography>
-      {children}
-    </Stack>
+    </EmptyState>
   )
 }

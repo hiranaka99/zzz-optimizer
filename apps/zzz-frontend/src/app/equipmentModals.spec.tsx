@@ -441,11 +441,13 @@ it('remembers disc filters separately for each slot in the Agent editor', async 
   expect((await open('5')).getAllByAltText('Disc Piece Image')).toHaveLength(1)
 })
 
-function undoFromKeyboard(notice: HTMLElement) {
+async function undoFromKeyboard(notice: HTMLElement) {
   const undo = within(notice).getByRole('button', { name: 'Undo' })
-  act(() => undo.focus())
+  await act(async () => undo.focus())
   expect(document.activeElement).toBe(undo)
-  fireEvent.click(undo)
+  await act(async () => {
+    fireEvent.click(undo)
+  })
 }
 
 it('names who loses gear swapped in the Agent editor, and gives it back from within the dialog', async () => {
@@ -468,7 +470,7 @@ it('names who loses gear swapped in the Agent editor, and gives it back from wit
   expect(notice.textContent).toMatch(
     /Astral Voice · Slot 4 · Lv. 0 moved from Billy to Anby\.Billy now has Swing Jazz · Slot 4 · Lv. 0\./
   )
-  undoFromKeyboard(notice)
+  await undoFromKeyboard(notice)
   expect(db.chars.get('Anby')?.equippedDiscs[4]).toBe('own')
   expect(db.chars.get('Billy')?.equippedDiscs[4]).toBe('theirs')
   expect(document.activeElement).toBe(
@@ -482,7 +484,7 @@ it('names who loses gear swapped in the Agent editor, and gives it back from wit
   expect(notice.textContent).toMatch(
     /Steam Oven moved from Billy to Anby\.Billy now has no W-Engine\./
   )
-  undoFromKeyboard(notice)
+  await undoFromKeyboard(notice)
   expect(db.chars.get('Billy')?.equippedWengine).toBe('engine')
   expect(db.chars.get('Anby')?.equippedWengine).toBe('')
   expect(document.activeElement).toBe(
@@ -524,7 +526,7 @@ it('keeps one message within the topmost dialog for gear moved from the W-Engine
   expect(alerts()).toHaveLength(1)
   const notice = within(editor).getByRole('alert')
   expect(notice.textContent).toMatch(/Steam Oven moved from Nicole to Billy\./)
-  undoFromKeyboard(notice)
+  await undoFromKeyboard(notice)
   expect(db.chars.get('Nicole')?.equippedWengine).toBe('engine')
   expect(editor.contains(document.activeElement)).toBe(true)
 })
@@ -549,7 +551,7 @@ it('shares the message of the Agent editor with its disc editor, and refuses an 
   act(() => {
     db.discs.set('theirs', { location: '' })
   })
-  undoFromKeyboard(notice)
+  await undoFromKeyboard(notice)
   expect(within(agentEditor()).getByRole('alert').textContent).toBe(
     disc.move.stale
   )

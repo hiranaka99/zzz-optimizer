@@ -212,19 +212,10 @@ function CharacterSingleSelectionModalBody({
             onChangeAsc={(ascending) => updatePreferences({ ascending })}
           />
         </Box>
-        {!!chips.length && (
-          <Box
-            sx={{
-              maxHeight: { xs: 'min(6rem, 18dvh)', sm: 'none' },
-              overflowY: 'auto',
-            }}
-          >
-            <ActiveFilterChips
-              chips={chips}
-              onClearAll={noMatches ? undefined : clearAll}
-            />
-          </Box>
-        )}
+        <ActiveFilterChips
+          chips={chips}
+          onClearAll={noMatches ? undefined : clearAll}
+        />
       </CardContent>
       <Divider />
       <CardContent sx={{ flex: 1, minHeight: 160, overflow: 'auto' }}>

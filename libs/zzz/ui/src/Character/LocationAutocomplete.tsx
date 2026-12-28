@@ -15,6 +15,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { arrowIcon, inventoryIcon } from '../Components/inventoryIcons'
 import { wengineLevelLabel } from '../Wengine/wengineLevelLabel'
 import { CharIconCircle } from './CharIconCircleElement'
 
@@ -189,28 +190,6 @@ function LocationInput({
     />
   )
 }
-
-// Material Icons paths, shared across every idle row.
-const inventoryIcon = (
-  <svg
-    aria-hidden="true"
-    focusable="false"
-    fill="currentColor"
-    viewBox="0 0 24 24"
-  >
-    <path d="M10 16v-1H3.01L3 19c0 1.11.89 2 2 2h14c1.11 0 2-.89 2-2v-4h-7v1zm10-9h-4.01V5l-2-2h-4l-2 2v2H4c-1.1 0-2 .9-2 2v3c0 1.11.89 2 2 2h6v-2h4v2h6c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2m-6 0h-4V5h4z" />
-  </svg>
-)
-const arrowIcon = (
-  <svg
-    aria-hidden="true"
-    focusable="false"
-    fill="currentColor"
-    viewBox="0 0 24 24"
-  >
-    <path d="m7 10 5 5 5-5z" />
-  </svg>
-)
 
 function InventoryLocation({
   labels,

@@ -1,3 +1,4 @@
+import { publishHeight } from '@genshin-optimizer/common/ui'
 import CloseIcon from '@mui/icons-material/Close'
 import ReplayIcon from '@mui/icons-material/Replay'
 import SearchIcon from '@mui/icons-material/Search'
@@ -16,7 +17,7 @@ import {
 } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
 import type { ReactNode, Ref } from 'react'
-import { useCallback, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 /** Height of the app header, published by the header as a CSS variable. */
@@ -26,25 +27,7 @@ export const HEADER_HEIGHT_VAR = 'var(--zo-header-h, 0px)'
 export const COMMAND_BAR_BOTTOM =
   'calc(var(--zo-header-h, 0px) + var(--zo-commandbar-h, 0px))'
 
-/** Publishes the command bar height as --zo-commandbar-h while mounted. */
-function useCommandBarHeightVar() {
-  return useCallback((node: HTMLElement | null) => {
-    if (!node) return
-    const root = document.documentElement
-    const update = () => {
-      const height = `${node.offsetHeight}px`
-      if (root.style.getPropertyValue('--zo-commandbar-h') !== height)
-        root.style.setProperty('--zo-commandbar-h', height)
-    }
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(node)
-    return () => {
-      observer.disconnect()
-      root.style.removeProperty('--zo-commandbar-h')
-    }
-  }, [])
-}
+const commandBarRef = publishHeight('--zo-commandbar-h')
 
 /**
  * A single sticky toolbar that sits directly under the app header.
@@ -60,10 +43,9 @@ export function CommandBar({
   chips?: ReactNode
   sx?: SxProps<Theme>
 }) {
-  const ref = useCommandBarHeightVar()
   return (
     <Box
-      ref={ref}
+      ref={commandBarRef}
       sx={[
         (theme) => ({
           position: 'sticky',
@@ -338,8 +320,10 @@ export type ActiveFilterChip = {
 export function ActiveFilterChips({
   chips,
   onClearAll,
+  maxHeight,
 }: {
   chips: ActiveFilterChip[]
+  maxHeight?: string
   onClearAll?: () => void
 }) {
   const { t } = useTranslation('ui')
@@ -351,6 +335,8 @@ export function ActiveFilterChips({
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: 0.75,
+        maxHeight: maxHeight ?? { xs: 'min(6rem, 18dvh)', sm: 'none' },
+        overflowY: 'auto',
       }}
     >
       <Typography variant="body2" sx={{ color: 'text.secondary', mr: 0.25 }}>

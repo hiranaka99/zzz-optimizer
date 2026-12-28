@@ -50,6 +50,7 @@ import {
   ActiveFilterChips,
   CommandBar,
   CommandBarCount,
+  EmptyState,
   FilterDrawerButton,
   InventoryGrid,
 } from '../Components'
@@ -183,11 +184,11 @@ export const DiscInventory = memo(function DiscInventory({
       <CommandBar
         chips={
           <>
-            {chips.length > 0 && (
-              <Box sx={{ maxHeight: '25dvh', overflowY: 'auto' }}>
-                <ActiveFilterChips chips={chips} onClearAll={onReset} />
-              </Box>
-            )}
+            <ActiveFilterChips
+              chips={chips}
+              onClearAll={onReset}
+              maxHeight="25dvh"
+            />
             {selectionBar}
           </>
         }
@@ -382,47 +383,34 @@ export const DiscInventory = memo(function DiscInventory({
       </CommandBar>
       {moveNotice}
       {!discIds.length ? (
-        <Stack
-          spacing={1.5}
-          sx={{ py: 6, px: 2, textAlign: 'center', alignItems: 'center' }}
-        >
-          {totalDiscsNum ? (
-            <>
-              <Typography variant="h5" component="h2">
-                {t('inventory.noMatches')}
-              </Typography>
-              <Button
-                color="error"
-                onClick={onReset}
-                startIcon={<RestartAltIcon />}
-              >
-                {t('resetFilters')}
+        totalDiscsNum ? (
+          <EmptyState title={t('inventory.noMatches')}>
+            <Button
+              color="error"
+              onClick={onReset}
+              startIcon={<RestartAltIcon />}
+            >
+              {t('resetFilters')}
+            </Button>
+          </EmptyState>
+        ) : (
+          <EmptyState
+            icon={<AlbumIcon sx={{ fontSize: 48, color: 'text.secondary' }} />}
+            title={t('inventory.empty')}
+          >
+            <Typography color="textSecondary" sx={{ maxWidth: '46ch' }}>
+              {t('inventory.getStarted')}
+            </Typography>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+              <Button disabled={locked} onClick={onAdd} startIcon={<AddIcon />}>
+                {t('inventory.addOrScan')}
               </Button>
-            </>
-          ) : (
-            <>
-              <AlbumIcon sx={{ fontSize: 48, color: 'text.secondary' }} />
-              <Typography variant="h5" component="h2">
-                {t('inventory.empty')}
-              </Typography>
-              <Typography color="textSecondary" sx={{ maxWidth: '46ch' }}>
-                {t('inventory.getStarted')}
-              </Typography>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                <Button
-                  disabled={locked}
-                  onClick={onAdd}
-                  startIcon={<AddIcon />}
-                >
-                  {t('inventory.addOrScan')}
-                </Button>
-                <Button href="#/settings" variant="outlined" color="inherit">
-                  {t('inventory.import')}
-                </Button>
-              </Stack>
-            </>
-          )}
-        </Stack>
+              <Button href="#/settings" variant="outlined" color="inherit">
+                {t('inventory.import')}
+              </Button>
+            </Stack>
+          </EmptyState>
+        )
       ) : (
         <Suspense
           fallback={

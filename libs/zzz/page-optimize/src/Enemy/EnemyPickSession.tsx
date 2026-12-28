@@ -10,7 +10,11 @@ import {
   useDatabaseContext,
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
-import { Alert, Button, Snackbar } from '@mui/material'
+import {
+  NoticeSnackbar,
+  undoButtonProps,
+} from '@genshin-optimizer/zzz/ui/components'
+import { Button } from '@mui/material'
 import {
   createContext,
   type ReactNode,
@@ -108,47 +112,27 @@ export function EnemyPickSession({
     <PickEnemyContext.Provider value={pick}>
       {children}
       {(last || restored) && (
-        <Snackbar
+        <NoticeSnackbar
           // Start the time over for the second message.
           key={restored ? 'restored' : 'picked'}
-          open
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
           autoHideDuration={restored ? 6000 : null}
           // It would cover the list when the player opens the picker again.
           sx={{ zIndex: ({ zIndex }) => zIndex.modal - 1 }}
-          onClose={(_, reason) => {
-            if (reason === 'clickaway') return
+          severity="success"
+          onClose={() => {
             setLast(undefined)
             setRestored(false)
           }}
         >
-          <Alert
-            severity="success"
-            onClose={() => {
-              setLast(undefined)
-              setRestored(false)
-            }}
-            sx={{
-              alignItems: 'center',
-              bgcolor: 'contentNormal.main',
-              color: 'text.primary',
-            }}
-          >
-            {last
-              ? t('enemyPicker.picked', { name: last.name })
-              : t('enemyPicker.restored')}
-            {last && (
-              <Button
-                variant="text"
-                color="inherit"
-                sx={{ minHeight: 44, fontWeight: 700 }}
-                onClick={() => undo(last)}
-              >
-                {t('enemyPicker.undo')}
-              </Button>
-            )}
-          </Alert>
-        </Snackbar>
+          {last
+            ? t('enemyPicker.picked', { name: last.name })
+            : t('enemyPicker.restored')}
+          {last && (
+            <Button {...undoButtonProps} onClick={() => undo(last)}>
+              {t('enemyPicker.undo')}
+            </Button>
+          )}
+        </NoticeSnackbar>
       )}
     </PickEnemyContext.Provider>
   )

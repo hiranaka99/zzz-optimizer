@@ -19,6 +19,7 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
+import { EmptyState } from '@genshin-optimizer/zzz/ui/components'
 import '@genshin-optimizer/zzz/i18n/routes'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import type { ActiveFilterChip } from '@genshin-optimizer/zzz/ui/command-bar'
@@ -418,19 +419,10 @@ export default function PageWengine() {
       </Suspense>
       <CommandBar
         chips={
-          !!chips.length && (
-            <Box
-              sx={{
-                maxHeight: { xs: 'min(6rem, 18dvh)', sm: 'none' },
-                overflowY: 'auto',
-              }}
-            >
-              <ActiveFilterChips
-                chips={chips}
-                onClearAll={noMatches ? undefined : clearAll}
-              />
-            </Box>
-          )
+          <ActiveFilterChips
+            chips={chips}
+            onClearAll={noMatches ? undefined : clearAll}
+          />
         }
       >
         <Box sx={{ flex: compact ? '1 1 160px' : '0 1 200px', minWidth: 0 }}>
@@ -541,13 +533,9 @@ export default function PageWengine() {
           )}
         />
       ) : (
-        <Stack
-          spacing={1.5}
-          sx={{ py: 6, px: 2, textAlign: 'center', alignItems: 'center' }}
+        <EmptyState
+          title={noMatches ? t('inventory.noMatches') : t('inventory.empty')}
         >
-          <Typography variant="h5" component="h2">
-            {noMatches ? t('inventory.noMatches') : t('inventory.empty')}
-          </Typography>
           {noMatches ? (
             <Button onClick={clearAll}>{t('ui:clearAll')}</Button>
           ) : (
@@ -555,7 +543,7 @@ export default function PageWengine() {
               {t('inventory.getStarted')}
             </Typography>
           )}
-        </Stack>
+        </EmptyState>
       )}
     </Box>
   )

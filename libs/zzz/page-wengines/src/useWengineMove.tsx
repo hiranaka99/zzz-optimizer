@@ -1,11 +1,15 @@
 import type { LocationKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import {
+  NoticeSnackbar,
+  undoButtonProps,
+} from '@genshin-optimizer/zzz/ui/components'
+import {
   noticeSeverity,
   useGearMove,
   useGearMoveText,
 } from '@genshin-optimizer/zzz/ui/gear-move'
-import { Alert, Box, Button, Snackbar } from '@mui/material'
+import { Box, Button } from '@mui/material'
 import { type RefObject, useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -62,13 +66,7 @@ export function useWengineMove(
     dismiss,
     run: restore,
     button: (separate = false) => (
-      <Button
-        variant="text"
-        color="inherit"
-        sx={{ minHeight: 44, fontWeight: 700 }}
-        aria-keyshortcuts="Alt+U"
-        onClick={restore}
-      >
+      <Button {...undoButtonProps} aria-keyshortcuts="Alt+U" onClick={restore}>
         {t(separate ? 'move.undoMove' : 'ui:gearMove.undo')}
         <Box
           component="kbd"
@@ -88,27 +86,10 @@ export function useWengineMove(
     notice && lines(notice).map((line) => <div key={line}>{line}</div>)
   const severity = notice ? noticeSeverity(notice) : 'success'
   const moveNotice = summary && (
-    <Snackbar
-      open
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      autoHideDuration={null}
-      onClose={(_, reason) => {
-        if (reason !== 'clickaway') dismiss()
-      }}
-    >
-      <Alert
-        severity={severity}
-        onClose={dismiss}
-        sx={{
-          alignItems: 'center',
-          bgcolor: 'contentNormal.main',
-          color: 'text.primary',
-        }}
-      >
-        {summary}
-        {undo?.button()}
-      </Alert>
-    </Snackbar>
+    <NoticeSnackbar severity={severity} onClose={dismiss}>
+      {summary}
+      {undo?.button()}
+    </NoticeSnackbar>
   )
   return { moveWengine, saveWengine, moveNotice, undo, summary, severity }
 }

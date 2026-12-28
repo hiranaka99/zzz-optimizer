@@ -2,8 +2,9 @@ import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
+import { NoticeSnackbar } from '@genshin-optimizer/zzz/ui/components'
 import { matchesWengineName } from '@genshin-optimizer/zzz/ui/wengine'
-import { Alert, Button, Snackbar } from '@mui/material'
+import { Button } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { useWengineMove } from './useWengineMove'
@@ -77,55 +78,44 @@ export function useAddedWengine(
   const message = (
     <div aria-live="polite" aria-atomic="true" style={{ position: 'fixed' }}>
       {added && !target?.reveal && (
-        <Snackbar
-          open
+        <NoticeSnackbar
           anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
           autoHideDuration={hidden || movement.undo ? null : 4000}
-          onClose={(_, reason) => {
-            if (reason === 'clickaway') return
-            if (reason === 'escapeKeyDown') close()
-            else dismiss()
+          role="presentation"
+          severity={movement.severity}
+          closeText={t(
+            edited ? 'inventory.dismissEdited' : 'inventory.dismissAdded'
+          )}
+          onClose={(reason) => {
+            if (reason === 'timeout') dismiss()
+            else close()
           }}
         >
-          <Alert
-            role="presentation"
-            severity={movement.severity}
-            closeText={t(
-              edited ? 'inventory.dismissEdited' : 'inventory.dismissAdded'
-            )}
-            onClose={close}
-            sx={{
-              alignItems: 'center',
-              bgcolor: 'contentNormal.main',
-              color: 'text.primary',
-            }}
-          >
-            <span>
-              {t(edited ? 'inventory.edited' : 'inventory.added', {
-                name: names[added.key],
-              })}
-            </span>{' '}
-            {combined && t('inventory.assigned', { owner: combined.owner })}
-            {combined
-              ? combined.consequence && <div>{combined.consequence}</div>
-              : movement.summary}
-            {(hidden || movement.undo) && (
-              <div>
-                {hidden && (
-                  <Button
-                    size="small"
-                    color="inherit"
-                    sx={{ minHeight: 44 }}
-                    onClick={() => show(added)}
-                  >
-                    {t(edited ? 'inventory.showEdited' : 'inventory.showAdded')}
-                  </Button>
-                )}
-                {movement.undo?.button(!combined)}
-              </div>
-            )}
-          </Alert>
-        </Snackbar>
+          <span>
+            {t(edited ? 'inventory.edited' : 'inventory.added', {
+              name: names[added.key],
+            })}
+          </span>{' '}
+          {combined && t('inventory.assigned', { owner: combined.owner })}
+          {combined
+            ? combined.consequence && <div>{combined.consequence}</div>
+            : movement.summary}
+          {(hidden || movement.undo) && (
+            <div>
+              {hidden && (
+                <Button
+                  size="small"
+                  color="inherit"
+                  sx={{ minHeight: 44 }}
+                  onClick={() => show(added)}
+                >
+                  {t(edited ? 'inventory.showEdited' : 'inventory.showAdded')}
+                </Button>
+              )}
+              {movement.undo?.button(!combined)}
+            </div>
+          )}
+        </NoticeSnackbar>
       )}
     </div>
   )

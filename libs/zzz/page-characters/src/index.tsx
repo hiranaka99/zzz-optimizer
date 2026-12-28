@@ -14,6 +14,7 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
+import { EmptyState } from '@genshin-optimizer/zzz/ui/components'
 import '@genshin-optimizer/zzz/i18n/routes'
 import type { CharacterSortKey } from '@genshin-optimizer/zzz/ui/character'
 import {
@@ -47,8 +48,6 @@ import {
   Box,
   Button,
   Skeleton,
-  Stack,
-  Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material'
@@ -284,21 +283,10 @@ function Roster({ requestedKey }: { requestedKey: CharacterKey | undefined }) {
         <CommandBar
           chips={
             <>
-              {!!chips.length && (
-                <Box
-                  sx={{
-                    maxHeight: { xs: 'min(6rem, 18dvh)', sm: 'none' },
-                    overflowY: 'auto',
-                  }}
-                >
-                  <ActiveFilterChips
-                    chips={chips}
-                    onClearAll={
-                      noMatches || hiddenAddition ? undefined : clearAll
-                    }
-                  />
-                </Box>
-              )}
+              <ActiveFilterChips
+                chips={chips}
+                onClearAll={noMatches || hiddenAddition ? undefined : clearAll}
+              />
               {additionNotice}
             </>
           }
@@ -368,15 +356,11 @@ function Roster({ requestedKey }: { requestedKey: CharacterKey | undefined }) {
         </CommandBar>
       )}
       {!filteredCharKeys.length && (
-        <Stack
-          spacing={1.5}
-          sx={{ py: 6, px: 2, textAlign: 'center', alignItems: 'center' }}
+        <EmptyState
+          title={noMatches ? t('roster.noMatches') : t('roster.empty')}
         >
-          <Typography variant="h5" component="h2">
-            {noMatches ? t('roster.noMatches') : t('roster.empty')}
-          </Typography>
           {noMatches ? !hiddenAddition && clearAllButton : addButton}
-        </Stack>
+        </EmptyState>
       )}
       <Suspense fallback={<CharacterLoading />}>
         <Box

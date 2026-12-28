@@ -3,7 +3,11 @@ import {
   useDataManagerSize,
 } from '@genshin-optimizer/common/database-ui'
 import { AnvilIcon } from '@genshin-optimizer/common/svgicons'
-import { scrollTopAnchorId, Tally } from '@genshin-optimizer/common/ui'
+import {
+  publishHeight,
+  scrollTopAnchorId,
+  Tally,
+} from '@genshin-optimizer/common/ui'
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { agentInAddress } from '@genshin-optimizer/zzz/util'
@@ -29,7 +33,7 @@ import {
   useTheme,
 } from '@mui/material'
 import type { JSX, ReactElement, ReactNode } from 'react'
-import { Suspense, useCallback, useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, useMatch } from 'react-router-dom'
 import { prefetchRoute } from './pages'
@@ -118,25 +122,7 @@ function CharactersTab() {
   return <Tally>{useDataManagerSize(database.chars)}</Tally>
 }
 
-/**
- * Publishes the header's rendered height as `--zo-header-h` on the document
- * root, so page-level sticky bars can sit directly underneath it.
- */
-function useHeaderHeightVar() {
-  return useCallback((node: HTMLElement | null) => {
-    if (!node) return
-    const root = document.documentElement
-    const update = () => {
-      const height = `${node.offsetHeight}px`
-      if (root.style.getPropertyValue('--zo-header-h') !== height)
-        root.style.setProperty('--zo-header-h', height)
-    }
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
-}
+const headerRef = publishHeight('--zo-header-h')
 
 export default function Header() {
   return (
@@ -181,7 +167,6 @@ function DesktopHeader({
   const theme = useTheme()
   const showLabels = useMediaQuery(theme.breakpoints.up('lg'))
   const { t } = useTranslation(['ui', 'header'])
-  const headerRef = useHeaderHeightVar()
   const replacesEntry = useReplacesEntry()
   return (
     <AppBar
@@ -293,7 +278,6 @@ function MobileHeader({
   }
 
   const { t } = useTranslation(['ui', 'header'])
-  const headerRef = useHeaderHeightVar()
   const replacesEntry = useReplacesEntry()
   return (
     <>

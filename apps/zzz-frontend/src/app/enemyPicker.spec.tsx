@@ -222,13 +222,17 @@ it('keeps the player’s debuffs, and Undo restores the earlier enemy in one wri
   expect(notice.getByText(/previous enemy values were replaced/)).toBeTruthy()
 
   // It also stays available next to the results.
-  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  const builds = screen.getByRole('tab', { name: 'Optimize & Builds' })
+  await openBuildsTab(builds)
   const changes = vi.fn()
   database.teams.follow('Anby', changes)
-  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  })
   expect(changes).toHaveBeenCalledTimes(1)
   expect(savedEnemy(database)).toEqual(earlier)
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  expect(document.activeElement).toBe(builds)
   expect(screen.getByText(/enemy values are back/)).toBeTruthy()
 })
 
