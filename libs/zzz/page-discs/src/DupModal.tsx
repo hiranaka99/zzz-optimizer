@@ -10,15 +10,19 @@ import {
   useDiscInventoryLabels,
   useDiscMove,
 } from '@genshin-optimizer/zzz/ui/disc'
-import { InventorySurface } from '@genshin-optimizer/zzz/ui/inventory-grid'
+import {
+  inventoryGap as gap,
+  InventorySurface,
+  inventoryCells,
+  inventoryColumns,
+  inventoryGridStyle,
+} from '@genshin-optimizer/zzz/ui/inventory-grid'
 import DifferenceIcon from '@mui/icons-material/Difference'
 import { Alert, Box, Stack, Typography } from '@mui/material'
 import {
   type ComponentProps,
   useCallback,
-  useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
 } from 'react'
@@ -44,7 +48,6 @@ export function DupModal({
   )
 }
 
-const gap = 8
 const headingHeight = 36
 const rowHeight = DISC_ROW_CARD_HEIGHT_PX + 24 + gap
 
@@ -63,61 +66,52 @@ function DupContent({
     useCallback((notify) => discs.followStore(notify), [discs]),
     () => discs.duplicateCopyIds
   )
-  const scroller = useRef<HTMLDivElement>(null)
   const [focusedId, setFocusedId] = useState<string>()
   const [viewport, setViewport] = useState({ top: 0, height: 800, columns: 1 })
-  const virtual = useMemo(
-    () => dupList.reduce((n, ids) => n + ids.length, 0) > 24,
-    [dupList]
-  )
-  useLayoutEffect(() => {
-    const node = scroller.current
-    if (!node || !virtual) return
-    const resize = () =>
-      setViewport({
-        top: node.scrollTop,
-        height: node.clientHeight || window.innerHeight,
-        columns: Math.max(
-          1,
-          Math.floor((node.clientWidth + gap) / (300 + gap))
-        ),
-      })
-    resize()
-    const observer = new ResizeObserver(resize)
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [virtual])
-
   const { columns, height } = viewport
   const layout = useMemo(() => {
     let total = 0
-    let count = 0
     const positions = new Map<string, number>()
     const groups = dupList.map((ids) => {
       const top = total
-      const offset = count
-      ids.forEach((id, i) => positions.set(id, offset + i))
-      count += ids.length
+      const offset = positions.size
+      for (const id of ids) positions.set(id, positions.size)
       total += headingHeight + Math.ceil(ids.length / columns) * rowHeight + gap
       return { ids, top, bottom: total, offset }
     })
     return { groups, total, positions }
   }, [dupList, columns])
-  const focused =
-    (focusedId ? layout.positions.get(focusedId) : undefined) ?? -2
+
+  // Short lists scroll with the dialog and allow headings to wrap.
+  const windowed = layout.positions.size > 24
+  const scroller = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return
+    const resize = () =>
+      setViewport({
+        top: node.scrollTop,
+        height: node.clientHeight || window.innerHeight,
+        columns: inventoryColumns(node.clientWidth),
+      })
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  const focused = focusedId ? layout.positions.get(focusedId) : undefined
   const top = Math.min(viewport.top, Math.max(0, layout.total - height))
-  const start = top - 2 * rowHeight
-  const end = top + height + 2 * rowHeight
+  const start = windowed ? top - 2 * rowHeight : 0
+  const end = windowed ? top + height + 2 * rowHeight : layout.total
 
   return (
     <Stack spacing={2}>
-      {!!dupList.length && (
+      {dupList.length ? (
         <Box
           ref={scroller}
           role="region"
           aria-label={t('showDupes')}
           sx={
-            virtual
+            windowed
               ? {
                   maxHeight: '65dvh',
                   overflowY: 'auto',
@@ -125,68 +119,44 @@ function DupContent({
                 }
               : undefined
           }
-          onScroll={
-            virtual
-              ? (event) => {
-                  const top =
-                    Math.floor(event.currentTarget.scrollTop / rowHeight) *
-                    rowHeight
-                  setViewport((prev) =>
-                    prev.top === top ? prev : { ...prev, top }
-                  )
-                }
-              : undefined
-          }
+          onScroll={(event) => {
+            const top =
+              Math.floor(event.currentTarget.scrollTop / rowHeight) * rowHeight
+            setViewport((prev) => (prev.top === top ? prev : { ...prev, top }))
+          }}
         >
           <InventorySurface tooltip={DiscRowTooltip}>
             <Box
-              sx={
-                virtual
+              style={
+                windowed
                   ? { position: 'relative', height: layout.total }
-                  : { display: 'grid', gap: 2 }
+                  : { display: 'grid', gap: 2 * gap }
               }
             >
               {layout.groups.map(({ ids, top, bottom, offset }) => {
-                const focus = focused - offset
-                const pinned = focus >= -1 && focus <= ids.length
-                if (virtual && !pinned && (bottom < start || top > end))
-                  return null
+                const focus =
+                  focused === undefined ? undefined : focused - offset
+                const pinned =
+                  focus !== undefined && focus >= -1 && focus <= ids.length
+                if (!pinned && (bottom < start || top > end)) return null
                 const first = discs.get(ids[0])!
-                const from = virtual
-                  ? Math.max(
-                      0,
-                      Math.floor((start - top - headingHeight) / rowHeight) *
-                        columns
-                    )
-                  : 0
-                const to = virtual
-                  ? Math.max(
-                      0,
-                      Math.ceil((end - top - headingHeight) / rowHeight) *
-                        columns
-                    )
-                  : ids.length
-                const indices: number[] = []
-                for (let i = from; i < Math.min(to, ids.length); i++)
-                  indices.push(i)
-                // Keep the focus target and both Tab neighbors, even across groups.
-                if (virtual && pinned) {
-                  for (let i = focus - 1; i <= focus + 1; i++)
-                    if (i >= 0 && i < ids.length && (i < from || i >= to))
-                      indices.push(i)
-                  indices.sort((a, b) => a - b)
-                }
+                const cells = inventoryCells(
+                  ids.length,
+                  columns,
+                  Math.floor((start - top - headingHeight) / rowHeight),
+                  Math.ceil((end - top - headingHeight) / rowHeight),
+                  pinned ? focus : undefined
+                )
                 const title = t('duplicateGroup', {
                   set: labels.names[first.setKey],
                   slot: labels.slots[first.slotKey],
                   count: ids.length,
                 })
                 return (
-                  <Box
-                    component="section"
+                  <section
                     key={ids[0]}
                     style={
-                      virtual
+                      windowed
                         ? { position: 'absolute', top, width: '100%' }
                         : undefined
                     }
@@ -195,49 +165,28 @@ function DupContent({
                       component="h3"
                       variant="subtitle1"
                       title={title}
-                      noWrap={virtual}
+                      noWrap={windowed}
                       sx={{
                         fontWeight: 700,
-                        height: virtual ? headingHeight : undefined,
-                        mb: virtual ? 0 : 1,
+                        height: windowed ? headingHeight : undefined,
+                        mb: windowed ? 0 : 1,
                       }}
                     >
                       {title}
                     </Typography>
-                    <Box
-                      component="ol"
-                      sx={{
-                        m: 0,
-                        p: 0,
-                        listStyle: 'none',
-                        display: 'grid',
-                        gridTemplateColumns: virtual
-                          ? `repeat(${Math.min(columns, ids.length)}, minmax(0, 1fr))`
-                          : 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
-                        gap: 1,
-                        gridAutoRows: virtual
-                          ? `${rowHeight - gap}px`
-                          : undefined,
-                      }}
+                    <ol
+                      style={inventoryGridStyle(
+                        Math.min(columns, ids.length),
+                        rowHeight - gap
+                      )}
                     >
-                      {indices.map((index) => (
-                        <Box
-                          component="li"
+                      {cells.map(({ index, gridRow, gridColumn }) => (
+                        <li
                           key={ids[index]}
-                          onFocus={
-                            virtual ? () => setFocusedId(ids[index]) : undefined
-                          }
-                          style={
-                            virtual
-                              ? {
-                                  gridRow: 1 + Math.floor(index / columns),
-                                  gridColumn: 1 + (index % columns),
-                                }
-                              : undefined
-                          }
+                          onFocus={() => setFocusedId(ids[index])}
+                          style={{ gridRow, gridColumn, minWidth: 0 }}
                           aria-posinset={index + 1}
                           aria-setsize={ids.length}
-                          sx={{ minWidth: 0 }}
                         >
                           <Typography
                             component="h4"
@@ -254,17 +203,16 @@ function DupContent({
                             onMove={moveDisc}
                             onEdit={setDiscToEdit}
                           />
-                        </Box>
+                        </li>
                       ))}
-                    </Box>
-                  </Box>
+                    </ol>
+                  </section>
                 )
               })}
             </Box>
           </InventorySurface>
         </Box>
-      )}
-      {!dupList.length && (
+      ) : (
         <Alert variant="filled" severity="success">
           {t('noDupAlert')}
         </Alert>

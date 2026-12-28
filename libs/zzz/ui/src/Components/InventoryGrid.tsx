@@ -12,11 +12,52 @@ import { flushSync } from 'react-dom'
 import { COMMAND_BAR_BOTTOM } from './CommandBar'
 import { InventorySurface } from './InventorySurface'
 
-export { InventorySurface }
+export { gap as inventoryGap, InventorySurface }
 
 const gap = 8
 const minWidth = 300
 const overscan = 3
+
+export function inventoryColumns(width: number) {
+  return Math.max(1, Math.floor((width + gap) / (minWidth + gap)))
+}
+
+export function inventoryGridStyle(columns: number, cardHeight: number) {
+  return {
+    display: 'grid',
+    listStyle: 'none',
+    margin: 0,
+    padding: 0,
+    gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+    gridAutoRows: cardHeight,
+    gap,
+  }
+}
+
+// Keep the focused card and its Tab neighbors in DOM order even off screen.
+// In a grouped list, focus may be just before or after this group's bounds.
+export function inventoryCells(
+  count: number,
+  columns: number,
+  firstRow: number,
+  endRow: number,
+  focused?: number
+) {
+  const first = Math.max(0, firstRow * columns)
+  const end = Math.min(count, endRow * columns)
+  const indices = range(first, end - 1)
+  if (focused !== undefined) {
+    for (let i = focused - 1; i <= focused + 1; i++) {
+      if (i >= 0 && i < count && (i < first || i >= end)) indices.push(i)
+    }
+    indices.sort((a, b) => a - b)
+  }
+  return indices.map((index) => ({
+    index,
+    gridRow: 1 + Math.floor(index / columns),
+    gridColumn: 1 + (index % columns),
+  }))
+}
 
 function commandBarInset(item: Element) {
   return Number.parseFloat(getComputedStyle(item).scrollMarginTop) || 0
@@ -80,10 +121,7 @@ export function InventoryGrid<Item extends { id: string }>({
   const resize = useEffectEvent(() => {
     const node = grid.current!
     const { top: previousTop, height: previousHeight } = viewport.current
-    const next = Math.max(
-      1,
-      Math.floor((node.clientWidth + gap) / (minWidth + gap))
-    )
+    const next = inventoryColumns(node.clientWidth)
     const active = node.querySelector(':scope > li:focus-within')
     const inset = active ? commandBarInset(active) : 0
     const index = Number(active?.getAttribute('aria-posinset')) - 1
@@ -163,35 +201,25 @@ export function InventoryGrid<Item extends { id: string }>({
     target.onVisible()
   }, [columns, rows, target])
 
-  const first = rows.first * columns
-  const end = Math.min(rows.end * columns, items.length)
-  const indices = range(first, end - 1)
-  // Preserve the last focus target (including while the editor is open)
-  // and its Tab / Shift+Tab neighbors if the user scrolls away.
-  if (focused >= 0) {
-    for (let i = focused - 1; i <= focused + 1; i++) {
-      if (i >= 0 && i < items.length && (i < first || i >= end)) indices.push(i)
-    }
-    indices.sort((a, b) => a - b)
-  }
+  const cells = inventoryCells(
+    items.length,
+    columns,
+    rows.first,
+    rows.end,
+    focused >= 0 ? focused : undefined
+  )
   const rowCount = Math.ceil(items.length / columns)
   return (
     <InventorySurface tooltip={tooltip}>
       <ul
         ref={grid}
         style={{
-          display: 'grid',
-          listStyle: 'none',
-          margin: 0,
-          padding: 0,
+          ...inventoryGridStyle(columns, cardHeight),
           overflowAnchor: 'none',
-          gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-          gridAutoRows: cardHeight,
           height: Math.max(0, rowCount * pitch - gap),
-          gap,
         }}
       >
-        {indices.map((index) => {
+        {cells.map(({ index, gridRow, gridColumn }) => {
           const item = items[index]
           const { id } = item
           return (
@@ -206,8 +234,8 @@ export function InventoryGrid<Item extends { id: string }>({
               aria-setsize={items.length}
               style={{
                 scrollMarginTop: COMMAND_BAR_BOTTOM,
-                gridRow: 1 + Math.floor(index / columns),
-                gridColumn: 1 + (index % columns),
+                gridRow,
+                gridColumn,
               }}
             >
               {renderCard(

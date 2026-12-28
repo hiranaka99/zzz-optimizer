@@ -94,9 +94,23 @@ it('windows a large duplicate group while keeping the final copy reachable', asy
   expect(modal.queryByRole('heading', { name: 'Copy 1' })).toBeNull()
 })
 
-it('keeps focus and tab neighbors mounted when scrolling to another duplicate group', async () => {
+it('keeps the focused copy when a new duplicate starts windowing the list', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  for (let i = 0; i < 30; i++) db.discs.new(base)
+  for (let i = 0; i < 24; i++) db.discs.new(base)
+  const modal = await openDuplicates(db)
+  const edit = modal.getAllByRole('button', { name: 'Edit Disc' })[23]
+  act(() => edit.focus())
+  act(() => {
+    db.discs.new(base)
+  })
+  expect(document.activeElement).toBe(edit)
+  expect(modal.getByText('Copy 23')).toBeTruthy()
+  expect(modal.getByText('Copy 25')).toBeTruthy()
+})
+
+it('keeps focus and tab neighbors mounted across duplicate groups', async () => {
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  for (let i = 0; i < 2; i++) db.discs.new(base)
   for (let i = 0; i < 30; i++) db.discs.new({ ...base, setKey: 'SwingJazz' })
   const modal = await openDuplicates(db)
   const edit = modal.getAllByRole('button', { name: 'Edit Disc' })[1]
@@ -104,8 +118,9 @@ it('keeps focus and tab neighbors mounted when scrolling to another duplicate gr
   const scroller = modal.getByRole('region', { name: 'Duplicate discs' })
   fireEvent.scroll(scroller, { target: { scrollTop: 100000 } })
   expect(document.activeElement).toBe(edit)
-  expect(modal.getByRole('heading', { name: 'Copy 1' })).toBeTruthy()
-  expect(modal.getByRole('heading', { name: 'Copy 3' })).toBeTruthy()
+  // The next card in Tab order starts the second group.
+  expect(modal.getAllByRole('heading', { name: 'Copy 1' })).toHaveLength(2)
+  expect(modal.getByRole('heading', { name: 'Copy 30' })).toBeTruthy()
   expect(
     modal.getByRole('heading', { name: /Swing Jazz · Slot 4 · 30 copies/ })
   ).toBeTruthy()
