@@ -7,13 +7,13 @@ export default async function genDiscIndex() {
   const path = `${workspaceRoot}/libs/zzz/formula-ui/src/disc/sheets/index.ts`
   const index = `
 // WARNING: Generated file, do not modify
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import type { DiscSheet } from '../components/discSheet'
 ${allDiscSetKeys
   .map((setKey) => `import ${setKey} from './${setKey}'`)
   .join('\n')}
 
-export const discUiSheets: Record<DiscSetKey, UISheet<'2' | '4'>> = {
+export const discUiSheets: Record<DiscSetKey, DiscSheet> = {
   ${allDiscSetKeys.join('\n,  ')}
 }
   `

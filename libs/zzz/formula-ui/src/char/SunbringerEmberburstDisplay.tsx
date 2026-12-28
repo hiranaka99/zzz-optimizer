@@ -37,7 +37,6 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { useCallback, useContext, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSetConditionals } from '../hooks/useSetConditionals'
-import { skillSectionFlatIconKey } from '../optPanelSections'
 import { st, trans } from '../util'
 import type { EmbermarkUses } from './sunbringerEmberburst'
 import {
@@ -68,12 +67,6 @@ const m2UsesBySkill = allSkillKeys
   .filter(({ uses }) => uses.length)
 
 const toPercent = (decimal: number) => Math.round(decimal * 100)
-
-function skillIcon(skill: SkillKey) {
-  return commonDefIcon(
-    skillSectionFlatIconKey(skill) as Parameters<typeof commonDefIcon>[0]
-  )
-}
 
 /** The value of one of the main character's conditionals, and its setter */
 function useConditionalValue(
@@ -260,7 +253,7 @@ export function SunbringerEmberburstDisplay() {
             {m2UsesBySkill.map(({ skill, uses }) => (
               <InputGroup
                 key={skill}
-                iconSrc={skillIcon(skill)}
+                iconSrc={commonDefIcon(`${skill}Flat`)}
                 title={st(`skills.${skill}`)}
               >
                 {uses.map((uses) => (

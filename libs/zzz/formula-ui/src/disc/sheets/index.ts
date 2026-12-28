@@ -1,6 +1,6 @@
 // WARNING: Generated file, do not modify
-import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import type { DiscSheet } from '../components/discSheet'
 import AstralVoice from './AstralVoice'
 import BloodwingNocturne from './BloodwingNocturne'
 import BranchBladeSong from './BranchBladeSong'
@@ -34,7 +34,7 @@ import WoodpeckerElectro from './WoodpeckerElectro'
 import WutheringSalon from './WutheringSalon'
 import YunkuiTales from './YunkuiTales'
 
-export const discUiSheets: Record<DiscSetKey, UISheet<'2' | '4'>> = {
+export const discUiSheets: Record<DiscSetKey, DiscSheet> = {
   AstralVoice,
   BloodwingNocturne,
   BranchBladeSong,

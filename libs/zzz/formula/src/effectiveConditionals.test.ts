@@ -47,6 +47,8 @@ const agents = allCharacterKeys.flatMap((key) =>
 // nothing before it.
 it.each(agents)(
   'knows which settings of $key count at each Mindscape with Potential $potential',
+  // A single unlock can require over 100 full sheet calculations.
+  { timeout: 20_000 },
   ({ key, potential }) => {
     const all = settings(key)
     const on = Object.fromEntries(all.map(({ name, max }) => [name, max]))

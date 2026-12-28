@@ -1,39 +1,15 @@
 import { ImgIcon } from '@genshin-optimizer/common/ui'
-import type {
-  Document,
-  UISheetElement,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
+import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
 import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
-import type { TypographyProps } from '@mui/material'
-import {
-  Box,
-  CardContent,
-  CardHeader,
-  Divider,
-  Stack,
-  Typography,
-} from '@mui/material'
-import { discUiSheets } from '../disc/sheets'
+import { Box, CardHeader, Divider, Stack } from '@mui/material'
+import { DocumentStack, GearSheetSection } from '../components/GearSheetSection'
+import type { DiscDisplay } from './discTeamBuffDisplays'
 
-type DiscPieceSection = {
-  piece: '2' | '4'
-  documents: Document[]
-}
-
-type DocumentStackProps = {
-  documents: Document[]
-  typoVariant?: TypographyProps['variant']
-  collapse?: boolean
-}
-
-/** Renders pre-filtered teammate wengine team-buff documents. */
 export function TeammateWengineSheetDisplay({
   wengine,
   documents,
@@ -41,8 +17,6 @@ export function TeammateWengineSheetDisplay({
   wengine: ICachedWengine
   documents: Document[]
 }) {
-  if (!documents.length) return null
-
   return (
     <ZCard bgt="light" sx={{ height: '100%' }}>
       <CardHeader
@@ -51,23 +25,13 @@ export function TeammateWengineSheetDisplay({
         avatar={<ImgIcon src={wengineAsset(wengine.key, 'icon')} size={2} />}
       />
       <Box sx={{ px: 1, pb: 1 }}>
-        <FilteredDocumentStack documents={documents} typoVariant="body2" />
+        <DocumentStack documents={documents} />
       </Box>
     </ZCard>
   )
 }
 
-/** Renders pre-filtered teammate disc set team-buff documents (2pc / 4pc). */
-export function TeammateDiscSheetDisplay({
-  setKey,
-  pieces,
-}: {
-  setKey: DiscSetKey
-  pieces: DiscPieceSection[]
-}) {
-  const discSheet = discUiSheets[setKey]
-  if (!discSheet || !pieces.length) return null
-
+export function TeammateDiscSheetDisplay({ setKey, pieces }: DiscDisplay) {
   return (
     <ZCard bgt="light" sx={{ height: '100%' }}>
       <CardHeader
@@ -76,45 +40,15 @@ export function TeammateDiscSheetDisplay({
         avatar={<ImgIcon src={discDefIcon(setKey)} size={2} />}
       />
       <Stack divider={<Divider />}>
-        {pieces.flatMap(({ piece, documents }) => {
-          const uiSheetElement = discSheet[piece] as UISheetElement | undefined
-          if (!uiSheetElement || !documents.length) return []
-          return [
-            <Box key={piece}>
-              <CardContent>
-                <Typography variant="subtitle1" component="h4">
-                  {uiSheetElement.title}
-                </Typography>
-                <FilteredDocumentStack
-                  documents={documents}
-                  typoVariant="body2"
-                  collapse={piece !== '2'}
-                />
-              </CardContent>
-            </Box>,
-          ]
-        })}
+        {pieces.map(({ piece, title, documents }) => (
+          <GearSheetSection
+            key={piece}
+            title={title}
+            documents={documents}
+            collapse={piece !== '2'}
+          />
+        ))}
       </Stack>
     </ZCard>
-  )
-}
-
-function FilteredDocumentStack({
-  documents,
-  typoVariant,
-  collapse,
-}: DocumentStackProps) {
-  // Documents are pre-filtered to teammate team buffs before rendering.
-  return (
-    <Stack spacing={1}>
-      {documents.map((document, index) => (
-        <DocumentDisplay
-          key={index}
-          document={document}
-          typoVariant={typoVariant}
-          collapse={collapse}
-        />
-      ))}
-    </Stack>
   )
 }

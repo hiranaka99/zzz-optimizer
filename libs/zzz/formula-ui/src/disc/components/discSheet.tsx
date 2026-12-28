@@ -1,13 +1,18 @@
-import type { Document, UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
+import type {
+  Document,
+  UISheetElement,
+} from '@genshin-optimizer/game-opt/sheet-ui'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import { trans } from '../../util'
 import { Set2Display, Set4Display } from './SetDisplay'
 
+export type DiscSheet = Record<'2' | '4', UISheetElement>
+
 /** The sheet of a Drive Disc set: the text of each effect, then its `documents` */
 export function discSheet(
   key: DiscSetKey,
-  documents: { 2?: Document[]; 4?: Document[] }
-): UISheet<'2' | '4'> {
+  documents: Partial<Record<keyof DiscSheet, Document[]>>
+): DiscSheet {
   const [chg] = trans('disc', key)
   return {
     2: {
