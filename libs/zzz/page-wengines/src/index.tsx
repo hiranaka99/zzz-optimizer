@@ -193,9 +193,9 @@ export default function PageWengine() {
     return counts
   }, [specialtyTotals, wengines])
 
-  const resetFilters = useCallback(() => {
+  function resetFilters() {
     database.displayWengine.set({ action: 'reset' })
-  }, [database])
+  }
   const clearSearch = () => {
     setSearchTerm('')
     searchInput.current?.focus()
@@ -237,7 +237,6 @@ export default function PageWengine() {
       locations,
     } = displayWengine
     const chips: ActiveFilterChip[] = []
-    const set = database.displayWengine.set.bind(database.displayWengine)
     if (specialty.length !== allSpecialtyKeys.length) {
       const names = specialty.map((s) => t(`specialty.${s}`)).join(', ')
       chips.push({
@@ -245,7 +244,7 @@ export default function PageWengine() {
         label: names,
         removeLabel: t('specialty.remove', { names }),
         onDelete: () => {
-          set({ specialty: [...allSpecialtyKeys] })
+          database.displayWengine.set({ specialty: [...allSpecialtyKeys] })
           allSpecialtiesRef.current?.focus()
         },
       })
@@ -253,14 +252,14 @@ export default function PageWengine() {
     function drawerChip(
       key: string,
       label: string,
-      reset: Partial<IDisplayWengine>
+      reset: () => Partial<IDisplayWengine>
     ) {
       chips.push({
         key: `more:${key}`,
         label,
         removeLabel: t('inventory.removeFilter', { label }),
         onDelete: () => {
-          set(reset)
+          database.displayWengine.set(reset())
           searchInput.current?.focus()
         },
       })
@@ -269,7 +268,7 @@ export default function PageWengine() {
       drawerChip(
         'rarity',
         t('disc:chips.rarity', { value: rarity.join(', ') }),
-        { rarity: [...allWengineRarityKeys] }
+        () => ({ rarity: [...allWengineRarityKeys] })
       )
     if (locked.length === 1)
       drawerChip(
@@ -279,14 +278,16 @@ export default function PageWengine() {
             ? 'disc:chips.lockedOnly'
             : 'disc:chips.unlockedOnly'
         ),
-        { locked: ['locked', 'unlocked'] }
+        () => ({ locked: ['locked', 'unlocked'] })
       )
     if (!showInventory)
-      drawerChip('inventory', t('disc:chips.hideInventory'), {
+      drawerChip('inventory', t('disc:chips.hideInventory'), () => ({
         showInventory: true,
-      })
+      }))
     if (!showEquipped && !locations.length)
-      drawerChip('equipped', t('disc:chips.hideEquipped'), ownerFilter([]))
+      drawerChip('equipped', t('disc:chips.hideEquipped'), () =>
+        ownerFilter([])
+      )
     if (!showEquipped)
       locations.forEach((lk) =>
         drawerChip(
@@ -294,7 +295,7 @@ export default function PageWengine() {
           t('disc:inventory.owners', {
             owners: t(`charNames_gen:${lk}`),
           }),
-          ownerFilter(locations.filter((l) => l !== lk))
+          () => ownerFilter(locations.filter((l) => l !== lk))
         )
       )
     return chips

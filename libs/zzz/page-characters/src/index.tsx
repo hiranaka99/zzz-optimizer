@@ -51,15 +51,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useMatch, useNavigate } from 'react-router-dom'
 
@@ -179,10 +171,7 @@ function Roster({ requestedKey }: { requestedKey: CharacterKey | undefined }) {
     numToShowMap[brPt],
     filteredCharKeys.length
   )
-  const charKeysToShow = useMemo(
-    () => filteredCharKeys.slice(0, numShow),
-    [filteredCharKeys, numShow]
-  )
+  const charKeysToShow = filteredCharKeys.slice(0, numShow)
 
   const resultCount = (
     <CommandBarCount

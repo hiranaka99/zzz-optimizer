@@ -15,8 +15,7 @@ export function PotentialSelect({
   return (
     <DropdownButton
       focusMenu
-      title={`${t('potential', { level: potential })}`}
-      color="primary"
+      title={t('potential', { level: potential })}
       fullWidth
     >
       {potentialLimits.map((limit) => {
@@ -24,12 +23,12 @@ export function PotentialSelect({
 
         return (
           <MenuItem
-            key={`potential-${limit}`}
+            key={limit}
             selected={selected}
             disabled={selected}
             onClick={() => setPotential(limit)}
           >
-            {`${t('potential', { level: limit })}`}
+            {t('potential', { level: limit })}
           </MenuItem>
         )
       })}

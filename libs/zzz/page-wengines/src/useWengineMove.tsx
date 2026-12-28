@@ -30,11 +30,11 @@ export function useWengineMove(
     },
     [save]
   )
-  const saveWengine = useCallback(
-    (draft: ICachedWengine) =>
-      draft.id ? saveFromRow(draft.id, draft) : saveFromRow(undefined, draft),
-    [saveFromRow]
-  )
+  function saveWengine(draft: ICachedWengine) {
+    return draft.id
+      ? saveFromRow(draft.id, draft)
+      : saveFromRow(undefined, draft)
+  }
   const moveWengine = useCallback(
     (id: string, location: LocationKey) => {
       saveFromRow(id, { location })

@@ -5,6 +5,7 @@ import SearchIcon from '@mui/icons-material/Search'
 import TuneIcon from '@mui/icons-material/Tune'
 import type { SxProps, Theme } from '@mui/material'
 import {
+  alpha,
   Badge,
   Box,
   Button,
@@ -51,7 +52,7 @@ export function CommandBar({
           position: 'sticky',
           top: HEADER_HEIGHT_VAR,
           zIndex: theme.zIndex.appBar - 1,
-          bgcolor: 'rgba(12, 15, 26, 0.96)',
+          bgcolor: alpha(theme.palette.neutral800.main, 0.96),
           borderBottom: `1px solid ${theme.palette.contentLight.main}`,
           mx: { xs: -0.5, sm: -1 },
           px: { xs: 0.5, sm: 1 },
@@ -179,6 +180,14 @@ export function CountBadge({ count }: { count: number }) {
   )
 }
 
+export function filterButtonSx(activeCount: number) {
+  return (theme: Theme) => ({
+    borderRadius: 999,
+    whiteSpace: 'nowrap',
+    bgcolor: activeCount ? alpha(theme.palette.primary.main, 0.12) : undefined,
+  })
+}
+
 /**
  * "More filters" button plus the right-side drawer it opens.
  * The drawer holds the page's complete filter panel.
@@ -225,11 +234,7 @@ export function FilterDrawerButton({
           </Badge>
         }
         sx={[
-          {
-            borderRadius: 999,
-            whiteSpace: 'nowrap',
-            bgcolor: activeCount ? 'rgba(30, 120, 200, 0.12)' : undefined,
-          },
+          filterButtonSx(activeCount),
           ...(Array.isArray(buttonSx) ? buttonSx : [buttonSx]),
         ]}
       >
@@ -350,7 +355,9 @@ export function ActiveFilterChips({
           aria-label={removeLabel}
           onClick={removeLabel ? onDelete : undefined}
           onDelete={onDelete}
-          sx={{ bgcolor: 'rgba(50, 69, 153, 0.45)' }}
+          sx={(theme) => ({
+            bgcolor: alpha(theme.palette.brand500.main, 0.45),
+          })}
         />
       ))}
       {onClearAll && <ClearAllButton onClick={onClearAll} />}

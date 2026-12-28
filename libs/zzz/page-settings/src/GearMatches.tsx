@@ -43,7 +43,7 @@ export function GearMatches({
     'charNames_gen',
     'statKey_gen',
   ])
-  const used = useMemo(() => new Set(Object.values(choices)), [choices])
+  const used = new Set(Object.values(choices))
   const rows = review.conflicts
   const items = useMemo(
     () =>
@@ -52,7 +52,6 @@ export function GearMatches({
       ),
     [snapshot]
   )
-  if (!rows.length) return null
   function stat(key: string) {
     return t(`statKey_gen:${key}`) + getUnitStr(key)
   }

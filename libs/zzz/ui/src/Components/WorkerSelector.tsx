@@ -39,7 +39,7 @@ export function WorkerSelector({
           inputProps={{ 'aria-label': t('workers') }}
           MenuProps={{ slotProps: { list: { 'aria-label': t('workers') } } }}
           value={numWorkers}
-          onChange={(event) => setNumWorkers(Number(event.target.value))}
+          onChange={(event) => setNumWorkers(event.target.value)}
         >
           {range(1, maxWorkers).map((n) => (
             <MenuItem key={n} value={n}>

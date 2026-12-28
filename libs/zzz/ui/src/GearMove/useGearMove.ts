@@ -170,13 +170,13 @@ export function useGearMove() {
     })
   }, [database, move, dismiss])
 
-  const undo = useCallback(() => {
+  function undo() {
     if (move)
       setNotice({
         kind: kindOf(move.moved),
         result: undoMove(database, move) ? 'undone' : 'stale',
       })
-  }, [database, move, setNotice])
+  }
 
   return {
     // The app already shows why an outdated tab doesn't save.

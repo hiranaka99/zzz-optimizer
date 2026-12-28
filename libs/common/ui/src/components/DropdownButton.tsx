@@ -9,7 +9,7 @@ import {
   Popper,
   Skeleton,
 } from '@mui/material'
-import { Suspense, useCallback, useId, useState } from 'react'
+import { Suspense, useId, useState } from 'react'
 
 export type DropdownButtonProps = Omit<ButtonProps, 'title' | 'children'> & {
   title: React.ReactNode
@@ -29,12 +29,9 @@ export function DropdownButton({
   const menuId = `${instanceId}-menu`
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
   const open = Boolean(anchorEl)
-  const handleClick = useCallback(
-    (event: React.MouseEvent<HTMLButtonElement>) =>
-      setAnchorEl(event.currentTarget),
-    [setAnchorEl]
-  )
-  const handleClose = useCallback(() => setAnchorEl(null), [setAnchorEl])
+  function handleClose() {
+    setAnchorEl(null)
+  }
   function closeAndRestoreFocus() {
     handleClose()
     if (focusMenu) anchorEl?.focus()
@@ -54,7 +51,7 @@ export function DropdownButton({
         aria-controls={open ? menuId : undefined}
         aria-haspopup="true"
         aria-expanded={open}
-        onClick={handleClick}
+        onClick={(event) => setAnchorEl(event.currentTarget)}
         endIcon={<KeyboardArrowDownIcon />}
       >
         {title}

@@ -26,7 +26,7 @@ import {
   Typography,
 } from '@mui/material'
 import type { TFunction } from 'i18next'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { GearMatches } from './GearMatches'
 
@@ -231,7 +231,7 @@ function Review({
           {t(mirror ? 'liveImport.mirrorHint' : 'liveImport.preserve')}
         </Typography>
         <Stack direction="row" spacing={1}>
-          <Button color="info" variant="contained" onClick={sync}>
+          <Button color="info" onClick={sync}>
             {t(mirror ? 'liveImport.linkMirror' : 'liveImport.linkAuto')}
           </Button>
           <Button color="secondary" onClick={() => start()}>
@@ -255,12 +255,14 @@ function Review({
           <Typography variant="body2" color="textSecondary">
             {t('liveImport.preserve')}
           </Typography>
-          <GearMatches
-            snapshot={snapshot}
-            review={review}
-            choices={pending.choices}
-            onChange={start}
-          />
+          {review.conflicts.length > 0 && (
+            <GearMatches
+              snapshot={snapshot}
+              review={review}
+              choices={pending.choices}
+              onChange={start}
+            />
+          )}
           {review.ready ? (
             <EquipmentChanges changes={review.equipment} />
           ) : (
@@ -288,15 +290,13 @@ function Review({
 
 function AgentSummary({ agents }: { agents: LiveImportPreview['agents'] }) {
   const { t } = useTranslation('page_settings')
-  const values = useMemo(() => {
-    const counts = { add: 0, update: 0, unchanged: 0 }
-    for (const { action } of agents) counts[action]++
-    return {
-      added: counts.add,
-      updated: counts.update,
-      unchanged: counts.unchanged,
-    }
-  }, [agents])
+  const counts = { add: 0, update: 0, unchanged: 0 }
+  for (const { action } of agents) counts[action]++
+  const values = {
+    added: counts.add,
+    updated: counts.update,
+    unchanged: counts.unchanged,
+  }
   return (
     <Typography>
       <Trans t={t} i18nKey="liveImport.agents" values={values} />
@@ -312,16 +312,14 @@ function GearSummary({
   matches: LiveImportMatch[]
 }) {
   const { t } = useTranslation('page_settings')
-  const values = useMemo(() => {
-    const counts = { separate: 0, match: 0, unresolved: 0 }
-    for (const { decision } of matches) counts[decision.kind]++
-    return {
-      label,
-      added: counts.separate,
-      matched: counts.match,
-      pending: counts.unresolved,
-    }
-  }, [matches, label])
+  const counts = { separate: 0, match: 0, unresolved: 0 }
+  for (const { decision } of matches) counts[decision.kind]++
+  const values = {
+    label,
+    added: counts.separate,
+    matched: counts.match,
+    pending: counts.unresolved,
+  }
   return (
     <Typography>
       <Trans t={t} i18nKey="liveImport.gear" values={values} />

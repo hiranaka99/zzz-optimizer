@@ -14,10 +14,10 @@ export function characterSortConfigs(
   nameOrder: Record<CharacterKey, number>
 ): SortConfigs<CharacterSortKey, CharacterKey> {
   return {
-    new: (ck) => (database.chars.get(ck as CharacterKey) ? 0 : 1),
+    new: (ck) => (database.chars.get(ck) ? 0 : 1),
     name: (ck) => nameOrder[ck],
     level: (ck) => {
-      const char = database.chars.get(ck as CharacterKey)
+      const char = database.chars.get(ck)
       return char ? char.level * (char.promotion + 1) : 0
     },
     rarity: (ck) => rarityRank[getCharacterMeta(ck).rarity],

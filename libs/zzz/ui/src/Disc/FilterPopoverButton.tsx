@@ -1,7 +1,7 @@
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Button, Popover } from '@mui/material'
 import { type ReactNode, useState } from 'react'
-import { CountBadge } from '../Components/CommandBar'
+import { CountBadge, filterButtonSx } from '../Components/CommandBar'
 
 /**
  * An outlined pill button that opens a popover holding one filter control.
@@ -27,11 +27,7 @@ export function FilterPopoverButton({
         endIcon={<ExpandMoreIcon />}
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
-        sx={{
-          borderRadius: 999,
-          whiteSpace: 'nowrap',
-          bgcolor: activeCount ? 'rgba(30, 120, 200, 0.12)' : undefined,
-        }}
+        sx={filterButtonSx(activeCount)}
       >
         {label}
         {!!activeCount && <CountBadge count={activeCount} />}
