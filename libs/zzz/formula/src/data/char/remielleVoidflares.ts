@@ -1,3 +1,4 @@
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   cmpEq,
   cmpGE,
@@ -37,19 +38,14 @@ export function remielleStoredVoidflares(value: number): number {
 
 // The two stores have separate saved counts, both full when unset.
 const stores = allListConditionals('Remielle', remielleStoredVoidflareOptions)
-const counts = Object.fromEntries(
-  remielleStoredVoidflareOptions.map((o, i) => [
-    o,
-    remielleStoredVoidflares(i + 1),
-  ])
-)
+const counts = objKeyMap(remielleStoredVoidflareOptions, Number)
 export const remielleStoredCount = stores['storedVoidflares'].map(
   counts,
-  remielleStoredVoidflares(0)
+  maxVoidflares
 )
 export const storedSpecialVoidflares = stores['storedSpecialVoidflares'].map(
   counts,
-  remielleStoredVoidflares(0)
+  maxVoidflares
 )
 
 /**

@@ -88,58 +88,9 @@ const ability_check = (value: NumNode | number) =>
     2,
     value
   )
-const { enNahBarrage } = allBoolConditionals(key)
+const { enNahBarrage, warheadHit } = allBoolConditionals(key)
 const { techDivide } = allNumConditionals(key, true, 0, dm.ability.max_stacks)
 
-const ability = [
-  // Each Tech Divide stack raises the enemy's Stun DMG Multiplier; M2 raises
-  // the per-stack value.
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_MathSkill.json#L193-L195
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_Talent_02.json#L29-L67
-  registerBuff(
-    'ability_stun_',
-    enemyDebuff.common.stun_.add(
-      ability_check(
-        prod(
-          techDivide,
-          cmpGE(
-            char.mindscape,
-            2,
-            percent(dm.m2.stun_),
-            percent(dm.ability.stun_)
-          )
-        )
-      )
-    )
-  ),
-  // min(Max, Base + Level × PerLevel), the same form as Sigrid and Robin.
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_MathSkill.json#L39
-  // Despite the MathSkill key name `AS_TeamATKBonus`, the summon manager's
-  // SelfATKBuffModifier applies it to Norma only.
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_SummonManager.json#L497-L503
-  registerBuff(
-    'ability_atk',
-    ownBuff.combat.atk.add(
-      ability_check(
-        enNahBarrage.ifOn(
-          min(
-            dm.ability.max_atk,
-            sum(dm.ability.atk, prod(char.lvl, dm.ability.atkPerLevel))
-          )
-        )
-      )
-    )
-  ),
-  registerBuff(
-    'ability_common_dmg_',
-    teamBuff.combat.common_dmg_.add(
-      ability_check(enNahBarrage.ifOn(percent(dm.ability.common_dmg_)))
-    )
-  ),
-]
-
-// Mindscapes 1 and 6
-const { warheadHit } = allBoolConditionals(key)
 // ZenlessData e3945772, Norma_Talent_04.json: M6 raises the Daze of the
 // Armor-Piercing Warheads and the DMG of the High-Explosive Warheads from both
 // En-Nah Barrage and the turret missile bay (Explosive Experiment).
@@ -230,7 +181,6 @@ const sheet = register(
     )
   ),
 
-  // Mindscapes 1 and 6
   registerBuff(
     'm1_resRed_',
     enemyDebuff.common.resRed_.add(
@@ -251,6 +201,49 @@ const sheet = register(
     ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
-  ...ability
+  // Each Tech Divide stack raises the enemy's Stun DMG Multiplier; M2 raises
+  // the per-stack value.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_MathSkill.json#L193-L195
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_Talent_02.json#L29-L67
+  registerBuff(
+    'ability_stun_',
+    enemyDebuff.common.stun_.add(
+      ability_check(
+        prod(
+          techDivide,
+          cmpGE(
+            char.mindscape,
+            2,
+            percent(dm.m2.stun_),
+            percent(dm.ability.stun_)
+          )
+        )
+      )
+    )
+  ),
+  // min(Max, Base + Level × PerLevel), the same form as Sigrid and Robin.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_MathSkill.json#L39
+  // Despite the MathSkill key name `AS_TeamATKBonus`, the summon manager's
+  // SelfATKBuffModifier applies it to Norma only.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_SummonManager.json#L497-L503
+  registerBuff(
+    'ability_atk',
+    ownBuff.combat.atk.add(
+      ability_check(
+        enNahBarrage.ifOn(
+          min(
+            dm.ability.max_atk,
+            sum(dm.ability.atk, prod(char.lvl, dm.ability.atkPerLevel))
+          )
+        )
+      )
+    )
+  ),
+  registerBuff(
+    'ability_common_dmg_',
+    teamBuff.combat.common_dmg_.add(
+      ability_check(enNahBarrage.ifOn(percent(dm.ability.common_dmg_)))
+    )
+  )
 )
 export default sheet

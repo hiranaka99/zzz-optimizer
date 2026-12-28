@@ -17,7 +17,6 @@ import {
   percent,
   register,
   registerBuff,
-  type TagMapNodeEntries,
   team,
   teamBuff,
 } from '../../util'
@@ -35,9 +34,21 @@ import {
 
 const key: CharacterKey = 'NangongYu'
 const { char } = own
-
-/** Prodigious Idol: Adorable Explosive Impact or the EX Special Attack hit an enemy */
-const { coreBuff } = allBoolConditionals(key)
+const {
+  /** Prodigious Idol: Adorable Explosive Impact or the EX Special Attack hit an enemy */
+  coreBuff,
+  /**
+   * The third hit of Adorable Explosive Impact or the Ultimate hit the enemy, and
+   * Misstep has not ended with a Stun since
+   */
+  misstep,
+  /** The Ultimate activated Ether Veil: Delusion Reprise */
+  etherVeil,
+  /** Of Basic Attack: Adorable Explosive Impact */
+  preciseCharging,
+  /** Adorable Explosive Impact or the EX Special Attack hit in the last 40s */
+  m1Debuff,
+} = allBoolConditionals(key)
 
 // Reads out-of-combat Anomaly Mastery (`property(ElementAbnormalPower)`, not
 // `ElementAbnormalPower_Battle`), with no rounding and no cap.
@@ -46,34 +57,6 @@ const core_impact = prod(
   max(0, sum(own.initial.anomMas, -dm.core.anomMas_threshold)),
   dm.core.impact_per_anomMas
 )
-
-const core: TagMapNodeEntries[] = [
-  registerBuff(
-    'core_anomProf',
-    ownBuff.combat.anomProf.add(subscript(char.core, dm.core.anomProf))
-  ),
-  registerBuff('core_impact', ownBuff.combat.impact.add(core_impact)),
-  // Buildup and Daze are in a self-only modifier, DMG in a squad one.
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_UniqueSkill.json#L376-L400
-  registerBuff(
-    'core_anomBuildup_',
-    ownBuff.combat.anomBuildup_.add(
-      coreBuff.ifOn(percent(subscript(char.core, dm.core.anomBuildup_)))
-    )
-  ),
-  registerBuff(
-    'core_dazeInc_',
-    ownBuff.combat.dazeInc_.add(
-      coreBuff.ifOn(percent(subscript(char.core, dm.core.dazeInc_)))
-    )
-  ),
-  registerBuff(
-    'core_common_dmg_',
-    teamBuff.combat.common_dmg_.add(
-      coreBuff.ifOn(percent(subscript(char.core, dm.core.common_dmg_)))
-    )
-  ),
-]
 
 /** Vibrato stacks on the enemy when the Abloom triggers */
 const { vibratoStacks } = allNumConditionals(
@@ -101,20 +84,6 @@ const vibratoMult = prod(
   )
 )
 
-const vibrato: TagMapNodeEntries[] = [
-  abloomSource({
-    name: 'vibratoAbloomDmg',
-    owner: key,
-    active: vibratoStacks,
-    multiplier: vibratoMult,
-  }),
-  listAbloom(
-    'vibrato_abloom_anom_mv_mult_',
-    'anom_mv_mult_',
-    cmpGE(vibratoStacks, 1, vibratoMult)
-  ),
-]
-
 // "When another character in your squad is an Anomaly character or shares the
 // same Faction". Nangong Yu's own Faction counts once, so the check passes at 2.
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1511.json#L1472
@@ -134,44 +103,6 @@ const ability_check = (value: NumNode | number) =>
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_MathSkill.json#L1295-L1335
 const onStunned = (value: NumNode | number) =>
   ability_check(cmpGE(enemyStunned(key), 1, value))
-
-/**
- * The third hit of Adorable Explosive Impact or the Ultimate hit the enemy, and
- * Misstep has not ended with a Stun since
- */
-const { misstep } = allBoolConditionals(key)
-
-const ability: TagMapNodeEntries[] = [
-  registerBuff(
-    'ability_anomBuildup_',
-    teamBuff.combat.anomBuildup_.add(
-      onStunned(percent(dm.ability.anomBuildup_))
-    )
-  ),
-  registerBuff(
-    'ability_chain_anomBuildup_',
-    teamBuff.combat.anomBuildup_.addWithDmgType(
-      'chain',
-      onStunned(percent(dm.ability.chain_anomBuildup_))
-    )
-  ),
-  // Gated by Stun because Veil Vulnerability hits read the Stun DMG Multiplier
-  // on enemies that aren't Stunned too. M2 adds to the same value.
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_02.json#L71-L81
-  registerBuff(
-    'ability_stun_',
-    enemyDebuff.common.stun_.add(
-      misstep.ifOn(
-        onStunned(
-          sum(
-            percent(dm.ability.misstep_stun_),
-            cmpGE(char.mindscape, 2, percent(dm.m2.misstep_stun_))
-          )
-        )
-      )
-    )
-  ),
-]
 
 /**
  * 1 while something can trigger Polarity Disorder: Dance Prowess from the
@@ -218,21 +149,6 @@ const polarityDisorder = enemyDisorderDmg(
   }
 )
 
-/** The Ultimate activated Ether Veil: Delusion Reprise */
-const { etherVeil } = allBoolConditionals(key)
-
-const ultimate: TagMapNodeEntries[] = [
-  registerBuff(
-    'etherVeil_atk',
-    teamBuff.combat.atk.add(
-      delusionRepriseAtk(key, etherVeil, dm.etherVeil.atk)
-    )
-  ),
-]
-
-/** Of Basic Attack: Adorable Explosive Impact */
-const { preciseCharging } = allBoolConditionals(key)
-
 // Only in the skill text, so not in the generated data. ZZZ 3.4, HakushinData
 // c89ce79:
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1511.json#L278
@@ -244,9 +160,6 @@ const preciseCharging_dazeInc = 0.2
 const preciseCharging_dazeInc_ = ownBuff.combat.dazeInc_.add(
   preciseCharging.ifOn(percent(preciseCharging_dazeInc))
 )
-
-/** Adorable Explosive Impact or the EX Special Attack hit in the last 40s */
-const { m1Debuff } = allBoolConditionals(key)
 
 // Limited to the Adorable Explosive Impact hits.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_03.json#L14-L40
@@ -285,7 +198,88 @@ const vibratoModifiedMult = prod(
   sum(percent(1), prod(vibratoModifiedStacks, percent(dm.m6.vibrato_perStack)))
 )
 
-const mindscapes: TagMapNodeEntries[] = [
+const sheet = register(
+  key,
+  entriesForChar(data_gen),
+
+  ...registerAllDmgDazeAndAnom(key, dm, ...impactHits),
+  ...polarityDisorder,
+
+  registerBuff(
+    'core_anomProf',
+    ownBuff.combat.anomProf.add(subscript(char.core, dm.core.anomProf))
+  ),
+  registerBuff('core_impact', ownBuff.combat.impact.add(core_impact)),
+  // Buildup and Daze are in a self-only modifier, DMG in a squad one.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_UniqueSkill.json#L376-L400
+  registerBuff(
+    'core_anomBuildup_',
+    ownBuff.combat.anomBuildup_.add(
+      coreBuff.ifOn(percent(subscript(char.core, dm.core.anomBuildup_)))
+    )
+  ),
+  registerBuff(
+    'core_dazeInc_',
+    ownBuff.combat.dazeInc_.add(
+      coreBuff.ifOn(percent(subscript(char.core, dm.core.dazeInc_)))
+    )
+  ),
+  registerBuff(
+    'core_common_dmg_',
+    teamBuff.combat.common_dmg_.add(
+      coreBuff.ifOn(percent(subscript(char.core, dm.core.common_dmg_)))
+    )
+  ),
+
+  abloomSource({
+    name: 'vibratoAbloomDmg',
+    owner: key,
+    active: vibratoStacks,
+    multiplier: vibratoMult,
+  }),
+  listAbloom(
+    'vibrato_abloom_anom_mv_mult_',
+    'anom_mv_mult_',
+    cmpGE(vibratoStacks, 1, vibratoMult)
+  ),
+
+  registerBuff(
+    'ability_anomBuildup_',
+    teamBuff.combat.anomBuildup_.add(
+      onStunned(percent(dm.ability.anomBuildup_))
+    )
+  ),
+  registerBuff(
+    'ability_chain_anomBuildup_',
+    teamBuff.combat.anomBuildup_.addWithDmgType(
+      'chain',
+      onStunned(percent(dm.ability.chain_anomBuildup_))
+    )
+  ),
+  // Gated by Stun because Veil Vulnerability hits read the Stun DMG Multiplier
+  // on enemies that aren't Stunned too. M2 adds to the same value.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_02.json#L71-L81
+  registerBuff(
+    'ability_stun_',
+    enemyDebuff.common.stun_.add(
+      misstep.ifOn(
+        onStunned(
+          sum(
+            percent(dm.ability.misstep_stun_),
+            cmpGE(char.mindscape, 2, percent(dm.m2.misstep_stun_))
+          )
+        )
+      )
+    )
+  ),
+
+  registerBuff(
+    'etherVeil_atk',
+    teamBuff.combat.atk.add(
+      delusionRepriseAtk(key, etherVeil, dm.etherVeil.atk)
+    )
+  ),
+
   listHitBonus('preciseCharging_dazeInc_', preciseCharging_dazeInc_),
   // Triggered by the same hits as the Core Passive buff, but a separate
   // modifier with a longer duration.
@@ -319,20 +313,6 @@ const mindscapes: TagMapNodeEntries[] = [
     'vibratoModified_abloom_anom_mv_mult_',
     'anom_mv_mult_',
     cmpGE(m6_activeStacks, 1, vibratoModifiedMult)
-  ),
-]
-
-const sheet = register(
-  key,
-  entriesForChar(data_gen),
-
-  ...registerAllDmgDazeAndAnom(key, dm, ...impactHits),
-  ...polarityDisorder,
-
-  ...core,
-  ...vibrato,
-  ...ability,
-  ...ultimate,
-  ...mindscapes
+  )
 )
 export default sheet

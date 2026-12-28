@@ -113,7 +113,7 @@ function luminizeMult(skillLevel: NumNode, skillMult: LevelScaling) {
 function luminizeDmg(
   skillLevel: NumNode,
   skillMult: LevelScaling,
-  triggers: NumNode | number = 1
+  triggers: NumNode | number
 ) {
   return prod(
     cmpEq(ordinaryAvailable, 1, ordinaryHit.sum),
@@ -191,7 +191,7 @@ const fullStoreAvailable = prod(
 function specialLuminizeDmg(
   skillLevel: NumNode,
   skillMult: LevelScaling,
-  triggers: NumNode | number = 1,
+  triggers: NumNode | number,
   store: NumNode = specialStore
 ) {
   return cmpGE(
@@ -230,7 +230,7 @@ function specialLuminizeDmg(
 function fullStoreLuminizeDmg(
   skillLevel: NumNode,
   skillMult: LevelScaling,
-  triggers: NumNode | number = 1
+  triggers: NumNode | number
 ) {
   return cmpEq(
     fullStoreAvailable,
@@ -243,23 +243,30 @@ function fullStoreLuminizeDmg(
 }
 /** M6: Rainbow's End and Fleeting Grace trigger Luminize twice */
 const m6_basicTriggers = cmpGE(char.mindscape, 6, dm.m6.luminizeTriggers, 1)
-// Preserve the saved catalog tag and keep Luminize distinct from Assault.
-// Ordinary hits resolve the stored attribute separately.
-const luminizeArg = {
-  dmgTag: { attribute: 'lumiflux', damageType1: 'anomaly' },
-} as const
-const ordinaryLuminizeArg = {
-  ...luminizeArg,
-  cond: cmpEq(ordinaryAvailable, 1, 'infer', ''),
-}
-const specialLuminizeArg = {
-  ...luminizeArg,
-  cond: cmpGE(specialAvailable, 1, 'infer', ''),
-}
-const fullStoreLuminizeArg = {
-  ...luminizeArg,
-  cond: cmpEq(fullStoreAvailable, 1, 'infer', ''),
-}
+const luminizeSkills = [
+  ['assist', char.assist, dm.luminize.flowerFeatherDance, 1],
+  ['ult', char.chain, dm.luminize.dazzlingCurtainCall, 1],
+  ['basic_rainbowsEnd', char.basic, dm.luminize.rainbowsEnd, m6_basicTriggers],
+  [
+    'basic_fleetingGrace',
+    char.basic,
+    dm.luminize.fleetingGrace,
+    m6_basicTriggers,
+  ],
+] as const
+const luminizeKinds = [
+  ['luminize', luminizeDmg, cmpEq(ordinaryAvailable, 1, 'infer', '')],
+  [
+    'specialLuminize',
+    specialLuminizeDmg,
+    cmpGE(specialAvailable, 1, 'infer', ''),
+  ],
+  [
+    'fullStoreLuminize',
+    fullStoreLuminizeDmg,
+    cmpEq(fullStoreAvailable, 1, 'infer', ''),
+  ],
+] as const
 
 /** `node` while another squad member is Anomaly or Covenant of Dayat, else 0 */
 const invitationToBloom = (node: NumNode) =>
@@ -287,69 +294,16 @@ const sheet = register(
   ...ordinaryInputs,
 
   ...registerAllDmgDazeAndAnom(key, dm),
-  ...customDerivedDmg(
-    'assist_luminize_dmg',
-    luminizeDmg(char.assist, dm.luminize.flowerFeatherDance),
-    ordinaryLuminizeArg
-  ),
-  ...customDerivedDmg(
-    'ult_luminize_dmg',
-    luminizeDmg(char.chain, dm.luminize.dazzlingCurtainCall),
-    ordinaryLuminizeArg
-  ),
-  ...customDerivedDmg(
-    'basic_rainbowsEnd_luminize_dmg',
-    luminizeDmg(char.basic, dm.luminize.rainbowsEnd, m6_basicTriggers),
-    ordinaryLuminizeArg
-  ),
-  ...customDerivedDmg(
-    'basic_fleetingGrace_luminize_dmg',
-    luminizeDmg(char.basic, dm.luminize.fleetingGrace, m6_basicTriggers),
-    ordinaryLuminizeArg
-  ),
-  ...customDerivedDmg(
-    'assist_specialLuminize_dmg',
-    specialLuminizeDmg(char.assist, dm.luminize.flowerFeatherDance),
-    specialLuminizeArg
-  ),
-  ...customDerivedDmg(
-    'ult_specialLuminize_dmg',
-    specialLuminizeDmg(char.chain, dm.luminize.dazzlingCurtainCall),
-    specialLuminizeArg
-  ),
-  ...customDerivedDmg(
-    'basic_rainbowsEnd_specialLuminize_dmg',
-    specialLuminizeDmg(char.basic, dm.luminize.rainbowsEnd, m6_basicTriggers),
-    specialLuminizeArg
-  ),
-  ...customDerivedDmg(
-    'basic_fleetingGrace_specialLuminize_dmg',
-    specialLuminizeDmg(char.basic, dm.luminize.fleetingGrace, m6_basicTriggers),
-    specialLuminizeArg
-  ),
-  ...customDerivedDmg(
-    'assist_fullStoreLuminize_dmg',
-    fullStoreLuminizeDmg(char.assist, dm.luminize.flowerFeatherDance),
-    fullStoreLuminizeArg
-  ),
-  ...customDerivedDmg(
-    'ult_fullStoreLuminize_dmg',
-    fullStoreLuminizeDmg(char.chain, dm.luminize.dazzlingCurtainCall),
-    fullStoreLuminizeArg
-  ),
-  ...customDerivedDmg(
-    'basic_rainbowsEnd_fullStoreLuminize_dmg',
-    fullStoreLuminizeDmg(char.basic, dm.luminize.rainbowsEnd, m6_basicTriggers),
-    fullStoreLuminizeArg
-  ),
-  ...customDerivedDmg(
-    'basic_fleetingGrace_fullStoreLuminize_dmg',
-    fullStoreLuminizeDmg(
-      char.basic,
-      dm.luminize.fleetingGrace,
-      m6_basicTriggers
-    ),
-    fullStoreLuminizeArg
+  // Preserve the saved catalog tag and keep Luminize distinct from Assault.
+  // Ordinary hits resolve the stored attribute separately.
+  ...luminizeKinds.flatMap(([kind, damage, cond]) =>
+    luminizeSkills.map(([skill, level, multiplier, triggers]) =>
+      customDerivedDmg(
+        `${skill}_${kind}_dmg`,
+        damage(level, multiplier, triggers),
+        { cond, dmgTag: { attribute: 'lumiflux', damageType1: 'anomaly' } }
+      )
+    )
   ),
 
   // Shown on her sheet only: Remielle has no Attribute Anomaly of her own

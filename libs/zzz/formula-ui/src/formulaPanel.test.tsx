@@ -664,7 +664,7 @@ describe('stats in the formula panel', () => {
   it('names the one of two buffs that a hit gets', () => {
     // Velina's M4 gives 15% ATK (char_Velina_gen.json mindscapes.4), which an
     // Anomaly gets for the share of its buildup that had the bonus, here half
-    // (inferred, see velinaM4.ts)
+    // (inferred, see windBuildupAtk in sheets/Velina.ts)
     const conds = { exSpecialAtk: 1, windBuildupAtk: 0.5 }
     const atk = (hit: string) => {
       const { follow } = openPanel('Velina', hit, { mindscape: 4, conds })
