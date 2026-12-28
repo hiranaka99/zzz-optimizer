@@ -288,7 +288,7 @@ export function skillHitBases(
  * @param dmgTag Tag object containing damageType1, damageType2 and attribute. If not specified, attribute will be physical.
  * @param stat Final stat that the damage scales on, or a specific read such as `own.initial.atk`
  * @param abilityScalingType Ability level that the scaling depends on.
- * @param arg `{ team: true }` to use `teamBuff` instead of `ownBuff`. `{ cond: <node> }` to hide these instances behind a conditional check.
+ * @param arg Use `cond` to gate both the listing and the hit values.
  * @param extra Buffs that should only apply to this damage instance
  * @returns Array of TagMapNodeEntries representing the damage instance, daze and anomaly buildup
  */
@@ -601,7 +601,7 @@ export function customSummonDmg(
   dmgTag: DmgTag,
   base: NumNode,
   critMult: NumNode,
-  { cond }: Pick<FormulaArg, 'cond'> = {},
+  { cond }: FormulaArg = {},
   ...extra: TagMapNodeEntries
 ): TagMapNodeEntries {
   return [
@@ -825,7 +825,7 @@ export function anomalyShareDmg(
   name: string,
   attribute: AttributeAnomalyKey,
   share: NumNode,
-  arg: Pick<FormulaArg, 'cond'> = {},
+  arg: FormulaArg = {},
   ...extra: TagMapNodeEntries
 ): TagMapNodeEntries {
   return customAnomalyDmg(

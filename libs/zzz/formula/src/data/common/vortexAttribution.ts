@@ -74,7 +74,7 @@ export function withVortexAttribution(damage: NumNode) {
 }
 
 // Miyabi builds Frost, which deals Ice DMG and has a separate Vortex target.
-export function buildupAttribute({ id, attribute }: CharacterMeta) {
+function buildupAttribute({ id, attribute }: CharacterMeta) {
   if (attribute === 'lumiflux') return undefined
   return id === getCharacterMeta('Miyabi').id ? 'frost' : attribute
 }

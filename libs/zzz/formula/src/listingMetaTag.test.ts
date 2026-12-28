@@ -10,7 +10,7 @@ import {
   zzzCalculatorWithEntries,
 } from '.'
 import type { Tag } from './data/util'
-import { enemy, own, ownBuff, teamBuff } from './data/util'
+import { customHeal, enemy, own, ownBuff, teamBuff } from './data/util'
 
 function calc(key: CharacterKey, ...others: CharacterKey[]) {
   const members = [key, ...others]
@@ -49,6 +49,16 @@ function withoutDst({ dst: _, ...tag }: Tag) {
 describe('listed formulas and buffs', () => {
   beforeAll(async () => {
     await loadFormulaSheets(allCharacterKeys, [])
+  })
+  it('lists only the team heal for teammates and reads it from its owner', () => {
+    const c = zzzCalculatorWithEntries([
+      ...customHeal('sharedHeal', constant(1), { team: true }),
+      ...customHeal('personalHeal', constant(2)),
+    ])
+    const heals = c.listFormulas(teamBuff.listing.formulas)
+    expect(heals.map(({ tag }) => tag)).toMatchObject([
+      { et: 'own', q: 'heal', name: 'sharedHeal' },
+    ])
   })
   it('shares static stats across squad hits within each member and preset', () => {
     const c = calc('Sunbringer', 'Yuzuha', 'Miyabi')

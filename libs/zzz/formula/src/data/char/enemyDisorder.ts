@@ -49,7 +49,7 @@ export function enemyDisorderDmg(
   {
     cond = 'infer',
     fromBuilder = false,
-  }: Pick<FormulaArg, 'cond'> & { fromBuilder?: boolean } = {},
+  }: FormulaArg & { fromBuilder?: boolean } = {},
   ...extra: TagMapNodeEntries
 ): TagMapNodeEntries {
   const target = reader.name(name).withTag({

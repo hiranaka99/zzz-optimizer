@@ -30,7 +30,7 @@ export function remielleDirectDmg(
   name: string,
   { attribute: _attribute, ...hit }: DmgTag,
   base: NumNode,
-  { cond = 'infer' }: Pick<FormulaArg, 'cond'> = {},
+  { cond = 'infer' }: FormulaArg = {},
   ...extra: TagMapNodeEntries
 ) {
   const target = reader.name(name).withTag({

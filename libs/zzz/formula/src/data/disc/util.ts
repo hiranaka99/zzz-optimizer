@@ -26,7 +26,7 @@ export function registerDisc(
 export function entriesForDisc(key: DiscSetKey): TagMapNodeEntries {
   const discCount = own.common.count.sheet(key)
   const showCond2Set = cmpGE(discCount, 2, 'infer', '')
-  // currrently mapped to dmg_, which is not specific enough. will be cleaned up post M4.
+  // These two-piece bonuses need damage types that disc2pEffect cannot express.
   if (key === 'ShadowHarmony')
     return [
       ...registerBuff(

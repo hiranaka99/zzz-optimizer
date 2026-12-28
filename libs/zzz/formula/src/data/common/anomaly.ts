@@ -34,15 +34,12 @@ import {
   teamBuff,
 } from '../util'
 import {
-  anomTimePassed,
   disorderRemaining,
   type OfBuilder,
   ownStats,
   vortexRemaining,
   vortexTiming,
 } from './vortexTiming'
-
-export { anomTimePassed }
 
 // Named Anomalies such as Assault and Corruption exclude Vortex, which
 // accepts generic Anomaly DMG bonuses through its secondary damage type.
@@ -201,7 +198,7 @@ export function anomalyDmgAttribute(
 }
 
 /** Disorder multiplier gained per second of the anomaly left */
-export const disorderTimeMultipliers: Record<DisorderAttribute, number> = {
+const disorderTimeMultipliers: Record<DisorderAttribute, number> = {
   fire: 1, // 2 * 0.5
   electric: 1.25,
   ether: 1.25, // 2 * 0.625

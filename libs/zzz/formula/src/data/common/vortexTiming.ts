@@ -23,7 +23,7 @@ import {
 } from '../util'
 import type { DisorderAttribute } from './anomaly'
 
-export const { anomTimePassed } = allNumConditionals('anomaly', false, 0, 30)
+const { anomTimePassed } = allNumConditionals('anomaly', false, 0, 30)
 const { vortexWindsweptFirst } = allBoolConditionals('anomaly')
 
 // A single Vortex has the same clock from either member's target list.
