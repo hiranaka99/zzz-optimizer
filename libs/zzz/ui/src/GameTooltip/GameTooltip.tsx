@@ -31,13 +31,13 @@ const StyledTooltip = styled(({ className, ...props }: TooltipProps) => (
   [`& .${tooltipClasses.arrow}`]: {
     color: theme.palette.common.black,
     '&::before': {
-      border: '1px solid rgba(255, 255, 255, 0.12)',
+      border: `1px solid ${theme.palette.divider}`,
     },
   },
   [`& .${tooltipClasses.tooltip}`]: {
     backgroundColor: theme.palette.common.black,
     color: theme.palette.common.white,
-    border: '1px solid rgba(255, 255, 255, 0.12)',
+    border: `1px solid ${theme.palette.divider}`,
     borderRadius: 12,
     boxShadow: '0 12px 32px rgba(0, 0, 0, 0.55)',
     // Scrolling lives on the inner box: overflow here would clip the arrow

@@ -204,7 +204,7 @@ function WengineEditorBody({
                       decoding="async"
                       src={img}
                       alt=""
-                      className={`grad-${wengineStat.rarity}star`}
+                      className={`grad-${wengineStat.rarity}`}
                       sx={{
                         maxWidth: 256,
                         aspectRatio: '1',
@@ -293,22 +293,14 @@ function WengineEditorBody({
                   <CloseIcon />
                 </IconButton>
               </Box>
-              <Box
-                sx={{
-                  display: 'flex',
-                  gap: 1,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <LevelSelect
-                  draft={levelDraft}
-                  level={level}
-                  milestone={modification}
-                  setBoth={({ level, milestone }) =>
-                    wengineDispatch({ level, modification: milestone })
-                  }
-                />
-              </Box>
+              <LevelSelect
+                draft={levelDraft}
+                level={level}
+                milestone={modification}
+                setBoth={({ level, milestone }) =>
+                  wengineDispatch({ level, modification: milestone })
+                }
+              />
               <ImgIcon size={1.5} src={rarityDefIcon(wengineStat.rarity)} />
               <Typography variant="subtitle1">
                 <strong>

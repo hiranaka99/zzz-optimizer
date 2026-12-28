@@ -176,7 +176,7 @@ function CharImage({
         height: '100%',
         position: 'relative',
         display: 'flex',
-        background: `${theme.palette[attribute].main}`,
+        background: theme.palette[attribute].main,
         zIndex: 1,
         overflow: 'hidden',
       })}

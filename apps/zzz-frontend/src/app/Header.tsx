@@ -217,9 +217,7 @@ function DesktopHeader({
               >
                 {t('pageTitle')}
               </Typography>
-              {shouldShowDevComponents && (
-                <Typography variant="body1">(Dev Mode)</Typography>
-              )}
+              {shouldShowDevComponents && <Typography>(Dev Mode)</Typography>}
             </Box>
           }
         />
@@ -281,15 +279,9 @@ function MobileHeader({
   const replacesEntry = useReplacesEntry()
   return (
     <>
-      <AppBar
-        ref={headerRef}
-        position="fixed"
-        sx={{ bgcolor: 'neutral900.main' }}
-        elevation={0}
-      >
+      <AppBar ref={headerRef} sx={{ bgcolor: 'neutral900.main' }} elevation={0}>
         <Drawer
           anchor="right"
-          variant="temporary"
           open={mobileOpen}
           onClose={handleDrawerToggle}
           ModalProps={{
@@ -297,9 +289,7 @@ function MobileHeader({
           }}
           slotProps={{
             paper: {
-              sx: (theme) => ({
-                backgroundImage: `linear-gradient(to right, ${theme.palette.neutral700.main}, ${theme.palette.neutral700.main})`,
-              }),
+              sx: { bgcolor: 'neutral700.main', backgroundImage: 'none' },
             },
           }}
         >
@@ -378,7 +368,7 @@ function MobileHeader({
               {t('pageTitle')}
             </Typography>
             {shouldShowDevComponents ? (
-              <Typography variant="body1">(Dev Mode)</Typography>
+              <Typography>(Dev Mode)</Typography>
             ) : undefined}
           </Button>
           <Box

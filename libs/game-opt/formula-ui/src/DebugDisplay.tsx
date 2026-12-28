@@ -137,7 +137,7 @@ function DebugReadModal({
           }
         />
         <CardContent>
-          <CardThemed bgt="normal">
+          <CardThemed>
             <CardContent>
               <Stack
                 sx={{

@@ -1,4 +1,3 @@
-import type { AttributeKey } from '@genshin-optimizer/zzz/consts'
 import { allAttributeKeys } from '@genshin-optimizer/zzz/consts'
 import type { SvgIconProps } from '@mui/material'
 import {
@@ -19,7 +18,7 @@ import { getElementIcon } from './ElementIcon'
 
 export function StatIcon({
   statKey,
-  iconProps = {},
+  iconProps,
 }: {
   statKey: string
   iconProps?: SvgIconProps
@@ -80,9 +79,7 @@ export function getStatIcon(statKey: string) {
       return SheerForceIcon
   }
 
-  const ele = statKey.split('_')[0]
-  if (allAttributeKeys.includes(ele as AttributeKey))
-    return getElementIcon(ele as AttributeKey)
-
-  return null
+  const prefix = statKey.split('_')[0]
+  const attribute = allAttributeKeys.find((key) => key === prefix)
+  return attribute ? getElementIcon(attribute) : null
 }

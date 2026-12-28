@@ -39,7 +39,7 @@ export function BangbooPicker({
       }}
     >
       <CardThemed>
-        <Box sx={{ display: 'flex', alignItems: 'center', pl: 2, p: 0.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', p: 0.5 }}>
           <Typography component="h2" variant="h6" id={titleId} sx={{ pl: 1.5 }}>
             {t('bangboo.choose')}
           </Typography>

@@ -22,6 +22,7 @@ import { NotFound } from '@genshin-optimizer/zzz/ui/not-found'
 import CheckIcon from '@mui/icons-material/Check'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import {
+  alpha,
   Box,
   Button,
   Menu,
@@ -341,7 +342,9 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
               whiteSpace: 'nowrap',
               py: 0.25,
               fontWeight: active ? 700 : 500,
-              bgcolor: active ? 'rgba(30, 120, 200, 0.14)' : undefined,
+              bgcolor: active
+                ? alpha(theme.palette.primary.main, 0.14)
+                : undefined,
             }}
           >
             {t(key)}

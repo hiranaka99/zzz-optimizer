@@ -2,6 +2,7 @@ import {
   createTestDBStorage,
   SandboxStorage,
 } from '@genshin-optimizer/common/database'
+import { allWengineRarityKeys } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import PageWengine from '@genshin-optimizer/zzz/page-wengines'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -956,6 +957,10 @@ describe('W-Engine controls on narrow screens', () => {
     )
     const search = picker.getByRole('textbox')
     const catalog = picker.getByRole('list')
+    for (const rank of allWengineRarityKeys) {
+      const button = picker.getByText(rank).closest('button')!
+      expect(getComputedStyle(button).flexGrow).toBe('1')
+    }
     expect(getComputedStyle(catalog).overflowY).toBe('auto')
     expect(catalog.contains(search)).toBe(false)
     expect(

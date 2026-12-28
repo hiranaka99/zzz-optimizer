@@ -15,13 +15,9 @@ export const MindscapesSwitch = styled(Switch)(({ theme }) => ({
     transform: 'translateX(57px)',
     color: theme.palette.contentZzz.main,
   },
-  '& .Mui-checked+.MuiSwitch-track': {
-    background: '#1B263B !important',
-    opacity: 1,
-  },
   '& .MuiSwitch-track': {
     borderRadius: 12,
-    background: theme.palette.contentNormal.main,
+    background: `${theme.palette.contentNormal.main} !important`,
     opacity: '1 !important',
     '&::before, &::after': {
       content: '""',
@@ -32,13 +28,11 @@ export const MindscapesSwitch = styled(Switch)(({ theme }) => ({
       height: '16px',
     },
     '&::before': {
-      content: '""',
       left: 20,
       background: theme.palette.mindscapeActive.main,
       borderRadius: '50%',
     },
     '&::after': {
-      content: '""',
       right: 20,
       background: theme.palette.mindscapeInactive.main,
       borderRadius: '50%',

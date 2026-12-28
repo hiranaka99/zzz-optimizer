@@ -49,8 +49,7 @@ export function stagedStatKey(
   return undefined
 }
 
-export function getTagLabel(tag: Tag | undefined | null): string {
-  if (!tag) return ''
+export function getTagLabel(tag: Tag): string {
   const { et, q, qt, attribute } = tag
   if (et === 'own' && qt === 'formula' && q && formulaBaseQs.has(q))
     return 'base'

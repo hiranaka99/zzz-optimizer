@@ -214,7 +214,6 @@ function StatFilterItem({
           />
           <Button
             size="small"
-            variant="contained"
             color="error"
             aria-label={t('statLimits.delete', { stat })}
             onClick={remove}

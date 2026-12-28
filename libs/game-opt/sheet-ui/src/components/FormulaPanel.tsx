@@ -87,7 +87,6 @@ export function FormulaPanel({
       onClick={(e) => e.stopPropagation()}
       aria-labelledby={titleId}
       fullWidth
-      maxWidth="sm"
       slotProps={{ paper: { sx: paperStyle }, transition: { onExited } }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', pr: 1 }}>

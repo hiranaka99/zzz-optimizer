@@ -13,13 +13,13 @@ import {
 
 export function ElementIcon({
   ele,
-  iconProps = {},
+  iconProps,
 }: {
   ele: AttributeKey | 'frost'
   iconProps?: SvgIconProps
 }) {
   const Icon = getElementIcon(ele)
-  return Icon ? <Icon {...iconProps} /> : null
+  return <Icon {...iconProps} />
 }
 
 export function getElementIcon(ele: AttributeKey | 'frost') {

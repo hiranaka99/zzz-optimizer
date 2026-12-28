@@ -1,8 +1,3 @@
-body {
-  font-family: 'Inter Variable', sans-serif;
-}
-
-/* For Rarity background*/
 .grad-B {
   background-image: linear-gradient(to bottom right, #515474, #499fb3);
 }

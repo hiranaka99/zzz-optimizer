@@ -155,7 +155,6 @@ export function EquipmentFilterDialog({
     <>
       <Button
         ref={opener}
-        variant="contained"
         color="info"
         size="small"
         fullWidth

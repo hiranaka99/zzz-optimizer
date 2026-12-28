@@ -2,20 +2,13 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import { Box, IconButton, styled } from '@mui/material'
 
 const CodeArea = styled('code')(({ theme }) => ({
-  '&:disabled': {
-    backgroundColor: 'transparent',
-  },
   lineHeight: 1,
   width: '100%',
-  overflowY: 'auto',
-  overflowX: 'auto',
+  overflow: 'auto',
   fontFamily: 'monospace',
   fontSize: '80%',
-  border: 'none',
-  padding: '1em',
+  padding: '0 1em 1em',
   whiteSpace: 'pre-wrap',
-  backgroundColor: 'transparent',
-  resize: 'none',
   color: theme.palette.info.light,
   background: theme.palette.contentDark.main,
   '.codeLine::before': {
@@ -33,25 +26,12 @@ export function CodeBlock({ text }: { text: string }) {
   const lines = text.split(/\r\n|\r|\n/)
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'row',
-        px: 1,
-        pb: 1,
-      }}
-    >
-      <CodeArea
-        spellCheck="false"
-        aria-label="Code Sample"
-        sx={{ mt: 0, pt: 0 }}
-      >
+    <Box sx={{ display: 'flex', px: 1, pb: 1 }}>
+      <CodeArea spellCheck="false" aria-label="Code Sample">
         <Box
-          sx={{
-            display: 'flex',
-          }}
+          component="span"
+          sx={{ display: 'flex', justifyContent: 'flex-end' }}
         >
-          <Box sx={{ flexGrow: 1 }} />
           <IconButton
             size="small"
             sx={{ opacity: 0.5, p: 0, mt: 1 }}
@@ -59,7 +39,7 @@ export function CodeBlock({ text }: { text: string }) {
           >
             <ContentCopyIcon fontSize="inherit" />
           </IconButton>
-        </Box>{' '}
+        </Box>
         {lines.map((l, index) => {
           const numSpaces = l.search(/\S/)
           return (

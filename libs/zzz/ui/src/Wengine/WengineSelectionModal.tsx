@@ -191,10 +191,7 @@ function WengineSelectionModalBody({
             size="small"
           />
           <WengineRarityToggle
-            sx={{
-              width: { xs: '100%', sm: 'auto' },
-              '& button[data-wengine]': { flexGrow: 1 },
-            }}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
             onChange={setRarity}
             value={rarity}
             totals={wengineRarityTotals}
@@ -368,7 +365,7 @@ const WengineResults = memo(function WengineResults({
                   alt=""
                   width={100}
                   height={100}
-                  className={`grad-${rarity}star`}
+                  className={`grad-${rarity}`}
                 />
                 <span>
                   <span hidden id={descriptionId}>

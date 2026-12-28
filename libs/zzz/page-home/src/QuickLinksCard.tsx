@@ -16,7 +16,6 @@ export default function QuickLinksCard() {
       />
       <CardContent>
         <Button
-          color="primary"
           fullWidth
           startIcon={<GitHub />}
           component="a"

@@ -2,6 +2,7 @@ import {
   BootstrapTooltip,
   type CardBackgroundColor,
   ColorText,
+  cardPalette,
 } from '@genshin-optimizer/common/ui'
 import {
   getUnitStr,
@@ -17,7 +18,7 @@ import {
 import type { BaseRead } from '@genshin-optimizer/pando/engine'
 import { read } from '@genshin-optimizer/pando/engine'
 import HelpIcon from '@mui/icons-material/Help'
-import type { ListProps, PaletteColor, SxProps, Theme } from '@mui/material'
+import type { ListProps, SxProps, Theme } from '@mui/material'
 import { Box, List, ListItem, styled, Typography } from '@mui/material'
 import { memo, useContext, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -488,22 +489,17 @@ type FieldDisplayListProps = Pick<ListProps, 'children' | 'sx'> & {
   bgt?: CardBackgroundColor
 }
 const StyledFieldList = styled(List)<FieldDisplayListProps>(
-  ({ theme, bgt = 'normal' }) => {
-    const palette =
-      bgt === 'light'
-        ? 'contentLight'
-        : bgt === 'dark'
-          ? 'contentDark'
-          : 'contentNormal'
+  ({ theme, bgt }) => {
+    const palette = cardPalette(theme, bgt)
     return {
       borderRadius: theme.shape.borderRadius,
       overflow: 'hidden',
       margin: 0,
       '> .MuiListItem-root:nth-of-type(even)': {
-        backgroundColor: (theme.palette[palette] as PaletteColor)['main'],
+        backgroundColor: palette.main,
       },
       '> .MuiListItem-root:nth-of-type(odd)': {
-        backgroundColor: (theme.palette[palette] as PaletteColor)['dark'],
+        backgroundColor: palette.dark,
       },
     }
   }

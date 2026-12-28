@@ -47,7 +47,6 @@ export function EquipReview({
       aria-labelledby={titleId}
       onClose={onClose}
       fullWidth
-      maxWidth="sm"
       // The gear cards need this room on a 320px screen.
       slotProps={{
         paper: {
