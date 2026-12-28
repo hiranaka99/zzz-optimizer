@@ -68,7 +68,6 @@ export function DeleteCharacterButton({
           </Button>
           <Button
             size="small"
-            variant="contained"
             color="error"
             startIcon={<DeleteForeverIcon />}
             sx={{ minHeight: { xs: 44, md: 32 } }}

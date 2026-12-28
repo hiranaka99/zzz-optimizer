@@ -25,7 +25,7 @@ export function luminizeKind(
   name: string | undefined
 ): LuminizeKind | undefined {
   if (!name) return undefined
-  return (Object.keys(luminizeSuffixes) as LuminizeKind[]).find((kind) =>
+  return Object.keys(luminizeSuffixes).find((kind) =>
     name.endsWith(luminizeSuffixes[kind])
   )
 }

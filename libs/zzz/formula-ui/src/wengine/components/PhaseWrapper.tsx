@@ -11,11 +11,6 @@ export function PhaseWrapper({
   children: (phase: number) => ReactNode
 }) {
   const calc = useZzzCalcContext()
-  let phase = 1
-  if (calc) {
-    const hasWengine = !!calc.compute(own.common.count.sheet(wKey)).val
-    if (hasWengine) phase = calc.compute(own.wengine.phase).val ?? 1
-  }
-
-  return children(phase)
+  if (!calc?.compute(own.common.count.sheet(wKey)).val) return children(1)
+  return children(calc.compute(own.wengine.phase).val)
 }

@@ -12,7 +12,7 @@ const [, ch] = trans('char', key)
 const cond = Aria.conditionals
 const buff = Aria.buffs
 
-const extension = read(buff.ability_corruptionExtension.tag, undefined)
+const extension = read(buff.ability_corruptionExtension.tag)
 
 function CollaborativeStage() {
   const calc = useZzzCalcContext()

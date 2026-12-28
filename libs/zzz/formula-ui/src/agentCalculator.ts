@@ -266,13 +266,13 @@ function settingsEntries(
         withPreset(preset, {
           // bonusStats apply to own*; needs { src: key, dst: never }.
           tag: { ...tag, src: characterKey, sheet: 'agg', et: 'own' },
-          value: constant(toDecimal(value, tag.q ?? '')),
+          value: constant(toDecimal(value, tag.q)),
         })
       ),
     ...enemyStats.flatMap(({ tag, value }) =>
       withPreset(preset, {
         tag: { ...tag, qt: 'common', et: 'enemy', sheet: 'agg' },
-        value: constant(toDecimal(value, tag.q ?? '')),
+        value: constant(toDecimal(value, tag.q)),
       })
     ),
   ]

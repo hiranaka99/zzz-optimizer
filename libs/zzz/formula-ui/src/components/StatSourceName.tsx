@@ -1,7 +1,4 @@
-import type {
-  Calculator,
-  TraceSource,
-} from '@genshin-optimizer/game-opt/engine'
+import type { TraceSource } from '@genshin-optimizer/game-opt/engine'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import type { Conditional } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
@@ -148,7 +145,7 @@ function ConditionalLabel({
       q: name,
     }).max
   ).val
-  return label(owned as Calculator, value)
+  return label(owned, value)
 }
 
 function CoreSkillName() {

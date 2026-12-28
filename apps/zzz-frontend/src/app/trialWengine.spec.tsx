@@ -125,7 +125,7 @@ it('shows the gain of a W-Engine that isn’t owned, with its effects off and on
   await pick('Spectral Gaze')
   const off = await gain()
   expect(await trial().findByText(allOff)).toBeTruthy()
-  await act(async () => void fireEvent.click(await effectSwitch()))
+  fireEvent.click(await effectSwitch())
   const on = await gain()
   expect(trial().queryByText(allOff)).toBeNull()
   expect(on).toBeGreaterThan(off)
@@ -196,7 +196,7 @@ it('follows the level, its cap and the phase as the W-Engine editor sets them', 
   const level = trial().getByLabelText<HTMLInputElement>('Level')
   expect(level.value).toBe('60')
   expect(trial().getByRole('button', { name: 'Phase 1' })).toBeTruthy()
-  await act(async () => void fireEvent.click(await effectSwitch()))
+  fireEvent.click(await effectSwitch())
   const top = await gain()
 
   const setLevel = async (value: string) => {
@@ -240,7 +240,7 @@ it('compares with no W-Engine, also while Live Import locks the inventory', asyn
   expect(trial().getByText('Compared with no W-Engine')).toBeTruthy()
   const off = await gain()
   expect(off).toBeGreaterThan(0)
-  await act(async () => void fireEvent.click(await effectSwitch()))
+  fireEvent.click(await effectSwitch())
   expect(await gain()).toBeGreaterThan(off)
   expect(database.wengines.values).toHaveLength(0)
   expect(JSON.stringify(database.storage.entries)).toBe(before)

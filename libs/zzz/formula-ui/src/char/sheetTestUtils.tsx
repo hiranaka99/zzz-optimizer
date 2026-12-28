@@ -1,4 +1,3 @@
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import type { CondValue } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
@@ -8,7 +7,7 @@ import {
   type SetConditionalFunc,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { Calculator as ZzzCalculator } from '@genshin-optimizer/zzz/formula'
+import type { Calculator } from '@genshin-optimizer/zzz/formula'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { type RenderResult, render } from '@testing-library/react'
@@ -58,7 +57,7 @@ export function Sheet({
   agent: CharacterKey
   setup?: Setup
   /** Instead of `setup` */
-  calc?: ZzzCalculator
+  calc?: Calculator
   values?: CondValue[]
   update?: SetConditionalFunc
   /** The Agent whose page it is on */
@@ -67,7 +66,7 @@ export function Sheet({
 }) {
   return (
     <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calc as Calculator}>
+      <CalcContext.Provider value={calc}>
         <TagContext.Provider value={{ src: main, dst: main }}>
           <SetConditionalContext.Provider value={update}>
             <ConditionalValuesContext.Provider value={values}>

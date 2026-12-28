@@ -1,5 +1,4 @@
 import { notEmpty } from '@genshin-optimizer/common/util'
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import { type FormulaRef, isMember } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
@@ -39,7 +38,7 @@ export function AgentTargetProvider({
   if (pending) throw pending
   return (
     <TagContext.Provider value={agentTag(check.key)}>
-      <CalcContext.Provider value={(calc ?? null) as Calculator | null}>
+      <CalcContext.Provider value={calc ?? null}>
         {children}
       </CalcContext.Provider>
     </TagContext.Provider>

@@ -7,24 +7,25 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, IconButton, ListSubheader, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
+import { type coreAndPotentialKeys, mindscapeLevels } from './char/consts'
 import type {
   OptFieldSectionKey,
   useOptCategoryCollapse,
 } from './hooks/useOptCategoryCollapse'
 
-export function talentSheetElementLabel(key: string): string {
-  const match = /^m(\d)$/.exec(key)
-  if (match) return `Mindscape ${match[1]}`
+type TalentSection =
+  | (typeof coreAndPotentialKeys)[number]
+  | keyof typeof mindscapeLevels
+
+export function talentSheetElementLabel(key: TalentSection) {
   if (key === 'core') return 'Core'
   if (key === 'potential') return 'Potential'
-  return key
+  return `Mindscape ${mindscapeLevels[key]}`
 }
 
-export function talentSheetElementIcon(key: string): string | undefined {
+export function talentSheetElementIcon(key: TalentSection) {
   if (key === 'core' || key === 'potential') return commonDefIcon('coreFlat')
-  const match = /^m(\d)$/.exec(key)
-  if (match) return mindscapeDefIcon(Number(match[1]) as 1 | 2 | 3 | 4 | 5 | 6)
-  return undefined
+  return mindscapeDefIcon(mindscapeLevels[key])
 }
 
 export function CharMechanicsSectionHeader({

@@ -47,7 +47,7 @@ function groupDocumentsBySection(documents: Document[]): Document[][] {
 function TalentSheetDocuments({ documents }: { documents: Document[] }) {
   return (
     <DocumentGroupProvider heading="h4">
-      <ZCard bgt="normal" sx={{ mb: 1, overflow: 'hidden' }}>
+      <ZCard sx={{ mb: 1, overflow: 'hidden' }}>
         {documents.map((document, i) => (
           <DocumentContent
             key={i}

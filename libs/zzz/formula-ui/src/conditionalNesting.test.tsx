@@ -129,7 +129,7 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
   }
 
   it('does not produce DOM nesting errors for slider conditionals or fields with paragraph labels', () => {
-    const calculator = calc('Ellen', {}) as Calculator
+    const calculator = calc('Ellen', {})
     const { container } = render(
       <Providers calculator={calculator}>
         <ConditionalsDisplay
@@ -193,7 +193,7 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
       const calculator = calc(charKey, {
         mindscape: 6,
         potential: 6,
-      }) as Calculator
+      })
       const { container, unmount } = render(
         <Providers calculator={calculator} main={charKey}>
           <CharMechanicsGroupedDisplay charKey={charKey} />
@@ -220,7 +220,7 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
     const calculator = calc('Ellen', {
       mindscape: 6,
       potential: 6,
-    }) as Calculator
+    })
     function check(name: string, children: ReactNode) {
       const { container, unmount } = render(
         <Providers calculator={calculator}>{children}</Providers>

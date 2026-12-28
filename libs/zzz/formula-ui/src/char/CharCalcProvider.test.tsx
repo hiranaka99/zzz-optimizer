@@ -7,6 +7,7 @@ import {
   ConditionalValuesContext,
   DocumentDisplay,
   FieldsDisplay,
+  FormulaTextCacheContext,
   SetConditionalContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { read } from '@genshin-optimizer/pando/engine'
@@ -36,7 +37,14 @@ import {
   renderHook,
   waitFor,
 } from '@testing-library/react'
-import { Profiler, type ReactNode, Suspense, useEffect, useState } from 'react'
+import {
+  Profiler,
+  type ReactNode,
+  Suspense,
+  useContext,
+  useEffect,
+  useState,
+} from 'react'
 import { expect, it, vi } from 'vitest'
 import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
 import anby from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
@@ -1177,23 +1185,32 @@ it('retains a preview when a shared disc moves but recalculates its stat edits',
     trash: false,
   })
   const discIds = { ...character.equippedDiscs, '2': id }
-  const { result } = renderHook(useZzzCalcContext, {
-    wrapper: ({ children }) => (
-      <Equipped>
-        <BuildCalcProvider discIds={discIds}>{children}</BuildCalcProvider>
-      </Equipped>
-    ),
-  })
-  const preview = result.current!
+  const { result, rerender } = renderHook(
+    () => ({
+      calc: useZzzCalcContext()!,
+      cache: useContext(FormulaTextCacheContext),
+    }),
+    {
+      wrapper: ({ children }) => (
+        <Equipped>
+          <BuildCalcProvider discIds={discIds}>{children}</BuildCalcProvider>
+        </Equipped>
+      ),
+    }
+  )
+  const { calc: preview, cache } = result.current
   const before = preview.compute(own.final.atk).val
   act(() => {
     database.discs.set(id, { location: 'Anby' })
   })
-  expect(result.current === preview).toBe(true)
+  rerender()
+  expect(result.current.calc === preview).toBe(true)
+  expect(result.current.cache).toBe(cache)
   act(() => {
     database.discs.set(id, { substats: [{ key: 'atk_', upgrades: 3 }] })
   })
-  expect(result.current!.compute(own.final.atk).val).toBeGreaterThan(before)
+  expect(result.current.calc.compute(own.final.atk).val).toBeGreaterThan(before)
+  expect(result.current.cache).not.toBe(cache)
 })
 
 it('keeps a preview calculator across unrelated equips and tracks its gear, Agent and team', async () => {
@@ -1548,7 +1565,7 @@ it('shows Perfect Pitch Abloom’s bonuses, source and damage on the sheet and i
   expect(row('Perfect Pitch Abloom CRIT Rate')).toContain('50.5%')
   expect(row('Perfect Pitch Abloom CRIT DMG')).toContain('25%')
   expect(row('Share of original Anomaly DMG')).toContain('415.25%')
-  state.database.chars.set('Aria', { mindscape: 2 })
+  act(() => state.database.chars.set('Aria', { mindscape: 2 }))
   reload()
   expect(row(defIgnore)).toContain('16%')
   const normal = damage()

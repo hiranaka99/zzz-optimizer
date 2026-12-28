@@ -1,10 +1,8 @@
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
   SetConditionalContext,
   type SetConditionalFunc,
-  SheetStructureContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
 import type { TeamConditional } from '@genshin-optimizer/zzz/db'
@@ -45,29 +43,23 @@ export function TrialSheetProvider({
     equippedEngines([agent, ...teammates]),
     squadBangboos(squad)
   )
-  const calc = useMemo(() => agentCalculator(trial) as Calculator, [trial])
-  // Formula texts belong to one calculator.
-  const formulaTextCache = useMemo(() => new Map(), [calc])
+  const calc = useMemo(() => agentCalculator(trial), [trial])
   const { conditionals } = squad.settings
   const trialConditionals = useMemo(
     () => ({ conditionals, change: onConditionals }),
     [conditionals, onConditionals]
   )
   return (
-    <ZzzSheetUiProviders formulaTextCache={formulaTextCache}>
-      <SheetStructureContext.Provider value={null}>
-        <CalcContext.Provider value={calc}>
-          <TrialConditionalsContext.Provider value={trialConditionals}>
-            <MemberSheets
-              main={agent.character.key}
-              member={change.member}
-              conditionals={conditionals}
-            >
-              {children}
-            </MemberSheets>
-          </TrialConditionalsContext.Provider>
-        </CalcContext.Provider>
-      </SheetStructureContext.Provider>
+    <ZzzSheetUiProviders calc={calc}>
+      <TrialConditionalsContext.Provider value={trialConditionals}>
+        <MemberSheets
+          main={agent.character.key}
+          member={change.member}
+          conditionals={conditionals}
+        >
+          {children}
+        </MemberSheets>
+      </TrialConditionalsContext.Provider>
     </ZzzSheetUiProviders>
   )
 }

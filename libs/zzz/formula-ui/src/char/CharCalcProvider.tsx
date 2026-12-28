@@ -1,9 +1,7 @@
 import { useStableValue } from '@genshin-optimizer/common/react-util'
 import { notEmpty, objKeyMap } from '@genshin-optimizer/common/util'
-import type { CalcMeta, Tag } from '@genshin-optimizer/game-opt/engine'
 import { CalcContext } from '@genshin-optimizer/game-opt/formula-ui'
 import type {
-  FormulaText,
   FormulaTextFunc,
   FullTagDisplayComponent,
 } from '@genshin-optimizer/game-opt/sheet-ui'
@@ -16,7 +14,6 @@ import {
   SheetStructureContext,
   StatSourceNameContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CalcResult } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   allDiscSetKeys,
@@ -36,6 +33,7 @@ import {
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
+  type Calculator,
   candidateEquipmentEntries,
   charTagMapNodeEntries,
   conditionalEntries,
@@ -148,14 +146,10 @@ export function BuildCalcProvider({
     () => calc,
     [shared.members, shared.teammates, shared.squad.bangboo?.key, agent]
   )
-  // New map per calc so formula tooltips do not reuse stale nodes after gear/opt changes.
-  const formulaTextCache = useMemo(() => calc && new Map(), [calc])
 
   return (
-    <ZzzSheetUiProviders formulaTextCache={formulaTextCache}>
-      <SheetStructureContext.Provider value={structure}>
-        <CalcContext.Provider value={calc}>{children}</CalcContext.Provider>
-      </SheetStructureContext.Provider>
+    <ZzzSheetUiProviders calc={calc} structure={structure}>
+      {children}
     </ZzzSheetUiProviders>
   )
 }
@@ -177,26 +171,34 @@ function useTeammates({ teammates }: Team, agent: CharacterKey) {
 
 /** How ZZZ prints tags, formulas and their sources in the shared sheet UI. */
 export function ZzzSheetUiProviders({
+  calc,
+  structure = null,
   children,
-  formulaTextCache,
 }: {
+  calc: Calculator
+  structure?: Calculator | null
   children: ReactNode
-  formulaTextCache: Map<CalcResult<number, CalcMeta<Tag, never>>, FormulaText>
 }) {
+  // Formula text belongs to one calculator, including in gear previews.
+  const formulaTextCache = useMemo(() => new Map(), [calc])
   return (
-    <FormulaTextCacheContext.Provider value={formulaTextCache}>
-      <FormulaTextContext.Provider value={formulaText as FormulaTextFunc}>
-        <FullTagDisplayContext.Provider
-          value={FullTagDisplay as FullTagDisplayComponent}
-        >
-          <StatSourceNameContext.Provider value={StatSourceName}>
-            <NestedStatsContext.Provider value={nestedStats}>
-              {children}
-            </NestedStatsContext.Provider>
-          </StatSourceNameContext.Provider>
-        </FullTagDisplayContext.Provider>
-      </FormulaTextContext.Provider>
-    </FormulaTextCacheContext.Provider>
+    <CalcContext.Provider value={calc}>
+      <SheetStructureContext.Provider value={structure}>
+        <FormulaTextCacheContext.Provider value={formulaTextCache}>
+          <FormulaTextContext.Provider value={formulaText as FormulaTextFunc}>
+            <FullTagDisplayContext.Provider
+              value={FullTagDisplay as FullTagDisplayComponent}
+            >
+              <StatSourceNameContext.Provider value={StatSourceName}>
+                <NestedStatsContext.Provider value={nestedStats}>
+                  {children}
+                </NestedStatsContext.Provider>
+              </StatSourceNameContext.Provider>
+            </FullTagDisplayContext.Provider>
+          </FormulaTextContext.Provider>
+        </FormulaTextCacheContext.Provider>
+      </SheetStructureContext.Provider>
+    </CalcContext.Provider>
   )
 }
 
@@ -351,17 +353,12 @@ export function CharCalcMockCountProvider({
     () => conditionals.filter(({ src }) => src === character.key),
     [conditionals, character.key]
   )
-  const formulaTextCache = useMemo(() => calc && new Map(), [calc])
 
   return (
-    <ZzzSheetUiProviders formulaTextCache={formulaTextCache}>
-      <SheetStructureContext.Provider value={null}>
-        <CalcContext.Provider value={calc}>
-          <ConditionalValuesContext.Provider value={ownConditionals}>
-            {children}
-          </ConditionalValuesContext.Provider>
-        </CalcContext.Provider>
-      </SheetStructureContext.Provider>
+    <ZzzSheetUiProviders calc={calc}>
+      <ConditionalValuesContext.Provider value={ownConditionals}>
+        {children}
+      </ConditionalValuesContext.Provider>
     </ZzzSheetUiProviders>
   )
 }

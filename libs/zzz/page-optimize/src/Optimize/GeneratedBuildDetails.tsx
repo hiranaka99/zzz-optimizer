@@ -1,5 +1,4 @@
 import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import type { CompareBuild } from '@genshin-optimizer/game-opt/sheet-ui'
 import { CompareCalcContext } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { BuildGear } from '@genshin-optimizer/zzz/db'
@@ -57,7 +56,7 @@ const BuildComparison = memo(function BuildComparison({
     (): CompareBuild | null =>
       equipped
         ? {
-            calc: equipped as Calculator,
+            calc: equipped,
             name: baseName,
             currentName: title,
             has: (tag) => listsFormula(equipped, tag),

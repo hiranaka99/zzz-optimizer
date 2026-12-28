@@ -5,7 +5,6 @@ import {
   allAttributeKeys,
   elementalData,
 } from '@genshin-optimizer/zzz/consts'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { own, specificDmgTypeKeys } from '@genshin-optimizer/zzz/formula'
 import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import { st, trans } from '../sheetTranslate'
@@ -25,20 +24,13 @@ export const charBaseUiSheet: TagField[] = (
     'anom_crit_dmg_',
   ] as const
 ).map((statKey) => {
-  if (statKey === 'crit_')
-    return {
-      fieldRef: own.common.cappedCrit_.tag,
-      title: <StatDisplay statKey={statKey} />,
-    }
-  if (statKey === 'anom_crit_')
-    return {
-      fieldRef: own.common.anom_cappedCrit_.tag,
-      title: <StatDisplay statKey={statKey} />,
-    }
-  return {
-    fieldRef: own.final[statKey as keyof typeof own.final].tag as Tag,
-    title: <StatDisplay statKey={statKey} />,
-  }
+  const fieldRef =
+    statKey === 'crit_'
+      ? own.common.cappedCrit_.tag
+      : statKey === 'anom_crit_'
+        ? own.common.anom_cappedCrit_.tag
+        : own.final[statKey].tag
+  return { fieldRef, title: <StatDisplay statKey={statKey} /> }
 })
 
 const [, sunna] = trans('char', 'Sunna')

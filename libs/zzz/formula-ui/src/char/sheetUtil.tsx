@@ -15,7 +15,11 @@ import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { own } from '@genshin-optimizer/zzz/formula'
 import { potential as potentials } from '@genshin-optimizer/zzz/stats/shared'
 import { tagToTagField, trans } from '../util'
-import type { CharUISheet } from './consts'
+import {
+  allMindscapeSheetElementKeys,
+  type CharUISheet,
+  mindscapeLevels,
+} from './consts'
 import { skillAbilityTextDocument } from './sheetDocuments'
 
 type AddlDocuments = {
@@ -31,13 +35,9 @@ type AddlDocuments = {
   potential?: Document[]
   /** Hide the Potential section at the levels without a Potential Awakening */
   hidePotentialUntilAwakened?: boolean
-  m1?: Document[]
-  m2?: Document[]
-  m3?: Document[]
-  m4?: Document[]
-  m5?: Document[]
-  m6?: Document[]
-}
+} & Partial<Record<keyof typeof mindscapeLevels, Document[]>>
+
+type GeneratedText = ReturnType<typeof trans>[0]
 
 // Creates the base sheet for a character, including all skill dmg, daze and anom values
 export function createBaseSheet(
@@ -45,33 +45,16 @@ export function createBaseSheet(
   dm: Record<SkillKey, object>,
   addlDocuments: AddlDocuments = {}
 ): CharUISheet {
+  const [chg] = trans('char', key)
   return {
-    ...createSkillsSheets(key, dm, addlDocuments),
-    core: createCoreAndAbilitySheet(
-      key,
-      addlDocuments.core,
-      addlDocuments.ability
+    ...createSkillsSheets(chg, dm, addlDocuments),
+    core: createCoreAndAbilitySheet(chg, addlDocuments),
+    ...(potentials[key].length > 0 && {
+      potential: createPotentialSheet(key, chg, addlDocuments),
+    }),
+    ...objKeyMap(allMindscapeSheetElementKeys, (section) =>
+      createMindscapeSheet(chg, section, addlDocuments[section])
     ),
-    ...(potentials[key].length > 0
-      ? {
-          potential: {
-            ...createPotentialSheet(key, addlDocuments.potential),
-            hidden: addlDocuments.hidePotentialUntilAwakened
-              ? (calc) =>
-                  !isPotentialAwakened(
-                    key,
-                    calc.compute(own.char.potential).val
-                  )
-              : undefined,
-          },
-        }
-      : {}),
-    m1: createMindscapeSheet(key, 1, addlDocuments.m1),
-    m2: createMindscapeSheet(key, 2, addlDocuments.m2),
-    m3: createMindscapeSheet(key, 3, addlDocuments.m3),
-    m4: createMindscapeSheet(key, 4, addlDocuments.m4),
-    m5: createMindscapeSheet(key, 5, addlDocuments.m5),
-    m6: createMindscapeSheet(key, 6, addlDocuments.m6),
   }
 }
 
@@ -103,11 +86,10 @@ export function abloomDmgDocument(
 }
 
 function createSkillsSheets(
-  charKey: CharacterKey,
+  chg: GeneratedText,
   dm: Record<SkillKey, object>,
   { perSkillAbility, headerOnlyAbilities, enhancedOnlyAbilities }: AddlDocuments
 ) {
-  const [chg, _ch] = trans('char', charKey)
   return objKeyMap(
     allSkillKeys,
     (skill): UISheetElement => ({
@@ -131,11 +113,9 @@ function createSkillsSheets(
 }
 
 function createCoreAndAbilitySheet(
-  charKey: CharacterKey,
-  addlCoreDocuments: Document[] = [],
-  addlAbilityDocuments: Document[] = []
+  chg: GeneratedText,
+  { core = [], ability = [] }: AddlDocuments
 ): UISheetElement {
-  const [chg, _ch] = trans('char', charKey)
   return {
     title: 'core',
     documents: [
@@ -147,7 +127,7 @@ function createCoreAndAbilitySheet(
         },
         text: (calc) => chg(`core.desc.${calc.compute(own.char.core).val}`),
       },
-      ...addlCoreDocuments,
+      ...core,
       {
         type: 'text',
         header: {
@@ -156,17 +136,17 @@ function createCoreAndAbilitySheet(
         },
         text: chg('ability.desc'),
       },
-      ...addlAbilityDocuments,
+      ...ability,
     ],
   }
 }
 
 function createMindscapeSheet(
-  charKey: CharacterKey,
-  mindscape: 1 | 2 | 3 | 4 | 5 | 6,
+  chg: GeneratedText,
+  section: keyof typeof mindscapeLevels,
   addlDocuments: Document[] = []
 ): UISheetElement {
-  const [chg, _ch] = trans('char', charKey)
+  const mindscape = mindscapeLevels[section]
   return {
     title: `mindscape${mindscape}`,
     documents: [
@@ -200,11 +180,15 @@ function isPotentialAwakened(key: CharacterKey, level: number): boolean {
 
 function createPotentialSheet(
   charKey: CharacterKey,
-  addlPotentialDocuments: Document[] = []
+  chg: GeneratedText,
+  { potential = [], hidePotentialUntilAwakened }: AddlDocuments
 ): UISheetElement {
-  const [chg, _ch] = trans('char', charKey)
   return {
     title: 'potential',
+    hidden: hidePotentialUntilAwakened
+      ? (calc) =>
+          !isPotentialAwakened(charKey, calc.compute(own.char.potential).val)
+      : undefined,
     documents: [
       {
         type: 'text',
@@ -221,7 +205,7 @@ function createPotentialSheet(
             : null
         },
       },
-      ...addlPotentialDocuments,
+      ...potential,
     ],
   }
 }

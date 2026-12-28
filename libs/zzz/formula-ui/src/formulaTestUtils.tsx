@@ -1,5 +1,4 @@
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import type { CompareBuild } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   CompareCalcContext,
@@ -112,7 +111,7 @@ export function calc(
 
 /** Rendered text, with the spacing left by (empty in jsdom) stat icons collapsed. */
 export function text(node: ReactNode) {
-  const content = render(<>{node}</>).container.textContent ?? ''
+  const content = render(node).container.textContent
   return content.replace(/\s+/g, ' ').replace(/\( /g, '(').trim()
 }
 
@@ -141,7 +140,7 @@ export function openPanel(
 ) {
   const equippedCalc = equipped && calc(key, equipped)
   const compare: CompareBuild | undefined = equippedCalc && {
-    calc: equippedCalc as Calculator,
+    calc: equippedCalc,
     name: 'Equipped build',
     currentName: 'Build 1',
     has: (tag) => listsFormula(equippedCalc, tag),
@@ -150,14 +149,12 @@ export function openPanel(
     typeof hit === 'string' ? hitTag(setup.sheet ?? key, hit) : hit
   render(
     <ThemeProvider theme={theme}>
-      <ZzzSheetUiProviders formulaTextCache={new Map()}>
-        <CalcContext.Provider value={calc(key, setup) as Calculator}>
-          <TagContext.Provider value={{ src: key, dst: key }}>
-            <CompareCalcContext.Provider value={compare ?? null}>
-              <FieldsDisplay fields={[{ title: 'Hit', fieldRef }]} />
-            </CompareCalcContext.Provider>
-          </TagContext.Provider>
-        </CalcContext.Provider>
+      <ZzzSheetUiProviders calc={calc(key, setup)}>
+        <TagContext.Provider value={{ src: key, dst: key }}>
+          <CompareCalcContext.Provider value={compare ?? null}>
+            <FieldsDisplay fields={[{ title: 'Hit', fieldRef }]} />
+          </CompareCalcContext.Provider>
+        </TagContext.Provider>
       </ZzzSheetUiProviders>
     </ThemeProvider>
   )

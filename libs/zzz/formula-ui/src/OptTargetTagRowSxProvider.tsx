@@ -2,7 +2,7 @@ import type { Tag } from '@genshin-optimizer/game-opt/engine'
 import { TagRowIdContext } from '@genshin-optimizer/game-opt/sheet-ui'
 import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
 import { isFormulaSheet, STAT_SHEET } from '@genshin-optimizer/zzz/formula'
-import { Box, type SxProps } from '@mui/material'
+import { Box } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useResolvedOptTarget } from './hooks'
 
@@ -27,7 +27,7 @@ export function OptTargetTagRowSxProvider({
 }) {
   const { hits, agent } = useResolvedOptTarget()
   const key = useCharacterContext()?.key
-  const sx: Record<string, SxProps> = {}
+  const sx: Record<string, typeof optTargetRowSx> = {}
   // Another Agent's target can be a stat that this Agent has as well.
   for (const { ref } of hits)
     if (ref && agent === key)
@@ -35,7 +35,7 @@ export function OptTargetTagRowSxProvider({
 
   return (
     <TagRowIdContext.Provider value={getTagRowId}>
-      <Box sx={sx as SxProps}>{children}</Box>
+      <Box sx={sx}>{children}</Box>
     </TagRowIdContext.Provider>
   )
 }
