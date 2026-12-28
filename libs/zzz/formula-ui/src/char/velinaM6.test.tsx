@@ -61,13 +61,13 @@ it('restores fractional seconds and separate bonuses at M6', () => {
   fireEvent.blur(input)
   view.rerender(sheetAt(6))
   expect(field(damage).getByText('1.25%')).toBeTruthy()
-  for (const mindscape of [5, 4, 3, 2, 1, 0]) {
-    view.rerender(sheetAt(mindscape))
-    checkDescriptions()
-    expect(view.queryByLabelText(label)).toBeNull()
-    expect(view.queryByText(buildup)).toBeNull()
-    expect(view.queryByText(damage)).toBeNull()
-  }
+
+  view.rerender(sheetAt(5))
+  checkDescriptions()
+  expect(view.queryByLabelText(label)).toBeNull()
+  expect(view.queryByText(buildup)).toBeNull()
+  expect(view.queryByText(damage)).toBeNull()
+
   fireEvent.click(view.getByText('Chief Angel'))
   expect(view.container.textContent).toContain(
     'Each remaining second increases the DMG'

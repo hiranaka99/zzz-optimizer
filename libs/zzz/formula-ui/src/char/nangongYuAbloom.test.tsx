@@ -1,9 +1,11 @@
 import { expect, it } from 'vitest'
+import { mindscapes } from '../../../dm-localization/assets/locales/en/char_NangongYu_gen.json'
 import {
   label,
   renderSheet,
   rowTexts,
   Sheet,
+  section,
   setupSheets,
 } from './sheetTestUtils'
 
@@ -50,19 +52,19 @@ it('shows Vibrato’s multiplier and hit only with stacks', () => {
 it('shows Vibrato: Modified’s multiplier and hit only at M6 with stacks', () => {
   const conds = { vibratoModifiedStacks: 1 }
   const view = renderSheet('NangongYu', { mindscape: 6 })
-  expect(view.getByText(label(modifiedSetting))).toBeTruthy()
+  expect(section(view, view.getByText(label(modifiedSetting)))).toBe(
+    mindscapes[6].name
+  )
   expect(rowTexts(view, modified)).toEqual([])
   expect(rowTexts(view, modifiedHit)).toEqual([])
 
   view.rerender(<Sheet agent="NangongYu" setup={{ mindscape: 6, conds }} />)
+  for (const title of [modified, modifiedHit])
+    expect(section(view, view.getByText(title))).toBe(mindscapes[6].name)
   expect(rowTexts(view, modified)).toEqual([
     expect.stringMatching(/^625(\.0)?%$/),
   ])
   expect(rowTexts(view, modifiedHit)).toEqual([
     expect.stringMatching(/^[\d,.]+$/),
   ])
-
-  view.rerender(<Sheet agent="NangongYu" setup={{ mindscape: 5, conds }} />)
-  expect(rowTexts(view, modified)).toEqual([])
-  expect(rowTexts(view, modifiedHit)).toEqual([])
 })

@@ -62,17 +62,17 @@ it('restores both M4 choices after unlocking and updates the bonuses separately'
   checkBonus('Weighted ATK bonus', 15)
   setShare('37.4')
   checkBonus('Weighted ATK bonus', 5.61)
-  for (const mindscape of [3, 2, 1, 0]) {
-    show(mindscape)
-    expect(view.container.textContent).toContain('Tea Party Tribunal')
-    expect(view.container.textContent).toContain(
-      'her ATK increases by 15% for 40s'
-    )
-    expect(view.queryByRole('button', { name: now })).toBeNull()
-    expect(view.queryByLabelText(stored)).toBeNull()
-    expect(view.queryByText('Current ATK bonus')).toBeNull()
-    expect(view.queryByText('Weighted ATK bonus')).toBeNull()
-  }
+
+  show(3)
+  expect(view.container.textContent).toContain('Tea Party Tribunal')
+  expect(view.container.textContent).toContain(
+    'her ATK increases by 15% for 40s'
+  )
+  expect(view.queryByRole('button', { name: now })).toBeNull()
+  expect(view.queryByLabelText(stored)).toBeNull()
+  expect(view.queryByText('Current ATK bonus')).toBeNull()
+  expect(view.queryByText('Weighted ATK bonus')).toBeNull()
+
   for (const mindscape of [6, 5, 4]) {
     show(mindscape)
     checkBonus('Current ATK bonus', 15)

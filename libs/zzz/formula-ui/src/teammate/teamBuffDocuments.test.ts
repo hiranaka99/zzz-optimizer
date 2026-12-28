@@ -1,5 +1,6 @@
 import type { Document, Field } from '@genshin-optimizer/game-opt/sheet-ui'
 import { describe, expect, it } from 'vitest'
+import { mindscapeLevels } from '../char/consts'
 import {
   filterDocumentsForTeamBuffs,
   isKitSheetSectionUnlocked,
@@ -26,12 +27,15 @@ describe('isKitSheetSectionUnlocked', () => {
     expect(isKitSheetSectionUnlocked('special', 0)).toBe(true)
   })
 
-  it('gates mN sections by mindscape', () => {
-    expect(isKitSheetSectionUnlocked('m2', 1)).toBe(false)
-    expect(isKitSheetSectionUnlocked('m2', 2)).toBe(true)
-    expect(isKitSheetSectionUnlocked('m6', 5)).toBe(false)
-    expect(isKitSheetSectionUnlocked('m6', 6)).toBe(true)
-  })
+  it.each(Object.entries(mindscapeLevels))(
+    'unlocks %s at Mindscape %i',
+    (section, level) => {
+      for (let current = 0; current <= 6; current++)
+        expect(isKitSheetSectionUnlocked(section, current), `M${current}`).toBe(
+          current >= level
+        )
+    }
+  )
 })
 
 describe('mergeConditionalDocumentsByKey', () => {

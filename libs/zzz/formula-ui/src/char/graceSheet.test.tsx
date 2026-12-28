@@ -86,15 +86,9 @@ describe('Grace’s enhanced kit', () => {
 
 // character/1181.json:1615. The rows have one and two grenades without it.
 it('shows Mindscape 6 on the two skills it enhances only', () => {
-  const m6Rows = (mindscape: number) => {
-    const view = graceSheet({ mindscape, potential: 1, conds: { fullZap: 1 } })
-    const found = sectionRows(view, generated.mindscapes[6].name)
-    view.unmount()
-    return found
-  }
-  expect(m6Rows(6)).toEqual([
+  const view = graceSheet({ mindscape: 6, potential: 1, conds: { fullZap: 1 } })
+  expect(sectionRows(view, generated.mindscapes[6].name)).toEqual([
     'Special Attack: Obstruction Removal DMG (2 grenades at 200% instead of 1)400%',
     'EX Special Attack: Supercharged Obstruction Removal DMG (3 grenades at 200% instead of 2)300%',
   ])
-  expect(m6Rows(5)).toEqual([])
 })

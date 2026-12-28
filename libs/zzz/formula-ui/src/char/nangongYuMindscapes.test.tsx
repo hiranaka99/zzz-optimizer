@@ -1,6 +1,14 @@
 import type { render } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { label, renderSheet, Sheet, setupSheets } from './sheetTestUtils'
+import { mindscapes } from '../../../dm-localization/assets/locales/en/char_NangongYu_gen.json'
+import {
+  label,
+  renderSheet,
+  rows,
+  Sheet,
+  section,
+  setupSheets,
+} from './sheetTestUtils'
 
 setupSheets('NangongYu')
 
@@ -30,27 +38,21 @@ it('shows the precise charging Daze only while its setting is on', () => {
 
 it('shows the Mindscape settings and values once unlocked', () => {
   const view = renderSheet('NangongYu', { mindscape: 6 })
-  expect(
-    view.getByText(
-      label(
-        'Hit an enemy with Basic Attack: Adorable Explosive Impact or an EX Special Attack in the last 40s'
-      )
+  const setting = view.getByText(
+    label(
+      'Hit an enemy with Basic Attack: Adorable Explosive Impact or an EX Special Attack in the last 40s'
     )
-  ).toBeTruthy()
+  )
+  expect(section(view, setting)).toBe(mindscapes[1].name)
   expect(view.queryByText(m1)).toBeNull()
+  expect(section(view, view.getByText(m4Prof))).toBe(mindscapes[4].name)
   expect(row(view, m4Prof)).toContain('40')
-  expect(row(view, m4Buildup)).toMatch(/35(\.0)?%/)
-  expect(row(view, m6)).toMatch(/50(\.0)?%/)
+  expect(rows(view, m4Buildup)).toEqual([
+    { section: mindscapes[4].name, value: 35 },
+  ])
+  expect(rows(view, m6)).toEqual([{ section: mindscapes[6].name, value: 50 }])
   view.rerender(
     <Sheet agent="NangongYu" setup={{ mindscape: 6, conds: { m1Debuff: 1 } }} />
   )
-  expect(row(view, m1)).toMatch(/18(\.0)?%/)
-})
-
-it('shows no Mindscape value below its Mindscape, even with a saved setting', () => {
-  const view = renderSheet('NangongYu', { conds: { m1Debuff: 1 } })
-  for (const title of [m1, m4Prof, m4Buildup, m6]) {
-    const shown = view.queryByText(title)?.closest('li')?.textContent
-    if (shown) expect(shown.replace(title, '')).toMatch(/^\D*0(\.0+)?%?$/)
-  }
+  expect(rows(view, m1)).toEqual([{ section: mindscapes[1].name, value: 18 }])
 })

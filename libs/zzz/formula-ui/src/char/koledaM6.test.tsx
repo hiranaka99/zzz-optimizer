@@ -11,10 +11,5 @@ const bonus =
 it('shows the Mindscape 6 explosion bonus as the only value in its section', () => {
   const view = renderSheet('Koleda', { mindscape: 6 })
   expect(rows(view, bonus)).toEqual([{ section: m6, value: 360 }])
-  const m6Rows = sectionRows(view, m6)
-  expect(m6Rows).toHaveLength(1)
-})
-
-it('hides the explosion bonus below Mindscape 6', () => {
-  expect(rows(renderSheet('Koleda', { mindscape: 5 }), bonus)).toEqual([])
+  expect(sectionRows(view, m6)).toHaveLength(1)
 })

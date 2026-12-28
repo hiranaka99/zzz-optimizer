@@ -46,12 +46,11 @@ function tooltip(hit: string, changes: Setup = {}) {
   }
 }
 
-it('shows the Mindscape 6 explosion only at Mindscape 6', () => {
+it('shows the explosion in the Mindscape 6 section', () => {
   const m6 = generated.mindscapes[6].name
   expect(sheetRows(m6)).toEqual([
     expect.stringMatching(/^Guard Boar Explosion DMG[\d.]+$/),
   ])
-  expect(sheetRows(m6, { mindscape: 5 })).toEqual([])
 })
 
 it("shows the guard boars' CRIT stats while her Additional Ability is active", () => {

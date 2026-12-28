@@ -47,8 +47,3 @@ it('shows the Mindscape values and no-Daze notes in their sections', () => {
     'Home and Sixth Street',
   ])
 })
-
-it('shows no Mindscape value below its Mindscape', () => {
-  const view = sheet(0)
-  for (const title of [m1, m2]) expect(rows(view, title)).toEqual([])
-})

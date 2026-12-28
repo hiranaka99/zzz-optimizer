@@ -29,8 +29,7 @@ it.each([
   (charge, value) => {
     const view = corinSheet(6, charge)
     expect(rows(view, bonus)).toEqual([{ section: m6, value }])
-    const m6Rows = sectionRows(view, m6)
-    expect(m6Rows).toHaveLength(1)
+    expect(sectionRows(view, m6)).toHaveLength(1)
   }
 )
 
@@ -45,6 +44,8 @@ it('sets 0 to 40 Charge in the Mindscape 6 section', () => {
   expect(update).toHaveBeenCalledWith(key, 'charge', key, null, 40)
 })
 
-it('hides the Charge DMG below Mindscape 6', () => {
-  expect(rows(corinSheet(5, 40), bonus)).toEqual([])
+it('hides the Charge control and DMG below Mindscape 6 even with saved Charge', () => {
+  const view = corinSheet(5, 40)
+  expect(view.queryByRole('slider', { name: chargeControl })).toBeNull()
+  expect(rows(view, bonus)).toEqual([])
 })
