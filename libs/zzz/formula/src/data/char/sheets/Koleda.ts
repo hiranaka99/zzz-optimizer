@@ -119,7 +119,6 @@ const sheet = register(
       4,
       { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
       'atk',
-      undefined,
       core_dazeInc_
     ),
     ...[5, 6].map((hit) =>
@@ -130,7 +129,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
         'atk',
-        undefined,
         core_dazeInc_,
         ...basic_dmg_,
         ...basic_dazeInc_
@@ -143,7 +141,6 @@ const sheet = register(
       1,
       { ...baseTag, damageType1: 'special', skillType1: 'specialSkill' },
       'atk',
-      undefined,
       m1_explosion_dazeInc_
     ),
     dmgDazeAndAnomOverride(
@@ -153,7 +150,6 @@ const sheet = register(
       2,
       { ...baseTag, damageType1: 'special', skillType1: 'specialSkill' },
       'atk',
-      undefined,
       m1_teamwork_dazeInc_
     ),
     dmgDazeAndAnomOverride(
@@ -163,7 +159,6 @@ const sheet = register(
       1,
       { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
       'atk',
-      undefined,
       ...exSpecial_dazeInc_,
       m1_explosion_dazeInc_,
       m6_explosion_addlMult_
@@ -175,7 +170,6 @@ const sheet = register(
       2,
       { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
       'atk',
-      undefined,
       ...exSpecial_teamwork_dazeInc_,
       m1_teamwork_dazeInc_,
       m6_explosion_addlMult_
@@ -187,7 +181,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
       'atk',
-      undefined,
       m6_explosion_addlMult_
     ),
     ...[0, 1].map((hit) =>
@@ -198,7 +191,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
         'atk',
-        undefined,
         m6_explosion_addlMult_
       )
     )

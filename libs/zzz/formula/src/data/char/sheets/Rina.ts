@@ -23,6 +23,7 @@ import {
   dmgDazeAndAnomOverride,
   enhancedAttackGate,
   entriesForChar,
+  gatedHitOverride,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -62,7 +63,7 @@ const sheet = register(
     // ZZZ Analytics logs A–C in hiranaka99/zzz-optimizer#78: 1211023–24
     // are Physical, 1211025 is Electric. Companion 1211026 deals no damage.
     ...dm.basic.BasicAttackMorningCleanup.map((_, stage) =>
-      dmgDazeAndAnomOverride(
+      gatedHitOverride(
         dm,
         'basic',
         'BasicAttackMorningCleanup',
@@ -75,7 +76,7 @@ const sheet = register(
         ...enhancedAttackGate()
       )
     ),
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'basic',
       'BasicAttackMidnightCleanup',

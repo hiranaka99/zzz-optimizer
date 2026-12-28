@@ -18,6 +18,7 @@ import {
   dmgDazeAndAnomOverride,
   enhancedAttackGate,
   entriesForChar,
+  gatedHitOverride,
   getBaseTag,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
@@ -90,7 +91,7 @@ const sheet = register(
       special_aftershock,
       'atk'
     ),
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'special',
       'SpecialAttackAzureFlashBoundary',
@@ -99,7 +100,7 @@ const sheet = register(
       'atk',
       ...enhancedAttackGate()
     ),
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'chain',
       'ChainAttackLeapingThunderstrike',
@@ -108,7 +109,7 @@ const sheet = register(
       'atk',
       { cond: chainAndUlt_aftershock_off }
     ),
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'chain',
       'UltimateVoidstrike',

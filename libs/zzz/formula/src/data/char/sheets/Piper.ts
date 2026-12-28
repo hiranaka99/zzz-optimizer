@@ -62,7 +62,6 @@ const sheet = register(
         hit,
         { damageType1: 'special' },
         'atk',
-        undefined,
         m2_physical_dmg_
       )
     ),
@@ -73,7 +72,6 @@ const sheet = register(
       0,
       { damageType1: 'exSpecial' },
       'atk',
-      undefined,
       m2_physical_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -83,7 +81,6 @@ const sheet = register(
       0,
       { damageType1: 'ult' },
       'atk',
-      undefined,
       m2_physical_dmg_
     )
   ),

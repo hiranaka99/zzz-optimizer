@@ -128,7 +128,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       ...ability_basic_dmg_,
       ...ability_basic_electric_resIgn_,
       m2_slaughter_dmg_
@@ -140,7 +139,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       ...ability_basic_dmg_,
       ...ability_basic_electric_resIgn_,
       ...m1_basic_crit_dmg_
@@ -152,7 +150,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       ...ability_basic_dmg_,
       ...ability_basic_electric_resIgn_,
       ...m1_basic_crit_dmg_

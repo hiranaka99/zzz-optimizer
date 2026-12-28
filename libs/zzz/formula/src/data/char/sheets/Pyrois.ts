@@ -86,7 +86,6 @@ const sheet = register(
       3,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       m6_radiantEdge_addlMult_
     ),
     // The downward slash and heavy hit share one Unbound Swordstorm entry.
@@ -97,7 +96,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'ult' },
       'atk',
-      undefined,
       m6_radiantEdge_addlMult_,
       core_contamination_addlMult_,
       m6_contamination_addlMult_
@@ -109,7 +107,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'ult' },
       'atk',
-      undefined,
       core_totalize_addlMult_
     )
   ),

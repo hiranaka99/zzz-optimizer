@@ -27,10 +27,10 @@ import {
 import { gnawed } from '../janeConditionals'
 import {
   anomalyCritBuff,
-  dmgDazeAndAnomOverride,
   enhancedAttackGate,
   entriesForChar,
   gainedTypeOverride,
+  gatedHitOverride,
   getBaseTag,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
@@ -53,7 +53,7 @@ const sheet = register(
     dm,
     // ZZZ 3.4, HakushinData c89ce79, character/1261.json:1183-1186,
     // 1305-1360, 2110-2120. Energy is managed by the player.
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'special',
       'EXSpecialAttackAerialSweepOnslaught',

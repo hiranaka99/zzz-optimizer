@@ -319,26 +319,40 @@ export function dmgDazeAndAnom(
   ]
 }
 
-/**
- * Overrides the default damage, daze and anomaly buildup of a hit: pass the result to `registerAllDmgDazeAndAnom`.
- * `dmgTag`, `stat`, `arg` and `extra` are those of `dmgDazeAndAnom`.
- * @param mappedStats Characters entire mappedStats object
- * @param skillType Which skill to override. Also determines the level read.
- * @param name Which ability from the skill to override
- * @param hitNumber Which hit from the ability to override
- */
+/** Override one hit in `registerAllDmgDazeAndAnom`, with any hit-specific buffs. */
 export function dmgDazeAndAnomOverride<
   Stats extends MappedStats,
-  SkillName extends SkillKey,
-  AbilityName extends keyof Stats[SkillName],
+  S extends SkillKey,
 >(
   mappedStats: Stats,
-  skillType: SkillName,
-  name: AbilityName,
+  skillType: S,
+  name: keyof Stats[S],
   hitNumber: number,
   dmgTag: DmgTag,
   stat: Stat | Read,
-  arg: FormulaArg = {},
+  ...extra: TagMapNodeEntries
+) {
+  return gatedHitOverride(
+    mappedStats,
+    skillType,
+    name,
+    hitNumber,
+    dmgTag,
+    stat,
+    {},
+    ...extra
+  )
+}
+
+/** Use the condition for both the listing and the hit's damage, daze and buildup. */
+export function gatedHitOverride<Stats extends MappedStats, S extends SkillKey>(
+  mappedStats: Stats,
+  skillType: S,
+  name: keyof Stats[S],
+  hitNumber: number,
+  dmgTag: DmgTag,
+  stat: Stat | Read,
+  arg: FormulaArg,
   ...extra: TagMapNodeEntries
 ) {
   return {

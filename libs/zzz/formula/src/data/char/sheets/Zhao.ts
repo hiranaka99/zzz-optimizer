@@ -128,7 +128,6 @@ const sheet = register(
         skillType1: 'basicSkill',
       },
       'atk',
-      undefined,
       ...basic_flat_dmg,
       ...m4_basic_crit_dmg_
     ),
@@ -139,7 +138,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
       'atk',
-      undefined,
       ...chain_flat_dmg,
       ...m4_chain_crit_dmg_
     ),
@@ -150,7 +148,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
       'atk',
-      undefined,
       ...m4_ult_crit_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -160,7 +157,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'assistFollowUp', skillType1: 'assistSkill' },
       'atk',
-      undefined,
       ...assistFollowUp_flat_dmg
     )
   ),

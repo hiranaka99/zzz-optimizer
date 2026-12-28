@@ -18,6 +18,7 @@ import {
   dmgDazeAndAnomOverride,
   enhancedAttackGate,
   entriesForChar,
+  gatedHitOverride,
   getBaseTag,
   listHitBonus,
   registerAllDmgDazeAndAnom,
@@ -87,8 +88,7 @@ const sheet = register(
         'BasicAttackWarmupSparks',
         hit,
         { damageType1: 'basic' },
-        'atk',
-        undefined
+        'atk'
       )
     ),
     // Dash Attack Blazing Fire is physical
@@ -98,8 +98,7 @@ const sheet = register(
       'DashAttackBlazingFire',
       0,
       { damageType1: 'dash' },
-      'atk',
-      undefined
+      'atk'
     ),
     ...([0, 1, 2, 3] as const).map((hit) =>
       dmgDazeAndAnomOverride(
@@ -109,7 +108,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'basic' },
         'atk',
-        undefined,
         ...fireSuppressionBuffs
       )
     ),
@@ -117,7 +115,7 @@ const sheet = register(
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1041.json#L600-L677
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1041.json#L838-L891
     ...([4, 5, 6] as const).map((hit) =>
-      dmgDazeAndAnomOverride(
+      gatedHitOverride(
         dm,
         'basic',
         'BasicAttackFireSuppression',
@@ -135,10 +133,9 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'dash' },
       'atk',
-      undefined,
       ...fireSuppressionBuffs
     ),
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'basic',
       'BasicAttackFireAssault',

@@ -93,7 +93,6 @@ const sheet = register(
       0,
       { damageType1: 'exSpecial' },
       'atk',
-      undefined,
       ...ability_prevMember_dmg
     ),
     dmgDazeAndAnomOverride(
@@ -103,7 +102,6 @@ const sheet = register(
       0,
       { damageType1: 'exSpecial' },
       'atk',
-      undefined,
       ...ability_prevMember_dmg
     ),
     dmgDazeAndAnomOverride(
@@ -113,7 +111,6 @@ const sheet = register(
       0,
       { damageType1: 'exSpecial' },
       'atk',
-      undefined,
       ...ability_prevMember_dmg
     )
   ),

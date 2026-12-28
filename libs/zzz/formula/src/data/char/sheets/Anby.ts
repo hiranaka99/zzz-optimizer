@@ -83,7 +83,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       core_after3rdBasic_dazeInc_,
       ...m2_stunned_basic_dmg_
     ),
@@ -94,7 +93,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'special' },
       'atk',
-      undefined,
       core_after3rdBasic_dazeInc_
     ),
     dmgDazeAndAnomOverride(
@@ -104,7 +102,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'exSpecial' },
       'atk',
-      undefined,
       core_after3rdBasic_dazeInc_,
       ...m2_unstunned_ex_dazeInc_
     )

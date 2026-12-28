@@ -73,7 +73,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'basic' },
         'atk',
-        undefined,
         m6_dmg_
       )
     ),
@@ -84,7 +83,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'dash' },
       'atk',
-      undefined,
       m6_dmg_
     )
   ),

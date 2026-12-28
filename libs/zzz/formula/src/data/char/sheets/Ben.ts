@@ -87,7 +87,6 @@ const sheet = register(
       1,
       { damageType1: 'special' },
       'atk',
-      undefined,
       m2_blockCounter_flat_dmg,
       m4_dmg_
     ),
@@ -100,7 +99,6 @@ const sheet = register(
       2,
       { ...baseTag, damageType1: 'exSpecial' },
       'atk',
-      undefined,
       m2_blockCounter_flat_dmg,
       m4_dmg_
     )

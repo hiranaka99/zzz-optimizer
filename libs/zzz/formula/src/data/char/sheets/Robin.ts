@@ -166,7 +166,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'exSpecial', damageType2: 'aftershock' },
       'atk',
-      undefined,
       ...seismicChorusBuffs
     ),
     dmgDazeAndAnomOverride(

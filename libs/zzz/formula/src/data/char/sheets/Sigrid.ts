@@ -85,7 +85,6 @@ function hitWithM2Pen<S extends SkillKey>(
     hit,
     { ...getBaseTag(data_gen), damageType1 },
     'atk',
-    undefined,
     m2_pen_,
     ...extra
   )

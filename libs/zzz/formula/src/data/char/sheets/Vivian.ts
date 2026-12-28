@@ -21,6 +21,7 @@ import { abloomSource, listAbloom, listAbloomShares } from '../abloomSource'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
+  gatedHitOverride,
   getBaseTag,
   listHitBonus,
   registerAllDmgDazeAndAnom,
@@ -147,7 +148,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       m4_crit_
     ),
     dmgDazeAndAnomOverride(
@@ -157,12 +157,11 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       m4_crit_,
       potential_featherbloom_anomBuildup_
     ),
     // Enhanced kit EX Special Attacks
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'special',
       'EXSpecialAttackFlutteringFrockPlunge',
@@ -172,7 +171,7 @@ const sheet = register(
       enhancedKit,
       m4_crit_
     ),
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'special',
       'EXSpecialAttackNoblewomanTwirl',

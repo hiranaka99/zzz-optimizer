@@ -69,7 +69,6 @@ const sheet = register(
         damageType1: 'basic',
       },
       'sheerForce',
-      undefined,
       core_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -79,7 +78,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic' },
       'sheerForce',
-      undefined,
       core_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -89,7 +87,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'exSpecial' },
       'sheerForce',
-      undefined,
       ability_dmg_,
       m4_dmg_
     ),
@@ -100,7 +97,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'exSpecial' },
       'sheerForce',
-      undefined,
       ability_dmg_,
       m4_dmg_
     )

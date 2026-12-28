@@ -60,7 +60,6 @@ const sheet = register(
         hit,
         { damageType1: 'special', damageType2: 'aftershock' },
         'atk',
-        undefined,
         ...m6_special_dmg_
       )
     )

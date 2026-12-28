@@ -1,7 +1,15 @@
 import { cmpGE, subscript } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/YeShunguang'
-import { own, ownBuff, percent, register, registerBuff } from '../../util'
+import {
+  type DamageType,
+  own,
+  ownBuff,
+  percent,
+  register,
+  registerBuff,
+  type TagMapNodeEntries,
+} from '../../util'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
@@ -44,6 +52,25 @@ const m6_lastHit_addlMult_ = ownBuff.combat.addlMult_.add(
   cmpGE(char.mindscape, 6, percent(dm.m6.dmg))
 )
 
+function hitWithVeilCap<S extends SkillKey>(
+  skill: S,
+  ability: keyof (typeof dm)[S],
+  damageType1: DamageType,
+  hit = 0,
+  ...extra: TagMapNodeEntries
+) {
+  return dmgDazeAndAnomOverride(
+    dm,
+    skill,
+    ability,
+    hit,
+    { ...baseTag, damageType1 },
+    'atk',
+    core_veilVulnerabilityCap_,
+    ...extra
+  )
+}
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
@@ -52,148 +79,77 @@ const sheet = register(
     key,
     dm,
     ...[0, 1, 2].map((hit) =>
-      dmgDazeAndAnomOverride(
-        dm,
+      hitWithVeilCap(
         'basic',
         'BasicAttackEnlightenedMindSplittingCurrents',
-        hit,
-        { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-        'atk',
-        undefined,
-        core_veilVulnerabilityCap_
+        'basic',
+        hit
       )
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackEnlightenedMindSkywardAscent',
-      0,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
+    hitWithVeilCap('basic', 'BasicAttackEnlightenedMindSkywardAscent', 'basic'),
+    hitWithVeilCap(
       'basic',
       'BasicAttackEnlightenedMindSunderlightMaximum',
-      0,
-      { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
+      'basic'
     ),
     ...[0, 1].map((hit) =>
-      dmgDazeAndAnomOverride(
-        dm,
+      hitWithVeilCap(
         'basic',
         'BasicAttackEnlightenedMindSunderlight',
-        hit,
-        { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-        'atk',
-        undefined,
-        core_veilVulnerabilityCap_
+        'basic',
+        hit
       )
     ),
     ...[0, 1].map((hit) =>
-      dmgDazeAndAnomOverride(
-        dm,
+      hitWithVeilCap(
         'basic',
         'BasicAttackEnlightenedMindSunderlightAnnihilation',
-        hit,
-        { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
-        'atk',
-        undefined,
-        core_veilVulnerabilityCap_
+        'basic',
+        hit
       )
     ),
 
-    dmgDazeAndAnomOverride(
-      dm,
+    hitWithVeilCap(
       'assist',
       'QuickAssistEnlightenedMindTacticalSupport',
-      0,
-      { ...baseTag, damageType1: 'quickAssist', skillType1: 'assistSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
+      'quickAssist'
     ),
-    dmgDazeAndAnomOverride(
-      dm,
+    hitWithVeilCap(
       'assist',
       'AssistFollowUpEnlightenedMindUnification',
-      0,
-      { ...baseTag, damageType1: 'assistFollowUp', skillType1: 'assistSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
+      'assistFollowUp'
     ),
 
-    dmgDazeAndAnomOverride(
-      dm,
+    hitWithVeilCap(
       'special',
       'SpecialAttackEnlightenedMindCleanExit',
-      0,
-      { ...baseTag, damageType1: 'special', skillType1: 'specialSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
+      'special'
     ),
     // One Sword Force and all six
     ...[0, 1].map((hit) =>
-      dmgDazeAndAnomOverride(
-        dm,
+      hitWithVeilCap(
         'special',
         'EXSpecialAttackEnlightenedMindSoaringLight',
+        'exSpecial',
         hit,
-        { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
-        'atk',
-        undefined,
-        core_veilVulnerabilityCap_,
         ...m2_exSpecial_defIgn_
       )
     ),
-    dmgDazeAndAnomOverride(
-      dm,
+    hitWithVeilCap(
       'special',
       'EXSpecialAttackEnlightenedMindReturnToDust',
+      'exSpecial',
       0,
-      { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_,
       m6_lastHit_addlMult_
     ),
 
-    dmgDazeAndAnomOverride(
-      dm,
-      'chain',
-      'UltimateChasingStorms',
-      0,
-      { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'chain',
-      'ChainAttackEnlightenedMindLureThunder',
-      0,
-      { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
+    hitWithVeilCap('chain', 'UltimateChasingStorms', 'ult'),
+    hitWithVeilCap('chain', 'ChainAttackEnlightenedMindLureThunder', 'chain'),
+    hitWithVeilCap(
       'chain',
       'UltimateCleavingHeavens',
+      'ult',
       0,
-      { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_,
       ...m2_ult_defIgn_,
       m6_lastHit_addlMult_
     )

@@ -73,7 +73,6 @@ function huWeiHit<Skill extends 'basic' | 'dodge'>(
       0,
       { ...baseTag, damageType1 },
       'atk',
-      undefined,
       daze
     ),
     display: listHitBonus(`potential_${bonus}`, daze),

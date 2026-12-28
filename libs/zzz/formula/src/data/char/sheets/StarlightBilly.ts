@@ -106,7 +106,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic' },
       'sheerForce',
-      undefined,
       ability_fullThrottle_dmg_,
       m2_dmg_,
       m6_sheer_dmg_,
@@ -119,7 +118,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'exSpecial' },
       'sheerForce',
-      undefined,
       m2_dmg_,
       m2_turbocharged_crit_dmg_
     ),
@@ -130,7 +128,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'ult' },
       'sheerForce',
-      undefined,
       m2_dmg_,
       m6_sheer_dmg_,
       m6_brilliantStarlight_addlMult_

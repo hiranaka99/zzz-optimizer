@@ -111,7 +111,6 @@ const sheet = register(
       2,
       { ...baseTag, damageType1: 'dash' },
       'atk',
-      undefined,
       ...core_dash_crit_dmg_,
       ...m6_dash_dmg_
     ),
@@ -123,7 +122,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'basic' },
         'atk',
-        undefined,
         ...core_basic_crit_dmg_
       )
     ),
@@ -135,7 +133,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'basic' },
         'atk',
-        undefined,
         ...core_enhancedBasic_crit_dmg_
       )
     ),
@@ -147,7 +144,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'basic' },
         'atk',
-        undefined,
         ...core_enhancedBasic_crit_dmg_
       )
     )

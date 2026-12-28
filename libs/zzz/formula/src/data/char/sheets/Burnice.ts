@@ -39,6 +39,7 @@ import {
   enhancedAttackGate,
   entriesForChar,
   gainedTypeOverride,
+  gatedHitOverride,
   getBaseTag,
   listHitBonus,
   mindscapeGate,
@@ -149,7 +150,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'exSpecial' },
         'atk',
-        undefined,
         ability_fire_anomBuildup_
       )
     ),
@@ -161,7 +161,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'exSpecial' },
         'atk',
-        undefined,
         ability_fire_anomBuildup_,
         m6_fire_resIgn_
       )
@@ -169,7 +168,7 @@ const sheet = register(
     // Enhanced-only hit (HakushinData c89ce79, character/1171.json:842-845 and
     // 1192-1247). Fire Kindling lists all four of its attack properties:
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_MathSkill.json#L52-L55
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'special',
       'EXSpecialAttackIntenseHeatTossingMethod',

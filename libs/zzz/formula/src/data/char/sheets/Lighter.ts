@@ -127,7 +127,6 @@ const sheet = register(
       15,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       m1_finishing_move_dmg_
     )
   ),

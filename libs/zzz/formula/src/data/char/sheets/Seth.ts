@@ -93,7 +93,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       ...m2_basic_electric_anomBuildup_
     ),
     dmgDazeAndAnomOverride(
@@ -103,7 +102,6 @@ const sheet = register(
       1,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       ...m2_basic_electric_anomBuildup_,
       m6_finishingMove_addlMult_,
       m6_crit_,
@@ -117,7 +115,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'defensiveAssist' },
         'atk',
-        undefined,
         ...m4_defensiveAssist_dazeInc_
       )
     )

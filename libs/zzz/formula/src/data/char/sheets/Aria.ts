@@ -86,7 +86,6 @@ const sheet = register(
         hit,
         { attribute: 'ether', damageType1: 'basic' },
         'atk',
-        {},
         m6_ether_dmg_
       )
     ),
@@ -98,7 +97,6 @@ const sheet = register(
       0,
       { attribute: 'ether', damageType1: 'ult' },
       'atk',
-      {},
       m6_ether_dmg_
     )
   ),

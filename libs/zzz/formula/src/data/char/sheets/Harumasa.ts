@@ -18,6 +18,7 @@ import {
   dmgDazeAndAnomOverride,
   enhancedAttackGate,
   entriesForChar,
+  gatedHitOverride,
   getBaseTag,
   listHitBonus,
   mindscapeGate,
@@ -110,13 +111,12 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'dash' },
         'atk',
-        undefined,
         ...finishingSlashBuffs
       )
     ),
     // Enhanced-only hits (HakushinData c89ce79, character/1201.json:1071, 1284
     // and 1317)
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'dodge',
       'ChasingThunder',
@@ -126,7 +126,7 @@ const sheet = register(
       ...enhancedAttackGate(),
       ...finishingSlashBuffs
     ),
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'special',
       'EXSpecialAttackNowhereToRunPatrol',
@@ -135,7 +135,7 @@ const sheet = register(
       'atk',
       ...enhancedAttackGate()
     ),
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'chain',
       'ZanshinScatteredBlossoms',

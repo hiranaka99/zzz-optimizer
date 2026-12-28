@@ -97,7 +97,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'basic' },
         'sheerForce',
-        undefined,
         ...core_basic_crit_dmg_
       )
     ),
@@ -116,7 +115,6 @@ const sheet = register(
       1,
       { ...baseTag, damageType1: 'assistFollowUp' },
       'sheerForce',
-      undefined,
       ...comboMaximum_crit_dmg_
     )
   ),

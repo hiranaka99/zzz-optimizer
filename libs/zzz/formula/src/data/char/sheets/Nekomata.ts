@@ -22,9 +22,9 @@ import {
   team,
 } from '../../util'
 import {
-  dmgDazeAndAnomOverride,
   enhancedAttackGate,
   entriesForChar,
+  gatedHitOverride,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -91,7 +91,7 @@ const sheet = register(
     dm,
     // Both inputs share 1021019 from Potential Lv. 1 (3.4 HakushinData
     // c89ce79, character/1021.json:642–645, 763–818, 1723–1733).
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'dodge',
       'DodgeCounterFluffyPiercingClaw',

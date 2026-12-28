@@ -58,7 +58,6 @@ const sheet = register(
       0,
       { damageType1: 'exSpecial' },
       'atk',
-      undefined,
       m6_exSpecial_assistFollowup_crit_,
       m6_dmg_
     ),
@@ -69,7 +68,6 @@ const sheet = register(
       0,
       { damageType1: 'assistFollowUp' },
       'atk',
-      undefined,
       m6_exSpecial_assistFollowup_crit_,
       m6_dmg_
     )

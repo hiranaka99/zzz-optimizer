@@ -169,7 +169,6 @@ function warheadHits(
       // Explosive Experiment is a turret attack (#254, see above).
       { ...getBaseTag(data_gen), damageType1: 'exSpecial' },
       'atk',
-      undefined,
       bonus
     )
   )

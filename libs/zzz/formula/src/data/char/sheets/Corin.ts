@@ -128,7 +128,6 @@ const sheet = register(
         hit,
         { damageType1: 'basic' },
         'atk',
-        undefined,
         core_common_dmg_
       )
     ),
@@ -139,7 +138,6 @@ const sheet = register(
       0,
       { damageType1: 'dash' },
       'atk',
-      undefined,
       core_common_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -149,7 +147,6 @@ const sheet = register(
       0,
       { damageType1: 'dodgeCounter' },
       'atk',
-      undefined,
       core_dodgeCounter_common_dmg_,
       m6_detonation_addlMult_
     ),
@@ -160,7 +157,6 @@ const sheet = register(
       1,
       { damageType1: 'special' },
       'atk',
-      undefined,
       core_common_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -170,7 +166,6 @@ const sheet = register(
       2,
       { damageType1: 'special' },
       'atk',
-      undefined,
       m6_detonation_addlMult_
     ),
     dmgDazeAndAnomOverride(
@@ -180,7 +175,6 @@ const sheet = register(
       1,
       { damageType1: 'exSpecial' },
       'atk',
-      undefined,
       core_common_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -190,7 +184,6 @@ const sheet = register(
       2,
       { damageType1: 'exSpecial' },
       'atk',
-      undefined,
       m6_detonation_addlMult_
     ),
     dmgDazeAndAnomOverride(
@@ -200,7 +193,6 @@ const sheet = register(
       0,
       { damageType1: 'chain' },
       'atk',
-      undefined,
       core_common_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -210,7 +202,6 @@ const sheet = register(
       0,
       { damageType1: 'ult' },
       'atk',
-      undefined,
       core_common_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -220,7 +211,6 @@ const sheet = register(
       0,
       { damageType1: 'quickAssist' },
       'atk',
-      undefined,
       core_quickAssist_common_dmg_,
       m6_detonation_addlMult_
     ),
@@ -231,7 +221,6 @@ const sheet = register(
       0,
       { damageType1: 'assistFollowUp' },
       'atk',
-      undefined,
       core_assistFollowUp_common_dmg_,
       m6_detonation_addlMult_
     )

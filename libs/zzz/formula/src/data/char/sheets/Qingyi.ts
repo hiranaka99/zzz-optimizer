@@ -97,7 +97,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'basic' },
         'atk',
-        undefined,
         flash_connect_dmg_,
         flash_connect_dazeInc_,
         m6_crit_dmg_
@@ -110,7 +109,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'chain' },
       'atk',
-      undefined,
       chain_dmg_
     )
   ),

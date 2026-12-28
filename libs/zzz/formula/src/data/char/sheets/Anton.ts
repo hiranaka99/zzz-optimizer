@@ -86,7 +86,6 @@ const sheet = register(
       3,
       { damageType1: 'basic' },
       'atk',
-      undefined,
       core_piledriver_dmg_
     ),
     // Dash attack is physical
@@ -123,7 +122,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       m6_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -133,7 +131,6 @@ const sheet = register(
       1,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       core_drill_dmg_,
       m6_dmg_
     ),
@@ -144,7 +141,6 @@ const sheet = register(
       2,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       core_piledriver_dmg_,
       m6_dmg_
     ),
@@ -155,7 +151,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'special' },
       'atk',
-      undefined,
       core_piledriver_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -165,7 +160,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'exSpecial' },
       'atk',
-      undefined,
       core_piledriver_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -175,7 +169,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'special' },
       'atk',
-      undefined,
       core_piledriver_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -185,7 +178,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'dodgeCounter' },
       'atk',
-      undefined,
       core_drill_dmg_,
       m6_dmg_
     ),
@@ -196,7 +188,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'chain' },
       'atk',
-      undefined,
       core_piledriver_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -206,7 +197,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'ult' },
       'atk',
-      undefined,
       core_piledriver_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -216,7 +206,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'quickAssist' },
       'atk',
-      undefined,
       core_drill_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -226,7 +215,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'assistFollowUp' },
       'atk',
-      undefined,
       core_drill_dmg_
     )
   ),

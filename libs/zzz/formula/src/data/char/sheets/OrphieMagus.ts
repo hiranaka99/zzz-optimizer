@@ -91,7 +91,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'special', damageType2: 'aftershock' },
       'atk',
-      undefined,
       m1_fire_resIgn_
     ),
     dmgDazeAndAnomOverride(
@@ -117,7 +116,6 @@ const sheet = register(
         damageType2: 'aftershock',
       },
       'atk',
-      undefined,
       m1_fire_resIgn_
     ),
     dmgDazeAndAnomOverride(
@@ -131,7 +129,6 @@ const sheet = register(
         damageType2: 'aftershock',
       },
       'atk',
-      undefined,
       m1_fire_resIgn_,
       m4_common_dmg_
     ),
@@ -146,7 +143,6 @@ const sheet = register(
         damageType2: 'aftershock',
       },
       'atk',
-      undefined,
       m1_fire_resIgn_
     ),
     dmgDazeAndAnomOverride(
@@ -179,7 +175,6 @@ const sheet = register(
           damageType2: 'aftershock',
         },
         'atk',
-        undefined,
         m4_common_dmg_
       )
     )

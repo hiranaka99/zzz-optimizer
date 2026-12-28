@@ -69,7 +69,6 @@ const sheet = register(
       5,
       { damageType1: 'basic' },
       'atk',
-      undefined,
       ...m4_basic_anomBuildup_
     )
   ),

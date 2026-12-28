@@ -67,7 +67,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
         'def',
-        undefined,
         ...core_basic_dmg_,
         ...m4_basic_dmg_
       )
@@ -79,7 +78,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic', skillType1: 'basicSkill' },
       'def',
-      undefined,
       ...core_basic_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -101,7 +99,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
       'def',
-      undefined,
       ...m4_chain_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -111,7 +108,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
       'def',
-      undefined,
       ...m4_ult_dmg_
     )
   ),

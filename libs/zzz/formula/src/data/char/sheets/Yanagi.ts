@@ -97,7 +97,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'exSpecial' },
       'atk',
-      undefined,
       ...m2_exSpecial_electric_anomBuildup_
     )
   ),

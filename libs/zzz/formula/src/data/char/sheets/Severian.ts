@@ -55,7 +55,6 @@ const sheet = register(
         skillType1: 'basicSkill',
       },
       'atk',
-      undefined,
       ...m6_basic_addlMult_
     )
   ),

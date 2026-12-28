@@ -65,7 +65,6 @@ const sheet = register(
         damageType1: 'basic',
       },
       'sheerForce',
-      undefined,
       ...m1_basic_sheer_dmg_,
       ...m4_basic_dmg_
     ),
@@ -79,7 +78,6 @@ const sheet = register(
         damageType1: 'basic',
       },
       'sheerForce',
-      undefined,
       ...m1_basic_sheer_dmg_,
       ...m4_basic_dmg_
     ),
@@ -93,7 +91,6 @@ const sheet = register(
         damageType1: 'exSpecial',
       },
       'sheerForce',
-      undefined,
       ...m1_exSpecial_sheer_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -106,7 +103,6 @@ const sheet = register(
         damageType1: 'exSpecial',
       },
       'sheerForce',
-      undefined,
       ...m1_exSpecial_sheer_dmg_,
       ...m4_exSpecial_dmg_
     ),
@@ -120,7 +116,6 @@ const sheet = register(
         damageType1: 'exSpecial',
       },
       'sheerForce',
-      undefined,
       ...m1_exSpecial_sheer_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -133,7 +128,6 @@ const sheet = register(
         damageType1: 'exSpecial',
       },
       'sheerForce',
-      undefined,
       ...m1_exSpecial_sheer_dmg_,
       ...m4_exSpecial_dmg_
     )

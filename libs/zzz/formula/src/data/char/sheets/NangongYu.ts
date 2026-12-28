@@ -263,7 +263,6 @@ const impactHits = dm.basic.BasicAttackAdorableExplosiveImpact.map((_, hit) =>
     hit,
     { ...getBaseTag(data_gen), damageType1: 'basic' },
     'atk',
-    undefined,
     preciseCharging_dazeInc_,
     m4_anomBuildup_
   )

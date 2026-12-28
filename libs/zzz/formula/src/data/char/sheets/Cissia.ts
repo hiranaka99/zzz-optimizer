@@ -151,7 +151,6 @@ const sheet = register(
       0,
       { ...getBaseTag(data_gen), damageType1: 'basic' },
       'atk',
-      undefined,
       m2_serpentsKiss_dmg_
     ),
     dmgDazeAndAnomOverride(
@@ -161,7 +160,6 @@ const sheet = register(
       0,
       { ...getBaseTag(data_gen), damageType1: 'basic' },
       'atk',
-      undefined,
       core_corrodeBone_addlMult_,
       core_corrodeBone_dazeInc_,
       m1_corrodeBone_electric_resIgn_

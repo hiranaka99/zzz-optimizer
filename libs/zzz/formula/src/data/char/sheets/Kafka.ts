@@ -134,7 +134,6 @@ function exSpecialHits(
       i,
       { ...baseTag, damageType1: 'exSpecial' },
       'atk',
-      undefined,
       ...extra
     )
   )

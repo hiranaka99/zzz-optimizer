@@ -80,7 +80,6 @@ const hits = registerAllDmgDazeAndAnom(
     0,
     { ...baseTag, damageType1: 'assistFollowUp', skillType1: 'assistSkill' },
     'def',
-    undefined,
     ...core_assistFollowUp_dmg_,
     ...core_assistFollowUp_gashBuildup_
   ),
@@ -91,7 +90,6 @@ const hits = registerAllDmgDazeAndAnom(
     0,
     { ...baseTag, damageType1: 'assistFollowUp', skillType1: 'assistSkill' },
     'def',
-    undefined,
     ...core_assistFollowUp_dmg_,
     ...core_assistFollowUp_gashBuildup_
   )

@@ -83,7 +83,6 @@ const sheet = register(
       3,
       { ...baseTag, damageType1: 'basic' },
       'sheerForce',
-      undefined,
       crushingStrike_common_dmg_
     )
   ),

@@ -95,7 +95,6 @@ const sheet = register(
           skillType1: 'specialSkill',
         },
         'atk',
-        undefined,
         ...m2_exSpecial_dazeInc_
       )
     ),
@@ -106,7 +105,6 @@ const sheet = register(
       2,
       { ...baseTag, damageType1: 'special', skillType1: 'specialSkill' },
       'atk',
-      undefined,
       ...m6_special_mv_mult_,
       ...m6_special_dazeInc_
     )

@@ -89,7 +89,6 @@ const sheet = register(
         hit,
         { damageType1: 'basic' },
         'atk',
-        undefined,
         m2_dmg_
       )
     ),
@@ -101,7 +100,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'basic' },
         'atk',
-        undefined,
         m2_dmg_
       )
     ),
@@ -122,7 +120,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'basic' },
         'atk',
-        undefined,
         ability_dmg_,
         ability_ice_resIgn_,
         m1_defIgn_,

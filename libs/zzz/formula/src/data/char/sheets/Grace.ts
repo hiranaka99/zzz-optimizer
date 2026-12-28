@@ -18,6 +18,7 @@ import {
   dmgDazeAndAnomOverride,
   enhancedAttackGate,
   entriesForChar,
+  gatedHitOverride,
   listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -114,7 +115,6 @@ const sheet = register(
       0,
       { attribute: 'electric', damageType1: 'special' },
       'atk',
-      {},
       m6_special_mv_mult_
     ),
     dmgDazeAndAnomOverride(
@@ -124,12 +124,11 @@ const sheet = register(
       0,
       { attribute: 'electric', damageType1: 'exSpecial' },
       'atk',
-      {},
       m6_exSpecial_mv_mult_
     ),
     // 3.4 HakushinData c89ce79, character/1181.json:732–736 and 886–943 have
     // Cycle at Potential Lv. 1+ only.
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'special',
       'SpecialAttackObstructionRemovalCycle',
@@ -141,7 +140,7 @@ const sheet = register(
     // 3.4 HakushinData c89ce79, character/1181.json:722–726, 855–884.
     // Logs A, B and D in #78: 1181020 splits one EX multiplier across
     // the opening hit, six field ticks and the final hit.
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'special',
       'VortexClusterGrenadeBaseMultiplier',
@@ -153,7 +152,7 @@ const sheet = register(
     // 1181019 is the extra Pulse throw's direct hit (NormalSp in #78).
     // Abloom triggers separately on hit. See 1181.json:728–731, 945–974
     // and ZenlessData e394577, Data/_unsorted/Lisa_Upgrade_01.json:318–351.
-    dmgDazeAndAnomOverride(
+    gatedHitOverride(
       dm,
       'special',
       'PulseGrenadeMultiplier',

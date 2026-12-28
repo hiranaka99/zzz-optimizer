@@ -97,7 +97,6 @@ const sheet = register(
       3,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       m6_capriccio_crit_
     ),
     // Attacks with tremolo get buffs from M6
@@ -109,7 +108,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'basic' },
         'atk',
-        undefined,
         m6_mv_mult,
         m6_crit_
       )
@@ -121,7 +119,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       m6_mv_mult,
       m6_crit_
     ),
@@ -132,7 +129,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      undefined,
       m6_mv_mult,
       m6_crit_
     ),
@@ -144,7 +140,6 @@ const sheet = register(
         hit,
         { ...baseTag, damageType1: 'special' },
         'atk',
-        undefined,
         m6_mv_mult,
         m6_crit_
       )
@@ -157,7 +152,6 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'exSpecial' },
       'atk',
-      undefined,
       m6_mv_mult,
       m6_crit_
     ),
@@ -168,7 +162,6 @@ const sheet = register(
       1,
       { ...baseTag, damageType1: 'special' },
       'atk',
-      undefined,
       m6_mv_mult,
       m6_crit_
     )
