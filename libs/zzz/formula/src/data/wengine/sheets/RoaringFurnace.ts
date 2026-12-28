@@ -1,19 +1,12 @@
 import { prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/RoaringFurnace'
-import {
-  allNumConditionals,
-  namedEntries,
-  own,
-  ownBuff,
-  percent,
-  teamBuff,
-} from '../../util'
+import { allNumConditionals, own, ownBuff, percent, teamBuff } from '../../util'
 import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'RoaringFurnace'
 const { phase } = own.wengine
-const { buff, gate } = wengineBuffs(key)
+const { buff, dmgTypeBuff, gate } = wengineBuffs(key)
 
 const { chainOrUlt } = allNumConditionals(key, true, 0, dm.maxStacks)
 
@@ -24,18 +17,11 @@ const exSpecial_chain_ult_dazeInc_ = gate(
 const sheet = registerWengine(
   key,
 
-  // Listed once, and applied per damage type
-  buff(
+  dmgTypeBuff(
     'exSpecial_chain_ult_dazeInc_',
-    ownBuff.combat.dazeInc_.add(exSpecial_chain_ult_dazeInc_),
-    undefined,
-    false
-  ),
-  namedEntries(
-    'exSpecial_chain_ult_dazeInc_',
-    ...(['exSpecial', 'chain', 'ult'] as const).map((type) =>
-      ownBuff.combat.dazeInc_.addWithDmgType(type, exSpecial_chain_ult_dazeInc_)
-    )
+    ownBuff.combat.dazeInc_,
+    ['exSpecial', 'chain', 'ult'],
+    exSpecial_chain_ult_dazeInc_
   ),
 
   // Fire DMG triggers it, and it raises the DMG of every Attribute:

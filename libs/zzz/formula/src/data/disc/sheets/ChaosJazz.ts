@@ -2,10 +2,10 @@ import { cmpGE } from '@genshin-optimizer/pando/engine'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import {
   allBoolConditionals,
-  namedEntries,
   own,
   percent,
   registerBuff,
+  registerHitBuff,
 } from '../../util'
 import { entriesForDisc, registerDisc } from '../util'
 
@@ -33,18 +33,14 @@ const sheet = registerDisc(
   ),
   // The off-field bonus applies to EX Special Attacks, not regular ones
   // (HakushinData equipment/31800.json `Desc4`)
-  // Listed once, and applied to each kind of hit
-  registerBuff(
+  registerHitBuff(
     'set4_off_field_exSpecial_assist_dmg_',
     own.combat.common_dmg_.add(off_field_dmg_),
-    showCond4Set,
-    undefined,
-    false
-  ),
-  namedEntries(
-    'set4_off_field_exSpecial_assist_dmg_',
-    own.combat.dmg_.addWithDmgType('exSpecial', off_field_dmg_),
-    own.combat.dmg_.addWithSkillType('assistSkill', off_field_dmg_)
+    [
+      ...own.combat.dmg_.addWithDmgType('exSpecial', off_field_dmg_),
+      ...own.combat.dmg_.addWithSkillType('assistSkill', off_field_dmg_),
+    ],
+    { cond: showCond4Set }
   )
 )
 export default sheet

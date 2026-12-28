@@ -11,17 +11,17 @@ import dm from '@genshin-optimizer/zzz/stats/wengine/JoyauDore'
 import { remielleFluxAttribute } from '../../char/remielleFlux'
 import {
   allNumConditionals,
-  namedEntries,
   own,
   ownBuff,
   percent,
+  registerHitBuff,
   teamBuff,
 } from '../../util'
 import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'JoyauDore'
 const { phase } = own.wengine
-const { buff, gate } = wengineBuffs(key)
+const { buff, gate, shown } = wengineBuffs(key)
 
 const { windExSpecialUsed } = allNumConditionals(key, true, 0, dm.stacks)
 
@@ -58,17 +58,14 @@ const sheet = registerWengine(
     'passive_anomProf',
     ownBuff.combat.anomProf.add(gate(subscript(phase, dm.anomProf)))
   ),
-  // Listed once, and applied to Vortex and to the Wind Attribute Anomaly
-  buff(
+  registerHitBuff(
     'cond_vortex_windswept_buff_',
     ownBuff.combat.buff_.add(damageBonus),
-    undefined,
-    false
-  ),
-  namedEntries(
-    'cond_vortex_windswept_buff_',
-    ownBuff.combat.buff_.addWithDmgType('vortex', damageBonus),
-    ownBuff.combat.buff_.wind.addWithDmgType('anomaly', damageBonus)
+    [
+      ...ownBuff.combat.buff_.addWithDmgType('vortex', damageBonus),
+      ...ownBuff.combat.buff_.wind.addWithDmgType('anomaly', damageBonus),
+    ],
+    { cond: shown }
   ),
   buff(
     'cond_anomProf',

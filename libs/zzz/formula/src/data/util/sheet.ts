@@ -10,7 +10,7 @@ import {
   type TagMapNodeEntry,
   teamBuff,
 } from '.'
-import type { Attribute, Sheet } from './listing'
+import type { Attribute, DamageType, Sheet } from './listing'
 
 export type FormulaArg = {
   cond?: string | StrNode
@@ -84,6 +84,33 @@ export function registerBuff(
   })
 }
 
+/** List one value and attribute the applied hit bonuses to it in tooltips. */
+export function registerHitBuff(
+  name: string,
+  display: TagMapNodeEntry,
+  hits: TagMapNodeEntries,
+  { cond = 'infer' }: FormulaArg = {}
+): TagMapNodeEntries {
+  const { listing, item, value } = listedBuff(name, display, cond)
+  return [listing.buffs.add(item), value, ...namedEntries(name, hits)]
+}
+
+/** Each matching type gets the bonus. Use listedStat when the display needs a different stat. */
+export function registerDmgTypeBuff(
+  name: string,
+  stat: Read,
+  types: readonly DamageType[],
+  value: NumNode,
+  { cond, listedStat = stat }: FormulaArg & { listedStat?: Read } = {}
+): TagMapNodeEntries {
+  return registerHitBuff(
+    name,
+    listedStat.add(value),
+    types.flatMap((type) => stat.addWithDmgType(type, value)),
+    { cond }
+  )
+}
+
 /** Also list the buff as an optimization target. */
 export function registerBuffFormula(
   name: string,
@@ -101,8 +128,7 @@ const named = new WeakMap<AnyNode, { tag: Tag; name: string }[]>()
 
 /**
  * Tells the damage tooltip which buff these entries are. Only needed if the buff
- * is listed another way than it applies, e.g. listed once with
- * `includeOriginalEntry` off, and applied per damage type or to certain hits.
+ * has a separate display entry or applies only to certain hits.
  * It changes no value.
  * @param name Name the buff has in `registerBuff`. One that isn't listed is
  * named after its place, e.g. `core_...`

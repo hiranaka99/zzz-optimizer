@@ -1,6 +1,6 @@
 import { cmpGE } from '@genshin-optimizer/pando/engine'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { namedEntries, own, ownBuff, registerBuff } from '../../util'
+import { own, ownBuff, registerHitBuff } from '../../util'
 import { entriesForDisc, registerDisc, sharedDmgTypeBonus } from '../util'
 
 const key: DiscSetKey = 'ShockstarDisco'
@@ -14,21 +14,15 @@ const sheet = registerDisc(
   key,
   entriesForDisc(key),
 
-  // Listed once, and applied per damage type
-  registerBuff(
+  registerHitBuff(
     'set4_basic_dash_dodgeCounter_daze_',
     ownBuff.combat.dazeInc_.add(set4_daze_),
-    showCond4Set,
-    undefined,
-    false
-  ),
-  namedEntries(
-    'set4_basic_dash_dodgeCounter_daze_',
     sharedDmgTypeBonus(
       ownBuff.combat.dazeInc_,
       ['basic', 'dash', 'dodgeCounter'],
       set4_daze_
-    )
+    ),
+    { cond: showCond4Set }
   )
 )
 export default sheet

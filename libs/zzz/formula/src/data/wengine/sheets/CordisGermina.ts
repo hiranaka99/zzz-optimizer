@@ -1,18 +1,12 @@
 import { cmpGE, prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/CordisGermina'
-import {
-  allNumConditionals,
-  namedEntries,
-  own,
-  ownBuff,
-  percent,
-} from '../../util'
+import { allNumConditionals, own, ownBuff, percent } from '../../util'
 import { registerWengine, wengineBuffs } from '../util'
 
 const key: WengineKey = 'CordisGermina'
 const { phase } = own.wengine
-const { buff, gate } = wengineBuffs(key)
+const { buff, dmgTypeBuff, gate } = wengineBuffs(key)
 
 const { basic_exSpecial_used } = allNumConditionals(key, true, 0, dm.stacks)
 
@@ -41,18 +35,11 @@ const sheet = registerWengine(
       )
     )
   ),
-  // Listed once, and applied per damage type
-  buff(
+  dmgTypeBuff(
     'cond_basic_ult_defIgn_',
-    ownBuff.combat.defIgn_.add(basic_ult_defIgn_),
-    undefined,
-    false
-  ),
-  namedEntries(
-    'cond_basic_ult_defIgn_',
-    ...(['basic', 'ult'] as const).map((type) =>
-      ownBuff.combat.defIgn_.addWithDmgType(type, basic_ult_defIgn_)
-    )
+    ownBuff.combat.defIgn_,
+    ['basic', 'ult'],
+    basic_ult_defIgn_
   )
 )
 export default sheet

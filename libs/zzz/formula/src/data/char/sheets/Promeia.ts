@@ -11,21 +11,17 @@ import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Promeia'
 import {
   allBoolConditionals,
   enemyDebuff,
-  namedEntries,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  registerDmgTypeBuff,
   team,
   teamBuff,
 } from '../../util'
 import { abloomSource, listAbloom } from '../abloomSource'
-import {
-  entriesForChar,
-  listHitBonus,
-  registerAllDmgDazeAndAnom,
-} from '../util'
+import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
 const key: CharacterKey = 'Promeia'
 
@@ -212,13 +208,11 @@ const sheet = register(
   //   that Abloom may be too low.
   // - A teammate triggers it from Promeia's Anomaly: the ignore applies, as all
   //   of Promeia's bonuses do on that hit, so that Abloom may be too high.
-  // List the buff once with no damage type, so the sheet shows its value.
-  listHitBonus('m6_resIgn_', ownBuff.combat.resIgn_.add(m6_resIgn_)),
-  namedEntries(
+  registerDmgTypeBuff(
     'm6_resIgn_',
-    ...(['anomaly', 'disorder'] as const).map((type) =>
-      ownBuff.combat.resIgn_.addWithDmgType(type, m6_resIgn_)
-    )
+    ownBuff.combat.resIgn_,
+    ['anomaly', 'disorder'],
+    m6_resIgn_
   )
 )
 export default sheet

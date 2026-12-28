@@ -71,6 +71,7 @@ import {
   type Read,
   reader,
   registerBuff,
+  registerDmgTypeBuff,
   type TagMapNodeEntries,
   type TagMapNodeEntry,
 } from '../util'
@@ -98,15 +99,7 @@ export function anomalyCritBuff(
   stat: Read,
   value: NumNode
 ): TagMapNodeEntries {
-  return [
-    ...listHitBonus(name, stat.add(value)),
-    ...namedEntries(
-      name,
-      ...(['anomaly', 'vortex'] as const).map((type) =>
-        stat.addWithDmgType(type, value)
-      )
-    ),
-  ]
+  return registerDmgTypeBuff(name, stat, ['anomaly', 'vortex'], value)
 }
 
 /**

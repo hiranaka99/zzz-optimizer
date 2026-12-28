@@ -6,12 +6,12 @@ import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
   allNumConditionals,
-  namedEntries,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  registerDmgTypeBuff,
   team,
 } from '../../util'
 import {
@@ -167,13 +167,12 @@ const sheet = register(
       ability_check(percent(subscript(char.potential, dm.potential.crit_dmg_)))
     )
   ),
-  // Listed once, and applied per damage type
-  listHitBonus('m2_common_dmg_', ownBuff.combat.common_dmg_.add(m2_dmg_)),
-  ...namedEntries(
+  registerDmgTypeBuff(
     'm2_common_dmg_',
-    ...(['basic', 'dash', 'dodgeCounter'] as const).map((type) =>
-      ownBuff.combat.dmg_.addWithDmgType(type, m2_dmg_)
-    )
+    ownBuff.combat.dmg_,
+    ['basic', 'dash', 'dodgeCounter'],
+    m2_dmg_,
+    { listedStat: ownBuff.combat.common_dmg_ }
   ),
   registerBuff(
     'm4_dmg_red_',
