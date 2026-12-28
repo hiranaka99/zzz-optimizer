@@ -54,7 +54,6 @@ export function EquippedGrid() {
         {editWengineId && (
           <WengineEditor
             wengineId={editWengineId}
-            footer
             onClose={() => setEditWengineId('')}
             extraButtons={<SwapButton target={engine} editor />}
           />

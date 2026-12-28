@@ -1,4 +1,4 @@
-import { ConditionalWrapper, ImgIcon } from '@genshin-optimizer/common/ui'
+import { ImgIcon } from '@genshin-optimizer/common/ui'
 import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
 import {
   commonDefIcon,
@@ -17,49 +17,21 @@ import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
 import ShieldIcon from '@mui/icons-material/Shield'
 import { Badge, CardActionArea, Chip, Typography } from '@mui/material'
-import {
-  keyframes,
-  type TypographyVariant as Variant,
-} from '@mui/material/styles'
+import { keyframes } from '@mui/material/styles'
 import { Box } from '@mui/system'
-import type { ReactNode } from 'react'
-import { memo, useCallback, useId } from 'react'
+import { memo, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ZCard } from '../Components'
 import { CoreTooltip, SkillTooltip } from '../GameTooltip'
 import { OptimizeLink } from './OptimizeLink'
 
-export type CharCardConfigProps = {
-  cardWidth: string
-  charImgWidth: string
-  iconsSize: number
-  isEditing: boolean
-  charNameWidth: string //166px //290
-  charNameVariant: Variant
-  scrollingBgSize: string
-}
-
-const defaultCardConfig: CharCardConfigProps = {
-  cardWidth: '100%',
-  charImgWidth: '100%',
-  iconsSize: 1.7,
-  isEditing: false,
-  charNameWidth: '191px',
-  charNameVariant: 'h6',
-  scrollingBgSize: '200px',
-}
-
 export const CharacterCard = memo(function CharacterCard({
   characterKey,
   imagePriority,
-  onClick,
-  optimizeLink = false,
-  charCardConfig: config = defaultCardConfig,
+  onEdit,
 }: {
   characterKey: CharacterKey
-  onClick?: (characterKey: CharacterKey) => void
-  optimizeLink?: boolean
-  charCardConfig?: CharCardConfigProps
+  onEdit?: (characterKey: CharacterKey) => void
   imagePriority?: 'high' | 'auto'
 }) {
   const { t } = useTranslation(['page_characters', 'charNames_gen'])
@@ -67,97 +39,75 @@ export const CharacterCard = memo(function CharacterCard({
   const descriptionId = useId()
   const characterStat = getCharacterMeta(characterKey)
   const keepGear = useKeepGear(characterKey)
-  const onClickHandler = useCallback(
-    () => characterKey && onClick?.(characterKey),
-    [characterKey, onClick]
-  )
-  const actionWrapperFunc = useCallback(
-    (children: ReactNode) => (
-      <CardActionArea
-        aria-label={t('characterCard.edit', { name })}
-        aria-describedby={descriptionId}
-        onClick={onClickHandler}
-        sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}
-      >
-        {children}
-      </CardActionArea>
-    ),
-    [descriptionId, name, onClickHandler, t]
-  )
-
-  return (
-    <ZCard sx={{ position: 'relative' }}>
-      <ConditionalWrapper condition={!!onClick} wrapper={actionWrapperFunc}>
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            position: 'relative',
-            width: config.cardWidth,
-            '@media (hover: hover) and (prefers-reduced-motion: no-preference)':
-              {
-                '&:hover .agent-marquee': { animationPlayState: 'running' },
-              },
-          }}
-        >
-          <CharImage
-            characterKey={characterKey}
-            imagePriority={imagePriority}
-            characterStat={characterStat}
-            charCardConfig={config}
-          />
-          {keepGear && !config.isEditing && (
-            <Chip
-              icon={<ShieldIcon />}
-              label={t('characterCard.protected')}
-              size="small"
-              sx={{
-                position: 'absolute',
-                top: 8,
-                right: 8,
-                zIndex: 3,
-                bgcolor: 'contentLight.main',
-              }}
-            />
-          )}
-          <CharInformation
-            descriptionId={onClick ? descriptionId : undefined}
-            name={name}
-            characterKey={characterKey}
-            characterStat={characterStat}
-            charCardConfig={config}
-          />
-        </Box>
-      </ConditionalWrapper>
-      {/* Over the art, next to the button that the rest of the card is. */}
-      {optimizeLink && (
-        <OptimizeLink
-          characterKey={characterKey}
+  const content = (
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        position: 'relative',
+        width: '100%',
+        '@media (hover: hover) and (prefers-reduced-motion: no-preference)': {
+          '&:hover .agent-marquee': { animationPlayState: 'running' },
+        },
+      }}
+    >
+      <CharImage
+        name={name}
+        imagePriority={imagePriority}
+        characterStat={characterStat}
+        isEditing={!onEdit}
+      />
+      {keepGear && onEdit && (
+        <Chip
+          icon={<ShieldIcon />}
+          label={t('characterCard.protected')}
+          size="small"
           sx={{
             position: 'absolute',
             top: 8,
-            left: 8,
+            right: 8,
             zIndex: 3,
-            minHeight: { xs: 44, md: 32 },
             bgcolor: 'contentLight.main',
-            // Stay legible on the art, where the usual hover is see-through.
-            '&:hover': { bgcolor: 'contentLight.light' },
           }}
         />
       )}
+      <CharInformation
+        descriptionId={onEdit ? descriptionId : undefined}
+        name={name}
+        characterKey={characterKey}
+        characterStat={characterStat}
+        variant={onEdit ? 'roster' : 'editor'}
+        keepGear={keepGear}
+      />
+    </Box>
+  )
+  if (!onEdit) return <ZCard sx={{ position: 'relative' }}>{content}</ZCard>
+  return (
+    <ZCard sx={{ position: 'relative' }}>
+      <CardActionArea
+        aria-label={t('characterCard.edit', { name })}
+        aria-describedby={descriptionId}
+        onClick={() => onEdit(characterKey)}
+        sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}
+      >
+        {content}
+      </CardActionArea>
+      <OptimizeLink
+        characterKey={characterKey}
+        sx={{
+          position: 'absolute',
+          top: 8,
+          left: 8,
+          zIndex: 3,
+          minHeight: { xs: 44, md: 32 },
+          bgcolor: 'contentLight.main',
+          // Stay legible on the art, where the usual hover is see-through.
+          '&:hover': { bgcolor: 'contentLight.light' },
+        }}
+      />
     </ZCard>
   )
 })
-
-const compactCardConfig: CharCardConfigProps = {
-  cardWidth: '100%',
-  charImgWidth: '100%',
-  iconsSize: 1.5,
-  isEditing: false,
-  charNameWidth: '100%',
-  charNameVariant: 'h6',
-  scrollingBgSize: '200px',
-}
 
 /**
  * Character card without the splash art: avatar plus the same icon row as
@@ -168,23 +118,13 @@ export const CompactCharacterCard = memo(function CompactCharacterCard({
   onClick,
 }: {
   characterKey: CharacterKey
-  onClick?: (characterKey: CharacterKey) => void
+  onClick: () => void
 }) {
   const { t } = useTranslation('charNames_gen')
   const characterStat = getCharacterMeta(characterKey)
-  const onClickHandler = useCallback(
-    () => onClick?.(characterKey),
-    [characterKey, onClick]
-  )
-  const actionWrapperFunc = useCallback(
-    (children: ReactNode) => (
-      <CardActionArea onClick={onClickHandler}>{children}</CardActionArea>
-    ),
-    [onClickHandler]
-  )
   return (
     <ZCard>
-      <ConditionalWrapper condition={!!onClick} wrapper={actionWrapperFunc}>
+      <CardActionArea onClick={onClick}>
         <Box sx={{ display: 'flex', alignItems: 'center', pl: 1 }}>
           <Box
             component="img"
@@ -206,24 +146,24 @@ export const CompactCharacterCard = memo(function CompactCharacterCard({
             name={t(characterKey)}
             characterKey={characterKey}
             characterStat={characterStat}
-            charCardConfig={compactCardConfig}
+            variant="compact"
           />
         </Box>
-      </ConditionalWrapper>
+      </CardActionArea>
     </ZCard>
   )
 })
 
 function CharImage({
-  characterKey,
+  name,
   imagePriority,
   characterStat,
-  charCardConfig,
+  isEditing,
 }: {
-  characterKey: CharacterKey
+  name: string
   characterStat: CharacterMeta
   imagePriority?: 'high' | 'auto'
-  charCardConfig: CharCardConfigProps
+  isEditing: boolean
 }) {
   const { attribute, id } = characterStat
   const CHARACTER_IMAGE_URL_BASE =
@@ -251,14 +191,8 @@ function CharImage({
           zIndex: 2,
         }}
       >
-        <ScrollingBackgroundText
-          characterKey={characterKey}
-          charCardConfig={charCardConfig}
-        />
-        <ScrollingBackgroundText
-          characterKey={characterKey}
-          charCardConfig={charCardConfig}
-        />
+        <ScrollingBackgroundText name={name} isEditing={isEditing} />
+        <ScrollingBackgroundText name={name} isEditing={isEditing} />
       </Box>
       <Box
         src={`${CHARACTER_IMAGE_URL_BASE}${id}.png`}
@@ -268,7 +202,7 @@ function CharImage({
         fetchPriority={imagePriority}
         decoding="async"
         sx={{
-          width: charCardConfig.charImgWidth,
+          width: '100%',
           aspectRatio: '684 / 356',
           height: 'auto',
           position: 'relative',
@@ -283,18 +217,21 @@ function CharInformation({
   name,
   characterKey,
   characterStat,
-  charCardConfig,
+  variant,
+  keepGear,
 }: {
   descriptionId?: string
   name: string
   characterKey: CharacterKey
   characterStat: CharacterMeta
-  charCardConfig: CharCardConfigProps
+  variant: 'roster' | 'editor' | 'compact'
+  keepGear?: boolean
 }) {
   const { t } = useTranslation('page_characters')
   const { attribute, rarity, specialty } = characterStat
   const character = useCharacter(characterKey)
-  const keepGear = useKeepGear(characterKey)
+  const iconsSize = variant === 'roster' ? 1.7 : 1.5
+  const isEditing = variant === 'editor'
   const { level = 0, promotion = 0 } = character ?? {}
   return (
     <Box
@@ -329,24 +266,21 @@ function CharInformation({
           sx={{
             gap: 1,
             display: 'grid',
-            gridTemplateColumns: charCardConfig.isEditing
+            gridTemplateColumns: isEditing
               ? 'auto minmax(0, max-content) auto auto'
               : 'auto minmax(0, max-content) auto auto auto',
             justifyContent: 'start',
             alignItems: 'center',
           }}
         >
-          <ImgIcon
-            size={charCardConfig.iconsSize}
-            src={rarityDefIcon(rarity)}
-          />
+          <ImgIcon size={iconsSize} src={rarityDefIcon(rarity)} />
           <Typography
             title={name}
-            variant={charCardConfig.charNameVariant}
+            variant="h6"
             component="span"
             sx={{
               fontWeight: '900',
-              maxWidth: charCardConfig.charNameWidth,
+              maxWidth: variant === 'roster' ? '191px' : '100%',
               textOverflow: 'ellipsis',
               overflow: 'hidden',
               whiteSpace: 'nowrap',
@@ -358,15 +292,12 @@ function CharInformation({
             ele={attribute}
             iconProps={{
               sx: {
-                fontSize: `${charCardConfig.iconsSize}em`,
+                fontSize: `${iconsSize}em`,
               },
             }}
           />
-          <ImgIcon
-            size={charCardConfig.iconsSize}
-            src={specialtyDefIcon(specialty)}
-          />
-          {!charCardConfig.isEditing ? (
+          <ImgIcon size={iconsSize} src={specialtyDefIcon(specialty)} />
+          {!isEditing && (
             <Typography
               variant="h5"
               component="span"
@@ -375,13 +306,11 @@ function CharInformation({
                 fontWeight: '900',
               }}
             >
-              {t('mindscape', { level: character ? character.mindscape : 0 })}
+              {t('mindscape', { level: character?.mindscape ?? 0 })}
             </Typography>
-          ) : (
-            ''
           )}
         </Box>
-        {!charCardConfig.isEditing ? (
+        {!isEditing && (
           <Box
             sx={{
               mt: 1,
@@ -445,8 +374,6 @@ function CharInformation({
               </CoreTooltip>
             </Box>
           </Box>
-        ) : (
-          ''
         )}
       </Box>
     </Box>
@@ -484,13 +411,12 @@ const marquee = keyframes({
 })
 
 function ScrollingBackgroundText({
-  characterKey,
-  charCardConfig,
+  name,
+  isEditing,
 }: {
-  characterKey: CharacterKey
-  charCardConfig: CharCardConfigProps
+  name: string
+  isEditing: boolean
 }) {
-  const { t } = useTranslation('charNames_gen')
   return (
     <Box
       component="span"
@@ -500,7 +426,7 @@ function ScrollingBackgroundText({
         color: '#000',
         marginTop: '20px',
         fontStyle: 'italic',
-        fontSize: charCardConfig.scrollingBgSize,
+        fontSize: isEditing ? '220px' : '200px',
         lineHeight: '150px',
         whiteSpace: 'nowrap',
         textTransform: 'uppercase',
@@ -513,7 +439,7 @@ function ScrollingBackgroundText({
         '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
       }}
     >
-      {t(`${characterKey}`)}
+      {name}
     </Box>
   )
 }

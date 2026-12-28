@@ -108,14 +108,12 @@ export function CommandBarSearch({
   label,
   inputRef,
   endAdornment,
-  width = 200,
 }: {
   value: string
   onChange: (value: string) => void
   label: string
   inputRef?: Ref<HTMLInputElement>
   endAdornment?: ReactNode
-  width?: number
 }) {
   return (
     <OutlinedInput
@@ -124,7 +122,7 @@ export function CommandBarSearch({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={label}
-      sx={{ width, height: 32 }}
+      sx={{ width: 1, height: 32 }}
       slotProps={{ input: { 'aria-label': label } }}
       endAdornment={endAdornment}
       startAdornment={

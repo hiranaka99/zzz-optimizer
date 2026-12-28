@@ -89,7 +89,6 @@ export default function WengineFilter(props: FilterProps) {
           onChange={(rarity) => database.displayWengine.set({ rarity })}
           value={rarity}
           totals={wengineRarityTotals}
-          size="small"
         />
       </Stack>
       <Stack spacing={1}>

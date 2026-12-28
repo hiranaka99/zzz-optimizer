@@ -1,35 +1,28 @@
 import { DropdownButton } from '@genshin-optimizer/common/ui'
 import type { DiscRarityKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscRarityKeys } from '@genshin-optimizer/zzz/consts'
-import type { ButtonProps } from '@mui/material'
 import { MenuItem } from '@mui/material'
 import { useTranslation } from 'react-i18next'
-
-type props = ButtonProps & {
-  rarity?: DiscRarityKey
-  onRarityChange: (rarity: DiscRarityKey) => void
-  filter?: (rarity: DiscRarityKey) => boolean
-}
 
 export function DiscRarityDropdown({
   rarity,
   onRarityChange,
-  filter,
-  ...props
-}: props) {
+  disabled,
+}: {
+  rarity: DiscRarityKey
+  onRarityChange: (rarity: DiscRarityKey) => void
+  disabled: boolean
+}) {
   const { t } = useTranslation('disc')
   return (
     <DropdownButton
-      {...props}
-      title={rarity ?? t('editor.rarity')}
-      color={rarity ? 'success' : 'primary'}
+      disabled={disabled}
+      aria-label={`${t('editor.rarity')} ${rarity}`}
+      title={rarity}
+      color="success"
     >
       {allDiscRarityKeys.map((rarity) => (
-        <MenuItem
-          key={rarity}
-          disabled={filter ? !filter?.(rarity) : false}
-          onClick={() => onRarityChange(rarity)}
-        >
+        <MenuItem key={rarity} onClick={() => onRarityChange(rarity)}>
           {rarity}
         </MenuItem>
       ))}

@@ -44,8 +44,7 @@ import { wengineLevelLabel } from './wengineLevelLabel'
 
 type LiveEditorProps = {
   wengineId: string
-  footer?: boolean
-  onClose?: () => void
+  onClose: () => void
   extraButtons?: JSX.Element
 }
 type DraftEditorProps = {
@@ -56,7 +55,7 @@ type DraftEditorProps = {
 
 export function WengineEditor(props: LiveEditorProps | DraftEditorProps) {
   if ('initial' in props) return <DraftEditor {...props} />
-  return props.wengineId ? <LiveEditor {...props} /> : null
+  return <LiveEditor {...props} />
 }
 
 function LiveEditor({ wengineId, ...props }: LiveEditorProps) {
@@ -93,7 +92,6 @@ function DraftEditor({ initial, onSave, onClose }: DraftEditorProps) {
   }
   return (
     <WengineEditorBody
-      footer
       levelDraft={{
         value: levelText,
         onChange: setLevelText,
@@ -133,7 +131,6 @@ function WengineEditorBody({
   wengineDispatch,
   onMove = (location) => wengineDispatch({ location }),
   onSave,
-  footer,
   onClose,
   extraButtons,
   levelDraft,
@@ -305,15 +302,13 @@ function WengineEditorBody({
                     />
                     {extraButtons}
                   </ButtonGroup>
-                  {onClose && (
-                    <IconButton
-                      aria-label={t('editor.close')}
-                      onClick={onClose}
-                      sx={{ marginLeft: 'auto' }}
-                    >
-                      <CloseIcon />
-                    </IconButton>
-                  )}
+                  <IconButton
+                    aria-label={t('editor.close')}
+                    onClick={onClose}
+                    sx={{ marginLeft: 'auto' }}
+                  >
+                    <CloseIcon />
+                  </IconButton>
                 </Box>
                 <Box
                   sx={{
@@ -396,66 +391,64 @@ function WengineEditorBody({
             </Grid>
           )}
         </CardContent>
-        {footer && (
-          <CardContent sx={{ py: 1, flexShrink: 0 }}>
-            {onSave && id && saved.key !== key && (
-              <Typography variant="body2" sx={{ mb: 1 }}>
-                {t('editor.replace', {
-                  previous: t(`wengineNames_gen:${saved.key}`),
-                  next: t(`wengineNames_gen:${key}`),
-                })}
-              </Typography>
-            )}
-            <Grid container spacing={1} sx={{ alignItems: 'center' }}>
-              <Grid
-                sx={{
-                  flex: '1 1 200px',
-                  minWidth: 0,
-                }}
-              >
-                <LocationAutocomplete
-                  wengineId={onSave ? id : undefined}
-                  aria-label={t('editor.owner')}
-                  locKey={location}
-                  setLocKey={onMove}
-                />
-              </Grid>
-              {id && (
-                <Grid>
-                  <Button
-                    aria-label={t('editor.delete')}
-                    aria-describedby={showDeleteHint ? deleteHintId : undefined}
-                    color="error"
-                    size="small"
-                    onClick={deleteWengine}
-                    disabled={protectedCopy}
-                  >
-                    <DeleteForeverIcon />
-                  </Button>
-                </Grid>
-              )}
-              {onSave && (
-                <Box sx={{ display: 'flex', gap: 1, ml: 'auto' }}>
-                  <Button color="inherit" variant="text" onClick={onClose}>
-                    {t('editor.cancel')}
-                  </Button>
-                  <Button onClick={onSave} disabled={!!levelDraft?.error}>
-                    {id ? t('editor.save') : t('addWengine')}
-                  </Button>
-                </Box>
-              )}
+        <CardContent sx={{ py: 1, flexShrink: 0 }}>
+          {onSave && id && saved.key !== key && (
+            <Typography variant="body2" sx={{ mb: 1 }}>
+              {t('editor.replace', {
+                previous: t(`wengineNames_gen:${saved.key}`),
+                next: t(`wengineNames_gen:${key}`),
+              })}
+            </Typography>
+          )}
+          <Grid container spacing={1} sx={{ alignItems: 'center' }}>
+            <Grid
+              sx={{
+                flex: '1 1 200px',
+                minWidth: 0,
+              }}
+            >
+              <LocationAutocomplete
+                wengineId={onSave ? id : undefined}
+                aria-label={t('editor.owner')}
+                locKey={location}
+                setLocKey={onMove}
+              />
             </Grid>
-            {showDeleteHint && (
-              <Typography id={deleteHintId} variant="body2" sx={{ mt: 1 }}>
-                {saved.lock && saved.location
-                  ? t('editor.deleteLockedEquipped')
-                  : saved.lock
-                    ? t('editor.deleteLocked')
-                    : t('editor.deleteEquipped')}
-              </Typography>
+            {id && (
+              <Grid>
+                <Button
+                  aria-label={t('editor.delete')}
+                  aria-describedby={showDeleteHint ? deleteHintId : undefined}
+                  color="error"
+                  size="small"
+                  onClick={deleteWengine}
+                  disabled={protectedCopy}
+                >
+                  <DeleteForeverIcon />
+                </Button>
+              </Grid>
             )}
-          </CardContent>
-        )}
+            {onSave && (
+              <Box sx={{ display: 'flex', gap: 1, ml: 'auto' }}>
+                <Button color="inherit" variant="text" onClick={onClose}>
+                  {t('editor.cancel')}
+                </Button>
+                <Button onClick={onSave} disabled={!!levelDraft?.error}>
+                  {id ? t('editor.save') : t('addWengine')}
+                </Button>
+              </Box>
+            )}
+          </Grid>
+          {showDeleteHint && (
+            <Typography id={deleteHintId} variant="body2" sx={{ mt: 1 }}>
+              {saved.lock && saved.location
+                ? t('editor.deleteLockedEquipped')
+                : saved.lock
+                  ? t('editor.deleteLocked')
+                  : t('editor.deleteEquipped')}
+            </Typography>
+          )}
+        </CardContent>
         <GearMoveOutlet />
       </CardThemed>
     </ModalWrapper>

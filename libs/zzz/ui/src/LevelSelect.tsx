@@ -9,7 +9,6 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import SwapVertIcon from '@mui/icons-material/SwapVert'
 import { Box, Button, InputAdornment, MenuItem, TextField } from '@mui/material'
-import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export function levelSelection(value: number) {
@@ -31,32 +30,26 @@ export function LevelSelect({
   milestone,
   setBoth,
   draft,
-  disabled = false,
-  warning = false,
   focusMenu = false,
 }: {
   level: number
   milestone: MilestoneKey
   setBoth: (action: { level?: number; milestone?: MilestoneKey }) => void
   draft?: LevelDraft
-  disabled?: boolean
-  warning?: boolean
   focusMenu?: boolean
 }) {
   const { t } = useTranslation('ui')
-  const setAscension = useCallback(() => {
-    const lowerAscension = milestoneMaxLevel.findIndex(
-      (ascenML) => level !== 60 && level === ascenML
-    ) as MilestoneKey
-    if (milestone === lowerAscension)
-      setBoth({ level, milestone: (milestone + 1) as MilestoneKey })
-    else setBoth({ level, milestone: lowerAscension })
-  }, [setBoth, milestone, level])
-  const canChangeCap = !disabled && !draft?.error && ambiguousLevel(level)
+  function setAscension() {
+    const lower = levelSelection(level).milestone
+    setBoth({
+      level,
+      milestone: milestone === lower ? ((lower + 1) as MilestoneKey) : lower,
+    })
+  }
+  const canChangeCap = !draft?.error && ambiguousLevel(level)
   const cap = milestoneMaxLevel[milestone]
   const field = {
     variant: 'filled',
-    disabled,
     type: 'number',
     slotProps: {
       htmlInput: {
@@ -78,7 +71,6 @@ export function LevelSelect({
               }
               endIcon={draft && canChangeCap ? <SwapVertIcon /> : undefined}
               onClick={setAscension}
-              color={warning ? 'warning' : undefined}
             >
               <strong>/ {cap}</strong>
             </Button>
@@ -86,8 +78,6 @@ export function LevelSelect({
         ),
       },
     },
-    color: warning ? 'warning' : undefined,
-    focused: warning ? true : undefined,
     sx: {
       height: draft ? 'auto' : '100%',
       mr: '4px',
@@ -127,8 +117,6 @@ export function LevelSelect({
         focusMenu={focusMenu}
         title={t('selectlevel')}
         sx={{ borderRadius: '4px', width: '100px', flexGrow: 1 }}
-        disabled={disabled}
-        color={warning ? 'warning' : undefined}
       >
         {milestoneLevels.map(([lv, as]) => {
           const selected = !draft?.error && lv === level && as === milestone

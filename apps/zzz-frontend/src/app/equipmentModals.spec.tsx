@@ -31,7 +31,7 @@ it('skips inventory reads and agent filtering while equipment modals are closed'
       <>
         <CharacterSingleSelectionModal {...closed} characterFilter={filter} />
         <WengineSelectionModal {...closed} />
-        <WengineEditor wengineId="" />
+        <WengineEditor wengineId="" onClose={vi.fn()} />
         <DiscSwapModal {...swap} disc={undefined} slotKey="1" />
         <WengineSwapModal {...swap} wengineId="" wengineTypeKey="attack" />
       </>

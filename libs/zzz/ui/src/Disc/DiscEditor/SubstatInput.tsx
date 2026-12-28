@@ -22,7 +22,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { useId, useMemo, useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatDisplay } from '../../Character'
 
@@ -39,17 +39,12 @@ export default function SubstatInput({
 }) {
   const { t } = useTranslation('disc')
   const labelId = useId()
-  const { mainStatKey = '' } = disc ?? {}
-  const { key, upgrades = 0 } = disc?.substats?.[index] ?? {}
-  const isEnabled =
-    index === 0 || disc?.substats?.[index - 1]?.key !== undefined
+  const { mainStatKey = '' } = disc
+  const { key, upgrades = 0 } = disc.substats?.[index] ?? {}
+  const isEnabled = index === 0 || disc.substats?.[index - 1]?.key !== undefined
 
-  const marks = useMemo(
-    () =>
-      range(1, discSubstatRollData[rarity].numUpgrades + 1).map((i) => ({
-        value: i,
-      })),
-    [rarity]
+  const marks = range(1, discSubstatRollData[rarity].numUpgrades + 1).map(
+    (value) => ({ value })
   )
   return (
     <Stack
@@ -73,7 +68,7 @@ export default function SubstatInput({
             t('editor.substat.substatFormat', { value: index + 1 })
           )
         }
-        disabled={!disc?.mainStatKey || !isEnabled}
+        disabled={!mainStatKey || !isEnabled}
         color={key ? 'success' : 'primary'}
         sx={{
           width: '13em',
@@ -146,13 +141,12 @@ export default function SubstatInput({
           }}
           disabled={!key}
           valueLabelFormat={(v) =>
-            `${
-              key &&
-              valueString(
-                v * getDiscSubStatBaseVal(key, rarity),
-                getUnitStr(key)
-              )
-            }`
+            key
+              ? valueString(
+                  v * getDiscSubStatBaseVal(key, rarity),
+                  getUnitStr(key)
+                )
+              : ''
           }
         />
       </CardThemed>
@@ -184,18 +178,17 @@ function SliderWrapper({
   value,
   setValue,
   marks,
-  disabled = false,
+  disabled,
   valueLabelFormat,
 }: {
   labelId: string
-  key: number // remount when value changes
   value: number
   setValue: (v: number) => void
   marks: Array<{ value: number }>
   disabled: boolean
   valueLabelFormat: SliderProps['valueLabelFormat']
 }) {
-  const [innerValue, setinnerValue] = useState(value)
+  const [innerValue, setInnerValue] = useState(value)
   return (
     <Slider
       aria-labelledby={labelId}
@@ -205,7 +198,7 @@ function SliderWrapper({
       marks={marks}
       min={marks[0]?.value ?? 0}
       max={marks[marks.length - 1]?.value ?? 0}
-      onChange={(_e, v) => setinnerValue(v as number)}
+      onChange={(_e, v) => setInnerValue(v as number)}
       onChangeCommitted={(_e, v) => setValue(v as number)}
       valueLabelDisplay="auto"
       valueLabelFormat={valueLabelFormat}

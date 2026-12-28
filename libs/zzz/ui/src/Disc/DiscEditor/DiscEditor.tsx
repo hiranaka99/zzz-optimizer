@@ -80,11 +80,11 @@ function handleSubstats(
 ): ISubstat[] {
   const substats = [...(disc.substats || [])]
   if (substat) {
-    const oldIndex = substat?.key
+    const oldIndex = substat.key
       ? substats.findIndex((current) => current.key === substat.key)
       : -1
     if (oldIndex === -1 || oldIndex === index) substats[index] = substat
-    // Already in used, swap the items instead
+    // Swap an existing substat into the selected slot.
     else
       [substats[index], substats[oldIndex]] = [
         substats[oldIndex],
@@ -109,10 +109,7 @@ function reducer(
     delete disc.setKey
     return { disc }
   }
-  if (!action || Object.keys(action).length === 0)
-    return {
-      disc: {} as Partial<ICachedDisc>,
-    }
+  if (Object.keys(action).length === 0) return { disc: {} }
   const disc = { ...state.disc, ...action }
   // The inventory parser supplies fallback keys. Wait for explicit choices
   // before validating a manually entered disc.
@@ -229,63 +226,56 @@ export function DiscEditorBody({
 
   const isValid = !errors?.length
 
-  const clearEditor = useCallback(() => {
+  function clearEditor() {
     cancelEdit?.()
     setDisc({})
     clearScannedData()
-  }, [cancelEdit, clearScannedData, setDisc])
-  const addDisc = useCallback(
-    (discToAdd: IDisc) => {
-      const result = saveDisc(undefined, discToAdd)
-      if (result === 'failed') return false
-      if (result === 'saved') pushSnackbar('added')
-      clearEditor()
-      return true
-    },
-    [saveDisc, pushSnackbar, clearEditor]
-  )
+  }
 
-  const updateDisc = useCallback(
-    (
-      id: string,
-      discToUpdate: Partial<ICachedDisc>,
-      kind: DiscEditorSnackbarKind = 'updated'
-    ) => {
-      const result = saveDisc(id, discToUpdate)
-      if (result === 'failed') return false
-      if (result === 'saved') pushSnackbar(kind)
-      clearEditor()
-      return true
-    },
-    [saveDisc, pushSnackbar, clearEditor]
-  )
-  const removeDisc = useCallback(
-    (id: string) => {
-      // The editor may have unsaved lock or owner changes. Confirm the
-      // actual saved copy, including when a scan matched a duplicate.
-      const saved = database.discs.get(id)
-      if (!saved) return
-      const prompt = t('editor.confirmDelete', {
-        set: t(`discNames_gen:${saved.setKey}`),
-        slot: saved.slotKey,
-        location: saved.location
-          ? t('editor.equippedBy', {
-              owner: t(`charNames_gen:${saved.location}`),
-            })
-          : t('editor.inInventory'),
-      })
-      if (
-        !window.confirm(
-          saved.lock ? t('editor.lockedWarning') + prompt : prompt
-        )
-      )
-        return
-      database.discs.remove(id)
-      pushSnackbar('removed')
-      clearEditor()
-    },
-    [database.discs, clearEditor, pushSnackbar, t]
-  )
+  function finishSave(
+    result: ReturnType<typeof saveDisc>,
+    kind: DiscEditorSnackbarKind
+  ) {
+    if (result === 'failed') return false
+    if (result === 'saved') pushSnackbar(kind)
+    clearEditor()
+    return true
+  }
+
+  function addDisc(disc: IDisc) {
+    return finishSave(saveDisc(undefined, disc), 'added')
+  }
+
+  function updateDisc(
+    id: string,
+    changes: Partial<IDisc>,
+    kind: DiscEditorSnackbarKind = 'updated'
+  ) {
+    return finishSave(saveDisc(id, changes), kind)
+  }
+
+  function removeDisc(id: string) {
+    // The editor may have unsaved lock or owner changes. Confirm the
+    // actual saved copy, including when a scan matched a duplicate.
+    const saved = database.discs.get(id)
+    if (!saved) return
+    const prompt = t('editor.confirmDelete', {
+      set: t(`discNames_gen:${saved.setKey}`),
+      slot: saved.slotKey,
+      location: saved.location
+        ? t('editor.equippedBy', {
+            owner: t(`charNames_gen:${saved.location}`),
+          })
+        : t('editor.inInventory'),
+    })
+    if (
+      !window.confirm(saved.lock ? t('editor.lockedWarning') + prompt : prompt)
+    )
+      return
+    database.discs.remove(id)
+    pushSnackbar('removed')
+    clearEditor()
+  }
 
   // An unrecognized screenshot or set leaves no validation errors, but no disc
   // to save either. Stopping the capture clears the scan and keeps its values.
@@ -366,24 +356,19 @@ export function DiscEditorBody({
     return () => window.removeEventListener('pagehide', stopScanning)
   }, [allowUpload, warmOcr, stopScanning])
 
-  const startCapture = useCallback(async () => {
+  async function startCapture() {
     warnedOnArrivalRef.current = false
     warmOcr()
     await startGameCapture()
-  }, [startGameCapture, warmOcr])
+  }
 
-  const setSubstat = useCallback(
-    (index: number, substat?: ISubstat) => {
-      const substats = handleSubstats(index, substat, disc)
-
-      setDisc({ substats })
-    },
-    [disc, setDisc]
-  )
+  function setSubstat(index: number, substat?: ISubstat) {
+    setDisc({ substats: handleSubstats(index, substat, disc) })
+  }
 
   const theme = useTheme()
   const grmd = useMediaQuery(theme.breakpoints.up('md'))
-  const removeId = disc?.id || prev?.id
+  const removeId = disc.id || prev?.id
   const texts = scannedData?.texts
   const canClearDisc = () =>
     scannedData
@@ -396,14 +381,10 @@ export function DiscEditorBody({
     clearEditor()
   }
 
-  const onUpload = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => {
-      if (!e.target) return
-      uploadFiles(e.target.files)
-      e.target.value = '' // reset the value so the same file can be uploaded again...
-    },
-    [uploadFiles]
-  )
+  function onUpload(event: ChangeEvent<HTMLInputElement>) {
+    uploadFiles(event.currentTarget.files)
+    event.currentTarget.value = '' // Allow the same file to be uploaded again.
+  }
 
   useEffect(() => {
     upload.current = uploadFiles
@@ -520,7 +501,6 @@ export function DiscEditorBody({
                   disabled={
                     !!disc.id && !!disc.setKey && !scannedData?.setMissing
                   }
-                  size="small"
                   discSetKey={disc.setKey ?? ''}
                   setDiscSetKey={(key) =>
                     setDisc(
@@ -528,11 +508,6 @@ export function DiscEditorBody({
                         ? { setKey: key, ...(slotKey && { slotKey }) }
                         : 'clearSet'
                     )
-                  }
-                  label={
-                    disc.setKey
-                      ? t('autocompleteLabels.set')
-                      : t('editor.chooseSet')
                   }
                 />
                 <Box
@@ -587,7 +562,6 @@ export function DiscEditorBody({
                   <>
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                       <DiscRarityDropdown
-                        aria-label={`${t('editor.rarity')} ${rarity}`}
                         rarity={rarity}
                         onRarityChange={(rarity) => setDisc({ rarity })}
                         disabled={!!disc.id}

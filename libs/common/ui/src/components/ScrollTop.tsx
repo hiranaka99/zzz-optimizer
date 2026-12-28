@@ -1,6 +1,8 @@
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import { Box, Fab, useScrollTrigger, Zoom } from '@mui/material'
 
+export const scrollTopAnchorId = 'back-to-top-anchor'
+
 export function ScrollTop() {
   const trigger = useScrollTrigger({
     target: window,
@@ -8,17 +10,13 @@ export function ScrollTop() {
     threshold: 100,
   })
 
-  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    const anchor = (
-      (event.target as HTMLDivElement).ownerDocument || document
-    ).querySelector('#back-to-top-anchor')
-
-    if (anchor) {
-      anchor.scrollIntoView({
+  function handleClick(event: React.MouseEvent<HTMLDivElement>) {
+    event.currentTarget.ownerDocument
+      .getElementById(scrollTopAnchorId)
+      ?.scrollIntoView({
         behavior: 'smooth',
         block: 'center',
       })
-    }
   }
 
   return (

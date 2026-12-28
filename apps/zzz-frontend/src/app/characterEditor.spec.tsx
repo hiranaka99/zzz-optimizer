@@ -1,5 +1,9 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import {
+  allDiscSlotKeys,
+  coreByLevel,
+  skillByLevel,
+} from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { LiveImportProvider } from '@genshin-optimizer/zzz/db-ui'
 import PageCharacter from '@genshin-optimizer/zzz/page-characters'
@@ -41,9 +45,18 @@ it('saves skill changes locally before Done and retains them on reopening', asyn
   ).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Basic Lv. 1' }))
   const next = await screen.findByRole('menuitem', { name: 'Basic Lv. 2' })
+  const { level } = database.chars.get('Soldier0Anby')!
+  expect(screen.getAllByRole('menuitem')).toHaveLength(skillByLevel(level))
   expect(document.activeElement).toBe(next)
   fireEvent.click(next)
-  expect(new ZzzDatabase(1, storage).chars.get('Soldier0Anby')?.basic).toBe(2)
+  fireEvent.click(skills.getByRole('button', { name: 'Core Lv. 6' }))
+  const firstCore = await screen.findByRole('menuitem', { name: 'Core Lv. 0' })
+  expect(screen.getAllByRole('menuitem')).toHaveLength(coreByLevel(level) + 1)
+  fireEvent.click(firstCore)
+  expect(new ZzzDatabase(1, storage).chars.get('Soldier0Anby')).toMatchObject({
+    basic: 2,
+    core: 0,
+  })
   fireEvent.click(screen.getByRole('button', { name: 'Done' }))
   expect(screen.queryByRole('button', { name: 'Delete Character' })).toBeNull()
   view.unmount()

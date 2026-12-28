@@ -435,7 +435,6 @@ export default function PageWengine() {
       >
         <Box sx={{ flex: compact ? '1 1 160px' : '0 1 200px', minWidth: 0 }}>
           <CommandBarSearch
-            width={1}
             value={searchTerm}
             onChange={setSearchTerm}
             label={t('wengineName')}

@@ -150,7 +150,6 @@ function WengineSwapModalBody({
         {editWengineId && (
           <WengineEditor
             wengineId={editWengineId}
-            footer
             onClose={() => setEditWengineId('')}
           />
         )}

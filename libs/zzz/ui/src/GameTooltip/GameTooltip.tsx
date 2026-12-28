@@ -255,7 +255,7 @@ export function GameTooltipHeader({
   title,
   meta,
 }: {
-  icon?: string
+  icon: string
   title: ReactNode
   meta?: ReactNode
 }) {

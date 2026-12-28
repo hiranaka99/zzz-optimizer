@@ -1,7 +1,6 @@
 import {
   GeneralAutocomplete,
   GeneralAutocompleteMulti,
-  type GeneralAutocompleteProps,
   ImgIcon,
 } from '@genshin-optimizer/common/ui'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
@@ -31,20 +30,15 @@ function wrapOptionContent(key: DiscSetKey | '', content: ReactNode) {
   )
 }
 
-type DiscSetAutocompleteProps = Omit<
-  GeneralAutocompleteProps<DiscSetKey | ''>,
-  'options' | 'valueKey' | 'onChange' | 'toImg' | 'wrapOptionContent'
-> & {
-  discSetKey: DiscSetKey | ''
-  setDiscSetKey: (key: DiscSetKey | '') => void
-}
-
 export function DiscSetAutocomplete({
   discSetKey,
   setDiscSetKey,
-  label,
-  ...props
-}: DiscSetAutocompleteProps) {
+  disabled,
+}: {
+  discSetKey: DiscSetKey | ''
+  setDiscSetKey: (key: DiscSetKey | '') => void
+  disabled: boolean
+}) {
   const { t } = useTranslation('disc')
   const options = useDiscSetOptions()
   return (
@@ -56,8 +50,9 @@ export function DiscSetAutocomplete({
         key ? <ImgIcon src={discDefIcon(key)} size={1.5} /> : undefined
       }
       wrapOptionContent={wrapOptionContent}
-      label={label || t('autocompleteLabels.set')}
-      {...props}
+      label={discSetKey ? t('autocompleteLabels.set') : t('editor.chooseSet')}
+      size="small"
+      disabled={disabled}
     />
   )
 }

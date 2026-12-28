@@ -10,12 +10,10 @@ import { CountBadge } from '../Components/CommandBar'
 export function FilterPopoverButton({
   label,
   activeCount = 0,
-  width = 380,
   children,
 }: {
   label: ReactNode
   activeCount?: number
-  width?: number
   children: ReactNode
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
@@ -48,7 +46,7 @@ export function FilterPopoverButton({
             sx: {
               mt: 0.5,
               p: 1.5,
-              width,
+              width: 380,
               maxWidth: 'calc(100vw - 16px)',
               bgcolor: 'contentNormal.main',
               backgroundImage: 'none',

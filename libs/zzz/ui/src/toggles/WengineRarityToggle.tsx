@@ -6,9 +6,9 @@ import { allWengineRarityKeys } from '@genshin-optimizer/zzz/consts'
 import { Box, Chip, ToggleButton, useMediaQuery, useTheme } from '@mui/material'
 import type { ReactNode } from 'react'
 
-type WengineRarityToggleProps = Omit<
+type WengineRarityToggleProps = Pick<
   SolidToggleButtonGroupProps,
-  'onChange' | 'value'
+  'sx' | 'fullWidth'
 > & {
   onChange: (value: WengineRarityKey[]) => void
   value: WengineRarityKey[]
@@ -24,7 +24,7 @@ export function WengineRarityToggle({
   const theme = useTheme()
   const xs = !useMediaQuery(theme.breakpoints.up('sm'))
   return (
-    <SolidToggleButtonGroup exclusive value={value} {...props}>
+    <SolidToggleButtonGroup size="small" value={value} {...props}>
       {allWengineRarityKeys.map((wrk) => (
         <ToggleButton
           key={wrk}

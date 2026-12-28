@@ -258,7 +258,7 @@ describe('App', () => {
         <ThemeProvider theme={theme}>
           <DatabaseContext.Provider value={testDatabaseContext(database)}>
             <MemoryRouter initialEntries={['/settings']}>
-              <Header anchor="header" />
+              <Header />
             </MemoryRouter>
           </DatabaseContext.Provider>
         </ThemeProvider>

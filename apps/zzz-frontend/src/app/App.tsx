@@ -181,7 +181,7 @@ function Content() {
         position: 'relative',
       }}
     >
-      <Header anchor="back-to-top-anchor" />
+      <Header />
       <Box
         sx={{
           display: 'flex',

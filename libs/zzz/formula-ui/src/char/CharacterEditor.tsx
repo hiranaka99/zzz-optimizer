@@ -12,7 +12,6 @@ import { potential as potentials } from '@genshin-optimizer/zzz/stats/shared'
 import {
   CharacterCard,
   CharacterCompactMindscapeSelector,
-  CoreDropdown,
   EquippedGrid,
   OptimizeLink,
   SkillDropdown,
@@ -28,8 +27,7 @@ import {
   Switch,
   Typography,
 } from '@mui/material'
-import type { TypographyVariant as Variant } from '@mui/material/styles'
-import { useId, useMemo } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CharStatsDisplay } from './CharStatsDisplay'
 import { DeleteCharacterButton } from './DeleteCharacterButton'
@@ -63,16 +61,6 @@ export function CharacterEditorContent({
       </CharacterContext.Provider>
     </CardContent>
   )
-}
-
-const charCardConfig = {
-  cardWidth: '100%',
-  charImgWidth: '100%',
-  iconsSize: 1.5,
-  isEditing: true,
-  charNameWidth: '100%',
-  charNameVariant: 'h6' as Variant,
-  scrollingBgSize: '220px',
 }
 
 function KeepGearSwitch({ characterKey }: { characterKey: CharacterKey }) {
@@ -117,9 +105,7 @@ export function Content({
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
   const { key: characterKey } = character
-  const hasPotential = useMemo(() => {
-    return potentials[characterKey].length > 0
-  }, [characterKey])
+  const hasPotential = potentials[characterKey].length > 0
 
   return (
     <Box
@@ -185,11 +171,7 @@ export function Content({
               pb: 1,
             }}
           >
-            <CharacterCard
-              characterKey={characterKey}
-              imagePriority="high"
-              charCardConfig={charCardConfig}
-            />
+            <CharacterCard characterKey={characterKey} imagePriority="high" />
             <Box sx={{ px: 1 }}>
               <LevelSelect
                 focusMenu
@@ -247,7 +229,7 @@ export function Content({
               {allSkillKeys.map((sk) => (
                 <SkillDropdown key={sk} skillKey={sk} />
               ))}
-              <CoreDropdown />
+              <SkillDropdown skillKey="core" />
             </Box>
             <EquippedGrid />
           </Box>

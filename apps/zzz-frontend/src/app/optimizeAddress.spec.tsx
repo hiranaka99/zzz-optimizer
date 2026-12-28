@@ -572,12 +572,15 @@ it('keeps asking for the Agent in the address while another tab edits the databa
   expect(address()).toBe('/optimize/Billy')
 })
 
-it('hides the scroll button on phones', async () => {
+it('scrolls to the phone header and hides the button on Optimize', async () => {
   stubPhone()
   save(['Anby'], 'Anby')
   await open('/characters')
   const scroll = () => screen.queryByLabelText('scroll back to top')
-  expect(scroll()).toBeTruthy()
+  const anchor = document.getElementById('back-to-top-anchor')!
+  anchor.scrollIntoView = vi.fn()
+  fireEvent.click(scroll()!)
+  expect(anchor.scrollIntoView).toHaveBeenCalledOnce()
   cleanup()
   await open('/optimize/Anby')
   await shows('Anby')

@@ -3,7 +3,7 @@ import {
   useDataManagerSize,
 } from '@genshin-optimizer/common/database-ui'
 import { AnvilIcon } from '@genshin-optimizer/common/svgicons'
-import { Tally } from '@genshin-optimizer/common/ui'
+import { scrollTopAnchorId, Tally } from '@genshin-optimizer/common/ui'
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { agentInAddress } from '@genshin-optimizer/zzz/util'
@@ -138,10 +138,10 @@ function useHeaderHeightVar() {
   }, [])
 }
 
-export default function Header({ anchor }: { anchor: string }) {
+export default function Header() {
   return (
     <Suspense fallback={<Skeleton variant="rectangular" height={56} />}>
-      <HeaderContent anchor={anchor} />
+      <HeaderContent />
     </Suspense>
   )
 }
@@ -155,7 +155,7 @@ export const headerTabs = [
   settings,
 ] as const
 
-function HeaderContent({ anchor }: { anchor: string }) {
+function HeaderContent() {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down('md'))
 
@@ -168,15 +168,13 @@ function HeaderContent({ anchor }: { anchor: string }) {
     !currentTab || headerTabs.some(({ value }) => value === currentTab)
       ? (currentTab ?? '')
       : false
-  if (isMobile) return <MobileHeader anchor={anchor} currentTab={tab} />
-  return <DesktopHeader anchor={anchor} currentTab={tab} />
+  if (isMobile) return <MobileHeader currentTab={tab} />
+  return <DesktopHeader currentTab={tab} />
 }
 
 function DesktopHeader({
-  anchor,
   currentTab,
 }: {
-  anchor: string
   /** False for an address without a tab. */
   currentTab: string | false
 }) {
@@ -191,7 +189,7 @@ function DesktopHeader({
       position="sticky"
       sx={{ bgcolor: 'neutral900.main', top: 0 }}
       elevation={0}
-      id={anchor}
+      id={scrollTopAnchorId}
     >
       <Tabs
         value={currentTab}
@@ -283,10 +281,8 @@ function DesktopHeader({
 }
 
 function MobileHeader({
-  anchor,
   currentTab,
 }: {
-  anchor: string
   /** False for an address without a tab. */
   currentTab: string | false
 }) {
@@ -417,7 +413,7 @@ function MobileHeader({
         </Toolbar>
       </AppBar>
       {/* add a blank toolbar to keep space and provide a scroll anchor */}
-      <Toolbar id={anchor} />
+      <Toolbar id={scrollTopAnchorId} />
     </>
   )
 }

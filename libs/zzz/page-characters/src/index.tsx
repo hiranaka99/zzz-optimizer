@@ -311,7 +311,6 @@ function Roster({ requestedKey }: { requestedKey: CharacterKey | undefined }) {
             }}
           >
             <CommandBarSearch
-              width={1}
               inputRef={searchInput}
               value={searchTerm}
               onChange={setSearchTerm}
@@ -402,8 +401,7 @@ function Roster({ requestedKey }: { requestedKey: CharacterKey | undefined }) {
                     ? 'auto'
                     : undefined
               }
-              onClick={editCharacter}
-              optimizeLink
+              onEdit={editCharacter}
             />
           ))}
         </Box>

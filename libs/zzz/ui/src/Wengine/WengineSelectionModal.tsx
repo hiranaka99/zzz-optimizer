@@ -200,7 +200,6 @@ function WengineSelectionModalBody({
             onChange={setRarity}
             value={rarity}
             totals={wengineRarityTotals}
-            size="small"
           />
           <TextField
             autoFocus
