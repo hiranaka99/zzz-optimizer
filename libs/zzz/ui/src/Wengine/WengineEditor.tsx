@@ -173,8 +173,6 @@ function WengineEditorBody({
       onClose={onClose}
       containerProps={{
         maxWidth: 'md',
-        role: 'dialog',
-        'aria-modal': true,
         'aria-label': id ? t('editor.edit') : t('addWengine'),
       }}
     >

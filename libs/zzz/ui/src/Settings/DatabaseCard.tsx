@@ -48,6 +48,7 @@ export function DatabaseCard() {
   const { database, databases } = useDatabaseContext()
   // Kept above the cards, which remount when another tab swaps the slots.
   const [uploadIndex, setUploadIndex] = useState<number>()
+  const closeUpload = () => setUploadIndex(undefined)
   const edits = useRef<PendingEdits>(new Map())
   const { saving, onRestore, onDelete } = useSlotChanges(edits)
   const slotActions = (index: number) => ({
@@ -66,11 +67,12 @@ export function DatabaseCard() {
       <Divider />
       {uploadIndex !== undefined && (
         <Suspense fallback={null}>
-          <ModalWrapper open onClose={() => setUploadIndex(undefined)}>
-            <UploadCard
-              index={uploadIndex}
-              onClose={() => setUploadIndex(undefined)}
-            />
+          <ModalWrapper
+            open
+            onClose={closeUpload}
+            containerProps={{ 'aria-label': t('uploadCard.title') }}
+          >
+            <UploadCard index={uploadIndex} onClose={closeUpload} />
           </ModalWrapper>
         </Suspense>
       )}

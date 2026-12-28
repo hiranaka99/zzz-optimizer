@@ -32,8 +32,6 @@ export function BangbooPicker({
       open
       onClose={onClose}
       containerProps={{
-        role: 'dialog',
-        'aria-modal': true,
         'aria-labelledby': titleId,
         'aria-describedby': hintId,
         maxWidth: 'sm',

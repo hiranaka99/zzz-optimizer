@@ -1,4 +1,3 @@
-import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import { initialTeam } from '@genshin-optimizer/zzz/db'
 import { useTeam } from '@genshin-optimizer/zzz/db-ui'
 import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
@@ -24,23 +23,14 @@ import {
 } from '@genshin-optimizer/zzz/solver'
 import { useCharacterNames } from '@genshin-optimizer/zzz/ui/character'
 import { optimizeAddress } from '@genshin-optimizer/zzz/util'
-import CloseIcon from '@mui/icons-material/Close'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import UpgradeIcon from '@mui/icons-material/Upgrade'
-import {
-  Box,
-  Button,
-  CardContent,
-  CardHeader,
-  Divider,
-  IconButton,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { Box, Button, Stack, Typography } from '@mui/material'
 import { memo, Suspense, useId, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { DiscListModal } from './DiscListModal'
 
 /** What the selected discs would do for each Agent. Works only while open. */
 export function UpgradesModal({
@@ -50,49 +40,17 @@ export function UpgradesModal({
   discIds: readonly string[]
   onHide: () => void
 }) {
-  const { t } = useTranslation(['upgrades', 'ui'])
-  const titleId = useId()
+  const { t } = useTranslation('upgrades')
   return (
-    <ModalWrapper
-      open
-      onClose={onHide}
-      containerProps={{
-        role: 'dialog',
-        'aria-modal': true,
-        'aria-labelledby': titleId,
-      }}
-    >
-      <CardThemed>
-        <CardHeader
-          disableTypography
-          title={
-            <Typography id={titleId} component="h2" variant="h6">
-              <UpgradeIcon sx={{ verticalAlign: 'text-top', mr: 1 }} />
-              {t('title')}
-            </Typography>
-          }
-          action={
-            <IconButton
-              aria-label={t('ui:close')}
-              onClick={onHide}
-              sx={{ p: 1.25 }}
-            >
-              <CloseIcon />
-            </IconButton>
-          }
-        />
-        <Divider />
-        <CardContent sx={{ px: { xs: 1, sm: 2 } }}>
-          <Stack spacing={1}>
-            <Typography>{t('agents.intro')}</Typography>
-            <UpgradeMethod />
-            <ValidatedTeams>
-              <Results discIds={discIds} />
-            </ValidatedTeams>
-          </Stack>
-        </CardContent>
-      </CardThemed>
-    </ModalWrapper>
+    <DiscListModal title={t('title')} icon={<UpgradeIcon />} onClose={onHide}>
+      <Stack spacing={1}>
+        <Typography>{t('agents.intro')}</Typography>
+        <UpgradeMethod />
+        <ValidatedTeams>
+          <Results discIds={discIds} />
+        </ValidatedTeams>
+      </Stack>
+    </DiscListModal>
   )
 }
 

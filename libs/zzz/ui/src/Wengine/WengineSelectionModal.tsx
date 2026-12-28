@@ -166,8 +166,6 @@ function WengineSelectionModalBody({
       open={show}
       onClose={onHide}
       containerProps={{
-        role: 'dialog',
-        'aria-modal': true,
         'aria-label': t('selectWengine'),
         sx: { p: 1, justifyContent: 'flex-start' },
       }}

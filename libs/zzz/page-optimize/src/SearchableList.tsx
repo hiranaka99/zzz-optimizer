@@ -11,7 +11,7 @@ import {
   Fragment,
   type HTMLAttributes,
   type ReactNode,
-  type Ref,
+  type RefObject,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -184,22 +184,15 @@ export function SearchableList<T>({
   resetCursorKey?: unknown
   /** When this reference changes while the list is already scrolled, avoid scrolling back to the active row. */
   preserveScrollKey?: unknown
-  listRef?: Ref<HTMLDivElement>
+  listRef?: RefObject<HTMLDivElement | null>
   listSx?: SxProps<Theme>
   onChoose: (item: T, actions: ChooseActions) => void
   renderItem: (props: SearchableItemRenderProps<T>) => ReactNode
 }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
-  const list = useRef<HTMLDivElement | null>(null)
-  const setListRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      list.current = node
-      if (typeof listRef === 'function') listRef(node)
-      else if (listRef) listRef.current = node
-    },
-    [listRef]
-  )
+  const ownList = useRef<HTMLDivElement>(null)
+  const list = listRef ?? ownList
   const [cursorState, setCursorState] = useState<{
     key: string
     resetKey: unknown
@@ -234,7 +227,7 @@ export function SearchableList<T>({
     if (isPending || (arrived && list.current?.scrollTop)) return
     if (activeId)
       document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' })
-  }, [activeId, isPending, preserveScrollKey, sections])
+  }, [activeId, isPending, list, preserveScrollKey, sections])
 
   const searchField = (
     <TextField
@@ -320,7 +313,7 @@ export function SearchableList<T>({
       )}
       {status}
       <Box
-        ref={setListRef}
+        ref={list}
         id={id}
         role="listbox"
         aria-label={listLabel}

@@ -266,6 +266,17 @@ async function openCapture() {
   }
 }
 
+it('closes scan help on Escape and returns to the open disc editor', async () => {
+  await openEditor()
+  const help = button('How to scan screenshots')
+  act(() => help.focus())
+  fireEvent.click(help)
+  const dialog = screen.getByRole('dialog', { name: 'How to scan screenshots' })
+  fireEvent.keyDown(dialog, { key: 'Escape' })
+  expect(document.activeElement).toBe(help)
+  expect(screen.getByRole('dialog', { name: 'Disc Editor' })).toBeTruthy()
+})
+
 it('adds a scan without a known set only after the player chooses one', async () => {
   const database = await openEditor()
   // A set chosen before the scan is not the scanned disc's set.

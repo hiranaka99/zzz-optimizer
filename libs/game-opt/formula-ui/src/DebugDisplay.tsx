@@ -18,16 +18,9 @@ import {
   Typography,
 } from '@mui/material'
 import { Box, Stack } from '@mui/system'
-import type { SyntheticEvent } from 'react'
 import { type ReactNode, useContext, useState } from 'react'
 import type { DebugReadTarget } from './context'
-import {
-  CalcContext,
-  DebugReadContext,
-  SetDebugTargetContext,
-  TagContext,
-  useDebugReadContextValue,
-} from './context'
+import { CalcContext, SetDebugTargetContext, TagContext } from './context'
 
 export function DebugListingsDisplay({
   formulasRead,
@@ -39,69 +32,42 @@ export function DebugListingsDisplay({
   const tag = useContext(TagContext)
   const calc = useContext(CalcContext)?.withTag(tag)
 
-  const [expanded, setExpanded] = useState<string | false>(false)
-  const handleChange =
-    (panel: string) => (_event: SyntheticEvent, isExpanded: boolean) => {
-      setExpanded(isExpanded ? panel : false)
-    }
-
+  const [expanded, setExpanded] = useState<string>()
   return (
     <CardThemed bgt="dark">
       <CardContent>
-        <Accordion
-          expanded={expanded === 'formulas'}
-          onChange={handleChange('formulas')}
-          slotProps={{ transition: { unmountOnExit: true } }}
-        >
-          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            All target listings
-          </AccordionSummary>
-          <AccordionDetails>
-            <Stack>
-              {calc &&
-                expanded === 'formulas' &&
-                calc.listFormulas(formulasRead).map((read, index) => {
-                  const computed = calc.compute(read)
-                  const name = read.tag.name || read.tag.q
-                  return (
-                    <Box key={`${name}${index}`}>
-                      <Typography>
-                        {name}: {computed.val}
-                      </Typography>
-                      <DebugDetails calc={calc} read={read} />
-                    </Box>
-                  )
-                })}
-            </Stack>
-          </AccordionDetails>
-        </Accordion>
-        <Accordion
-          expanded={expanded === 'buffs'}
-          onChange={handleChange('buffs')}
-          slotProps={{ transition: { unmountOnExit: true } }}
-        >
-          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            All target buffs
-          </AccordionSummary>
-          <AccordionDetails>
-            <Stack>
-              {calc &&
-                expanded === 'buffs' &&
-                calc.listFormulas(buffsRead).map((read, index) => {
-                  const computed = calc.compute(read)
-                  const name = read.tag.name || read.tag.q
-                  return (
-                    <Box key={`${name}${index}`}>
-                      <Typography>
-                        {name}: {computed.val}
-                      </Typography>
-                      <DebugDetails calc={calc} read={read} />
-                    </Box>
-                  )
-                })}
-            </Stack>
-          </AccordionDetails>
-        </Accordion>
+        {[
+          { title: 'All target listings', listing: formulasRead },
+          { title: 'All target buffs', listing: buffsRead },
+        ].map(({ title, listing }) => (
+          <Accordion
+            key={title}
+            expanded={expanded === title}
+            onChange={(_, open) => setExpanded(open ? title : undefined)}
+            slotProps={{ transition: { unmountOnExit: true } }}
+          >
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+              {title}
+            </AccordionSummary>
+            <AccordionDetails>
+              <Stack>
+                {calc &&
+                  expanded === title &&
+                  calc.listFormulas(listing).map((read, index) => {
+                    const name = read.tag.name || read.tag.q
+                    return (
+                      <Box key={`${name}${index}`}>
+                        <Typography>
+                          {name}: {calc.compute(read).val}
+                        </Typography>
+                        <DebugDetails calc={calc} read={read} />
+                      </Box>
+                    )
+                  })}
+              </Stack>
+            </AccordionDetails>
+          </Accordion>
+        ))}
       </CardContent>
     </CardThemed>
   )
@@ -130,82 +96,75 @@ function DebugDetails({ calc, read }: { calc: Calculator; read: Read }) {
 }
 
 export function DebugReadProvider({ children }: { children: ReactNode }) {
-  const value = useDebugReadContextValue()
+  const [target, setTarget] = useState<DebugReadTarget>()
   return (
-    <DebugReadContext.Provider value={value}>
-      <DebugReadModal />
-      <SetDebugTargetContext.Provider value={value.setTarget}>
+    <>
+      {target && (
+        <DebugReadModal target={target} onClose={() => setTarget(undefined)} />
+      )}
+      <SetDebugTargetContext.Provider value={setTarget}>
         {children}
       </SetDebugTargetContext.Provider>
-    </DebugReadContext.Provider>
+    </>
   )
 }
 
-export function DebugReadModal() {
-  const { target, setTarget } = useContext(DebugReadContext)
-  const onClose = () => setTarget(undefined)
-  if (!target) return null
-  return (
-    <ModalWrapper open onClose={onClose}>
-      <DebugReadModalContent target={target} onClose={onClose} />
-    </ModalWrapper>
-  )
-}
-
-function DebugReadModalContent({
-  target,
+function DebugReadModal({
+  target: { read, tag },
   onClose,
 }: {
   target: DebugReadTarget
   onClose: () => void
 }) {
-  const { read, tag } = target
   const calculator = useContext(CalcContext)?.withTag(tag)
-  const debugCalc = calculator?.toDebug()
   const computed = calculator?.compute(read)
-  const debug = debugCalc?.compute(read)
-  const name = read.tag['name'] || read.tag['q']
-  const meta = debug?.meta
-  const jsonStr = meta && prettify(meta)
+  const formula = calculator?.toDebug().compute(read).meta
+  const title = `Debug formula for ${read.tag['name'] || read.tag['q']}`
 
   return (
-    <CardThemed bgt="dark">
-      <CardHeader
-        title={`Debug formula for ${name}`}
-        action={
-          <IconButton onClick={onClose}>
-            <CloseIcon />
-          </IconButton>
-        }
-      />
-      <CardContent>
-        <CardThemed bgt="normal">
-          <CardContent>
-            <Stack
-              sx={{
-                gap: 1,
-              }}
-            >
-              Computed value: {computed?.val}
-              <Divider />
-              <Typography variant="h6">Read</Typography>
-              <CodeBlock text={prettify(read)} />
-              <Divider />
-              <Typography variant="h6">Calculator Tag</Typography>
-              <CodeBlock text={JSON.stringify(calculator?.cache.tag)} />
-              <Divider />
-              <Typography variant="h6">Debug Tag</Typography>
-              <CodeBlock text={JSON.stringify(tag)} />
-              <Divider />
-              <Typography variant="h6">Conditionals</Typography>
-              <CodeBlock text={prettify(computed?.meta.conds)} />
-              <Divider />
-              <Typography variant="h6">Formula</Typography>
-              <CodeBlock text={jsonStr || ''} />
-            </Stack>
-          </CardContent>
-        </CardThemed>
-      </CardContent>
-    </CardThemed>
+    <ModalWrapper
+      open
+      onClose={onClose}
+      containerProps={{ 'aria-label': title }}
+    >
+      <CardThemed bgt="dark">
+        <CardHeader
+          title={title}
+          action={
+            <IconButton aria-label="Close" onClick={onClose}>
+              <CloseIcon />
+            </IconButton>
+          }
+        />
+        <CardContent>
+          <CardThemed bgt="normal">
+            <CardContent>
+              <Stack
+                sx={{
+                  gap: 1,
+                }}
+              >
+                Computed value: {computed?.val}
+                <Divider />
+                <Typography variant="h6">Read</Typography>
+                <CodeBlock text={prettify(read)} />
+                <Divider />
+                <Typography variant="h6">Calculator Tag</Typography>
+                <CodeBlock text={JSON.stringify(calculator?.cache.tag)} />
+                <Divider />
+                <Typography variant="h6">Debug Tag</Typography>
+                <CodeBlock text={JSON.stringify(tag)} />
+                <Divider />
+                <Typography variant="h6">Conditionals</Typography>
+                <CodeBlock text={prettify(computed?.meta.conds)} />
+                <Divider />
+                <Typography variant="h6">Formula</Typography>
+                <CodeBlock text={formula ? prettify(formula) : ''} />
+              </Stack>
+            </CardContent>
+          </CardThemed>
+        </CardContent>
+      </CardThemed>
+    </ModalWrapper>
   )
 }

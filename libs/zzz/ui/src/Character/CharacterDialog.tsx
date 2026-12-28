@@ -54,8 +54,6 @@ export function CharacterDialog({
       open
       onClose={onClose}
       containerProps={{
-        role: 'dialog',
-        'aria-modal': true,
         'aria-labelledby': titleId,
         sx: { minHeight: 0, height: '100dvh', p: { xs: 1 } },
       }}

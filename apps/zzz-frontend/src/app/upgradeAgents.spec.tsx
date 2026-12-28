@@ -8,7 +8,7 @@ import {
 } from '@genshin-optimizer/zzz/db'
 import PageDiscs from '@genshin-optimizer/zzz/page-discs'
 import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 import { heavyStriker } from './enemyPickerTestUtils'
@@ -267,8 +267,11 @@ it('shows the target of each row, looks up the squad and enemy, and opens Optimi
   await renderDiscs(database)
   await openCheck('2')
   await upgradesChecked(/^1 disc checked for 2 agents/)
-  expect(row('Anby, Slot 2')).toMatch(/Target Basic Attack: Turbo Volt.*DMG/)
-  expect(row('Billy, Slot 2')).toMatch(/Target .+DMG/)
+  // Target labels can still be loading when the disc checks finish.
+  await waitFor(() => {
+    expect(row('Anby, Slot 2')).toMatch(/Target Basic Attack: Turbo Volt.*DMG/)
+    expect(row('Billy, Slot 2')).toMatch(/Target [^…]+DMG/)
+  }, waitOptions)
   const lookUp = screen.getByRole('button', {
     name: 'Squad and enemy of Billy',
   })

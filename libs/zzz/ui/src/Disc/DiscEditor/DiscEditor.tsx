@@ -424,8 +424,6 @@ export function DiscEditorBody({
         disableRestoreFocus
         onClose={onCloseModal}
         containerProps={{
-          role: 'dialog',
-          'aria-modal': true,
           'aria-labelledby': titleId,
           maxWidth: showDetails || allowUpload ? 'lg' : 'sm',
           sx: { p: 1, minHeight: '100dvh' },

@@ -2,7 +2,6 @@ import {
   createTestDBStorage,
   DBLocalStorage,
 } from '@genshin-optimizer/common/database'
-import { ModalWrapper } from '@genshin-optimizer/common/ui'
 import { importZOOD, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
@@ -13,7 +12,7 @@ import {
   CharacterSingleSelectionModal,
 } from '@genshin-optimizer/zzz/ui/character'
 import { WengineSelectionModal } from '@genshin-optimizer/zzz/ui/wengine'
-import { Dialog, ThemeProvider } from '@mui/material'
+import { Dialog, Modal, ThemeProvider } from '@mui/material'
 import {
   act,
   fireEvent,
@@ -494,9 +493,9 @@ describe('App', () => {
       [
         'bare MUI modal',
         ({ children }) => (
-          <ModalWrapper open>
+          <Modal open>
             <div>{children}</div>
-          </ModalWrapper>
+          </Modal>
         ),
       ],
       ['native dialog', ({ children }) => <dialog open>{children}</dialog>],

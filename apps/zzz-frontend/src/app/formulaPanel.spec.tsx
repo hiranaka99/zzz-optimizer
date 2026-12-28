@@ -145,6 +145,20 @@ it('opens the clicked value of a row with several values', async () => {
   expect(seen.size).toBe(icons.length)
 })
 
+it('shows only the expanded debug listing', async () => {
+  dev.tools = true
+  await openAnby()
+  const listings = screen.getByRole('button', { name: 'All target listings' })
+  const buffs = screen.getByRole('button', { name: 'All target buffs' })
+  press(listings)
+  expect(screen.getAllByText(/^debug for /).length).toBeGreaterThan(0)
+  press(buffs)
+  expect(listings.getAttribute('aria-expanded')).toBe('false')
+  expect(buffs.getAttribute('aria-expanded')).toBe('true')
+  press(buffs)
+  expect(screen.queryAllByText(/^debug for /)).toHaveLength(0)
+})
+
 it('reaches the debug view from the panel only with developer tools on', async () => {
   dev.tools = true
   await openAnby()
@@ -153,7 +167,8 @@ it('reaches the debug view from the panel only with developer tools on', async (
   const debug = screen.getByRole('button', { name: 'Open debug view' })
   expect(screen.queryByText(/^Debug formula for/)).toBeNull()
   press(debug)
-  expect(screen.getByText(/^Debug formula for/)).toBeTruthy()
+  const modal = screen.getByRole('dialog', { name: /^Debug formula for/ })
+  expect(within(modal).getByRole('button', { name: 'Close' })).toBeTruthy()
 
   // Closing the debug view leads back to the panel, then to the icon.
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' })

@@ -159,8 +159,6 @@ function WengineSwapModalBody({
         open
         onClose={onClose}
         containerProps={{
-          role: 'dialog',
-          'aria-modal': true,
           'aria-label': title,
         }}
       >

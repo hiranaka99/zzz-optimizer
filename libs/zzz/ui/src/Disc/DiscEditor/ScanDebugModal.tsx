@@ -9,7 +9,11 @@ export function ScanDebugModal({ imgs }: { imgs: Record<string, string> }) {
       <Button color="warning" onClick={onOpen}>
         DEBUG
       </Button>
-      <ModalWrapper open={show} onClose={onClose}>
+      <ModalWrapper
+        open={show}
+        onClose={onClose}
+        containerProps={{ 'aria-label': 'Scan debug images' }}
+      >
         <CardThemed>
           <CardContent>
             <Stack spacing={1}>

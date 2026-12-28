@@ -27,7 +27,7 @@ export function ScanInfoModal() {
       <ModalWrapper
         open={show}
         onClose={onClose}
-        containerProps={{ maxWidth: 'sm' }}
+        containerProps={{ maxWidth: 'sm', 'aria-label': t('title') }}
       >
         <CardThemed>
           <CardHeader title={t('title')} />

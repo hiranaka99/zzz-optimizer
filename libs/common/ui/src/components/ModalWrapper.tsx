@@ -31,7 +31,12 @@ export function ModalWrapper({
       }}
       {...props}
     >
-      <ModalContainer sx={{ p: { xs: 1 } }} {...containerProps}>
+      <ModalContainer
+        role="dialog"
+        aria-modal="true"
+        sx={{ p: { xs: 1 } }}
+        {...containerProps}
+      >
         {children}
       </ModalContainer>
     </Modal>

@@ -1,13 +1,7 @@
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import type { Tag } from '@genshin-optimizer/game-opt/engine'
 import type { BaseRead } from '@genshin-optimizer/pando/engine'
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from 'react'
+import { createContext, useCallback, useContext } from 'react'
 import { TagContext } from './TagContext'
 
 export type DebugReadTarget = {
@@ -15,22 +9,9 @@ export type DebugReadTarget = {
   tag: Tag
 }
 
-export type DebugReadContextObj = {
-  target: DebugReadTarget | undefined
-  setTarget: (target: DebugReadTarget | undefined) => void
-}
-
-export const DebugReadContext = createContext<DebugReadContextObj>(
-  {} as DebugReadContextObj
-)
 export const SetDebugTargetContext = createContext<
-  DebugReadContextObj['setTarget'] | undefined
+  ((target: DebugReadTarget) => void) | undefined
 >(undefined)
-
-export function useDebugReadContextValue(): DebugReadContextObj {
-  const [target, setTarget] = useState<DebugReadTarget | undefined>()
-  return useMemo(() => ({ target, setTarget }), [target])
-}
 
 /**
  * Open the debug modal for a read. tag defaults to local `TagContext`.

@@ -10,25 +10,20 @@ import {
   useSetupOwner,
 } from '@genshin-optimizer/zzz/formula-ui'
 import AddIcon from '@mui/icons-material/Add'
-import CloseIcon from '@mui/icons-material/Close'
 import {
   Box,
   Button,
-  Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
-  IconButton,
   Skeleton,
   Stack,
   TextField,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
 import { Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { PickerDialog } from '../PickerDialog'
 import { HitRow, type RowControl } from './HitRow'
 import { TargetPicker } from './TargetPicker'
 import { useDraft } from './useDraft'
@@ -46,11 +41,9 @@ export function HitList({
   onClose: () => void
 }) {
   const { t } = useTranslation('page_optimize')
-  const fullScreen = useMediaQuery(useTheme().breakpoints.down('sm'))
   const { hits, several } = useResolvedOptTarget()
   const { issues } = useHitIssues()
   const edit = useEditHits()
-  const titleId = useId()
   const reasonId = useId()
   const [adding, setAdding] = useState(false)
   const [message, setMessage] = useState('')
@@ -115,40 +108,17 @@ export function HitList({
   }
 
   return (
-    <Dialog
+    <PickerDialog
       open={open}
-      onClose={(_, by) =>
-        adding && by === 'escapeKeyDown' ? stopAdding() : onClose()
-      }
-      aria-labelledby={titleId}
-      fullWidth
-      maxWidth="sm"
-      fullScreen={fullScreen}
-      slotProps={{
-        paper: {
-          sx: { bgcolor: 'contentNormal.main', backgroundImage: 'none' },
-        },
-        transition: {
-          onExited: () => {
-            setAdding(false)
-            setMessage('')
-          },
-        },
+      onClose={onClose}
+      title={t('hitList.title')}
+      closeLabel={t('hitList.close')}
+      onEscape={adding ? stopAdding : onClose}
+      onExited={() => {
+        setAdding(false)
+        setMessage('')
       }}
     >
-      <DialogTitle
-        id={titleId}
-        sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1 }}
-      >
-        {t('hitList.title')}
-        <IconButton
-          aria-label={t('hitList.close')}
-          onClick={onClose}
-          sx={{ ml: 'auto', mr: -1, width: 44, height: 44 }}
-        >
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
       <DialogContent sx={{ px: { xs: 1, sm: 2 }, pb: 1 }}>
         <Stack spacing={1}>
           <Typography variant="body2" color="textSecondary">
@@ -216,7 +186,7 @@ export function HitList({
       <DialogActions>
         <Button onClick={onClose}>{t('hitList.done')}</Button>
       </DialogActions>
-    </Dialog>
+    </PickerDialog>
   )
 }
 

@@ -89,9 +89,7 @@ export default function PageDiscs() {
         </Suspense>
 
         <Suspense fallback={false}>
-          {showDup && (
-            <DupModal show onHide={onHideDup} setDiscToEdit={onEdit} />
-          )}
+          {showDup && <DupModal onHide={onHideDup} setDiscToEdit={onEdit} />}
         </Suspense>
         <DiscInventory
           onAdd={onAddNew}

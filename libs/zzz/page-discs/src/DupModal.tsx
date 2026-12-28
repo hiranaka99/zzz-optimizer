@@ -1,4 +1,3 @@
-import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import {
   useDatabaseContext,
   useDisc,
@@ -12,22 +11,11 @@ import {
   useDiscMove,
 } from '@genshin-optimizer/zzz/ui/disc'
 import { InventorySurface } from '@genshin-optimizer/zzz/ui/inventory-grid'
-import CloseIcon from '@mui/icons-material/Close'
 import DifferenceIcon from '@mui/icons-material/Difference'
-import {
-  Alert,
-  Box,
-  CardContent,
-  CardHeader,
-  Divider,
-  IconButton,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { Alert, Box, Stack, Typography } from '@mui/material'
 import {
   type ComponentProps,
   useCallback,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -35,62 +23,24 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { DiscListModal } from './DiscListModal'
 
 export function DupModal({
   setDiscToEdit,
-  show,
   onHide,
 }: {
   setDiscToEdit: (id: string) => void
-  show: boolean
   onHide: () => void
 }) {
-  const { t } = useTranslation(['disc', 'ui'])
-  const titleId = useId()
+  const { t } = useTranslation('disc')
   return (
-    <ModalWrapper
-      open={show}
+    <DiscListModal
+      title={t('showDupes')}
+      icon={<DifferenceIcon />}
       onClose={onHide}
-      containerProps={{
-        role: 'dialog',
-        'aria-modal': true,
-        'aria-labelledby': titleId,
-      }}
     >
-      <CardThemed>
-        <CardHeader
-          disableTypography
-          title={
-            <Typography
-              id={titleId}
-              component="h2"
-              variant="h6"
-              sx={{
-                flexGrow: 1,
-                display: 'flex',
-                alignItems: 'center',
-              }}
-            >
-              <DifferenceIcon sx={{ verticalAlign: 'text-top', mr: 1 }} />
-              {t('showDupes')}
-            </Typography>
-          }
-          action={
-            <IconButton
-              aria-label={t('ui:close')}
-              onClick={onHide}
-              sx={{ p: 1.25 }}
-            >
-              <CloseIcon />
-            </IconButton>
-          }
-        />
-        <Divider />
-        <CardContent sx={{ px: { xs: 1, sm: 2 } }}>
-          <DupContent setDiscToEdit={setDiscToEdit} />
-        </CardContent>
-      </CardThemed>
-    </ModalWrapper>
+      <DupContent setDiscToEdit={setDiscToEdit} />
+    </DiscListModal>
   )
 }
 

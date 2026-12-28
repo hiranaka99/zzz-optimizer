@@ -82,7 +82,9 @@ it('confirms an upload without rewriting unchanged equipment or repeating its ba
   const id = db.discs.new({ ...disc, location: 'Anby' })
   const view = settings()
   fireEvent.click(screen.getAllByText('Upload')[0])
-  fireEvent.change(await screen.findByRole('textbox'), {
+  const dialog = await screen.findByRole('dialog', { name: 'Database Upload' })
+  expect(dialog.getAttribute('aria-modal')).toBe('true')
+  fireEvent.change(within(dialog).getByRole('textbox'), {
     target: {
       value: JSON.stringify({
         ...db.exportZOOD(),

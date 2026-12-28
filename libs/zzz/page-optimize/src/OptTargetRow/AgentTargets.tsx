@@ -15,22 +15,11 @@ import {
 } from '@genshin-optimizer/zzz/formula-ui/upgrades'
 import { OptimizeLink } from '@genshin-optimizer/zzz/ui/character'
 import CheckIcon from '@mui/icons-material/Check'
-import CloseIcon from '@mui/icons-material/Close'
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  Stack,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
+import { Box, Button, DialogContent, Stack, Typography } from '@mui/material'
 import { Suspense, useContext, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { focusTargetButton } from '../optimizeSections'
+import { PickerDialog } from '../PickerDialog'
 import { TargetChoiceContext, useTargetAgent } from '../targetChoice'
 
 /** Lets the player choose whose target the Agent's gear is for. */
@@ -42,10 +31,8 @@ export function AgentTargets({
   onClose: () => void
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
-  const fullScreen = useMediaQuery(useTheme().breakpoints.down('sm'))
   const { key } = useCharacterContext()!
   const { database } = useDatabaseContext()
-  const titleId = useId()
   const chosen = useRef(false)
   function choose(agent: CharacterKey) {
     chosen.current = true
@@ -53,46 +40,24 @@ export function AgentTargets({
     database.teams.setTargetAgent(key, agent === key ? undefined : agent)
   }
   return (
-    <Dialog
+    <PickerDialog
       open={open}
       onClose={onClose}
-      aria-labelledby={titleId}
-      fullWidth
-      maxWidth="sm"
-      fullScreen={fullScreen}
-      slotProps={{
-        paper: {
-          sx: { bgcolor: 'contentNormal.main', backgroundImage: 'none' },
-        },
-        transition: {
-          onExited: () => {
-            // It names the target now. What opened this can be gone.
-            if (chosen.current) focusTargetButton()
-            chosen.current = false
-          },
-        },
+      title={t('targetAgent.title')}
+      closeLabel={t('targetAgent.close')}
+      onExited={() => {
+        // It names the target now. What opened this can be gone.
+        if (chosen.current) focusTargetButton()
+        chosen.current = false
       }}
     >
-      <DialogTitle
-        id={titleId}
-        sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1 }}
-      >
-        {t('targetAgent.title')}
-        <IconButton
-          aria-label={t('targetAgent.close')}
-          onClick={onClose}
-          sx={{ ml: 'auto', mr: -1, width: 44, height: 44 }}
-        >
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
       <DialogContent sx={{ px: { xs: 1.5, sm: 3 }, pb: 2 }}>
         <Typography variant="body2" color="textSecondary">
           {t('targetAgent.help', { agent: t(`charNames_gen:${key}`) })}
         </Typography>
         <SquadTargets onChoose={choose} />
       </DialogContent>
-    </Dialog>
+    </PickerDialog>
   )
 }
 

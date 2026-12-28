@@ -1,20 +1,15 @@
 import { useEnemies } from '@genshin-optimizer/zzz/db-ui'
 import type { EnemyChoice } from '@genshin-optimizer/zzz/stats/enemies'
-import CloseIcon from '@mui/icons-material/Close'
 import {
   Button,
-  Dialog,
   DialogContent,
-  DialogTitle,
-  IconButton,
   Skeleton,
   Stack,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from '@mui/material'
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { PickerDialog } from '../PickerDialog'
 import {
   type SearchableItem,
   SearchableList,
@@ -73,8 +68,6 @@ export function EnemyPicker({
   onPick: (option: EnemyOption) => void
 }) {
   const { t } = useTranslation('page_optimize')
-  const fullScreen = useMediaQuery(useTheme().breakpoints.down('sm'))
-  const titleId = useId()
   const { sections: table, failed, retry } = useTableSections(open)
   const current = useCurrentEnemies(open)
   const sections = useMemo(
@@ -82,37 +75,13 @@ export function EnemyPicker({
     [current.sections, table]
   )
   return (
-    <Dialog
+    <PickerDialog
       open={open}
       onClose={onClose}
-      aria-labelledby={titleId}
-      fullWidth
-      maxWidth="sm"
-      fullScreen={fullScreen}
-      slotProps={{
-        paper: {
-          sx: {
-            bgcolor: 'contentNormal.main',
-            backgroundImage: 'none',
-            // Keep the height while a search shortens the list.
-            height: '100%',
-          },
-        },
-      }}
+      title={t('enemyPicker.choose')}
+      closeLabel={t('enemyPicker.close')}
+      fullHeight
     >
-      <DialogTitle
-        id={titleId}
-        sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1 }}
-      >
-        {t('enemyPicker.choose')}
-        <IconButton
-          aria-label={t('enemyPicker.close')}
-          onClick={onClose}
-          sx={{ ml: 'auto', mr: -1, width: 44, height: 44 }}
-        >
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
       <DialogContent
         sx={{
           display: 'flex',
@@ -144,7 +113,7 @@ export function EnemyPicker({
           />
         )}
       </DialogContent>
-    </Dialog>
+    </PickerDialog>
   )
 }
 

@@ -117,8 +117,6 @@ function DiscSwapModalBody({
       onClose={onClose}
       containerProps={{
         maxWidth: 'xl',
-        role: 'dialog',
-        'aria-modal': true,
         'aria-label': title,
       }}
     >

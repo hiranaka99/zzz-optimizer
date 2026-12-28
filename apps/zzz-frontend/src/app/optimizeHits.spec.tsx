@@ -180,6 +180,19 @@ it('edits counts and order, and keeps the focus on the control that was used', a
   expect(saved(database)).toEqual([['BasicAttackTurboVolt_0', 20]])
 })
 
+it('closes the entire hit list from the close button while adding a hit', async () => {
+  const { database } = setup(turboVolt)
+  await renderOptimize(database, false)
+  const list = await openList('Add hits')
+  fireEvent.click(list.getByRole('button', { name: 'Add a hit' }))
+  await list.findByRole('combobox', { name: 'Search targets' })
+  fireEvent.click(list.getByRole('button', { name: 'Close target hits' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  const reopened = await openList('Add hits')
+  expect(reopened.getByRole('button', { name: 'Add a hit' })).toBeTruthy()
+  expect(rows(reopened)).toHaveLength(1)
+})
+
 it('says why an eleventh hit, or one that isn’t DMG, can’t be added', async () => {
   const { database } = setup(...Array(9).fill(turboVolt))
   await renderOptimize(database, false)
