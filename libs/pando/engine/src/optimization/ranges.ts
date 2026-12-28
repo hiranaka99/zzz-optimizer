@@ -133,7 +133,8 @@ export class RangePlan {
     }
   }
 
-  /** Sum the peers once per slot, retaining addition order for fractional ties. */
+  /** Compute whole-group bounds, or prepare one slot for repeated candidate
+   * evaluations. Keep addition order for fractional ties. */
   prepare(slots: SlotRanges, slot = slots.length) {
     const { mins, maxs, varying, varyingReads, varyingSteps } = this
     varyingReads.length = varyingSteps.length = 0
@@ -190,10 +191,10 @@ export class RangePlan {
     }
   }
 
-  evaluate(candidate?: Record<string, number>) {
+  evaluate(candidate: Record<string, number>) {
     const { mins, maxs } = this
     for (const { index, key, min, max, suffix } of this.varyingReads) {
-      const value = candidate?.[key] ?? 0
+      const value = candidate[key] ?? 0
       let lo = min + value,
         hi = max + value
       for (const range of suffix) {
@@ -359,7 +360,6 @@ export function computeNodeRanges(
 ) {
   const plan = new RangePlan(nodes, cat, tables)
   plan.prepare(slots)
-  plan.evaluate()
   const result = new Map<AnyTagFree, Range>()
   for (const [node, i] of plan.indices)
     result.set(node, { min: plan.mins[i], max: plan.maxs[i] })

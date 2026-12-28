@@ -4,8 +4,8 @@ import { type StatFilter, StatFilterTagToTag } from '@genshin-optimizer/zzz/db'
 import { calculatorForWengines } from '@genshin-optimizer/zzz/formula'
 import { stopWhileLoading } from '@genshin-optimizer/zzz/solver/backend'
 import {
-  type CreateSolverConfigArgs,
   createOptimizeRequest,
+  type OptimizeRequestArgs,
   type TargetFrame,
 } from './config'
 import { createHitScorer } from './hitValues'
@@ -14,24 +14,14 @@ import { OptimizeRunner, type SolverOptions } from './runner.mjs'
 import { findWithSecondStat } from './secondStat'
 import { limitMinimum, limitSign } from './tolerance'
 
-export type BuildSolverArgs = Pick<
-  CreateSolverConfigArgs,
-  | 'characterKey'
-  | 'calc'
-  | 'hitFrames'
-  | 'secondStat'
-  | 'setFilter2'
-  | 'setFilter4'
-  | 'wengines'
-  | 'discsBySlot'
-  | 'numWorkers'
-  | 'numOfBuilds'
+export type BuildSolverArgs = Omit<
+  OptimizeRequestArgs,
+  'frames' | 'statFilters'
 > & {
   /** The hits whose total by their counts is the score. */
   target: readonly TargetFrame[]
   /** Every saved limit. Those switched off are ignored. */
   statFilters: StatFilter[]
-  allowRainbow: boolean
 }
 
 export type LimitCheck = {

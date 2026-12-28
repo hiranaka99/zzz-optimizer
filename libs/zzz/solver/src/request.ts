@@ -14,12 +14,13 @@ import {
   getDiscSubStatBaseVal,
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
-import type { CreateSolverConfigArgs } from './config'
+import type { OptimizeRequestArgs } from './config'
 import type { DiscStats } from './discRolls'
 import { rainbowFilter } from './filters'
 
 export type OptimizeRequest = Pick<
-  CreateSolverConfigArgs,
+  OptimizeRequestArgs,
+  | 'allowRainbow'
   | 'wengines'
   | 'discsBySlot'
   | 'setFilter2'
@@ -29,12 +30,11 @@ export type OptimizeRequest = Pick<
 > &
   Pick<SolverConfig<string>, 'nodes' | 'minimum'> & {
     ty: 'init'
-    allowRainbow: boolean
   }
 
 export function configFromRequest(
   request: OptimizeRequest,
-  setProgress: CreateSolverConfigArgs['setProgress']
+  setProgress: SolverConfig<string>['setProgress']
 ): SolverConfig<string> | null {
   const filter =
     request.allowRainbow && !request.setFilter4.length
@@ -81,7 +81,7 @@ export function wengineGroups(wengines: OptimizeRequest['wengines']) {
 
 export function candidateConfig(
   request: OptimizeRequest,
-  setProgress: CreateSolverConfigArgs['setProgress'],
+  setProgress: SolverConfig<string>['setProgress'],
   filter?: CandidateGroup<string>[]
 ): SolverConfig<string> {
   const { nodes, minimum, numWorkers, numOfBuilds } = request

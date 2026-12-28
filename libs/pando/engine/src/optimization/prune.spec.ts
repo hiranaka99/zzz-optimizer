@@ -126,7 +126,6 @@ test('a range plan reuses invariant table bounds and refreshes them when the slo
     expect([plan.mins[index], plan.maxs[index]]).toEqual([-2 + c1, 17 + c1])
   }
   plan.prepare(slots)
-  plan.evaluate()
   expect([plan.mins[index], plan.maxs[index]]).toEqual([-1, 22])
   for (const c0 of [
     { min: -1, max: 3 },
@@ -134,7 +133,6 @@ test('a range plan reuses invariant table bounds and refreshes them when the slo
     { min: Number.NaN, max: 3 },
   ]) {
     plan.prepare([{ c0 }])
-    plan.evaluate()
     expect(plan.mins[index]).toBeNaN()
     expect(plan.maxs[index]).toBeNaN()
   }
@@ -145,7 +143,6 @@ test('a range plan reuses invariant table bounds and refreshes them when the slo
   plan.evaluate({ c0: 2 })
   expect([plan.mins[index], plan.maxs[index]]).toEqual([-1, 3])
   plan.prepare([{ c0: { min: 0, max: 0 } }])
-  plan.evaluate()
   expect([plan.mins[index], plan.maxs[index]]).toEqual([4, 4])
 })
 
@@ -375,7 +372,7 @@ describe('pruning', () => {
       [{ id: 3, c1: -2 }, { id: 4 }],
     ]
     const state = new State([r0, sumfrac(1, r1)], [0, 1], slots, 'q')
-    pruneRange(state, 1)
+    pruneRange(state)
     expect(state.candidates).toEqual([[{ id: 2 }], [{ id: 4 }]])
   })
   test('a tied build survives fractional peer sums in slot order', () => {
@@ -385,7 +382,7 @@ describe('pruning', () => {
       [{ id: 4, c0: 0.3 }],
     ]
     const state = new State([r0], [0.6000000000000001], slots, 'q')
-    pruneRange(state, 1)
+    pruneRange(state)
     expect(state.candidates).toEqual([[slots[0][0]], slots[1], slots[2]])
   })
   test('splitting a simplified result reuses the final dominance analysis', () => {
@@ -416,15 +413,13 @@ describe('pruning', () => {
     expect(result.monotonicities.get('c0')).toEqual({ inc: false, dec: false })
     expect(result.candidates[0]).toEqual(candidates[0])
   })
-  test('pruneRanges', () => {
+  test('pruning drops satisfied constraints but keeps the objective', () => {
     const nodes = [sum(1, r2), r0, r1, prod(r1, r2)]
     const minimum = [Number.NEGATIVE_INFINITY, 5, 0]
     const state = new State(nodes, minimum, candidates, 'q')
     state.progress = false
-    pruneRange(state, 1)
+    pruneRange(state)
     expect(state.progress).toBe(true)
-    // Keep `nodes[0]` because it's a "required" constraint
-    // Skip `nodes[2]` because the minimum is always met
     expect(state.nodes).toEqual([nodes[0], nodes[1], nodes[3]])
     expect(state.minimum).toEqual([minimum[0], minimum[1]])
 

@@ -116,14 +116,14 @@ export function prune<I extends OP, ID>(
     state.progress = false
     if (state.infeasible()) return state.reject()
     pruneBranches(state)
-    if (!pruneRange(state, 1)) return state
+    if (!pruneRange(state)) return state
     if (!preserveArithmetic) reaffine(state, !!reuse?.keepKeys, reuse?.cache)
     pruneBottom(state, topN, ranks, cache, reuse?.preserveSlots)
   }
   if (!preserveArithmetic) state.simplify()
   if (deferCutoff) {
     state.minimum[0] = minimum[0]
-    pruneRange(state, 1)
+    pruneRange(state)
   }
   return state
 }
@@ -256,9 +256,9 @@ export function pruneBranches<ID>(state: State<OP, ID>) {
 
 /**
  * - Remove candidates that do not meet the `minimum` requirements in any builds
- * - Remove top-level nodes whose `minimum` requirements are met by every build
+ * - Drop constraints met by every build, keeping the objective at index 0
  */
-export function pruneRange<ID>(state: State<OP, ID>, numReq: number) {
+export function pruneRange<ID>(state: State<OP, ID>) {
   if (state.candidates.some((slot) => !slot.length) || state.infeasible()) {
     state.reject()
     return false
@@ -274,7 +274,7 @@ export function pruneRange<ID>(state: State<OP, ID>, numReq: number) {
   state.nodes.forEach((n, i) => {
     if (i < oldMin.length) {
       if (oldMin[i] <= nodeRanges.get(n)!.min) {
-        if (i >= numReq) return
+        if (i !== 0) return
       } else {
         active.push(n)
         limits.push(oldMin[i])

@@ -1,3 +1,4 @@
+import type { Progress } from '@genshin-optimizer/game-opt/solver'
 import {
   type CharacterKey,
   type DiscSetKey,
@@ -17,7 +18,17 @@ import {
 } from '@genshin-optimizer/zzz/formula'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { createOptimizeRequest, type OptimizeRequestArgs } from './config'
 import { type BuildSolver, createBuildSolver } from './index'
+import { configFromRequest } from './request'
+
+/** Prepare the same configuration as the TypeScript coordinator, in process. */
+export function createOptimizeConfig(
+  args: OptimizeRequestArgs,
+  setProgress: (progress: Progress) => void = () => {}
+) {
+  return configFromRequest(createOptimizeRequest(args), setProgress)
+}
 
 // TypeScript is the reference in comparison mode and the explicit opt-out.
 export const rustDefault =

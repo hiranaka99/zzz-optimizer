@@ -34,7 +34,6 @@ import {
 import * as Ellen from '@genshin-optimizer/zzz/formula/meta/char/Ellen'
 import { afterEach, beforeAll, expect, onTestFinished, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { createOptimizeConfig } from './config'
 import {
   type BuildSolver,
   type BuildSolverArgs,
@@ -43,7 +42,7 @@ import {
   LIMIT_TOLERANCE,
 } from './index'
 import type { OptimizeRequest } from './request'
-import { disc, rustDefault } from './solverTestUtils'
+import { createOptimizeConfig, disc, rustDefault } from './solverTestUtils'
 
 vi.mock('@genshin-optimizer/zzz/formula', async (original) => {
   const formula =
@@ -162,7 +161,6 @@ test('builds name their gear and keep the solver order for ties, with progress',
     createOptimizeConfig({
       ...query,
       frames: query.target,
-      setProgress: () => {},
     })!
   )
   expect(

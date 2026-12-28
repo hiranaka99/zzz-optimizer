@@ -1,5 +1,4 @@
 import type { Preset } from '@genshin-optimizer/game-opt/engine'
-import type { Progress, SolverConfig } from '@genshin-optimizer/game-opt/solver'
 import type { NumTagFree } from '@genshin-optimizer/pando/engine'
 import {
   constant,
@@ -28,12 +27,7 @@ import {
   Read,
   type Tag,
 } from '@genshin-optimizer/zzz/formula'
-import { missingDiscSlot } from './eligibility'
-import {
-  candidateConfig,
-  configFromRequest,
-  type OptimizeRequest,
-} from './request'
+import type { OptimizeRequest } from './request'
 import { limitMinimum } from './tolerance'
 
 /** One term of what a search maximizes. */
@@ -47,7 +41,7 @@ export type TargetFrame = {
   preset?: Preset
 }
 
-export type CreateSolverConfigArgs = {
+type FormulaInputs = {
   characterKey: CharacterKey
   calc: Calculator
   /** The score is the total of these, each times its multiplier. */
@@ -63,10 +57,14 @@ export type CreateSolverConfigArgs = {
   setFilter2: DiscSetKey[]
   setFilter4: DiscSetKey[]
   wengines: ICachedWengine[]
+}
+
+/** A search as it is asked for, before any of it is prepared. */
+export type OptimizeRequestArgs = FormulaInputs & {
+  allowRainbow: boolean
   discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
   numWorkers: number
   numOfBuilds: number
-  setProgress: (progress: Progress) => void
 }
 
 type DetachedSolverBase = {
@@ -97,10 +95,7 @@ export function buildDetachedSolverBase(
     wengines,
     setFilter2,
     setFilter4,
-  }: Omit<
-    CreateSolverConfigArgs,
-    'discsBySlot' | 'numWorkers' | 'numOfBuilds' | 'setProgress'
-  >,
+  }: FormulaInputs,
   grouped: boolean
 ): DetachedSolverBase {
   const calc = calculatorForCandidates(teamCalc, characterKey)
@@ -236,12 +231,6 @@ export function buildDetachedSolverBase(
   return base
 }
 
-/** A search as it is asked for, before any of it is prepared. */
-export type OptimizeRequestArgs = Omit<
-  CreateSolverConfigArgs,
-  'setProgress'
-> & { allowRainbow: boolean }
-
 // Detach while the calculator is available. The worker needs only plain data,
 // and can generate the (much larger) set of groups locally.
 export function createOptimizeRequest(
@@ -292,20 +281,4 @@ export function createSecondRequest(
     nodes: [secondNode!, scoreNode, ...nodes],
     minimum: [second, score, ...minimum],
   }
-}
-
-export function createSolverConfig(
-  args: CreateSolverConfigArgs
-): SolverConfig<string> {
-  return candidateConfig(
-    createOptimizeRequest({ ...args, allowRainbow: true }),
-    args.setProgress
-  )
-}
-
-export function createOptimizeConfig(
-  args: CreateSolverConfigArgs & { allowRainbow: boolean }
-): SolverConfig<string> | null {
-  if (!args.wengines.length || missingDiscSlot(args.discsBySlot)) return null
-  return configFromRequest(createOptimizeRequest(args), args.setProgress)
 }

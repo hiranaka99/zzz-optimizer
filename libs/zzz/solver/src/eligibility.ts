@@ -3,7 +3,6 @@ import {
   allDiscSlotKeys,
   allSpecialtyKeys,
   type CharacterKey,
-  type DiscSlotKey,
 } from '@genshin-optimizer/zzz/consts'
 import type {
   ICachedDisc,
@@ -96,7 +95,6 @@ export function getEligibleEquipment(
   }
   return {
     discsBySlot,
-    missingSlot: missingDiscSlot(discsBySlot),
     wengines: wengines.filter((wengine) =>
       filters.optWengine
         ? inWengineRange(characterKey, keepsGear, filters, wengine) &&
@@ -118,10 +116,4 @@ export function countWenginesBySpecialty(
     if (inWengineRange(characterKey, keepsGear, filters, wengine))
       counts[getWengineStat(wengine.key).type]++
   return counts
-}
-
-export function missingDiscSlot(
-  discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
-) {
-  return allDiscSlotKeys.find((slot) => !discsBySlot[slot].length)
 }

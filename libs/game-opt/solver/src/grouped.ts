@@ -89,7 +89,6 @@ export function prepareGroups<ID extends string | number>(
     'q',
     minimum,
     cfg.groupReadKeys,
-    undefined,
     cfg.setBudget
   )
   const { nodes, feasible: candidates } = global

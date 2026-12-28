@@ -42,18 +42,16 @@ export function prepareGroupedGraph<ID>(
   cat: string,
   minimum: number[],
   groupReadKeys: readonly string[] = [],
-  ranges?: SlotRanges,
   budget?: SetBudget
 ) {
   const global = new State(input, minimum, candidates, cat)
-  if (ranges) global.cndRanges = ranges
   pruneBranches(global)
   const intern = interner<NumTagFree['op']>({ preserveOrder: true })
   const nodes = simplify(global.nodes, intern)
   // Filter once over the eligible union, before expanding any partitions.
   // Retain the original ranges and roots for the workers' rounding order.
   let feasible = candidates
-  if (!ranges && minimum.length > 1) {
+  if (minimum.length > 1) {
     const filter = new State(
       nodes,
       [Number.NEGATIVE_INFINITY, ...minimum.slice(1)],
@@ -62,7 +60,7 @@ export function prepareGroupedGraph<ID>(
       global.tables
     )
     filter.cndRanges = global.cndRanges
-    pruneRange(filter, 1)
+    pruneRange(filter)
     feasible = filter.candidates
   }
 
@@ -93,7 +91,6 @@ export function prepareGroupedGraph<ID>(
       },
       upperBound(slots: SlotRanges, slack = 0) {
         plan.prepare(slots)
-        plan.evaluate()
         for (let i = 1; i < outputs.length; i++)
           if (plan.maxs[outputs[i]] < minimum[i]) return undefined
         const bound = plan.maxs[outputs[0]] + slack

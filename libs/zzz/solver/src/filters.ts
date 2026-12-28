@@ -2,7 +2,7 @@ import type { CandidateGroup } from '@genshin-optimizer/game-opt/solver'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSetKeys, allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { OptConfig } from '@genshin-optimizer/zzz/db'
-import type { CreateSolverConfigArgs } from './config'
+import type { OptimizeRequestArgs } from './config'
 
 export function rainbowFilter({
   setFilter2,
@@ -11,7 +11,7 @@ export function rainbowFilter({
   discsBySlot,
   allowRainbow = false,
 }: Pick<
-  CreateSolverConfigArgs,
+  OptimizeRequestArgs,
   'discsBySlot' | 'wengines' | 'setFilter2' | 'setFilter4'
 > & { allowRainbow?: boolean }): CandidateGroup<string>[] {
   const pairs = new Set(setFilter2.length ? setFilter2 : allDiscSetKeys)
