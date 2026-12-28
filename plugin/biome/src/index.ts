@@ -11,7 +11,7 @@ const targets = {
   lint: {
     command: 'yarn biome lint --diagnostic-level=warn {projectRoot}',
     cache: true,
-    inputs,
+    inputs: [...inputs, '{workspaceRoot}/plugin/biome/*.grit'],
   },
   format: {
     command: 'yarn biome format {projectRoot}',

@@ -1,0 +1,10 @@
+or {
+  jsx_opening_element(name=`Typography`, attributes=$props),
+  jsx_self_closing_element(name=`Typography`, attributes=$props)
+} where {
+  $props <: [..., jsx_attribute(name=`color`, value=$value), ...],
+  // Check literal branches of expressions too. Grit reads the raw source,
+  // so match both a plain dot and its JS hex and Unicode escapes.
+  $value <: contains r"[\"'`][a-zA-Z0-9_]+(?:[.]|\\x2[eE]|\\u002[eE]|\\u\{0*2[eE]\})[a-zA-Z0-9_]+[\"'`]",
+  register_diagnostic(span=$value, message="Typography does not resolve dotted palette paths in its color prop. Set color in sx instead.", severity="error")
+}
