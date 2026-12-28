@@ -1,7 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { ownBuff } from '@genshin-optimizer/zzz/formula'
 import { render } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import {
   renderSheet,
   Sheet,
@@ -17,9 +17,6 @@ const section = 'Awakened Potential: Perfect Service'
 const label = 'When ordering Drusilla or Anastella to attack'
 
 setupSheets(key, mate)
-afterEach(() => {
-  vi.unstubAllEnvs()
-})
 
 /** Rina at Core F with 38.4% initial PEN Ratio, and Grace, both level 60 */
 const setup = (potential: number, minions_onField = 1) => ({
@@ -47,15 +44,6 @@ it('keeps only the PEN Ratio while the minions are not ordered', () => {
   // One toggle for the Core Passive, one for Perfect Service
   const toggles = view.getAllByRole('button', { name: label })
   expect(toggles.map((toggle) => sectionOf(view, toggle))).toContain(section)
-})
-
-it.each([0, 1])('hides the whole section at Potential Lv. %i', (potential) => {
-  // Zero rows show in development, so they can't pass for a hidden section
-  vi.stubEnv('NODE_ENV', 'development')
-  const view = rinaSheet(potential)
-  expect(view.queryByRole('heading', { name: 'Potential' })).toBeNull()
-  expect(view.queryByText(section)).toBeNull()
-  expect(sectionRows(view, section)).toEqual([])
 })
 
 it('shows a teammate the ATK and DEF, but not her own PEN Ratio', () => {

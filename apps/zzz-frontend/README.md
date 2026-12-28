@@ -18,11 +18,13 @@ To preview the production build locally, run `nx build zzz-frontend` and then `n
 
 Run `nx e2e zzz-frontend`. It makes a production build, downloads the browser the first time and opens the site in it, under the path of the live site. To use the build in `dist/apps/zzz-frontend` as it is, add `--excludeTaskDependencies`.
 
-The test opens every page by its address and from the header and verifies its title. It checks that the first search loads the WASM module on demand and finds a build. It also covers an unknown address, the app icons, the start address and the shared link.
+The navigation test opens every page by its address and from the header and verifies its title. It checks that the first search loads the WASM module on demand and finds a build. It also covers an unknown address, the app icons, the start address and the shared link.
 
-Any missing file, failed request, uncaught error or console error fails it. The output names the page and the problem, and `dist/e2e` has a screenshot. CI runs it on every pull request, and [releases](../../RELEASING.md#deployment) are only deployed if it passes.
+Other tests restore a downloaded backup, use the keyboard in long inventories, scan example screenshots and check OCR worker shutdown. The Live Import test uses two loopback origins with empty databases and simulated WebSockets. The capture test uses a canvas stream. Neither needs a running Fetcher or access to the desktop.
 
-The test is in `e2e`:
+The shared site fixture fails on missing files, failed requests, uncaught errors and console errors. The output names the page and the problem, and `dist/e2e` has a screenshot. CI runs it on every pull request, and [releases](../../RELEASING.md#deployment) are only deployed if it passes.
+
+The tests are in `e2e`.
 
 - `site.mts` lists the pages, with the name in the browser tab and something that only each page shows. Change it when a page is added, or when the text it looks for changes.
 - `seed.mts` holds the saved data. It stays at its database version, and the app migrates it.

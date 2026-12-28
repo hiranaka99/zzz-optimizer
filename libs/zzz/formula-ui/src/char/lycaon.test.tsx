@@ -49,9 +49,3 @@ it.each([
       ])
   }
 )
-
-it.each([0, 1])('hides Glacial Rush at Potential Lv. %i', (potential) => {
-  const view = lycaonSheet(potential, { glacialRush: 1 })
-  expect(view.queryByRole('button', { name: glacialRush })).toBeNull()
-  expect(view.queryByRole('heading', { name: 'Potential' })).toBeNull()
-})

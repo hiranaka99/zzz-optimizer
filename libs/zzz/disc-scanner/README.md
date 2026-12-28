@@ -48,12 +48,20 @@ finds a set, the disc has none and the editor asks the player to choose it.
 
 ## Production checks
 
-Run from the repository root in PowerShell after installing the workspace
-dependencies.
-The scripts use an isolated Chromium profile and intercept requests for the
-production bundle, Tesseract worker, WASM core and English data locally.
-Capture uses a canvas stream of a checked-in fixture. No desktop or user data
-is shared.
+Run `nx e2e zzz-frontend` from the repository root. The [scanner tests](../../../apps/zzz-frontend/e2e/scanner.spec.mts)
+upload the editor examples, check the saved disc, and exercise queue order,
+corrupt input and fallback decoding. They verify OCR worker reuse, idle expiry
+and cancellation during the model download. A canvas stream simulates a late
+capture permission response without sharing the desktop.
+
+To check the debug toggle in a development build, upload a card and confirm
+that **DEBUG** is absent. Clear the card, enable **Capture debug images** and
+upload it again. **DEBUG** should now open the intermediate images.
+
+## Profiling
+
+The profiler uses an isolated Chromium profile and local assets. Run these
+commands in PowerShell from the repository root after installing dependencies.
 
 ```powershell
 node node_modules/playwright-core/cli.js install chromium
@@ -61,12 +69,8 @@ $env:NODE_ENV='production'
 Push-Location apps/zzz-frontend
 node ../../node_modules/vite/bin/vite.js build --outDir ../../dist/scan-candidate
 Pop-Location
-node tools/scripts/scan/check.mjs dist/scan-candidate
 node tools/scripts/scan/profile.mjs dist/scan-candidate
 ```
-
-To verify the debug toggle, build with `$env:NX_SHOW_DEV_COMPONENTS='true'`
-and add `--debug` to the check command.
 
 For a paired run, build the comparison revision with the same commands and a
 separate output directory. Pass the older build first and the candidate second
@@ -75,31 +79,21 @@ to the current script, for example
 The paired check compares editor fields, warnings and crop dimensions across
 builds.
 
-- `check.mjs` holds worker downloads open and verifies termination on queue
-  clear, editor close and pagehide before releasing the downloads. It checks ordered
-  confirmation, invalid capture pause and resume, automatic duplicate handling,
-  late permission responses, track shutdown, preview URL revocation, worker
-  shutdown and recovery from corrupt input with bitmap decoding disabled.
-  It verifies worker reuse across editor reopens and capture ticks, idle
-  expiry, active recognition cancellation, video reuse, lazy sound creation,
-  zero main-thread pixel reads on the worker path and ordered fallback after
-  worker startup failure. A cold batch must fetch the English model once,
-  from the same origin. Both scripts reject any blob worker URL.
-- `profile.mjs` runs the editor's example full screenshot (1924 × 1081), a
-  1920 × 1080 copy trimmed to exactly 16:9, the cropped card (481 × 863) and
-  the app icon as a non-disc image through upload and capture. It also
-  scans 1440p, 4K, ultrawide, enlarged card and obscured header fixtures
-  derived from those same screenshots. The script
-  compares fallback upload and capture for the full screenshot and transparent
-  icon with `OffscreenCanvas`, `VideoFrame` and `createImageBitmap` disabled.
-  Within each build it compares visible fields, OCR text, warnings, SHA-256 of decoded preview and OCR pixels,
-  crop dimensions, every word and line rectangle and the rendered overlay
-  bounds. The timed fixture is the full screenshot, with two warm-ups and
-  seven measured sessions per path. Each timed session scans twice before
-  closing. `secondBeforeOCR` and `secondPreview` measure the repeat scan after
-  clearing the current disc. Timing starts at file input change or the capture
-  tick. Before OCR includes decoding, preprocessing, worker startup and transfer
-  preparation. Peak memory samples the page's JavaScript heap and backing
-  storage during the first scan, and retained memory is measured after closing
-  the editor and forcing GC. Both leave out worker heaps, native image buffers
-  and GPU memory.
+`profile.mjs` runs the editor's example full screenshot (1924 × 1081), a
+1920 × 1080 copy trimmed to exactly 16:9, the cropped card (481 × 863) and
+the app icon as a non-disc image through upload and capture. It also
+scans 1440p, 4K, ultrawide, enlarged card and obscured header fixtures
+derived from those same screenshots. The script
+compares fallback upload and capture for the full screenshot and transparent
+icon with `OffscreenCanvas`, `VideoFrame` and `createImageBitmap` disabled.
+Within each build it compares visible fields, OCR text, warnings, SHA-256 of decoded preview and OCR pixels,
+crop dimensions, every word and line rectangle and the rendered overlay
+bounds. The timed fixture is the full screenshot, with two warm-ups and
+seven measured sessions per path. Each timed session scans twice before
+closing. `secondBeforeOCR` and `secondPreview` measure the repeat scan after
+clearing the current disc. Timing starts at file input change or the capture
+tick. Before OCR includes decoding, preprocessing, worker startup and transfer
+preparation. Peak memory samples the page's JavaScript heap and backing
+storage during the first scan, and retained memory is measured after closing
+the editor and forcing GC. Both leave out worker heaps, native image buffers
+and GPU memory.

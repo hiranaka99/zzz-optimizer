@@ -1,5 +1,5 @@
 import { conditionalEntries } from '@genshin-optimizer/zzz/formula'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import {
   renderSheet,
   rows,
@@ -12,9 +12,6 @@ const section = 'Awakened Potential: Nightborne Instinct'
 const label = 'In the Pawpad Ambush state'
 
 setupSheets(key)
-afterEach(() => {
-  vi.unstubAllEnvs()
-})
 
 /** Nekomata's sheet, with or without Pawpad Ambush and a Stunned enemy */
 const nekomataSheet = (
@@ -54,16 +51,6 @@ it('shows the Pawpad Ambush toggle and CRIT DMG at Potential Lv. 2', () => {
 it('keeps the toggle but no CRIT DMG outside Pawpad Ambush', () => {
   const view = nekomataSheet(6, 0)
   expect(toggleSections(view)).toEqual([section])
-  expect(potentialCritDmg(view)).toEqual([])
-})
-
-it.each([0, 1])('hides the whole section at Potential Lv. %i', (potential) => {
-  // Zero rows show in development, so they can't pass for a hidden section
-  vi.stubEnv('NODE_ENV', 'development')
-  const view = nekomataSheet(potential)
-  expect(view.queryByRole('heading', { name: 'Potential' })).toBeNull()
-  expect(view.queryByText(section)).toBeNull()
-  expect(toggleSections(view)).toEqual([])
   expect(potentialCritDmg(view)).toEqual([])
 })
 

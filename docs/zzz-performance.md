@@ -40,6 +40,8 @@ Run `node tools/scripts/measure-startup.mjs --check` to test the production depe
 - The grouped run toggles equipped discs ten times and cancels one search before repeating the timed searches. These initial interaction costs are single measurements. Each search goes from the Optimize click to worker readiness, the first message with nonzero completed or skipped work, and saving the five ranked results. The script checks termination on cancellation, reuse of idle workers on repeat searches, slots, set distribution, distinct builds and score order. `workers` counts workers initialized for the search and `created` counts new workers. This fixture uses the real agent formula. The separate setup benchmark uses a two-stat objective and stub workers.
 - For Settings, upload a scanner export of the same inventory, toggle both options through all four combinations, then cancel. Confirm a fresh preview, reload, swap to a second database and back, and compare the export. In an isolated test profile also download a backup, delete the fixture, restore the download and reload. Check character equipment, team frames and disc IDs throughout.
 
+The [built-site tests](../apps/zzz-frontend/README.md#testing-the-built-site) check restoring a downloaded backup into an empty slot and navigating Drive Disc and W-Engine cards by keyboard. Run `nx e2e zzz-frontend` to exercise these workflows.
+
 These measurements describe one machine. CPU contention, browser caching and the selected number of workers all affect them. Keep timing thresholds out of correctness tests.
 
 ## Comparing the Search engines

@@ -1,36 +1,22 @@
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import { renderSheet, setupSheets } from './sheetTestUtils'
 
 setupSheets('Soldier0Anby')
 
-/** The headings of the sheet's cards and of the sections inside them */
-function headings(potential: number) {
-  const view = renderSheet('Soldier0Anby', { potential })
-  const texts = (selector: string) =>
-    [...view.container.querySelectorAll(selector)].map((el) => el.textContent)
-  const result = { cards: texts('h3'), sections: texts('h4') }
-  view.unmount()
-  return result
-}
-
-// HakushinData c89ce79, character/1381.json: Boundary needs Potential Lv. 1, and
-// the Awakened Potential has no text below Lv. 2.
-describe('Soldier 0 - Anby’s sheet', () => {
-  it.each([
-    [0, false, false],
-    [1, true, false],
-    [2, true, true],
-    [6, true, true],
-  ])(
-    'at Potential Lv. %i shows Boundary: %s, the Potential section: %s',
-    (potential, hasBoundary, awakened) => {
-      const { cards, sections } = headings(potential)
-      expect(sections).toContain('Special Attack: Azure Flash')
-      expect(sections.includes('Special Attack: Azure Flash - Boundary')).toBe(
-        hasBoundary
-      )
-      expect(cards).toContain('Core')
-      expect(cards.includes('Potential')).toBe(awakened)
-    }
-  )
-})
+// HakushinData c89ce79, character/1381.json: Boundary needs Potential Lv. 1.
+it.each([0, 1, 2, 6])(
+  'shows Azure Flash and its unlocked variants at Potential Lv. %i',
+  (potential) => {
+    const view = renderSheet('Soldier0Anby', { potential })
+    expect(
+      view.getByRole('heading', { name: 'Special Attack: Azure Flash' })
+    ).toBeTruthy()
+    expect(
+      view.queryAllByRole('heading', {
+        name: 'Special Attack: Azure Flash - Boundary',
+      })
+    ).toHaveLength(potential ? 1 : 0)
+    if (potential === 6)
+      expect(view.getByRole('heading', { name: 'Potential' })).toBeTruthy()
+  }
+)

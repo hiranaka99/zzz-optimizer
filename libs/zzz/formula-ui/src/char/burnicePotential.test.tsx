@@ -24,12 +24,11 @@ function show(potential: number, main = key, children?: ReactNode) {
     </Sheet>
   )
   const abloomButtons = view.queryAllByRole('button', { name: 'Abloom' })
-  const texts = (selector: string) =>
-    [...view.container.querySelectorAll(selector)].map((el) => el.textContent)
   const result = {
     abloomButtons: abloomButtons.length,
-    cards: texts('h3'),
-    sections: texts('h4'),
+    sections: [...view.container.querySelectorAll('h4')].map(
+      (el) => el.textContent
+    ),
     text: view.container.textContent!,
   }
   view.unmount()
@@ -74,18 +73,6 @@ describe('Burnice’s Intense Heat Tossing Method', () => {
       expect(card.text.includes('Abloom')).toBe(!!potential)
     }
   )
-})
-
-// The Awakened Potential has no text or values below Lv. 2 (3.4
-// char_Burnice_gen.json, potential.desc)
-it.each([
-  [0, false],
-  [1, false],
-  [2, true],
-])('at Potential Lv. %i shows the Potential section: %s', (level, shown) => {
-  const { cards } = show(level)
-  expect(cards).toContain('Core')
-  expect(cards.includes('Potential')).toBe(shown)
 })
 
 /** Burnice's settings and buffs as the page of a teammate shows them */

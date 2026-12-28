@@ -22,20 +22,10 @@ On the active database card, choose **Download pre-sync backup**. Use **Upload**
 
 # Testing Live Import across tabs
 
-Run these commands from the repository root with the workspace dependencies installed. Leave ports 4200 and 4300 free. The test serves a production build on both supported origins and redirects the test browser's ZZZ-Fetcher connection to a controlled loopback WebSocket server on a free port. It uses a fresh browser context and the [synthetic contract fixtures](../libs/zzz/db/src/lib/liveImport/examples/).
+Run `yarn nx e2e zzz-frontend` from the repository root. To run just [the Live Import test](../apps/zzz-frontend/e2e/live-import.spec.mts) against an existing production build with Chromium installed, use `yarn playwright test -c apps/zzz-frontend/e2e/playwright.config.mts live-import.spec.mts`.
 
-```powershell
-Push-Location apps/zzz-frontend
-node ../../node_modules/vite/bin/vite.js build
-Pop-Location
-npm install --prefix tmp/live-import --no-audit --no-fund ws@8.23.1
-node_modules/.bin/esbuild.cmd tools/scripts/live-import.mjs --tsconfig=tsconfig.base.json --bundle --platform=node --external:playwright-core --external:ws --external:vite --outfile=tmp/live-import/check.cjs
-$env:BROWSER_CHANNEL = 'msedge'
-node tmp/live-import/check.cjs
-```
+The test opens the build on two loopback origins with separate browser storage. Playwright intercepts the WebSocket connections and sends [synthetic contract fixtures](../libs/zzz/db/src/lib/liveImport/examples/). You can leave ZZZ-Fetcher running.
 
-For Playwright Chromium, leave `BROWSER_CHANNEL` unset and run `node node_modules/playwright-core/cli.js install chromium` before the last command.
-
-The test checks simultaneous connections, navigation, shared account links, local flags and disabled controls, then switches slots from standby. It closes the active tab and delivers an early change before the new snapshot. Downloads must show the previous inventory until the snapshot arrives. It then checks a reload, independent approval on the other site, handover when disabled, rejection of an invalid delta without inventory changes and a manual JSON upload.
+The test checks shared account links, local flags and disabled controls across two tabs. It switches slots from standby, closes the active tab and delivers an update before the new snapshot. Downloads must still show the previous inventory. It also checks handover after a reload, independent approval on the second site, rejection of an invalid update and manual upload after turning off Live Import.
 
 For the pending-dialog and backup races, run `node ../../node_modules/vitest/vitest.mjs run liveImport.spec.tsx databases.spec.ts optimizeEquip.spec.tsx` from `apps/zzz-frontend`. These checks include confirmations before the browser delivers a storage event and idle and page-exit backup writes.
