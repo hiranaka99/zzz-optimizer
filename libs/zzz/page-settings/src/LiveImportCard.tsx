@@ -152,12 +152,13 @@ function Review({
   const current =
     pending?.snapshot === snapshot && pending.database === database
   useEffect(() => () => database.liveImport.cancel(), [database, snapshot])
-  function start(choices: LiveImportChoices = {}) {
+  function start(choices: LiveImportChoices | 'auto' | 'mirror' = {}) {
     const plan = database.liveImport.preview(snapshot, choices)
     if (typeof plan === 'string') {
       cancel()
       return setError({ kind: reviewError(plan), snapshot })
     }
+    if (typeof choices === 'string') return link(plan)
     setError(undefined)
     setPending({ snapshot, database, review: plan, choices })
   }
@@ -171,18 +172,6 @@ function Review({
       cancel()
       setError({ kind: result, snapshot })
     }
-  }
-  function sync() {
-    const plan = database.liveImport.preview(
-      snapshot,
-      mirror ? 'mirror' : 'auto'
-    )
-    if (typeof plan === 'string') {
-      cancel()
-      setError({ kind: reviewError(plan), snapshot })
-      return
-    }
-    link(plan)
   }
   function errorMessage() {
     if (!error) return pending && t('liveImport.changed')
@@ -231,7 +220,10 @@ function Review({
           {t(mirror ? 'liveImport.mirrorHint' : 'liveImport.preserve')}
         </Typography>
         <Stack direction="row" spacing={1}>
-          <Button color="info" onClick={sync}>
+          <Button
+            color="info"
+            onClick={() => start(mirror ? 'mirror' : 'auto')}
+          >
             {t(mirror ? 'liveImport.linkMirror' : 'liveImport.linkAuto')}
           </Button>
           <Button color="secondary" onClick={() => start()}>

@@ -214,6 +214,38 @@ it('finds disc sets by name, also those without eligible discs', async () => {
   )
 })
 
+it('counts distinct slots and keeps active sets visible when a slot is lost', async () => {
+  const { database } = setupAnby({ levelLow: 0 })
+  // HakushinData c89ce79a, equipment/33200.json, Desc4
+  const disc = { setKey: 'KingOfTheSummit' as const, substats: [] }
+  for (const slot of ['1', '2', '3', '3'] as const)
+    addDisc(database, slot, disc)
+  await renderOptimize(database)
+  const shortcut = { name: '0 disc conditionals on' }
+  expect(screen.queryByRole('button', shortcut)).toBeNull()
+  let fourth: string
+  await act(async () => {
+    fourth = addDisc(database, '4', disc)
+  })
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', shortcut))
+  })
+  const dialog = within(
+    screen.getByRole('dialog', { name: 'Set conditionals' })
+  )
+  await act(async () => {
+    fireEvent.click(dialog.getAllByRole('button', { pressed: false })[0])
+  })
+  await act(async () => {
+    database.discs.remove(fourth)
+  })
+  expect(dialog.getByText('King of the Summit')).toBeTruthy()
+  await act(async () => {
+    fireEvent.click(dialog.getByRole('button', { name: 'Turn all off' }))
+  })
+  expect(dialog.queryByText('King of the Summit')).toBeNull()
+})
+
 it('sets the disc conditionals apart from the filters, renders only the changed card and turns all off', async () => {
   const renderCard = vi.fn()
   const { database } = await openOptimize(

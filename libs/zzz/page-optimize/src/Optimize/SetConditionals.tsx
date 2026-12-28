@@ -1,16 +1,10 @@
-import {
-  allDiscSetKeys,
-  allDiscSlotKeys,
-  type DiscSetKey,
-  type DiscSlotKey,
-} from '@genshin-optimizer/zzz/consts'
-import { defaultTeam, type ICachedDisc } from '@genshin-optimizer/zzz/db'
+import { allDiscSetKeys, type DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import { defaultTeam } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
   useTargetSetting,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import { hasConditionals } from '@genshin-optimizer/zzz/formula'
 import {
   CharCalcMockCountProvider,
   DiscSheetDisplay,
@@ -18,7 +12,7 @@ import {
   useSetupOwner,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { Box, Button, Typography } from '@mui/material'
-import { memo, type RefObject, useMemo, useRef, useState } from 'react'
+import { memo, type RefObject, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ChangesSetupOf,
@@ -28,10 +22,10 @@ import {
 
 /** Which set effects the search counts on, apart from which sets it allows. */
 export function SetConditionals({
-  discsBySlot,
+  eligible,
   opener,
 }: {
-  discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
+  eligible: ReadonlySet<DiscSetKey>
   opener: RefObject<HTMLButtonElement | null>
 }) {
   const { t } = useTranslation('page_optimize')
@@ -41,7 +35,7 @@ export function SetConditionals({
       title={t('setConditionals')}
       conditionals="disc"
     >
-      <SetSheets discsBySlot={discsBySlot} />
+      <SetSheets eligible={eligible} />
     </EquipmentFilterDialog>
   )
 }
@@ -49,11 +43,7 @@ export function SetConditionals({
 // Switching one effect leaves the other cards alone.
 const SetSheet = memo(DiscSheetDisplay)
 
-function SetSheets({
-  discsBySlot,
-}: {
-  discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
-}) {
+function SetSheets({ eligible }: { eligible: ReadonlySet<DiscSetKey> }) {
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()!
   const owner = useSetupOwner()!
@@ -63,20 +53,10 @@ function SetSheets({
   const active = conditionals.filter(isActiveFor(character.key, 'disc'))
   const [showAll, setShowAll] = useState(false)
   const help = useRef<HTMLParagraphElement>(null)
-  // Joined, so that switching an effect doesn't render the other cards again.
-  const activeSets = [...new Set(active.map(({ sheet }) => sheet))].join()
-  const sets = useMemo((): readonly DiscSetKey[] => {
-    if (showAll) return allDiscSetKeys
-    const on = new Set(activeSets.split(','))
-    return allDiscSetKeys.filter(
-      (set) =>
-        on.has(set) ||
-        (hasConditionals(set) &&
-          allDiscSlotKeys.filter((slot) =>
-            discsBySlot[slot].some(({ setKey }) => setKey === set)
-          ).length >= 4)
-    )
-  }, [showAll, activeSets, discsBySlot])
+  const activeSets = new Set(active.map(({ sheet }) => sheet))
+  const sets = showAll
+    ? allDiscSetKeys
+    : allDiscSetKeys.filter((set) => eligible.has(set) || activeSets.has(set))
   return (
     <>
       <Typography ref={help} tabIndex={-1}>

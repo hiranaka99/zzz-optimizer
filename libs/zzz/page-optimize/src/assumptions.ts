@@ -1,8 +1,10 @@
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   allDiscSetKeys,
   allDiscSlotKeys,
   type CharacterKey,
   type DiscSetKey,
+  type DiscSlotKey,
   isDiscSetKey,
   isWengineKey,
 } from '@genshin-optimizer/zzz/consts'
@@ -93,14 +95,20 @@ export function idleFourPiece(
   return set
 }
 
-/** Whether the pieces can complete a 4p set that has conditional effects. */
-export const canUseSetConditionals = (
-  discsBySlot: Record<(typeof allDiscSlotKeys)[number], ICachedDisc[]>
-) =>
-  allDiscSetKeys.some(
-    (set) =>
-      hasConditionals(set) &&
-      allDiscSlotKeys.filter((slot) =>
-        discsBySlot[slot].some(({ setKey }) => setKey === set)
-      ).length >= 4
+/** A set can complete its 4p effect only with discs in distinct slots. */
+export function countDiscSets(discsBySlot: Record<DiscSlotKey, ICachedDisc[]>) {
+  const counts = objKeyMap(allDiscSetKeys, () =>
+    objKeyMap(allDiscSlotKeys, () => 0)
   )
+  for (const slot of allDiscSlotKeys)
+    for (const { setKey } of discsBySlot[slot]) counts[setKey][slot]++
+
+  const conditionalSets = new Set(
+    allDiscSetKeys.filter(
+      (set) =>
+        hasConditionals(set) &&
+        allDiscSlotKeys.filter((slot) => counts[set][slot] > 0).length >= 4
+    )
+  )
+  return { counts, conditionalSets }
+}

@@ -1,4 +1,4 @@
-import { initialTeam } from '@genshin-optimizer/zzz/db'
+import { defaultTeam } from '@genshin-optimizer/zzz/db'
 import { useTeam } from '@genshin-optimizer/zzz/db-ui'
 import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
 import { OptTargetLabel, targetUnit } from '@genshin-optimizer/zzz/formula-ui'
@@ -266,8 +266,7 @@ const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
 
 function Basis({ agent, current }: { agent: AgentUpgrades; current: number }) {
   const { key } = agent.check
-  const saved = useTeam(key)
-  const team = useMemo(() => saved ?? initialTeam(key), [saved, key])
+  const team = useTeam(key) ?? defaultTeam(key)
   return (
     <UpgradeBasis
       target={agent.target}

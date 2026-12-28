@@ -1,16 +1,15 @@
 import { ImgIcon } from '@genshin-optimizer/common/ui'
-import { objKeyMap, toggleArr } from '@genshin-optimizer/common/util'
+import { toggleArr } from '@genshin-optimizer/common/util'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscSetKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSetKeys, allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import { Box, Button, Stack, TextField, Typography } from '@mui/material'
-import { memo, useCallback, useContext, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useContext, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EquipmentFilterToggle } from './EquipmentFilterControls'
 import { RecommendedIcon, useRecommendedDiscs } from './RecommendedDiscs'
@@ -23,9 +22,9 @@ type SetRule = (typeof rules)[number]['key']
 type ToggleSet = (rule: SetRule, key: DiscSetKey) => void
 
 export function DiscSetFilter({
-  discBySlot,
+  counts,
 }: {
-  discBySlot: Record<DiscSlotKey, ICachedDisc[]>
+  counts: Record<DiscSetKey, Record<DiscSlotKey, number>>
 }) {
   const { t } = useTranslation(['page_optimize', 'discNames_gen'])
   const { database } = useDatabaseContext()
@@ -44,18 +43,6 @@ export function DiscSetFilter({
     },
     [database, optConfigId]
   )
-  const discSetBySlot = useMemo(() => {
-    const discSetBySlot: Record<
-      DiscSetKey,
-      Record<DiscSlotKey, number>
-    > = objKeyMap(allDiscSetKeys, () => objKeyMap(allDiscSlotKeys, () => 0))
-
-    Object.values(discBySlot).forEach((discs) =>
-      discs.forEach(({ setKey, slotKey }) => discSetBySlot[setKey][slotKey]++)
-    )
-
-    return discSetBySlot
-  }, [discBySlot])
   const [showAllSets, setShowAllSets] = useState(false)
   const [search, setSearch] = useState('')
   const query = search.trim().toLowerCase()
@@ -67,7 +54,7 @@ export function DiscSetFilter({
         recommended.includes(key) ||
         setFilter2.includes(key) ||
         setFilter4.includes(key) ||
-        Object.values(discSetBySlot[key]).some((count) => count > 0)
+        Object.values(counts[key]).some((count) => count > 0)
   )
   return (
     <Stack spacing={1}>
@@ -145,7 +132,7 @@ export function DiscSetFilter({
           <SetRow
             key={key}
             setKey={key}
-            numSlot={discSetBySlot[key]}
+            numSlot={counts[key]}
             two={setFilter2.includes(key)}
             four={setFilter4.includes(key)}
             recommended={recommended.includes(key)}

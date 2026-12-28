@@ -23,6 +23,7 @@ import { Box } from '@mui/system'
 import { visuallyHidden } from '@mui/utils'
 import { memo, type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { countDiscSets } from '../assumptions'
 import { ActiveDiscFilters } from './ActiveFilters'
 import { DiscSetFilter } from './DiscSetFilter'
 import {
@@ -39,10 +40,12 @@ import {
 import { SetConditionals } from './SetConditionals'
 
 export const DiscFilter = memo(function DiscFilter({
+  discSets,
   discsBySlot,
   opener,
   conditionalsOpener,
 }: {
+  discSets: ReturnType<typeof countDiscSets>
   discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
   opener: RefObject<HTMLButtonElement | null>
   conditionalsOpener: RefObject<HTMLButtonElement | null>
@@ -112,10 +115,10 @@ export const DiscFilter = memo(function DiscFilter({
               <Typography variant="body2" color="textSecondary">
                 {t('allowRainbowDesc')}
               </Typography>
-              <DiscSetFilter discBySlot={discsBySlot} />
+              <DiscSetFilter counts={discSets.counts} />
             </EquipmentFilterDialog>
             <SetConditionals
-              discsBySlot={discsBySlot}
+              eligible={discSets.conditionalSets}
               opener={conditionalsOpener}
             />
           </Box>

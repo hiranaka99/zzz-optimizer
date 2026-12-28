@@ -70,7 +70,7 @@ import {
   useState,
 } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { activeConditionals, canUseSetConditionals } from '../assumptions'
+import { activeConditionals, countDiscSets } from '../assumptions'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetName } from '../OptTargetRow/useTargetHits'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
@@ -209,10 +209,8 @@ function OptimizeWrapper({
     () => filteredWengines.some(({ key }) => hasConditionals(key)),
     [filteredWengines]
   )
-  const setConditionals = useMemo(
-    () => canUseSetConditionals(discsBySlot),
-    [discsBySlot]
-  )
+  const discSets = useMemo(() => countDiscSets(discsBySlot), [discsBySlot])
+  const setConditionals = discSets.conditionalSets.size > 0
   const missingSlots = allDiscSlotKeys.filter(
     (slot) => !discsBySlot[slot].length
   )
@@ -302,6 +300,7 @@ function OptimizeWrapper({
                 opener={wengineFilters}
               />
               <DiscFilter
+                discSets={discSets}
                 discsBySlot={discsBySlot}
                 opener={discFilters}
                 conditionalsOpener={discConditionals}
