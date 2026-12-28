@@ -136,11 +136,10 @@ const harmonicShield = (share: number) => prod(own.initial.hp, percent(share))
 // `property(HpMax_Base)*specials(AS_ShieldRatio_Max)*(…)`, and only each gain
 // is multiplied by `1+actorProperty(Actor_CastHpShieldGetRatio)`, which is what
 // Iridescent Starsong's +15% sets in `Weapon_Ability_14166_1.json`). Every shield
-// formula multiplies its base by (1 + Shield bonus), so the base here is
-// divided by it: cap × (1 − s / (s + 1)) = cap / (1 + s).
+// formula applies the Shield bonus, so cancel it out for the cap.
 const harmonicShieldMax = prod(
   harmonicShield(dm.core.maxShield_),
-  sum(1, prod(-1, sumfrac(own.final.shield_, 1)))
+  sumfrac(1, own.final.shield_)
 )
 
 const sheet = register(

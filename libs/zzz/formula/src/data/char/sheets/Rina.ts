@@ -100,23 +100,15 @@ const sheet = register(
     'core_pen_',
     notOwnBuff.final.pen_.add(
       minions_onField.ifOn(
-        min(
-          prod(
-            cmpGE(
-              char.mindscape,
-              1,
-              within_10m.ifOn(percent(dm.m1.core_buff_), percent(1)),
-              percent(1)
-            ),
-            percent(dm.core.max_pen_)
+        prod(
+          cmpGE(
+            char.mindscape,
+            1,
+            within_10m.ifOn(percent(dm.m1.core_buff_), percent(1)),
+            percent(1)
           ),
-          prod(
-            cmpGE(
-              char.mindscape,
-              1,
-              within_10m.ifOn(percent(dm.m1.core_buff_), percent(1)),
-              percent(1)
-            ),
+          min(
+            percent(dm.core.max_pen_),
             sum(
               prod(own.final.pen_, percent(dm.core.pen_scaling)),
               percent(subscript(char.core, dm.core.pen_))

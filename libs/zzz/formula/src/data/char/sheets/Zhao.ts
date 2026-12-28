@@ -62,46 +62,46 @@ const abilityCheck = (a: NumNode | number, b?: NumNode | number) =>
     b
   )
 
+const finalVerdictFlatDmg = prod(
+  chargeTime,
+  sum(percent(0.12), prod(char.basic, percent(0.01))),
+  own.final.hp,
+  cmpGE(char.mindscape, 6, percent(dm.m6.finalVerdictChargeIncrease_), 1)
+)
 const basic_flat_dmg = ownBuff.combat.flat_dmg.addWithDmgType(
   'basic',
-  prod(
-    chargeTime,
-    sum(percent(0.12), prod(char.basic, percent(0.01))),
-    own.final.hp,
-    cmpGE(char.mindscape, 6, percent(dm.m6.finalVerdictChargeIncrease_), 1)
-  )
+  finalVerdictFlatDmg
 )
 const chain_flat_dmg = ownBuff.combat.flat_dmg.addWithDmgType(
   'chain',
-  prod(
-    chargeTime,
-    sum(percent(0.12), prod(char.basic, percent(0.01))),
-    own.final.hp,
-    cmpGE(char.mindscape, 6, percent(dm.m6.finalVerdictChargeIncrease_), 1)
-  )
+  finalVerdictFlatDmg
 )
 const assistFollowUp_flat_dmg = ownBuff.combat.flat_dmg.addWithDmgType(
   'assistFollowUp',
-  prod(
-    chargeTime,
-    sum(percent(0.12), prod(char.basic, percent(0.01))),
-    own.final.hp,
-    cmpGE(char.mindscape, 6, percent(dm.m6.finalVerdictChargeIncrease_), 1)
-  )
+  finalVerdictFlatDmg
+)
+const m4CritDmg = cmpGE(
+  char.mindscape,
+  4,
+  percent(dm.m4.ultChainBasicCrit_dmg_)
 )
 const m4_ult_crit_dmg_ = ownBuff.combat.crit_dmg_.addWithDmgType(
   'ult',
-  cmpGE(char.mindscape, 4, percent(dm.m4.ultChainBasicCrit_dmg_))
+  m4CritDmg
 )
 const m4_chain_crit_dmg_ = ownBuff.combat.crit_dmg_.addWithDmgType(
   'chain',
-  cmpGE(char.mindscape, 4, percent(dm.m4.ultChainBasicCrit_dmg_))
+  m4CritDmg
 )
 const m4_basic_crit_dmg_ = ownBuff.combat.crit_dmg_.addWithDmgType(
   'basic',
-  cmpGE(char.mindscape, 4, percent(dm.m4.ultChainBasicCrit_dmg_))
+  m4CritDmg
 )
 
+const healBase = prod(
+  own.final.hp,
+  sum(percent(0.01), prod(char.special, percent(0.0006)))
+)
 const sheet = register(
   key,
   entriesForChar(data_gen),
@@ -161,16 +161,8 @@ const sheet = register(
     )
   ),
 
-  customHeal(
-    'special_heal',
-    prod(own.final.hp, sum(percent(0.01), prod(char.special, percent(0.0006)))),
-    { team: true }
-  ),
-  customHeal(
-    'exSpecial_heal',
-    prod(own.final.hp, sum(percent(0.01), prod(char.special, percent(0.0006)))),
-    { team: true }
-  ),
+  customHeal('special_heal', healBase, { team: true }),
+  customHeal('exSpecial_heal', healBase, { team: true }),
 
   listHitBonus('basic_flat_dmg', basic_flat_dmg),
   listHitBonus('chain_flat_dmg', chain_flat_dmg),

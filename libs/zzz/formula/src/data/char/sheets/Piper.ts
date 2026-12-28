@@ -30,19 +30,17 @@ const { char } = own
 
 const { power } = allNumConditionals(key, true, 0, dm.core.stacks + 10) // extra stacks from M1
 
+const powerStacks = min(
+  power,
+  cmpGE(char.mindscape, 1, dm.core.stacks + 10, dm.core.stacks)
+)
 const m2_physical_dmg_ = ownBuff.combat.dmg_.physical.add(
   cmpGE(
     char.mindscape,
     2,
     sum(
       percent(dm.m2.physical_dmg_),
-      prod(
-        min(
-          power,
-          cmpGE(char.mindscape, 1, dm.core.stacks + 10, dm.core.stacks)
-        ),
-        percent(dm.m2.extra_physical_dmg_)
-      )
+      prod(powerStacks, percent(dm.m2.extra_physical_dmg_))
     )
   )
 )
@@ -89,10 +87,7 @@ const sheet = register(
     'core_physical_anomBuildup_',
     ownBuff.combat.anomBuildup_.physical.add(
       prod(
-        min(
-          power,
-          cmpGE(char.mindscape, 1, dm.core.stacks + 10, dm.core.stacks)
-        ),
+        powerStacks,
         percent(subscript(char.core, dm.core.physical_anomBuildup_))
       )
     )
@@ -107,14 +102,7 @@ const sheet = register(
           team.common.count.withFaction('SonsOfCalydon')
         ),
         4,
-        cmpGE(
-          min(
-            power,
-            cmpGE(char.mindscape, 1, dm.core.stacks + 10, dm.core.stacks)
-          ),
-          dm.ability.stack_threshold,
-          dm.ability.common_dmg_
-        )
+        cmpGE(powerStacks, dm.ability.stack_threshold, dm.ability.common_dmg_)
       )
     )
   ),

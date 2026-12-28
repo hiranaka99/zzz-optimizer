@@ -38,24 +38,24 @@ const { char } = own
 
 const { cheerOn } = allBoolConditionals(key)
 
+const cheerOnAtk = min(
+  600,
+  sum(
+    prod(
+      sum(percent(0.13), prod(char.special, percent(0.008))),
+      own.initial.atk
+    ),
+    40,
+    prod(char.special, 4)
+  )
+)
+// The boars inherit Lucy's ATK, so add only their extra share of Cheer On!
+// HakushinData c89ce79, character/1151.json:1688-1772.
 const core_atk = ownBuff.combat.atk.add(
   cheerOn.ifOn(
-    min(
-      prod(
-        600,
-        sum(percent(subscript(char.core, dm.core.cheer_on)), percent(-1))
-      ),
-      prod(
-        sum(
-          prod(
-            sum(percent(0.13), prod(char.special, percent(0.008))),
-            own.initial.atk
-          ),
-          40,
-          prod(char.special, 4)
-        ),
-        sum(percent(subscript(char.core, dm.core.cheer_on)), percent(-1))
-      )
+    prod(
+      cheerOnAtk,
+      sum(percent(subscript(char.core, dm.core.cheer_on)), percent(-1))
     )
   )
 )
@@ -167,21 +167,7 @@ const sheet = register(
 
   registerBuff(
     'exSpecial_atk',
-    teamBuff.combat.atk.add(
-      cheerOn.ifOn(
-        min(
-          600,
-          sum(
-            prod(
-              sum(percent(0.13), prod(char.special, percent(0.008))),
-              own.initial.atk
-            ),
-            40,
-            prod(char.special, 4)
-          )
-        )
-      )
-    )
+    teamBuff.combat.atk.add(cheerOn.ifOn(cheerOnAtk))
   ),
   listHitBonus('core_atk', core_atk),
   // What the guard boars have, for show. `boarCritMult` applies it to their hits

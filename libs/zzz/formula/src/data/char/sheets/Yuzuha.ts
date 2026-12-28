@@ -57,6 +57,22 @@ const ability_check = (node: NumNode) =>
     node
   )
 
+const excessMastery = max(
+  0,
+  sum(own.final.anomMas, -dm.ability.anomMas_threshold)
+)
+const anomalyDisorderBonus = ability_check(
+  tanuki_wish.ifOn(
+    prod(
+      min(
+        prod(excessMastery, percent(dm.ability.anomaly_disorder_dmg_)),
+        percent(dm.ability.max_anomaly_disorder_dmg_)
+      ),
+      cmpGE(char.mindscape, 1, percent(dm.m1.buffInc_), percent(1))
+    )
+  )
+)
+
 const basic_anomBuildup_ = ownBuff.combat.anomBuildup_.addWithDmgType(
   'basic',
   sum(percent(0.07), prod(char.basic, percent(0.015)))
@@ -154,56 +170,17 @@ const sheet = register(
       ability_check(
         tanuki_wish.ifOn(
           min(
-            prod(
-              max(0, sum(own.final.anomMas, -dm.ability.anomMas_threshold)),
-              percent(dm.ability.anomBuildup_)
-            ),
+            prod(excessMastery, percent(dm.ability.anomBuildup_)),
             percent(dm.ability.max_anomBuildup_)
           )
         )
       )
     )
   ),
-  registerBuff(
-    'ability_anomaly_buff_',
-    teamBuff.combat.buff_.addWithDmgType(
-      'anomaly',
-      ability_check(
-        tanuki_wish.ifOn(
-          min(
-            prod(
-              max(0, sum(own.final.anomMas, -dm.ability.anomMas_threshold)),
-              percent(dm.ability.anomaly_disorder_dmg_),
-              cmpGE(char.mindscape, 1, percent(dm.m1.buffInc_), percent(1))
-            ),
-            prod(
-              percent(dm.ability.max_anomaly_disorder_dmg_),
-              cmpGE(char.mindscape, 1, percent(dm.m1.buffInc_), percent(1))
-            )
-          )
-        )
-      )
-    )
-  ),
-  registerBuff(
-    'ability_disorder_buff_',
-    teamBuff.combat.buff_.addWithDmgType(
-      'disorder',
-      ability_check(
-        tanuki_wish.ifOn(
-          min(
-            prod(
-              max(0, sum(own.final.anomMas, -dm.ability.anomMas_threshold)),
-              percent(dm.ability.anomaly_disorder_dmg_),
-              cmpGE(char.mindscape, 1, percent(dm.m1.buffInc_), percent(1))
-            ),
-            prod(
-              percent(dm.ability.max_anomaly_disorder_dmg_),
-              cmpGE(char.mindscape, 1, percent(dm.m1.buffInc_), percent(1))
-            )
-          )
-        )
-      )
+  ...(['anomaly', 'disorder'] as const).flatMap((type) =>
+    registerBuff(
+      `ability_${type}_buff_`,
+      teamBuff.combat.buff_.addWithDmgType(type, anomalyDisorderBonus)
     )
   ),
   registerBuff(

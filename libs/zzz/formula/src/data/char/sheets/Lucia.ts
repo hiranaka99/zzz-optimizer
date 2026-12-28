@@ -68,6 +68,9 @@ const harmony_crit_dmg_ = ownBuff.combat.crit_dmg_.add(
   )
 )
 
+const harmonyBuffs = [m2_harmony_dmg_, harmony_crit_, harmony_crit_dmg_]
+const harmonyFinisherBuffs = [exSpecial_harmony_dmg_, ...harmonyBuffs]
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
@@ -82,10 +85,7 @@ const sheet = register(
       5,
       { ...baseTag, damageType1: 'basic' },
       'atk',
-      exSpecial_harmony_dmg_,
-      m2_harmony_dmg_,
-      harmony_crit_,
-      harmony_crit_dmg_
+      ...harmonyFinisherBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -94,10 +94,7 @@ const sheet = register(
       6,
       { ...baseTag, damageType1: 'basic', damageType2: 'aftershock' },
       'atk',
-      exSpecial_harmony_dmg_,
-      m2_harmony_dmg_,
-      harmony_crit_,
-      harmony_crit_dmg_
+      ...harmonyFinisherBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -106,10 +103,7 @@ const sheet = register(
       1,
       { ...baseTag, damageType1: 'dodgeCounter' },
       'atk',
-      exSpecial_harmony_dmg_,
-      m2_harmony_dmg_,
-      harmony_crit_,
-      harmony_crit_dmg_
+      ...harmonyFinisherBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -118,10 +112,7 @@ const sheet = register(
       1,
       { ...baseTag, damageType1: 'special' },
       'atk',
-      exSpecial_harmony_dmg_,
-      m2_harmony_dmg_,
-      harmony_crit_,
-      harmony_crit_dmg_
+      ...harmonyFinisherBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -130,10 +121,7 @@ const sheet = register(
       2,
       { ...baseTag, damageType1: 'special', damageType2: 'aftershock' },
       'atk',
-      exSpecial_harmony_dmg_,
-      m2_harmony_dmg_,
-      harmony_crit_,
-      harmony_crit_dmg_
+      ...harmonyFinisherBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -142,10 +130,7 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'exSpecial' },
       'atk',
-      exSpecial_harmony_dmg_,
-      m2_harmony_dmg_,
-      harmony_crit_,
-      harmony_crit_dmg_
+      ...harmonyFinisherBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -154,10 +139,7 @@ const sheet = register(
       1,
       { ...baseTag, damageType1: 'quickAssist' },
       'atk',
-      exSpecial_harmony_dmg_,
-      m2_harmony_dmg_,
-      harmony_crit_,
-      harmony_crit_dmg_
+      ...harmonyFinisherBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -166,10 +148,7 @@ const sheet = register(
       2,
       { ...baseTag, damageType1: 'quickAssist', damageType2: 'aftershock' },
       'atk',
-      exSpecial_harmony_dmg_,
-      m2_harmony_dmg_,
-      harmony_crit_,
-      harmony_crit_dmg_
+      ...harmonyFinisherBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -178,10 +157,7 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'assistFollowUp' },
       'atk',
-      exSpecial_harmony_dmg_,
-      m2_harmony_dmg_,
-      harmony_crit_,
-      harmony_crit_dmg_
+      ...harmonyFinisherBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -190,10 +166,7 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'chain' },
       'atk',
-      exSpecial_harmony_dmg_,
-      m2_harmony_dmg_,
-      harmony_crit_,
-      harmony_crit_dmg_
+      ...harmonyFinisherBuffs
     ),
     // The text calls the whole Ultimate a Harmony, whose "final attack" gains the
     // flat DMG from Max HP. The game data gives that to `ExSummonLastHit` hits and
@@ -211,9 +184,7 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'ult' },
       'atk',
-      m2_harmony_dmg_,
-      harmony_crit_,
-      harmony_crit_dmg_
+      ...harmonyBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -222,10 +193,7 @@ const sheet = register(
       1,
       { ...baseTag, damageType1: 'ult' },
       'atk',
-      exSpecial_harmony_dmg_,
-      m2_harmony_dmg_,
-      harmony_crit_,
-      harmony_crit_dmg_
+      ...harmonyFinisherBuffs
     )
   ),
 

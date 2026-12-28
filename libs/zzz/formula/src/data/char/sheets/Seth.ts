@@ -125,25 +125,16 @@ const sheet = register(
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1271.json#L1565
   ...customShield(
     'core_shield',
-    min(
-      prod(
+    prod(
+      min(
         dm.core.max_shield,
-        cmpGE(
-          char.mindscape,
-          1,
-          sum(percent(dm.m1.shield_), percent(1)),
-          percent(1)
-        )
+        prod(own.initial.atk, percent(subscript(char.core, dm.core.shield)))
       ),
-      prod(
-        own.initial.atk,
-        percent(subscript(char.core, dm.core.shield)),
-        cmpGE(
-          char.mindscape,
-          1,
-          sum(percent(dm.m1.shield_), percent(1)),
-          percent(1)
-        )
+      cmpGE(
+        char.mindscape,
+        1,
+        sum(percent(dm.m1.shield_), percent(1)),
+        percent(1)
       )
     )
   ),

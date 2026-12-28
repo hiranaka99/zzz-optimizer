@@ -31,24 +31,12 @@ const { char } = own
 
 const { markedWithSilverStar } = allBoolConditionals(key)
 
-const ability_on = cmpGE(
-  sum(
-    team.common.count.withSpecialty('stun'),
-    team.common.count.withSpecialty('support')
-  ),
-  1,
-  'infer',
-  ''
+const stunOrSupportCount = sum(
+  team.common.count.withSpecialty('stun'),
+  team.common.count.withSpecialty('support')
 )
-const ability_off = cmpGE(
-  sum(
-    team.common.count.withSpecialty('stun'),
-    team.common.count.withSpecialty('support')
-  ),
-  1,
-  '',
-  'infer'
-)
+const ability_on = cmpGE(stunOrSupportCount, 1, 'infer', '')
+const ability_off = cmpGE(stunOrSupportCount, 1, '', 'infer')
 // ZZZ 3.4, HakushinData c89ce79, character/1381.json:1837-1840. From Potential
 // Lv. 1, Chain Attack and Ultimate count as Aftershocks. Exactly one version of
 // each is listed.
@@ -185,26 +173,14 @@ const sheet = register(
   ),
   registerBuff(
     'ability_crit_',
-    ownBuff.combat.crit_.add(
-      cmpGE(
-        sum(
-          team.common.count.withSpecialty('stun'),
-          team.common.count.withSpecialty('support')
-        ),
-        1,
-        dm.ability.crit_
-      )
-    )
+    ownBuff.combat.crit_.add(cmpGE(stunOrSupportCount, 1, dm.ability.crit_))
   ),
   registerBuff(
     'ability_aftershock_dmg_',
     teamBuff.combat.dmg_.addWithDmgType(
       'aftershock',
       cmpGE(
-        sum(
-          team.common.count.withSpecialty('stun'),
-          team.common.count.withSpecialty('support')
-        ),
+        stunOrSupportCount,
         1,
         markedWithSilverStar.ifOn(
           // The Potential replaces this bonus from Lv. 2, not from Lv. 1. Same
