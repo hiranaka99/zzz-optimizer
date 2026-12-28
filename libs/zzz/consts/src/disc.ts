@@ -93,6 +93,9 @@ export const discMaxLevel: Record<DiscRarityKey, number> = {
   B: 9,
 } as const
 
+// A B-rank disc can start with one substat (#798).
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RobotConfigTemplateTb.json#L20288-L20311
+// https://staticg.sportskeeda.com/editor/2024/07/1d2c3-17202546713820-1920.jpg
 export const discSubstatRollData: Record<
   DiscRarityKey,
   { low: number; high: number; numUpgrades: number }

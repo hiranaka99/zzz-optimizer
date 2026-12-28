@@ -366,9 +366,16 @@ it('captures Lv. 0 discs one after another without pausing', async () => {
   await nextCapture()
   expect(paused()).toBeNull()
   expect(screen.queryByText(/Could not detect/)).toBeNull()
+
+  // One starting substat is valid on a B-rank disc (#798).
+  setName = 'Chaotic Metal'
+  cardLines = ['Lv. 00/9', 'Main Stat', 'ATK 2.5%', 'Sub-Stats', 'DEF 5']
   await nextCapture()
   expect(paused()).toBeNull()
-  expect(shutterSounds()).toHaveLength(3)
+  expect(screen.queryByText(/Could not detect/)).toBeNull()
+  await nextCapture()
+  expect(paused()).toBeNull()
+  expect(shutterSounds()).toHaveLength(4)
   expect(errorSounds()).toHaveLength(0)
 
   const lv0 = { slotKey: '4', level: 0, mainStatKey: 'crit_' }
@@ -386,6 +393,13 @@ it('captures Lv. 0 discs one after another without pausing', async () => {
       setKey: 'AstralVoice',
       rarity: 'A',
       substats: [atk, pen],
+    }),
+    expect.objectContaining({
+      ...lv0,
+      setKey: 'ChaoticMetal',
+      rarity: 'B',
+      mainStatKey: 'atk_',
+      substats: [{ key: 'def', upgrades: 1 }],
     }),
   ])
 })

@@ -179,7 +179,7 @@ const discValidationBaseSchema = z.object({
 export const discValidationSchema = discValidationBaseSchema.superRefine(
   (disc, ctx) => {
     const { mainStatKey, rarity, level, substats } = disc
-    const minSubstats = rarity === allDiscRarityKeys[0] ? 3 : 2
+    const { low, high } = discSubstatRollData[rarity]
 
     const dupSubIndex = substats.findIndex((sub) => sub.key === mainStatKey)
     if (dupSubIndex > -1) {
@@ -190,12 +190,11 @@ export const discValidationSchema = discValidationBaseSchema.superRefine(
       })
     }
 
-    if (substats.length >= minSubstats) {
+    if (substats.length >= low) {
       const totalUpgrades = substats.reduce(
         (sum, item) => sum + item.upgrades,
         0
       )
-      const { low, high } = discSubstatRollData[rarity]
       const lowerBound = low + Math.floor(level / 3)
       const upperBound = high + Math.floor(level / 3)
 
@@ -216,7 +215,7 @@ export const discValidationSchema = discValidationBaseSchema.superRefine(
       ctx.addIssue({
         code: 'custom',
         path: ['substats'],
-        message: `${rarity}-rank disc (level ${level}) should have at least ${minSubstats} substats. It currently has ${substats.length} substats.`,
+        message: `${rarity}-rank disc (level ${level}) should have at least ${low} ${low === 1 ? 'substat' : 'substats'}. It currently has ${substats.length} substats.`,
       })
     }
 
