@@ -44,13 +44,6 @@ beforeAll(async () => {
 }, 120000)
 
 beforeEach(() => {
-  vi.stubGlobal(
-    'IntersectionObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
   // Missing translations would hide the page for as long as they are retried.
   vi.stubGlobal('fetch', async () => Response.json({}))
 })

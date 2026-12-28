@@ -154,7 +154,7 @@ export function EquipBuild({
               focusSearchControls()
               document
                 .getElementById(searchControlsId)
-                ?.scrollIntoView?.({ block: 'start' })
+                ?.scrollIntoView({ block: 'start' })
             }}
           >
             {t('backToSearch')}

@@ -63,13 +63,6 @@ export function renderPage(
     addEventListener() {},
     removeEventListener() {},
   }))
-  vi.stubGlobal(
-    'IntersectionObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
   onTestFinished(() => {
     vi.unstubAllGlobals()
   })

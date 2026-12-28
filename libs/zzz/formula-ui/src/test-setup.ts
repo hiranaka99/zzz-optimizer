@@ -1,6 +1,7 @@
+import '../../../../tools/testing/dom'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { cleanup, configure } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, vi } from 'vitest'
+import { afterAll, afterEach, vi } from 'vitest'
 import { resetTeamSheets } from './teamSheets'
 
 // A first render waits for sheet imports and translations, then renders the
@@ -42,18 +43,6 @@ function resetDynamicLocales() {
     }
   }
 }
-
-// jsdom has no ResizeObserver
-beforeAll(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-  )
-})
 
 afterAll(async () => {
   resetTeamSheets()

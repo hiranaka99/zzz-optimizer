@@ -321,7 +321,6 @@ describe('SearchableList', () => {
   })
 
   it('scrolls the active row into view unless preserveScrollKey changed while scrolled', () => {
-    Element.prototype.scrollIntoView ??= () => {}
     const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
 
     const firstSections = sampleItems.slice(2)

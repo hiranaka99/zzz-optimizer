@@ -37,7 +37,6 @@ import {
   memo,
   Suspense,
   startTransition,
-  useCallback,
   useContext,
   useEffect,
   useId,
@@ -149,25 +148,19 @@ const OptimizePageContent = memo(function OptimizePageContent({
   useLayoutEffect(() => search.setBlocked(blocked), [search, blocked])
   const [seen, setSeen] = useState<SearchSnapshot['results']>()
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
-  const changeTab = useCallback(
-    (tab: OptimizeTab) => {
-      setSeen(search.get().results)
-      startTransition(() => setTab(tab))
-    },
-    [search, setTab]
-  )
-  const startSearch = useCallback(() => {
+  const destination = useRef<string>(undefined)
+  function changeTab(tab: OptimizeTab) {
+    setSeen(search.get().results)
+    startTransition(() => setTab(tab))
+  }
+  function startSearch() {
     search.start()
     setTab('optimize')
-  }, [search, setTab])
-  const destination = useRef<string>(undefined)
-  const openSetup = useCallback(
-    (section: string) => {
-      destination.current = section
-      changeTab('setup')
-    },
-    [changeTab]
-  )
+  }
+  function openSetup(section: string) {
+    destination.current = section
+    changeTab('setup')
+  }
   useEffect(() => {
     if (tab === 'setup' && destination.current)
       jumpToSection(destination.current)
@@ -265,7 +258,6 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
   const compact = useMediaQuery(theme.breakpoints.down('lg'))
   const [visible, setVisible] = useState(() => keys.slice(0, 1))
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return
     const root = document.documentElement
     let observer: IntersectionObserver | undefined
     let margin: string | undefined

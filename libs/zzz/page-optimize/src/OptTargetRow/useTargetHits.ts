@@ -11,7 +11,6 @@ import {
   useResolvedOptTarget,
   useSetupOwner,
 } from '@genshin-optimizer/zzz/formula-ui'
-import { useCallback, useMemo } from 'react'
 
 /**
  * How many of several saved hits the page has to leave out: they no longer
@@ -55,43 +54,32 @@ export function useEditHits() {
   const key = useSetupOwner()!
   const { list } = useResolvedOptTarget()
   const missing = useMissingHits()
-  return useCallback(
-    (edit: HitsEdit) =>
-      database.teams.setTargetHits(key, (saved) =>
-        edit(saved.length && !missing ? saved : list)
-      ),
-    [database.teams, key, list, missing]
-  )
+  return (edit: HitsEdit) =>
+    database.teams.setTargetHits(key, (saved) =>
+      edit(saved.length && !missing ? saved : list)
+    )
 }
 
 /** Edits the hit in this place of the target's list, such as its count. */
 export function useEditHit(index: number) {
   const editHits = useEditHits()
-  return useCallback(
-    (edit: (hit: TargetHit) => Partial<TargetHit> | undefined) =>
-      editHits((hits) => {
-        const change = hits[index] && edit(hits[index])
-        return (
-          !!change &&
-          hits.map((hit, i) => (i === index ? { ...hit, ...change } : hit))
-        )
-      }),
-    [editHits, index]
-  )
+  return (edit: (hit: TargetHit) => Partial<TargetHit> | undefined) =>
+    editHits((hits) => {
+      const change = hits[index] && edit(hits[index])
+      if (!change) return false
+      return hits.map((hit, i) => (i === index ? { ...hit, ...change } : hit))
+    })
 }
 
 /** Changes what the hit in this place of the target's list is. */
 export function useChangeHit(index: number): ChangeHit {
   const editHit = useEditHit(index)
-  return useCallback(
-    (change) => {
-      editHit((hit) => {
-        const ref = change(hit.ref)
-        return ref && { ref }
-      })
-    },
-    [editHit]
-  )
+  return (change) => {
+    editHit((hit) => {
+      const ref = change(hit.ref)
+      return ref && { ref }
+    })
+  }
 }
 
 /**
@@ -103,17 +91,11 @@ export function useHitIssues() {
   const { hits, several } = useResolvedOptTarget()
   const values = useEquippedHitValues()
   const missing = useMissingHits()
-  return useMemo(() => {
-    const issues = hits.map((_, i) =>
-      !several
-        ? undefined
-        : values[i] === undefined
-          ? ('unavailable' as const)
-          : values[i] === 0
-            ? ('zero' as const)
-            : undefined
-    )
-    const count = issues.filter(Boolean).length + missing
-    return { issues, missing, count }
-  }, [hits, several, values, missing])
+  const issues = hits.map((_, i) => {
+    if (!several) return undefined
+    if (values[i] === undefined) return 'unavailable' as const
+    if (values[i] === 0) return 'zero' as const
+    return undefined
+  })
+  return { issues, missing, count: issues.filter(Boolean).length + missing }
 }

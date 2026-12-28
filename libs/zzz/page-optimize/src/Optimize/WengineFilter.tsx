@@ -4,7 +4,7 @@ import { CardThemed, SqBadge } from '@genshin-optimizer/common/ui'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
 import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
-import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
+import { type ICachedWengine, initialWengine } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
@@ -17,7 +17,6 @@ import {
   useSetupOwner,
   WengineSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
-import type { IWengine } from '@genshin-optimizer/zzz/schema'
 import { countWenginesBySpecialty } from '@genshin-optimizer/zzz/solver'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import { WengineToggle } from '@genshin-optimizer/zzz/ui/toggles'
@@ -243,16 +242,7 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
     </Box>
   )
 }
-function getWengine(key: WengineKey): IWengine {
-  return {
-    key,
-    level: 60,
-    modification: 5,
-    phase: 1,
-    location: '',
-    lock: false,
-  }
-}
+
 const WengineCondCard = memo(function WengineCondCard({
   wengineKey,
   count,
@@ -260,10 +250,9 @@ const WengineCondCard = memo(function WengineCondCard({
   wengineKey: WengineKey
   count: number
 }) {
-  const wengine = useMemo(() => getWengine(wengineKey), [wengineKey])
   return (
     <WengineSheetDisplay
-      wengine={wengine}
+      wengine={initialWengine(wengineKey)}
       headerAction={
         <SqBadge color={count ? 'primary' : 'secondary'}>{count}</SqBadge>
       }

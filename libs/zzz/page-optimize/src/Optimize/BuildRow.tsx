@@ -2,7 +2,7 @@ import { CardThemed } from '@genshin-optimizer/common/ui'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, CardContent, IconButton, Stack, Typography } from '@mui/material'
-import { type ReactNode, Suspense, useCallback, useId, useState } from 'react'
+import { type ReactNode, Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BuildSummary, type BuildSummaryProps } from './BuildSummary'
 import { GeneratedBuildDetails } from './GeneratedBuildDetails'
@@ -24,7 +24,6 @@ export function BuildRow({
   const { t } = useTranslation('page_optimize')
   const detailsId = useId()
   const [expanded, setExpanded] = useState(false)
-  const toggleExpanded = useCallback(() => setExpanded((v) => !v), [])
   return (
     <CardThemed>
       <CardContent>
@@ -56,7 +55,7 @@ export function BuildRow({
                 aria-expanded={expanded}
                 aria-controls={expanded ? detailsId : undefined}
                 sx={{ width: 44, height: 44, flexShrink: 0 }}
-                onClick={toggleExpanded}
+                onClick={() => setExpanded(!expanded)}
               >
                 {expanded ? (
                   <ExpandLessIcon fontSize="small" />

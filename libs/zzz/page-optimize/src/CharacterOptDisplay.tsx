@@ -144,7 +144,6 @@ const CharacterSection = memo(function CharacterSection({
     setCharacterKey(characterKey)
   }, [characterKey])
 
-  const closeEditor = useCallback(() => setCharacterKey(undefined), [])
   const sectionContent = useMemo<
     Record<string, [content: ReactNode, titleAdornment?: ReactNode]>
   >(
@@ -178,7 +177,10 @@ const CharacterSection = memo(function CharacterSection({
 
   return (
     <>
-      <CharacterEditor characterKey={editorKey} onClose={closeEditor} />
+      <CharacterEditor
+        characterKey={editorKey}
+        onClose={() => setCharacterKey(undefined)}
+      />
       <Box
         {...statHighlightScope}
         sx={{
@@ -281,10 +283,7 @@ const SetupBoard = memo(function SetupBoard({
     BOARD_GAP_PX,
     BOARD_MAX_COLUMNS
   )
-  const { columns, band } = useMemo(
-    () => setupBoardLayout(keys, columnCount),
-    [keys, columnCount]
-  )
+  const { columns, band } = setupBoardLayout(keys, columnCount)
   const renderSection = (key: string) => {
     const [content, adornment] = sectionContent[key] ?? []
     return (

@@ -16,7 +16,7 @@ import {
   useResolvedOptTarget,
   useSetupOwner,
 } from '@genshin-optimizer/zzz/formula-ui'
-import { createContext, useCallback } from 'react'
+import { createContext } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export type TargetChoice = {
@@ -79,11 +79,8 @@ export function useTargetId(): string {
  */
 export function useAgentMetric() {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
-  return useCallback(
-    (metric: string, agent: CharacterKey | undefined) =>
-      agent
-        ? t('agentMetric', { agent: t(`charNames_gen:${agent}`), metric })
-        : metric,
-    [t]
-  )
+  return (metric: string, agent: CharacterKey | undefined) =>
+    agent
+      ? t('agentMetric', { agent: t(`charNames_gen:${agent}`), metric })
+      : metric
 }

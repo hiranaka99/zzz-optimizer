@@ -191,7 +191,7 @@ export function InventoryGrid<Item extends { id: string }>({
     if (target.reveal) {
       item.tabIndex = -1
       item.focus({ preventScroll: true })
-      item.scrollIntoView?.({ block: 'center' })
+      item.scrollIntoView({ block: 'center' })
     } else {
       // Overscan mounts rows outside the visible part of the window.
       const { top, bottom } = item.getBoundingClientRect()

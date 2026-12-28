@@ -12,7 +12,6 @@ import {
   type HTMLAttributes,
   type ReactNode,
   type RefObject,
-  useCallback,
   useDeferredValue,
   useEffect,
   useId,
@@ -201,13 +200,11 @@ export function SearchableList<T>({
     cursorState && cursorState.resetKey === resetCursorKey
       ? cursorState.key
       : undefined
-  const setCursor = useCallback(
-    (key: string | undefined) =>
-      setCursorState(
-        key === undefined ? undefined : { key, resetKey: resetCursorKey }
-      ),
-    [resetCursorKey]
-  )
+  function setCursor(key: string | undefined) {
+    setCursorState(
+      key === undefined ? undefined : { key, resetKey: resetCursorKey }
+    )
+  }
 
   const rows = useMemo(() => sections.flatMap(({ items }) => items), [sections])
   const active =
@@ -226,7 +223,7 @@ export function SearchableList<T>({
     scrolledFor.current = preserveScrollKey
     if (isPending || (arrived && list.current?.scrollTop)) return
     if (activeId)
-      document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' })
+      document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' })
   }, [activeId, isPending, list, preserveScrollKey, sections])
 
   const searchField = (
