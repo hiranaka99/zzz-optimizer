@@ -56,8 +56,10 @@ import { DiscCardObj } from '../DiscCard'
 import { DiscMainStatGroup } from '../DiscMainStatGroup'
 import { DiscRarityDropdown } from '../DiscRarityDropdown'
 import { DiscSetAutocomplete } from '../DiscSetAutocomplete'
-import type { DiscEditorSnackbarKind } from './DiscEditorSnackbarContext'
-import { useDiscEditorSnackbar } from './DiscEditorSnackbarContext'
+import {
+  type DiscEditorSnackbarKind,
+  useDiscEditorSnackbar,
+} from './DiscEditorSnackbarContext'
 import { DiscScanPanel } from './DiscScanPanel'
 import type { DiscEditorProps } from './index'
 import SubstatInput from './SubstatInput'
@@ -175,7 +177,7 @@ export function DiscEditorBody({
   const { t } = useTranslation(['disc', 'discNames_gen', 'charNames_gen', 'ui'])
   const titleId = useId()
   const { database } = useDatabaseContext()
-  const { pushSnackbar } = useDiscEditorSnackbar()
+  const pushSnackbar = useDiscEditorSnackbar()
   const { saveDisc } = useGearMoves()
   const { disc, matchDisc, validatedDisc, setDisc, errors, dirty } =
     useDiscValidation(discFromProp)

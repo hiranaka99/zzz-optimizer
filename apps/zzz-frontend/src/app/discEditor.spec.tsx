@@ -3,14 +3,44 @@ import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
   DiscEditor,
   DiscEditorSnackbarProvider,
+  useDiscEditorSnackbar,
 } from '@genshin-optimizer/zzz/ui/disc-editor'
 // The editor imports its body on demand. Load it before the tests start.
 import '@genshin-optimizer/zzz/ui/disc-editor-body'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  within,
+} from '@testing-library/react'
 import { StrictMode, useState } from 'react'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import { addEditorDisc, page } from './equipmentModalTestUtils'
+
+it('dismisses only the chosen message when several disc edits finish together', () => {
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  const { result } = renderHook(useDiscEditorSnackbar, {
+    wrapper: ({ children }) =>
+      page(
+        db,
+        <DiscEditorSnackbarProvider>{children}</DiscEditorSnackbarProvider>
+      ),
+  })
+  act(() => {
+    result.current('added')
+    result.current('duplicate')
+    result.current('updated')
+  })
+  const messages = screen.getAllByRole('alert')
+  expect(messages).toHaveLength(3)
+  fireEvent.click(within(messages[1]).getByRole('button', { name: 'Close' }))
+  expect(screen.queryByText(disc.editor.dupeDisc)).toBeNull()
+  expect(screen.getByText(disc.editor.discAdded)).toBeTruthy()
+  expect(screen.getByText(disc.editor.discUpdated)).toBeTruthy()
+})
 
 it('waits for a screenshot to open the editor and queues each pasted image once', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())

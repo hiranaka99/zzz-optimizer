@@ -1,25 +1,11 @@
 import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import GitHub from '@mui/icons-material/GitHub'
 import InsertLink from '@mui/icons-material/InsertLink'
-import {
-  Button,
-  CardContent,
-  CardHeader,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { Button, CardContent, CardHeader, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 
-const links = [
-  {
-    title: () => 'GitHub',
-    icon: <GitHub />,
-    url: process.env['NX_URL_GITHUB_GO'],
-  },
-] as const
-
 export default function QuickLinksCard() {
-  const { t } = useTranslation(['page_home', 'ui'])
+  const { t } = useTranslation('page_home')
   return (
     <ZCard>
       <CardHeader
@@ -29,23 +15,18 @@ export default function QuickLinksCard() {
         avatar={<InsertLink fontSize="large" />}
       />
       <CardContent>
-        <Stack spacing={1}>
-          {links.map(({ title, icon, url }) => (
-            <Button
-              key={url}
-              color="primary"
-              fullWidth
-              startIcon={icon}
-              component="a"
-              nativeButton={false}
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {title()}
-            </Button>
-          ))}
-        </Stack>
+        <Button
+          color="primary"
+          fullWidth
+          startIcon={<GitHub />}
+          component="a"
+          nativeButton={false}
+          href={process.env['NX_URL_GITHUB_GO']}
+          target="_blank"
+          rel="noreferrer"
+        >
+          GitHub
+        </Button>
       </CardContent>
     </ZCard>
   )

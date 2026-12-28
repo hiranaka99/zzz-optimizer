@@ -4,7 +4,6 @@ import {
   type ReactNode,
   useCallback,
   useContext,
-  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -12,48 +11,41 @@ import { useTranslation } from 'react-i18next'
 import { GearMoveContext, GearMoveProvider } from '../../GearMove'
 import { DISC_MOVE_DURATION_MS } from '../useDiscMove'
 
-export type DiscEditorSnackbarKind =
-  | 'added'
-  | 'updated'
-  | 'duplicate'
-  | 'removed'
+const messageKeys = {
+  added: 'editor.discAdded',
+  updated: 'editor.discUpdated',
+  duplicate: 'editor.dupeDisc',
+  removed: 'editor.discRemoved',
+} as const
 
+export type DiscEditorSnackbarKind = keyof typeof messageKeys
 type SnackbarItem = { id: number; kind: DiscEditorSnackbarKind }
 
-type DiscEditorSnackbarContextValue = {
-  pushSnackbar: (kind: DiscEditorSnackbarKind) => void
-}
+const DiscEditorSnackbarContext = createContext<
+  ((kind: DiscEditorSnackbarKind) => void) | null
+>(null)
 
-const DiscEditorSnackbarContext =
-  createContext<DiscEditorSnackbarContextValue | null>(null)
-
-function snackbarMessage(
-  kind: DiscEditorSnackbarKind,
-  t: (key: string) => string
-) {
-  switch (kind) {
-    case 'added':
-      return t('editor.discAdded')
-    case 'updated':
-      return t('editor.discUpdated')
-    case 'duplicate':
-      return t('editor.dupeDisc')
-    case 'removed':
-      return t('editor.discRemoved')
-  }
-}
-
-function DiscEditorSnackbarStack({
-  snackbars,
-  onDismiss,
+export function DiscEditorSnackbarProvider({
+  children,
 }: {
-  snackbars: SnackbarItem[]
-  onDismiss: (id: number) => void
+  children: ReactNode
 }) {
   const { t } = useTranslation('disc')
+  const snackbarIdRef = useRef(0)
+  const [snackbars, setSnackbars] = useState<SnackbarItem[]>([])
 
-  return (
-    <>
+  const pushSnackbar = useCallback((kind: DiscEditorSnackbarKind) => {
+    const item = { id: ++snackbarIdRef.current, kind }
+    setSnackbars((prev) => [...prev, item])
+  }, [])
+
+  function dismiss(id: number) {
+    setSnackbars((prev) => prev.filter((item) => item.id !== id))
+  }
+
+  const editor = (
+    <DiscEditorSnackbarContext.Provider value={pushSnackbar}>
+      {children}
       {snackbars.map((item, index) => (
         <Snackbar
           key={item.id}
@@ -61,51 +53,21 @@ function DiscEditorSnackbarStack({
           autoHideDuration={4000}
           onClose={(_, reason) => {
             if (reason === 'clickaway') return
-            onDismiss(item.id)
+            dismiss(item.id)
           }}
           anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
           sx={{ bottom: (theme) => theme.spacing(2 + index * 7) }}
         >
           <Alert
-            onClose={() => onDismiss(item.id)}
+            onClose={() => dismiss(item.id)}
             severity={item.kind === 'duplicate' ? 'warning' : 'success'}
             variant="filled"
             sx={{ width: '100%' }}
           >
-            {snackbarMessage(item.kind, t)}
+            {t(messageKeys[item.kind])}
           </Alert>
         </Snackbar>
       ))}
-    </>
-  )
-}
-
-export function DiscEditorSnackbarProvider({
-  children,
-}: {
-  children: ReactNode
-}) {
-  const snackbarIdRef = useRef(0)
-  const [snackbars, setSnackbars] = useState<SnackbarItem[]>([])
-
-  const pushSnackbar = useCallback((kind: DiscEditorSnackbarKind) => {
-    snackbarIdRef.current += 1
-    setSnackbars((prev) => [...prev, { id: snackbarIdRef.current, kind }])
-  }, [])
-
-  const dismissSnackbar = useCallback((id: number) => {
-    setSnackbars((prev) => prev.filter((item) => item.id !== id))
-  }, [])
-
-  const value = useMemo(() => ({ pushSnackbar }), [pushSnackbar])
-
-  const editor = (
-    <DiscEditorSnackbarContext.Provider value={value}>
-      {children}
-      <DiscEditorSnackbarStack
-        snackbars={snackbars}
-        onDismiss={dismissSnackbar}
-      />
     </DiscEditorSnackbarContext.Provider>
   )
   // The Agent editor already shows a message for all of its gear.
@@ -119,11 +81,11 @@ export function DiscEditorSnackbarProvider({
 }
 
 export function useDiscEditorSnackbar() {
-  const ctx = useContext(DiscEditorSnackbarContext)
-  if (!ctx) {
+  const pushSnackbar = useContext(DiscEditorSnackbarContext)
+  if (!pushSnackbar) {
     throw new Error(
       'useDiscEditorSnackbar must be used within DiscEditorSnackbarProvider'
     )
   }
-  return ctx
+  return pushSnackbar
 }

@@ -6,10 +6,11 @@ import type { SquadMember } from '@genshin-optimizer/zzz/formula-ui'
 import {
   discChanges,
   type MainStatChanges,
+  type StatChange,
 } from '@genshin-optimizer/zzz/formula-ui/upgrades'
 import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import { Trans, useTranslation } from 'react-i18next'
-import type { ChangeGroup } from './ChangeGroups'
+import { type ChangeGroup, changeText } from './ChangeGroups'
 
 /** One more roll of each substat, and each other main stat. None without discs. */
 export function discGroups(member: SquadMember): ChangeGroup[] {
@@ -18,25 +19,24 @@ export function discGroups(member: SquadMember): ChangeGroup[] {
   return [
     {
       id: 'roll',
-      title: <DiscText id="roll" />,
+      title: changeText('discs.roll'),
       notes: <RollNotes leftOut={leftOutRoll} />,
-      rows: rolls.map(({ stat, change }) => ({
-        id: stat,
-        label: <StatDisplay statKey={stat} showPercent />,
-        change,
-      })),
+      rows: rolls.map(statRow),
     },
     ...mainStats.map(({ disc, changes, leftOut }) => ({
       id: `mainStat${disc.slotKey}`,
-      title: <DiscText id="mainStat" slot={disc.slotKey} />,
+      title: changeText('discs.mainStat', { slot: disc.slotKey }),
       notes: <MainStatNotes disc={disc} leftOut={leftOut} />,
-      rows: changes.map(({ stat, change }) => ({
-        id: stat,
-        label: <StatDisplay statKey={stat} showPercent />,
-        change,
-      })),
+      rows: changes.map(statRow),
     })),
   ]
+}
+
+function statRow({
+  stat,
+  change,
+}: StatChange<DiscMainStatKey | DiscSubStatKey>) {
+  return { id: stat, label: <StatDisplay statKey={stat} showPercent />, change }
 }
 
 function RollNotes({ leftOut }: { leftOut?: DiscSubStatKey }) {
@@ -52,11 +52,6 @@ function RollNotes({ leftOut }: { leftOut?: DiscSubStatKey }) {
       )}
     </>
   )
-}
-
-function DiscText({ id, slot }: { id: 'roll' | 'mainStat'; slot?: string }) {
-  const { t } = useTranslation('whatWouldHelp')
-  return t(`discs.${id}`, { slot })
 }
 
 function MainStatNotes({

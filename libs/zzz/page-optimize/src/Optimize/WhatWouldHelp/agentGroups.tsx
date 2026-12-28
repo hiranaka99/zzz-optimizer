@@ -15,7 +15,7 @@ import {
 import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ChangeGroup } from './ChangeGroups'
+import { type ChangeGroup, changeText } from './ChangeGroups'
 
 /**
  * One more level of each skill, each further Mindscape and one more W-Engine
@@ -31,18 +31,18 @@ export function agentGroups(
   const groups: ChangeGroup[] = [
     {
       id: 'skills',
-      title: <AgentText id="skills" />,
-      notes: <AgentText id="skillsNote" />,
+      title: changeText('agent.skills'),
+      notes: changeText('agent.skillsNote'),
       rows: skills.map(({ skill, level, change }) => ({
         id: skill,
-        label: <SkillLevel skill={skill} level={level} />,
+        label: changeText(`page_characters:${skill}`, { level }),
         change,
       })),
     },
     {
       id: 'mindscapes',
-      title: <AgentText id="mindscapes" />,
-      notes: <AgentText id="mindscapesNote" />,
+      title: changeText('agent.mindscapes'),
+      notes: changeText('agent.mindscapesNote'),
       rows: mindscapes.map(({ mindscape, change }) => {
         const effects = unsetMindscapeEffects(
           agent.character,
@@ -51,7 +51,7 @@ export function agentGroups(
         )
         return {
           id: `${mindscape}`,
-          label: <AgentText id="mindscape" number={mindscape} />,
+          label: changeText('agent.mindscape', { number: mindscape }),
           notes: !!effects.length && (
             <UnsetEffects effects={effects} setup={setup} change={change} />
           ),
@@ -61,13 +61,13 @@ export function agentGroups(
     },
     {
       id: 'phase',
-      title: <AgentText id="phase" />,
+      title: changeText('agent.phase'),
       notes: agent.wengine && <WengineName wKey={agent.wengine.key} />,
       rows: phase
         ? [
             {
               id: `${phase.phase}`,
-              label: <Phase phase={phase.phase} />,
+              label: changeText('ui:phase', { value: phase.phase }),
               change: phase.change,
             },
           ]
@@ -75,35 +75,6 @@ export function agentGroups(
     },
   ]
   return groups.filter(({ rows }) => rows.length)
-}
-
-function AgentText({
-  id,
-  number,
-}: {
-  id:
-    | 'skills'
-    | 'skillsNote'
-    | 'mindscapes'
-    | 'mindscapesNote'
-    | 'mindscape'
-    | 'phase'
-  number?: number
-}) {
-  const { t } = useTranslation('whatWouldHelp')
-  return t(`agent.${id}`, { number })
-}
-
-// As the Agent editor and the W-Engine editor name them
-
-function SkillLevel({ skill, level }: { skill: string; level: number }) {
-  const { t } = useTranslation('page_characters')
-  return t(skill, { level })
-}
-
-function Phase({ phase }: { phase: number }) {
-  const { t } = useTranslation('ui')
-  return t('phase', { value: phase })
 }
 
 type ChangedSetup = { setup: AgentSetup; change: TrialChange }

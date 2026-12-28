@@ -7,7 +7,7 @@ import {
 import { isBetter } from '@genshin-optimizer/zzz/solver'
 import { Box, Typography } from '@mui/material'
 import { type ReactNode, useId } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Translation, useTranslation } from 'react-i18next'
 
 /** Changes of one kind, which are ranked against each other */
 export type ChangeGroup = {
@@ -22,6 +22,19 @@ export type ChangeGroup = {
     notes?: ReactNode
     change: TrialChange
   }[]
+}
+
+// Translate at render time. Rebuilding the groups on a language change
+// would create new trial inputs and discard results already calculated.
+export function changeText(
+  key: string,
+  values: Record<string, string | number> = {}
+) {
+  return (
+    <Translation ns={['whatWouldHelp', 'page_characters', 'ui']}>
+      {(t) => t(key, values)}
+    </Translation>
+  )
 }
 
 type Results = ReadonlyMap<TrialChange, TrialResult>
