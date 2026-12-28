@@ -17,7 +17,11 @@ import {
   useTargetSetting,
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
-import { hasConditionals } from '@genshin-optimizer/zzz/formula'
+import {
+  hasConditionals,
+  isAbilityDim,
+  isDmgQ,
+} from '@genshin-optimizer/zzz/formula'
 import {
   AriaAbloomStatus,
   hitFrames,
@@ -132,16 +136,6 @@ export function Optimize(props: OptimizeProps) {
   )
 }
 
-const hitDims = new Set([
-  'standardDmg',
-  'sheerDmg',
-  'sharpDmg',
-  'derivedDmg',
-  'anomalyDmg',
-  'dazeBuildup',
-  'anomBuildup',
-])
-
 function OptimizeWrapper({
   buildsHeading,
   targetRef,
@@ -231,7 +225,10 @@ function OptimizeWrapper({
   // warn: other gear can raise the rest, such as RES Ignore on an immune enemy.
   const equippedValue = useEquippedOptTargetValue()
   const zeroTarget =
-    !several && !!ref && hitDims.has(ref.dim) && equippedValue === 0
+    !several &&
+    !!ref &&
+    (isDmgQ(ref.dim) || isAbilityDim(ref.dim)) &&
+    equippedValue === 0
   // `HitWarnings` explains it for several hits. Nothing does for a stat.
   const zeroExplained = zeroTarget || (several && equippedValue === 0)
 

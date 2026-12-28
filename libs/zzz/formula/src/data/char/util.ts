@@ -57,8 +57,10 @@ import {
   customSharpDmg,
   customSheerDmg,
   damageTypes,
+  hitBuffs,
   hitDmgMult,
   hitDmgPart,
+  listedUnderFixedTags,
   listingItem,
   member0,
   member1,
@@ -68,7 +70,6 @@ import {
   ownBuff,
   percent,
   type Read,
-  reader,
   registerBuff,
   registerDmgTypeBuff,
   type TagMapNodeEntries,
@@ -319,7 +320,7 @@ export function dmgDazeAndAnom(
     customDaze(name, dmgTag, daze, arg),
     customAnomalyBuildup(name, dmgTag, anom, arg),
     // Apply buffs one time, since all of these custom instances will share a name
-    extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
+    hitBuffs(name, extra),
   ]
 }
 
@@ -365,29 +366,6 @@ export const gatedHitOverride = defineHitOverride(
 )
 
 /**
- * Lists a hit's `q` once under fixed tags, with a value that may read its whole
- * formula under other tags, or be another formula.
- * @param cond Hides the hit behind this check
- */
-function listedUnderFixedTags(
-  name: string,
-  dmgTag: DmgTag,
-  q: 'standardDmg' | 'dazeBuildup' | 'anomBuildup',
-  base: NumNode,
-  value: NumNode,
-  cond?: FormulaArg['cond']
-): TagMapNodeEntries {
-  const target = reader
-    .name(name)
-    .withTag({ et: 'display', qt: 'formula', q, ...dmgTag })
-  return [
-    ownBuff.listing.formulas.add(listingItem(target, cond)),
-    target.add(value),
-    ownBuff.formula[`${q}Base` as const].name(name).add(base),
-  ]
-}
-
-/**
  * Overrides a hit that scales with ATK and is listed under fixed tags, while
  * each listed value may read its whole formula under other tags.
  * @param read The listed value, given the formula it reads
@@ -409,7 +387,7 @@ export function fixedTagsHit(
     ...values.map(([q, base]) =>
       listedUnderFixedTags(name, hitTag, q, base, read(own.formula[q]))
     ),
-    extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
+    hitBuffs(name, extra),
   ]
 }
 
@@ -505,17 +483,15 @@ export function customSummonDmg(
   { cond }: FormulaArg = {},
   ...extra: TagMapNodeEntries
 ): TagMapNodeEntries {
-  return [
-    ...listedUnderFixedTags(
-      name,
-      dmgTag,
-      'standardDmg',
-      base,
-      summonDmg(critMult),
-      cond
-    ),
-    ...extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
-  ]
+  return listedUnderFixedTags(
+    name,
+    dmgTag,
+    'standardDmg',
+    base,
+    summonDmg(critMult),
+    cond,
+    extra
+  )
 }
 
 /**

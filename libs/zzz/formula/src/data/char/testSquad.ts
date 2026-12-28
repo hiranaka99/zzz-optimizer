@@ -1,6 +1,6 @@
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import { compileTagMapValues, read } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey, MilestoneKey } from '@genshin-optimizer/zzz/consts'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { charTagMapNodeEntries, teamData, withMember } from '../..'
 import { Calculator } from '../../calculator'
@@ -27,7 +27,7 @@ export const characterId = (key: CharacterKey) =>
 export type SquadMember = {
   key: CharacterKey
   level?: number
-  promotion?: number
+  promotion?: MilestoneKey
   mindscape?: number
   /** Potential level: 0 is the base kit, 1+ the enhanced kit */
   potential?: number

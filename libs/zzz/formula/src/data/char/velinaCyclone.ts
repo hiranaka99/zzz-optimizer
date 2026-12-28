@@ -13,12 +13,11 @@ import dm from '@genshin-optimizer/zzz/stats/char/Velina'
 import {
   allListConditionals,
   customDmg,
-  listingItem,
+  listedUnderFixedTags,
   namedEntries,
   own,
   ownBuff,
   percent,
-  reader,
   registerBuff,
 } from '../util'
 import { inferDamageType, skillHitBases } from './util'
@@ -135,21 +134,20 @@ const dmgBase = cmpEq(attribute, 'lumiflux', lumiflux.dmgBase, ordinary.dmgBase)
 // https://github.com/hiranaka99/zzz-optimizer/issues/274#issuecomment-7890504877
 function tinted(
   q: 'standardDmg' | 'dazeBuildup' | 'anomBuildup',
+  base: NumNode,
   active: NumNode
 ) {
-  const target = reader.name(name).withTag({
-    et: 'display',
-    qt: 'formula',
+  return listedUnderFixedTags(
+    name,
+    {
+      damageType1: inferDamageType('Velina', 'SweepingCyclone'),
+      skillType1: 'specialSkill',
+    },
     q,
-    damageType1: inferDamageType('Velina', 'SweepingCyclone'),
-    skillType1: 'specialSkill',
-  })
-  return [
-    ownBuff.listing.formulas.add(
-      listingItem(target, cmpGT(active, 0, 'infer', ''))
-    ),
-    target.add(cmpGT(active, 0, dynTag(own.formula[q], { attribute }))),
-  ]
+    base,
+    cmpGT(active, 0, dynTag(own.formula[q], { attribute })),
+    cmpGT(active, 0, 'infer', '')
+  )
 }
 
 // SweepingCyclone_0 is one Wind tick and _1 is the Tint hit. How many ticks land
@@ -162,17 +160,14 @@ export const convertedHit = {
   skillType: 'special' as const,
   name,
   entries: [
-    tinted('standardDmg', tint),
-    tinted('dazeBuildup', ordinaryTint),
+    tinted('standardDmg', dmgBase, tint),
+    tinted('dazeBuildup', ordinary.dazeBase, ordinaryTint),
     // M2 allows only ordinary buildup and mutes its Anomaly Effect Strength.
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_UniqueSkill.json#L553-L597
-    tinted('anomBuildup', cmpGE(own.char.mindscape, 2, ordinaryTint)),
-    [
-      ownBuff.formula.standardDmgBase.name(name).add(dmgBase),
-      ownBuff.formula.dazeBuildupBase.name(name).add(ordinary.dazeBase),
-      ownBuff.formula.anomBuildupBase
-        .name(name)
-        .add(prod(ordinary.anomBase, 1 / singleHitShare)),
-    ],
+    tinted(
+      'anomBuildup',
+      prod(ordinary.anomBase, 1 / singleHitShare),
+      cmpGE(own.char.mindscape, 2, ordinaryTint)
+    ),
   ],
 }

@@ -10,11 +10,9 @@ import {
   type DiscSubStatKey,
   getDiscMainStatVal,
   getDiscSubStatBaseVal,
-  type MilestoneKey,
-  type PhaseKey,
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
+import type { ICharacter, IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { bangbooReach } from './bangbooReach'
 import type { Calculator } from './calculator'
@@ -50,20 +48,7 @@ export function withMember(
   return data.map(({ tag, value }) => ({ tag: { ...tag, src }, value }))
 }
 
-type TempICharacter = {
-  key: CharacterKey
-  level: number
-  promotion: number
-  basic: number
-  dodge: number
-  special: number
-  chain: number
-  assist: number
-  core: number
-  mindscape: number
-  potential: number
-}
-export function charTagMapNodeEntries(data: TempICharacter): TagMapNodeEntries {
+export function charTagMapNodeEntries(data: ICharacter): TagMapNodeEntries {
   const {
     key,
     lvl,
@@ -102,12 +87,10 @@ export function charTagMapNodeEntries(data: TempICharacter): TagMapNodeEntries {
   ]
 }
 
-type WengineConfig = {
-  key: WengineKey
-  level: number
-  modification: MilestoneKey
-  phase: PhaseKey
-}
+export type WengineConfig = Pick<
+  IWengine,
+  'key' | 'level' | 'modification' | 'phase'
+>
 
 export type CandidateWengines = {
   keys: readonly WengineKey[]
@@ -280,23 +263,20 @@ export function teamData(
       )
     ),
     // prev/nextMember
-    members.flatMap((dst, i) => {
-      const arr = [
-        reader
-          .withTag({ et: 'prevMember', dst })
-          .reread(
-            reader.withTag({ et: 'own', dst: null, src: members.at(i - 1)! })
-          ),
-        reader.withTag({ et: 'nextMember', dst }).reread(
-          reader.withTag({
-            et: 'own',
-            dst: null,
-            src: members.at((i + 1) % members.length)!,
-          })
+    members.flatMap((dst, i) => [
+      reader
+        .withTag({ et: 'prevMember', dst })
+        .reread(
+          reader.withTag({ et: 'own', dst: null, src: members.at(i - 1)! })
         ),
-      ]
-      return arr
-    }),
+      reader.withTag({ et: 'nextMember', dst }).reread(
+        reader.withTag({
+          et: 'own',
+          dst: null,
+          src: members.at((i + 1) % members.length)!,
+        })
+      ),
+    ]),
     // Target Entries
     members.map((dst) =>
       reader

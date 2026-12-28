@@ -2,11 +2,9 @@ import { dynTag, type NumNode } from '@genshin-optimizer/pando/engine'
 import {
   type DmgTag,
   type FormulaArg,
-  listingItem,
+  listedUnderFixedTags,
   nextMember,
   own,
-  ownBuff,
-  reader,
   type TagMapNodeEntries,
 } from '../util'
 
@@ -33,18 +31,13 @@ export function remielleDirectDmg(
   { cond = 'infer' }: FormulaArg = {},
   ...extra: TagMapNodeEntries
 ) {
-  const target = reader.name(name).withTag({
-    et: 'display',
-    qt: 'formula',
-    q: 'standardDmg',
-    ...hit,
-  })
-  return [
-    ownBuff.listing.formulas.add(listingItem(target, cond)),
-    target.add(
-      dynTag(own.formula.standardDmg, { attribute: remielleFluxAttribute })
-    ),
-    ownBuff.formula.standardDmgBase.name(name).add(base),
-    ...extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
-  ]
+  return listedUnderFixedTags(
+    name,
+    hit,
+    'standardDmg',
+    base,
+    dynTag(own.formula.standardDmg, { attribute: remielleFluxAttribute }),
+    cond,
+    extra
+  )
 }

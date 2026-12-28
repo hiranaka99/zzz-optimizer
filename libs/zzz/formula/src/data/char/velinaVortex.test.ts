@@ -24,7 +24,7 @@ function squad(
     fireRes?: number
   } = {}
 ) {
-  const mate = { level: 1, promotion: 0, core: 0, skills: 1 }
+  const mate = { level: 1, promotion: 0, core: 0, skills: 1 } as const
   const calc = squadCalculator(
     [
       {

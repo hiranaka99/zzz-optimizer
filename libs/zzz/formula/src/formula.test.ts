@@ -7,6 +7,7 @@ import {
   allWengineKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
+import type { ICharacter } from '@genshin-optimizer/zzz/schema'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   charTagMapNodeEntries,
@@ -48,7 +49,12 @@ describe('read test', () => {
 
 function agent(
   key: CharacterKey,
-  { level = 1, promotion = 0, core = 0, basic = 0 } = {},
+  {
+    level = 1,
+    promotion = 0,
+    core = 0,
+    basic = 0,
+  }: Partial<Pick<ICharacter, 'level' | 'promotion' | 'core' | 'basic'>> = {},
   ...entries: TagMapNodeEntries
 ) {
   return withMember(
@@ -75,7 +81,7 @@ function calculator(entries: TagMapNodeEntries) {
 }
 
 const anby = convert(ownTag, { et: 'own', src: 'Anby' })
-const level60 = { level: 60, promotion: 5, core: 6 }
+const level60 = { level: 60, promotion: 5, core: 6 } as const
 const attackBuffs = [
   ownBuff.initial.atk.add(25),
   ownBuff.combat.atk.add(100),
@@ -101,7 +107,7 @@ describe('character test', () => {
     [60, 5, 0, 583.957, 612.6038, 7500.7134, 118, 94, 93],
     [60, 5, 3, 608.957, 612.6038, 7500.7134, 130, 94, 93],
     [60, 5, 6, 658.957, 612.6038, 7500.7134, 136, 94, 93],
-  ])(
+  ] as const)(
     'Calculate character base stats for lvl %i, promo %i, core %i',
     (lvl, promotion, core, atk, def, hp, impact, anomMas, anomProf) => {
       const calc = calculator(agent('Anby', { level: lvl, promotion, core }))

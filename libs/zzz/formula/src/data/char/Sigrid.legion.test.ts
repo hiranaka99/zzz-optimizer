@@ -11,7 +11,7 @@ describe('Sigrid’s Legion of the Skies', () => {
     [1, 0, 132],
     [30, 2, 480],
     [60, 5, 840],
-  ])('adds flat combat ATK at level %i', (level, promotion, bonus) => {
+  ] as const)('adds flat combat ATK at level %i', (level, promotion, bonus) => {
     const member = { key, level, promotion, core: 0 } as const
     const solo = squad([member])
     const eligible = squad([member, { key: 'Anby' }])

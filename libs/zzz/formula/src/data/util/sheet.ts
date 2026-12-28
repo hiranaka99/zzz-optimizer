@@ -166,6 +166,36 @@ export function listingItem(t: Read, cond?: string | StrNode) {
   return tag(cond ?? t.ex ?? 'infer', t.tag)
 }
 
+/** Apply these buffs only to the named hit. */
+export function hitBuffs(name: string, extra: TagMapNodeEntries) {
+  return extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value }))
+}
+
+/**
+ * Lists a hit's `q` once under fixed tags, with a value that may read its whole
+ * formula under other tags, or be another formula.
+ * @param cond Hides the hit behind this check
+ */
+export function listedUnderFixedTags(
+  name: string,
+  dmgTag: DmgTag,
+  q: 'standardDmg' | 'dazeBuildup' | 'anomBuildup',
+  base: NumNode,
+  value: NumNode,
+  cond?: FormulaArg['cond'],
+  extra: TagMapNodeEntries = []
+): TagMapNodeEntries {
+  const target = reader
+    .name(name)
+    .withTag({ et: 'display', qt: 'formula', q, ...dmgTag })
+  return [
+    ownBuff.listing.formulas.add(listingItem(target, cond)),
+    target.add(value),
+    ownBuff.formula[`${q}Base` as const].name(name).add(base),
+    ...hitBuffs(name, extra),
+  ]
+}
+
 /**
  * List the formula and scope its base and extra buffs to the same name.
  * Team listings still read the formula from its owner.
@@ -183,7 +213,7 @@ function registerFormula(
   return [
     listing.add(listingItem(formula, cond)),
     ownBuff.formula[`${q}Base`].name(name).add(base),
-    ...extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
+    ...hitBuffs(name, extra),
   ]
 }
 

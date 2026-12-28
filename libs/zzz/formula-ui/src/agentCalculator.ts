@@ -32,6 +32,7 @@ import type {
   FormulaRef,
   Tag,
   TagMapNodeEntries,
+  WengineConfig,
 } from '@genshin-optimizer/zzz/formula'
 import {
   bangbooTagMapNodeEntries,
@@ -54,7 +55,7 @@ import {
   withPreset,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
-import type { ICharacter, IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
+import type { ICharacter, IDisc } from '@genshin-optimizer/zzz/schema'
 import type { TargetFrame } from '@genshin-optimizer/zzz/solver'
 import {
   type CatalogJoinedRow,
@@ -67,7 +68,7 @@ import {
 /** An Agent and the gear they wear */
 export type SquadMember = {
   character: ICharacter
-  wengine?: Pick<IWengine, 'key' | 'level' | 'modification' | 'phase'>
+  wengine?: WengineConfig
   discs: IDisc[]
   /** Substat rolls that the discs don't have. Each counts as on an S-Rank disc. */
   extraRolls?: readonly DiscSubStatKey[]

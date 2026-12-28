@@ -9,39 +9,29 @@ import {
   type TagMapNodeEntry,
 } from './data/util'
 
-/** What `registerBuff` made for listings: each buff's tag with its name. */
-const listed = new Map<Sheet, TagMapNodeEntry[]>()
-function listedBuffs(sheet: Sheet) {
-  let buffs = listed.get(sheet)
-  if (!buffs) {
+function buffsBySheet(matches: (entry: TagMapNodeEntry) => boolean) {
+  const cache = new Map<Sheet, TagMapNodeEntry[]>()
+  return (sheet: Sheet) => {
+    const cached = cache.get(sheet)
+    if (cached) return cached
     const entries = loadedSheetEntries(sheet)
     if (!entries) return []
-    buffs = entries.filter(
-      ({ tag }) => tag.et === 'display' && tag.sheet === sheet
+    const buffs = entries.filter(
+      (entry) => entry.tag.sheet === sheet && matches(entry)
     )
-    listed.set(sheet, buffs)
+    cache.set(sheet, buffs)
+    return buffs
   }
-  return buffs
 }
 
-const applied = new Map<Sheet, TagMapNodeEntry[]>()
-function appliedBuffs(sheet: Sheet) {
-  let buffs = applied.get(sheet)
-  if (!buffs) {
-    const entries = loadedSheetEntries(sheet)
-    if (!entries) return []
-    buffs = entries.filter(
-      ({ tag, value }) =>
-        tag.sheet === sheet &&
-        tag.et !== 'display' &&
-        tag.qt !== 'listing' &&
-        tag.qt !== 'stackIn' &&
-        value.op !== 'reread'
-    )
-    applied.set(sheet, buffs)
-  }
-  return buffs
-}
+const listedBuffs = buffsBySheet(({ tag }) => tag.et === 'display')
+const appliedBuffs = buffsBySheet(
+  ({ tag, value }) =>
+    tag.et !== 'display' &&
+    tag.qt !== 'listing' &&
+    tag.qt !== 'stackIn' &&
+    value.op !== 'reread'
+)
 
 /**
  * The entry type (`own`, `teamBuff`, `notOwnBuff`, `enemyDeBuff`, …) under

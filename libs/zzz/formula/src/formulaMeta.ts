@@ -16,7 +16,7 @@ const dmgAbilityDims = ['standardDmg', 'sheerDmg', 'sharpDmg'] as const
 export const hitDmgQs = [...dmgAbilityDims, 'anomalyDmg'] as const
 export type HitDmgQ = (typeof hitDmgQs)[number]
 
-/** Every formula `q` whose value is DMG, including DMG derived from other hits */
+/** Direct hits, Anomaly (including Disorder, Vortex and Abloom), and DMG derived from other hits. */
 export const dmgQs = [...hitDmgQs, 'derivedDmg'] as const
 export type DmgQ = (typeof dmgQs)[number]
 

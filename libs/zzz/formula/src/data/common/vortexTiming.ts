@@ -111,7 +111,7 @@ export const vortexTiming = [
     )
   ),
 ]
-const squad = { et: 'team', src: null, dst: null } as const
+export const squadTag = { et: 'team', src: null, dst: null } as const
 
 /**
  * Windswept's duration (s) on the enemy. In CNPRODWin3.4.0 Wind is element
@@ -129,7 +129,7 @@ const squad = { et: 'team', src: null, dst: null } as const
 const windsweptBaseDuration = 30
 export const squadWindsweptDuration = sum(
   windsweptBaseDuration,
-  windsweptExtension.withTag(squad).max
+  windsweptExtension.withTag(squadTag).max
 )
 
 /**
@@ -169,7 +169,7 @@ function anomalyDuration(
   ofBuilder: OfBuilder = ownStats
 ) {
   const extension = vortexExtension.withTag({
-    ...squad,
+    ...squadTag,
     attribute: attribute === 'frost' ? 'ice' : attribute,
   }).max
   return sum(
@@ -221,10 +221,10 @@ export function vortexRemaining(
   baseDuration: number
 ) {
   const duration = anomalyDuration(attribute, baseDuration)
-  const elapsed = vortexElapsed.withTag(squad).max
+  const elapsed = vortexElapsed.withTag(squadTag).max
   const remaining = max(0, sum(duration, prod(-1, elapsed)))
   return cmpGE(
-    windsweptFirst.withTag(squad).max,
+    windsweptFirst.withTag(squadTag).max,
     1,
     duration,
     attribute === 'fire' ? burnTickSeconds(remaining, baseDuration) : remaining

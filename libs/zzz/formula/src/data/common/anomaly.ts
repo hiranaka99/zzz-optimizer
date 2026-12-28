@@ -37,6 +37,7 @@ import {
   disorderRemaining,
   type OfBuilder,
   ownStats,
+  squadTag,
   vortexRemaining,
   vortexTiming,
 } from './vortexTiming'
@@ -50,11 +51,7 @@ const { frostbite, windswept } = allBoolConditionals('anomaly')
 // Windswept belongs to the enemy. Any squad member can set it, and older
 // frames can have it enabled on several members at once.
 const { windswept: memberWindswept } = allStatics('anomaly')
-export const squadWindswept = memberWindswept.withTag({
-  et: 'team',
-  src: null,
-  dst: null,
-}).max
+export const squadWindswept = memberWindswept.withTag(squadTag).max
 export const ifWindswept = (bonus: NumNode) => cmpGE(squadWindswept, 1, bonus)
 
 /**
@@ -77,10 +74,10 @@ const { contaminatedAttribute } = allListConditionals('anomaly', [
 ])
 // Like Windswept, Contamination belongs to the enemy and is read squad-wide.
 const { contaminatedAttribute: memberContaminated } = allStatics('anomaly')
-const squadContaminated = subscript(
-  memberContaminated.withTag({ et: 'team', src: null, dst: null }).max,
-  ['none', ...contaminatedAttributes]
-)
+const squadContaminated = subscript(memberContaminated.withTag(squadTag).max, [
+  'none',
+  ...contaminatedAttributes,
+])
 
 /** `bonus` if `attribute` is Wind or the Contaminated attribute, else 0 */
 function ifWindOrContaminated(attribute: StrNode, bonus: NumNode): NumNode {
@@ -305,7 +302,7 @@ const { enemyAnomaly } = allListConditionals('anomaly', [...enemyAnomalies])
 // Like Contamination, it belongs to the enemy and is read squad-wide.
 const { enemyAnomaly: memberEnemyAnomaly } = allStatics('anomaly')
 export const squadEnemyAnomaly = subscript(
-  memberEnemyAnomaly.withTag({ et: 'team', src: null, dst: null }).max,
+  memberEnemyAnomaly.withTag(squadTag).max,
   [defaultEnemyAnomaly, ...enemyAnomalies]
 )
 
@@ -313,11 +310,8 @@ export const squadEnemyAnomaly = subscript(
 // Persist game IDs rather than squad positions, which change on a swap.
 const { enemyAnomalyBuilder } = allNumConditionals('anomaly', true, 0)
 const { enemyAnomalyBuilder: memberEnemyAnomalyBuilder } = allStatics('anomaly')
-export const squadEnemyAnomalyBuilder = memberEnemyAnomalyBuilder.withTag({
-  et: 'team',
-  src: null,
-  dst: null,
-}).max
+export const squadEnemyAnomalyBuilder =
+  memberEnemyAnomalyBuilder.withTag(squadTag).max
 
 function byEnemyAnomaly<T>(value: (anomaly: ConsumedAnomaly) => T) {
   return Object.fromEntries(

@@ -20,20 +20,13 @@ export function teamSheetLoader(
 ): TeamLoader {
   return (characters, engines, bangboos = []) => {
     const pending = new Set<Promise<unknown>>()
-    const base = prerequisite?.(characters, engines, bangboos)
-    if (base) pending.add(base)
-    for (const key of characters) {
-      const request = character(key)
+    function add(request: Pending) {
       if (request) pending.add(request)
     }
-    for (const key of engines) {
-      const request = engine(key)
-      if (request) pending.add(request)
-    }
-    for (const key of bangboos) {
-      const request = bangboo(key)
-      if (request) pending.add(request)
-    }
+    add(prerequisite?.(characters, engines, bangboos))
+    for (const key of characters) add(character(key))
+    for (const key of engines) add(engine(key))
+    for (const key of bangboos) add(bangboo(key))
     return pending.size > 1
       ? Promise.all(pending)
       : pending.values().next().value

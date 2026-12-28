@@ -34,7 +34,7 @@ const agent = {
   assist: 0,
   chain: 0,
   core: 0,
-}
+} as const
 const engine = {
   key: 'IridescentStarsong',
   phase: 5,

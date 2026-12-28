@@ -3,7 +3,7 @@ import { squad } from './testSquad'
 
 // HakushinData c89ce79 character/1491.json:1679. Level 1, Core 0 ATK from
 // stats/Data/Characters/{Sunna,Aria,Anby}.json:8.
-const build = { level: 1, promotion: 0, core: 0 }
+const build = { level: 1, promotion: 0, core: 0 } as const
 it.each([
   // Mindscape, Sunna, Aria, other Veil, final ATK for Sunna, Aria and Anby
   [1, 0, 0, 1, 108, 124, 95],

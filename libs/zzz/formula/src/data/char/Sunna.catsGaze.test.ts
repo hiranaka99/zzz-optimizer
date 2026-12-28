@@ -115,7 +115,12 @@ it('keeps Fire and Ice triggers separate and leaves ordinary skill hits alone', 
 
 // Lv1, Core 0, Basic Lv1: Soldier11.json and Piper.json. Start Piper
 // at 25% CRIT Rate and 100% CRIT DMG, then vary one combat stat at a time.
-const levelOne = { level: 1, promotion: 0, core: 0, skills: { basic: 1 } }
+const levelOne = {
+  level: 1,
+  promotion: 0,
+  core: 0,
+  skills: { basic: 1 },
+} as const
 const moreAtk = ownBuff.combat.atk.add(40)
 const moreRate = ownBuff.combat.crit_.add(0.2)
 const moreCritDmg = ownBuff.combat.crit_dmg_.add(0.5)
@@ -198,7 +203,7 @@ it('resolves Remielle’s Cat’s Gaze against the next agent’s attribute, inc
     key: 'Remielle' as const,
     level: 1,
     core: 0,
-    promotion: 0,
+    promotion: 0 as const,
     stats: [
       ownBuff.combat.dmg_.physical.add(0.25),
       ownBuff.combat.dmg_.fire.add(0.5),

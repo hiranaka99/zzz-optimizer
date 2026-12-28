@@ -6,7 +6,8 @@ import {
   type CharacterKey,
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
-import type { DamageType, own } from './data/util'
+import type { DamageType } from './data/util'
+import { isDmgQ } from './formulaMeta'
 
 export { remielleSpecialSources } from './data/char/remielleSpecialSources'
 export { isMember } from './data/util/members'
@@ -57,25 +58,12 @@ export type FormulaRef = {
   attribute?: AttributeKey
 }
 
-/**
- * The quantities that are DMG. Direct hits have the first three, Anomaly,
- * Disorder, Vortex and Abloom hits the fourth, and hits that add up DMG of
- * other hits the last one.
- */
-const damageDims: readonly string[] = [
-  'standardDmg',
-  'sheerDmg',
-  'sharpDmg',
-  'anomalyDmg',
-  'derivedDmg',
-] satisfies (keyof typeof own.formula)[]
-
 /** Whether a target is DMG, the only thing that several hits can add up. */
 export const isDamageRef = ({
   sheet,
   dim,
 }: Pick<FormulaRef, 'sheet' | 'dim'>): boolean =>
-  sheet !== STAT_SHEET && damageDims.includes(dim)
+  sheet !== STAT_SHEET && isDmgQ(dim)
 
 export type OverlayInput = {
   damageType1?: string
