@@ -564,47 +564,39 @@ export function registerAllDmgDazeAndAnom(
   )
 }
 
+// Abilities whose names don't start with a damage type. Per-hit overrides in
+// the Agent's sheet take precedence over inference.
+const damageTypeByAbility: Partial<
+  Record<CharacterKey, Record<string, DamageType>>
+> = {
+  Banyue: { DodgeImmovableMountain: 'dodgeCounter' },
+  Phoenix: { SoulSearchingBlaze: 'ult' },
+  Remielle: { AssistFlowerFeatherDance: 'entrySkill' },
+  Roxy: { EyeOfTheStorm: 'exSpecial', AssistMoreOvertime: 'basic' },
+  // Four-piece Chaos Jazz's EX Special bonus raised Eye of the Storm's
+  // direct hit but not either Cyclone's hits, so neither is EX. The regular
+  // Special label follows Prydwen's and Mobalytics' Specials sections; the
+  // per-hit tags are not in the game data.
+  // https://github.com/hiranaka99/zzz-optimizer/issues/274#issuecomment-7890421022
+  // https://www.prydwen.gg/zenless/characters/velina
+  // https://mobalytics.gg/zzz/builds/velina-build-guide
+  Velina: { CondensedCyclone: 'special', SweepingCyclone: 'special' },
+  Yanagi: { StanceJougen: 'basic', StanceKagen: 'basic' },
+  Yidhari: { FrostsCrushingWeight: 'basic' },
+}
+
 export function inferDamageType(
   key: CharacterKey,
   abilityName: string
 ): DamageType {
-  const damageType = damageTypes.find((dt) =>
-    abilityName.toLowerCase().startsWith(dt.toLowerCase())
+  const name = abilityName.toLowerCase()
+  const prefix = damageTypes.find((type) => name.startsWith(type.toLowerCase()))
+  if (prefix) return prefix
+  const byName = damageTypeByAbility[key]
+  if (byName && Object.hasOwn(byName, abilityName)) return byName[abilityName]
+  throw new Error(
+    `Failed to infer damage type for ${key}.${abilityName}. Add an entry to damageTypeByAbility in zzz/formula/src/data/char/util.ts`
   )
-  if (!damageType) {
-    if (key === 'AstraYao' && abilityName === 'Chord') return 'exSpecial'
-    if (key === 'Banyue' && abilityName === 'DodgeImmovableMountain')
-      return 'dodgeCounter'
-    if (key === 'Cissia' && abilityName === 'CorrodeBone') return 'basic'
-    if (key === 'Harumasa' && abilityName === 'ChasingThunder') return 'dash'
-    if (key === 'Harumasa' && abilityName === 'ZanshinScatteredBlossoms')
-      return 'ult'
-    if (key === 'Lucy' && abilityName === 'GuardBoarsToArms') return 'basic'
-    if (key === 'Lucy' && abilityName === 'GuardBoarsSpinningSwing')
-      return 'basic'
-    if (key === 'Phoenix' && abilityName === 'SoulSearchingBlaze') return 'ult'
-    if (key === 'Remielle' && abilityName === 'AssistFlowerFeatherDance')
-      return 'entrySkill'
-    if (key === 'Roxy' && abilityName === 'EyeOfTheStorm') return 'exSpecial'
-    if (key === 'Roxy' && abilityName === 'AssistMoreOvertime') return 'basic'
-    if (key === 'Yanagi' && abilityName === 'StanceJougen') return 'basic'
-    if (key === 'Yanagi' && abilityName === 'StanceKagen') return 'basic'
-    if (key === 'Yidhari' && abilityName === 'FrostsCrushingWeight')
-      return 'basic'
-    // Four-piece Chaos Jazz's EX Special bonus raised Eye of the Storm's
-    // direct hit but not either Cyclone's hits, so neither is EX. The regular
-    // Special label follows Prydwen's and Mobalytics' Specials sections; the
-    // per-hit tags are not in the game data.
-    // https://github.com/hiranaka99/zzz-optimizer/issues/274#issuecomment-7890421022
-    // https://www.prydwen.gg/zenless/characters/velina
-    // https://mobalytics.gg/zzz/builds/velina-build-guide
-    if (key === 'Velina' && abilityName === 'SweepingCyclone') return 'special'
-    if (key === 'Velina' && abilityName === 'CondensedCyclone') return 'special'
-    throw new Error(
-      `Failed to infer damage type for key:${key} abilityName:${abilityName}. Please add an overide in zzz/formula/src/data/char/util.ts::inferDamageType`
-    )
-  }
-  return damageType
 }
 
 export const anomalyMultipliers: Record<AttributeAnomalyKey, number> = {
