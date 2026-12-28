@@ -1,17 +1,13 @@
 import { NumberInputLazy } from '@genshin-optimizer/common/ui'
 import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import {
   allAttributeAnomalyKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
 import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
 import dm from '@genshin-optimizer/zzz/stats/char/Velina'
-import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSheetSettings } from '../../hooks/useSheetSettings'
 import { sharedTargetDocument } from '../../teammate/teamBuffDocuments'
 import { trans } from '../../util'
 import {
@@ -36,15 +32,7 @@ function buffField(name: keyof typeof buff) {
 function WindBuildupShare() {
   const { t } = useTranslation('char_Velina')
   const { sheet, name } = cond.windBuildupAtk
-  const setConditional = useContext(SetConditionalContext)
-  const share =
-    useContext(ConditionalValuesContext).find(
-      (c) =>
-        c.sheet === sheet &&
-        c.condKey === name &&
-        c.src === key &&
-        c.dst === null
-    )?.condValue ?? 0
+  const { value, set } = useSheetSettings(sheet, { src: key, dst: null })
   return (
     <NumberInputLazy
       float
@@ -57,10 +45,8 @@ function WindBuildupShare() {
           'aria-label': t(name),
         },
       }}
-      value={Number((share * 100).toFixed(8))}
-      onChange={(percent) =>
-        setConditional(sheet, name, key, null, percent / 100)
-      }
+      value={Number((value(name) * 100).toFixed(8))}
+      onChange={(percent) => set(name, percent / 100)}
     />
   )
 }

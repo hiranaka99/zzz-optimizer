@@ -4,16 +4,13 @@ import {
   anomalyBuilders,
   type ConsumedAnomaly,
   enemyAnomalyBuilderKey,
-  isMember,
-  member0,
-  member1,
-  member2,
   squadEnemyAnomaly,
 } from '@genshin-optimizer/zzz/formula'
 import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useZzzCalcContext } from '../hooks'
+import { agentLabels, squadMembers } from './agentOptions'
 import { SheetSelect } from './SheetSelect'
 
 const { sheet, name } = anomalyMeta.conditionals.enemyAnomalyBuilder
@@ -23,14 +20,10 @@ export function EnemyAnomalyBuilder({ trigger }: { trigger: CharacterKey }) {
   const { t } = useTranslation(['sheet', 'charNames_gen'])
   const setConditional = useContext(SetConditionalContext)
   const calc = useZzzCalcContext()?.withTag({ src: trigger })
+  const { agentName, agentOptions } = agentLabels(t)
   if (!calc) return null
-  const agentName = (key: string) =>
-    t(`charNames_gen:${key}`, { defaultValue: key })
-  const members = [member0, member1, member2]
-    .map((member) => String(calc.compute(member.char.key).val))
-    .filter(isMember)
   const builders = anomalyBuilders(
-    members,
+    squadMembers(calc),
     calc.compute(squadEnemyAnomaly).val as ConsumedAnomaly,
     trigger
   )
@@ -41,15 +34,12 @@ export function EnemyAnomalyBuilder({ trigger }: { trigger: CharacterKey }) {
   const { id: value } = builders.find(({ key }) => key === built)!
   return (
     <SheetSelect
+      transparent
       label={t('enemyAnomalyBuilder.label')}
       value={value}
       onChange={(value) => setConditional(sheet, name, trigger, null, value)}
     >
-      {builders.map(({ key, id }) => (
-        <option key={key} value={id}>
-          {agentName(key)}
-        </option>
-      ))}
+      {agentOptions(builders)}
     </SheetSelect>
   )
 }

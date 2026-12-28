@@ -1,22 +1,13 @@
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import {
   anomalySources,
   type Calculator,
-  isMember,
   legacyVoidflareDmg,
-  member0,
-  member1,
-  member2,
   ordinarySlots,
   remielleStoredCount,
 } from '@genshin-optimizer/zzz/formula'
 import type * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
-import { Box, Select } from '@mui/material'
-import { useContext } from 'react'
+import { Box } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import {
   useResolvedOptTarget,
@@ -24,17 +15,15 @@ import {
   useZzzCalcContext,
 } from '../hooks'
 import { luminizeKind } from '../hooks/useDynamicAttribute'
+import { useSheetSettings } from '../hooks/useSheetSettings'
+import { agentLabels, squadMembers } from './agentOptions'
+import { SheetSelect } from './SheetSelect'
 
 const sheet = 'Remielle'
 const name = 'voidflareContributor' satisfies keyof typeof Remielle.conditionals
 
 export function ordinaryStore(calc: Calculator) {
-  const members = new Set(
-    [member0, member1, member2].map((member) =>
-      String(calc.compute(member.char.key).val)
-    )
-  )
-  const options = anomalySources([...members].filter(isMember))
+  const options = anomalySources(squadMembers(calc))
   const count = calc.compute(remielleStoredCount).val
   const slots = ordinarySlots.slice(0, count).map((slot) => {
     const id = calc.compute(slot.source.sum).val
@@ -93,16 +82,10 @@ export function OrdinaryLuminizeStatus({
 }) {
   const { t } = useTranslation('char_Remielle')
   const calc = useZzzCalcContext()
-  const set = useContext(SetConditionalContext)
-  const conditions = useContext(ConditionalValuesContext)
-  const selected = (key: string) =>
-    conditions.find(
-      (c) => c.sheet === sheet && c.src === sheet && c.condKey === key
-    )?.condValue ?? 0
+  const { value: selected, set } = useSheetSettings(sheet)
+  const { agentName, agentOptions } = agentLabels(t)
   if (!calc) return null
   const { options, slots } = ordinaryStore(calc)
-  const agentName = (key: string) =>
-    t(`charNames_gen:${key}`, { defaultValue: key })
   const missingName = (id: number) => {
     const removed = anomalySources(allCharacterKeys).find(
       (option) => option.id === id
@@ -126,30 +109,21 @@ export function OrdinaryLuminizeStatus({
   }
   function picker(key: string, label: string) {
     const value = selected(key)
+    const missing =
+      value && !options.some((option) => option.id === value)
+        ? { id: value, label: missingName(value) }
+        : undefined
     return (
-      <Select
-        native
-        size="small"
-        inputProps={{ 'aria-label': label }}
+      <SheetSelect
+        label={label}
         value={value}
-        onChange={(event) =>
-          set(sheet, key, sheet, null, Number(event.target.value))
-        }
+        onChange={(next) => set(key, next)}
       >
         <option value={0}>
           {t(key === name ? 'voidflareAuto' : 'voidflareDefault')}
         </option>
-        {!!value && !options.some((option) => option.id === value) && (
-          <option value={value} disabled>
-            {missingName(value)}
-          </option>
-        )}
-        {options.map(({ key, id }) => (
-          <option key={key} value={id}>
-            {agentName(key)}
-          </option>
-        ))}
-      </Select>
+        {agentOptions(options, missing)}
+      </SheetSelect>
     )
   }
   return (

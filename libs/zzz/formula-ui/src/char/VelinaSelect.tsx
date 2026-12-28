@@ -18,6 +18,7 @@ export function VelinaSelect({
   const { sheet, name } = Velina.conditionals[field]
   return (
     <SheetSelect
+      transparent
       label={t(field)}
       value={value}
       onChange={(value) => setConditional(sheet, name, 'Velina', null, value)}

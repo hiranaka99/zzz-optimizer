@@ -1,13 +1,19 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { fireEvent, type render, within } from '@testing-library/react'
+import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Anton_gen.json'
 import english from '../../../localization/assets/locales/en/char_Anton.json'
 import { TagTitle } from '../components/TagTitle'
 import { hitTag, text } from '../formulaTestUtils'
-import { renderSheet, section, setupSheets } from './sheetTestUtils'
+import {
+  condValues,
+  renderSheet,
+  Sheet,
+  section,
+  setupSheets,
+} from './sheetTestUtils'
 
 const key: CharacterKey = 'Anton'
 const bout = 'Burst Mode Extra Shock Bout DMG (45% of the original Shock)'
@@ -73,17 +79,41 @@ it('names Anton without a choice when no one else is Electric', () => {
   expect(row(view, source).textContent).toContain('Anton')
 })
 
-it('warns when the chosen Agent left the squad', () => {
+it('keeps a removed source selected but disabled until replaced', () => {
   const update = vi.fn()
   const conds = { burst_mode: 1, shockSource: id('Grace') }
   const view = antonSheet(conds, ['Koleda'], update)
   expect(row(view, source).textContent).toContain(
     'Grace is not an Electric Agent in the squad. Choose another Agent.'
   )
-  fireEvent.change(view.getByLabelText(source), {
+  const select = view.getByLabelText(source)
+  const removed = within(select).getByRole('option', {
+    name: 'Grace',
+    selected: true,
+  })
+  expect(removed.hasAttribute('disabled')).toBe(true)
+  fireEvent.change(select, {
     target: { value: id(key) },
   })
   expect(update).toHaveBeenCalledWith(key, 'shockSource', key, null, id(key))
+})
+
+it('shows an unknown saved source by ID even on an older targeted setting', () => {
+  const unknown = 999999
+  const [saved] = condValues(key, { shockSource: unknown })
+  const view = render(
+    <Sheet
+      agent={key}
+      setup={{ squad: ['Grace'] }}
+      values={[{ ...saved, dst: key }]}
+    />
+  )
+  const select = view.getByLabelText(source)
+  const removed = within(select).getByRole('option', {
+    name: String(unknown),
+    selected: true,
+  })
+  expect(removed.hasAttribute('disabled')).toBe(true)
 })
 
 it('names the bout in target lists', () => {

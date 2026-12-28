@@ -11,7 +11,6 @@ import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
   FieldDisplayList,
-  SetConditionalContext,
   TagFieldDisplay,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
@@ -40,6 +39,7 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { useContext, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSetConditionals } from '../hooks/useSetConditionals'
+import { useSheetSettings } from '../hooks/useSheetSettings'
 import { CharMechanicsSectionHeader } from '../optPanelSections'
 import { st, trans } from '../util'
 import type { EmbermarkUses } from './sunbringerEmberburst'
@@ -75,26 +75,10 @@ const m2UsesBySkill = allSkillKeys
 
 const toPercent = (decimal: number) => Math.round(decimal * 100)
 
-/** The value of one of the main character's conditionals, and its setter */
-function useConditionalValue(
-  metadata: IConditionalData
-): [value: number, setValue: (value: number) => void] {
-  const conditionals = useContext(ConditionalValuesContext)
-  const setConditional = useContext(SetConditionalContext)
+function useConditionalValue({ sheet, name }: IConditionalData) {
   const { src } = useContext(TagContext)
-  const { sheet, name } = metadata
-  const value =
-    conditionals.find(
-      (c) =>
-        c.sheet === sheet &&
-        c.condKey === name &&
-        c.src === src &&
-        c.dst === null
-    )?.condValue ?? 0
-  function setValue(next: number) {
-    if (src) setConditional(sheet, name, src, null, next)
-  }
-  return [value, setValue]
+  const { value, set } = useSheetSettings(sheet, { src, dst: null })
+  return [value(name), (next: number) => set(name, next)] as const
 }
 
 /**

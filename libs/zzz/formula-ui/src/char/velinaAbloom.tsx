@@ -1,14 +1,11 @@
-import {
-  ConditionalValuesContext,
-  type Document,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import { read } from '@genshin-optimizer/pando/engine'
 import { squadWindswept } from '@genshin-optimizer/zzz/formula'
 import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
 import { Stack } from '@mui/material'
-import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useZzzCalcContext } from '../hooks'
+import { useSheetSettings } from '../hooks/useSheetSettings'
 import { trans } from '../util'
 import { VelinaSelect } from './VelinaSelect'
 import { AttributionField } from './vortexAttribution'
@@ -16,23 +13,15 @@ import { AttributionField } from './vortexAttribution'
 const [, ch] = trans('char', 'Velina')
 const { sheet, name, list } = Velina.conditionals.windAbloom
 
-function useWindAbloomEvent() {
-  return (
-    useContext(ConditionalValuesContext).find(
-      (c) => c.sheet === sheet && c.condKey === name && c.src === sheet
-    )?.condValue ?? 0
-  )
-}
-
 function WindContributor() {
-  const event = useWindAbloomEvent()
+  const event = useSheetSettings(sheet).value(name)
   return <AttributionField field="windContributor" warn={!!event} />
 }
 
 function WindAbloomEvent() {
   const { t } = useTranslation('char_Velina')
   const calc = useZzzCalcContext()
-  const event = useWindAbloomEvent()
+  const event = useSheetSettings(sheet).value(name)
   const teaParty = calc?.compute(
     read(Velina.buffs.ability_windswept_buff_.tag)
   ).val

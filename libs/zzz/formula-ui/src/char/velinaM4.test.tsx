@@ -1,7 +1,7 @@
 import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import { fireEvent, render, within } from '@testing-library/react'
 import { beforeAll, expect, it, vi } from 'vitest'
-import { Sheet, setupSheets } from './sheetTestUtils'
+import { condValues, Sheet, setupSheets } from './sheetTestUtils'
 
 const key = 'Velina'
 setupSheets(key)
@@ -12,6 +12,18 @@ beforeAll(() => {
 
 const now = 'EX Special Attack started within the last 40s'
 const stored = 'Velina’s Wind buildup with M4 active (%)'
+
+it('reads the untargeted share even when an older targeted value comes first', () => {
+  const [share] = condValues(key, { windBuildupAtk: 0.25 })
+  const view = render(
+    <Sheet
+      agent={key}
+      setup={{ mindscape: 4 }}
+      values={[{ ...share, dst: key, condValue: 1 }, share]}
+    />
+  )
+  expect(view.getByLabelText(stored)).toBe(view.getByDisplayValue('25'))
+})
 
 it('restores both M4 choices after unlocking and updates the bonuses separately', () => {
   const selections: Record<string, number> = {}

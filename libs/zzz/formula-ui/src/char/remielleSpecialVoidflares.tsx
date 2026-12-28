@@ -1,8 +1,4 @@
-import {
-  ConditionalValuesContext,
-  type Document,
-  SetConditionalContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   remielleSpecialMindscape as minimum,
   own,
@@ -10,11 +6,12 @@ import {
   remielleStoredVoidflares,
 } from '@genshin-optimizer/zzz/formula'
 import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
-import { Select, Stack } from '@mui/material'
-import { useContext } from 'react'
+import { Stack } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { useZzzCalcContext } from '../hooks'
+import { useSheetSettings } from '../hooks/useSheetSettings'
 import { trans } from '../util'
+import { SheetSelect } from './SheetSelect'
 
 const [, ch] = trans('char', 'Remielle')
 const {
@@ -27,13 +24,7 @@ function SpecialStore({ quantity = false }: { quantity?: boolean }) {
   const { t } = useTranslation('char_Remielle')
   const calc = useZzzCalcContext()
   const mindscape = calc?.compute(own.char.mindscape).val ?? 0
-  const conditionals = useContext(ConditionalValuesContext)
-  const set = useContext(SetConditionalContext)
-  const value = (name: string) =>
-    conditionals.find(
-      (c) =>
-        c.sheet === source.sheet && c.src === source.sheet && c.condKey === name
-    )?.condValue ?? 0
+  const { value, set } = useSheetSettings(source.sheet)
   const selected = value(source.name)
   const kind = remielleSpecialSources[selected]
   const locked = mindscape < minimum[kind]
@@ -48,23 +39,11 @@ function SpecialStore({ quantity = false }: { quantity?: boolean }) {
   }
   return (
     <Stack spacing={0.5}>
-      <Select
-        native
-        size="small"
+      <SheetSelect
+        label={t(quantity ? 'specialCount' : 'specialSource')}
         disabled={active || (!!phase && mindscape < minimum.fourthHit)}
-        inputProps={{
-          'aria-label': t(quantity ? 'specialCount' : 'specialSource'),
-        }}
         value={value(field.name)}
-        onChange={(event) =>
-          set(
-            field.sheet,
-            field.name,
-            field.sheet,
-            null,
-            Number(event.target.value)
-          )
-        }
+        onChange={(next) => set(field.name, next)}
       >
         {quantity ? (
           <>
@@ -93,7 +72,7 @@ function SpecialStore({ quantity = false }: { quantity?: boolean }) {
             )
           })
         )}
-      </Select>
+      </SheetSelect>
       {!quantity && (
         <span>
           {cleared

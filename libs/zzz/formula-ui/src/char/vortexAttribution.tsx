@@ -6,10 +6,6 @@ import {
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
-  isMember,
-  member0,
-  member1,
-  member2,
   vortexChoices,
   vortexSelection,
   windContributorId,
@@ -20,6 +16,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCharCatalogRows, useZzzCalcContext } from '../hooks'
 import { trans } from '../util'
+import { agentLabels, squadMembers } from './agentOptions'
 import { VelinaSelect } from './VelinaSelect'
 
 const [, ch] = trans('char', 'Velina')
@@ -34,18 +31,11 @@ export function AttributionField({
   warn?: boolean
 }) {
   const { t } = useTranslation('char_Velina')
-  // Optimize loads the shared name table before showing the Character Sheet.
-  const agentName = (key: string) =>
-    t(`charNames_gen:${key}`, { defaultValue: key })
+  const { agentName, agentOptions } = agentLabels(t)
   const calc = useZzzCalcContext()
   if (!calc) return null
-  const roster = new Set(
-    [member0, member1, member2].map((member) =>
-      String(calc.compute(member.char.key).val)
-    )
-  )
   const { owners: rosterOwners, contributors } = vortexChoices(
-    [...roster].filter(isMember)
+    squadMembers(calc)
   )
   const ownerId = calc.compute(vortexSelection.vortexOwner).val
   // Without an in-roster Wind Agent, vortexTeamData infers one outside the roster.
@@ -61,7 +51,7 @@ export function AttributionField({
     return contributor ? t(`sheet:attributes.${contributor.attribute}`) : '—'
   if (field === 'vortexCyclone') {
     if (owner?.key !== 'Velina' || !contributor) return '—'
-    const addition = read(Velina.buffs.core_windbiteMult_.tag, undefined)
+    const addition = read(Velina.buffs.core_windbiteMult_.tag)
     return t(
       calc.compute(addition).val ? 'sweepingCyclone' : 'condensedCyclone'
     )
@@ -98,11 +88,7 @@ export function AttributionField({
     <>
       <VelinaSelect field={field} value={choice?.id ?? 0}>
         <option value={0}>{t('vortexChoose')}</option>
-        {options.map(({ id, key }) => (
-          <option key={key} value={id}>
-            {agentName(key)}
-          </option>
-        ))}
+        {agentOptions(options)}
       </VelinaSelect>
       {warn && !choice && (
         <Box component="span" sx={{ display: 'block', color: 'warning.main' }}>
