@@ -29,7 +29,7 @@ import {
 import { type JSX, Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
-import { StatDisplay } from '../Character/StatDisplay'
+import { GearMainStat } from '../Components/GearCard'
 import { ReturnFocus } from '../Components/ReturnFocus'
 import { GearMoveOutlet, useGearMoves } from '../GearMove'
 import { type LevelDraft, LevelSelect, levelSelection } from '../LevelSelect'
@@ -337,34 +337,10 @@ function WengineEditorBody({
                   />
                   <Divider />
                   <FieldDisplayList sx={{ padding: '8px' }}>
-                    <Box
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        flexGrow: 1,
-                        fontWeight: 'bold',
-                      }}
-                    >
-                      <Typography
-                        variant="subtitle1"
-                        noWrap
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          flexGrow: 1,
-                          fontWeight: 'bold',
-                        }}
-                      >
-                        <StatDisplay statKey={wengineStat['base_statkey']} />
-                      </Typography>
-                      <Typography
-                        variant="subtitle1"
-                        sx={{ fontWeight: 'bold' }}
-                      >
-                        {wengineStats[wengineStat.base_statkey].toFixed()}
-                      </Typography>
-                    </Box>
-
+                    <GearMainStat
+                      statKey={wengineStat.base_statkey}
+                      value={wengineStats[wengineStat.base_statkey].toFixed()}
+                    />
                     <WengineSubstatDisplay
                       showStatName
                       substatKey={wengineStat.second_statkey}

@@ -13,6 +13,7 @@ import {
 import { WengineSwapModal } from '@genshin-optimizer/zzz/ui/wengine-swap'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import { addEditorDisc, page } from './equipmentModalTestUtils'
@@ -140,7 +141,7 @@ it('keeps idle agent cards still and shows updated mindscapes before opening the
 
 it('selects the exact disc ID even when it matches a slot number', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  addEditorDisc(db, '4')
+  addEditorDisc(db, '4', { location: 'Soldier11' })
   const onChangeId = vi.fn()
   const onClose = vi.fn()
   render(
@@ -155,7 +156,9 @@ it('selects the exact disc ID even when it matches a slot number', async () => {
       />
     )
   )
-  fireEvent.click(await screen.findByAltText('Disc Piece Image'))
+  const image = await screen.findByAltText('Disc Piece Image')
+  expect(screen.getByText(charNames_gen.Soldier11)).toBeTruthy()
+  fireEvent.click(image)
   expect(onChangeId).toHaveBeenCalledWith('4')
   expect(onClose).toHaveBeenCalledOnce()
 })
@@ -533,9 +536,9 @@ it('keeps one message within the topmost dialog for gear moved from the W-Engine
 
 it('shares the message of the Agent editor with its disc editor, and refuses an outdated Undo', async () => {
   const db = await openAgentEditor()
-  const editButton = within(agentEditor())
-    .getByTestId('EditIcon')
-    .closest('button')!
+  const editButton = within(agentEditor()).getByRole('button', {
+    name: disc.edit,
+  })
   fireEvent.click(editButton)
   await act(() => vi.dynamicImportSettled())
   const editor = await screen.findByRole('dialog', { name: 'Disc Editor' })
