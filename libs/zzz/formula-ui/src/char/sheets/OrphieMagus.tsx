@@ -2,13 +2,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as OrphieMagus from '@genshin-optimizer/zzz/formula/meta/char/OrphieMagus'
 import dm from '@genshin-optimizer/zzz/stats/char/OrphieMagus'
 import { fieldForBuff, st, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'OrphieMagus'
 const [, ch] = trans('char', key)
 const cond = OrphieMagus.conditionals
 const buff = OrphieMagus.buffs
-const buffField = buffFieldFor(key, buff)
 const formula = OrphieMagus.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -42,7 +41,7 @@ const sheet = createBaseSheet(key, dm, {
   m1: [
     {
       type: 'fields',
-      fields: [buffField('m1_fire_resIgn_')],
+      fields: [agentField(buff.m1_fire_resIgn_)],
     },
     {
       type: 'conditional',
@@ -66,18 +65,13 @@ const sheet = createBaseSheet(key, dm, {
   m4: [
     {
       type: 'fields',
-      fields: [buffField('m4_common_dmg_')],
+      fields: [agentField(buff.m4_common_dmg_)],
     },
   ],
   m6: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m6_dmg'),
-          fieldRef: formula.m6_dmg.tag,
-        },
-      ],
+      fields: [agentField(formula.m6_dmg)],
     },
   ],
 })

@@ -2,13 +2,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Phoenix from '@genshin-optimizer/zzz/formula/meta/char/Phoenix'
 import dm from '@genshin-optimizer/zzz/stats/char/Phoenix'
 import { fieldForBuff, trans } from '../../util'
-import { abloomDmgDocument, buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { abloomDmgDocument, agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Phoenix'
 const [, ch] = trans('char', key)
 const cond = Phoenix.conditionals
 const buff = Phoenix.buffs
-const buffField = buffFieldFor(key, buff)
 const formula = Phoenix.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -21,24 +20,19 @@ const sheet = createBaseSheet(key, dm, {
             label: ch('basicAbloom'),
             metadata: cond.basicAbloom,
             fields: [
-              buffField('basic_abloom_anom_mv_mult_'),
-              buffField('basic_abloom_anom_crit_dmg_'),
+              agentField(buff.basic_abloom_anom_mv_mult_),
+              agentField(buff.basic_abloom_anom_crit_dmg_),
             ],
           },
         },
-        abloomDmgDocument(key, formula.basicAbloomDmg),
+        abloomDmgDocument(formula.basicAbloomDmg),
       ],
     },
     chain: {
       SoulSearchingBlaze: [
         {
           type: 'fields',
-          fields: [
-            {
-              title: ch('soulSearchingBlaze_heal'),
-              fieldRef: formula.soulSearchingBlaze_heal.tag,
-            },
-          ],
+          fields: [agentField(formula.soulSearchingBlaze_heal)],
         },
         { type: 'text', text: ch('soulSearchingBlaze_healNote') },
         {
@@ -47,12 +41,12 @@ const sheet = createBaseSheet(key, dm, {
             label: ch('ultAbloom'),
             metadata: cond.ultAbloom,
             fields: [
-              buffField('ult_abloom_anom_mv_mult_'),
-              buffField('ult_abloom_anom_crit_dmg_'),
+              agentField(buff.ult_abloom_anom_mv_mult_),
+              agentField(buff.ult_abloom_anom_crit_dmg_),
             ],
           },
         },
-        abloomDmgDocument(key, formula.ultAbloomDmg),
+        abloomDmgDocument(formula.ultAbloomDmg),
       ],
     },
   },
@@ -74,10 +68,7 @@ const sheet = createBaseSheet(key, dm, {
     },
     {
       type: 'fields',
-      fields: [
-        { title: ch('core_dmg'), fieldRef: formula.core_dmg.tag },
-        { title: ch('rebirth_heal'), fieldRef: formula.rebirth_heal.tag },
-      ],
+      fields: [agentField(formula.core_dmg), agentField(formula.rebirth_heal)],
     },
   ],
   ability: [
@@ -116,10 +107,10 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m4Abloom'),
         metadata: cond.m4Abloom,
-        fields: [buffField('m4_abloom_anom_mv_mult_')],
+        fields: [agentField(buff.m4_abloom_anom_mv_mult_)],
       },
     },
-    abloomDmgDocument(key, formula.m4AbloomDmg),
+    abloomDmgDocument(formula.m4AbloomDmg),
   ],
   m6: [
     {

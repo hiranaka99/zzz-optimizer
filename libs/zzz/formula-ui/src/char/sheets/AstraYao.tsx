@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as AstraYao from '@genshin-optimizer/zzz/formula/meta/char/AstraYao'
 import dm from '@genshin-optimizer/zzz/stats/char/AstraYao'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'AstraYao'
 const [, ch] = trans('char', key)
@@ -31,9 +31,7 @@ const sheet = createBaseSheet(key, dm, {
       UltimateFantasianSonata: [
         {
           type: 'fields',
-          fields: [
-            { title: ch('ult_heal'), fieldRef: formula.ultimate_heal.tag },
-          ],
+          fields: [agentField(formula.ultimate_heal, 'ult_heal')],
         },
       ],
     },
@@ -87,28 +85,14 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m6_mv_mult_'),
-          fieldRef: buff.m6_mv_mult_.tag,
-        },
-        {
-          title: ch('m6_crit_'),
-          fieldRef: buff.m6_crit_.tag,
-        },
-      ],
+      fields: [agentField(buff.m6_mv_mult_), agentField(buff.m6_crit_)],
     },
     {
       type: 'conditional',
       conditional: {
         label: ch('m6Cond'),
         metadata: cond.precise_assist_triggered,
-        fields: [
-          {
-            title: ch('m6_capriccio_crit_'),
-            fieldRef: buff.m6_capriccio_crit_.tag,
-          },
-        ],
+        fields: [agentField(buff.m6_capriccio_crit_)],
       },
     },
   ],

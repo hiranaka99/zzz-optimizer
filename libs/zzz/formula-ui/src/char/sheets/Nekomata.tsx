@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Nekomata from '@genshin-optimizer/zzz/formula/meta/char/Nekomata'
 import dm from '@genshin-optimizer/zzz/stats/char/Nekomata'
 import { fieldForBuff, st, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Nekomata'
 const [, ch] = trans('char', key)
@@ -23,11 +23,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('super_mean_pawprint_dmg'),
-          fieldRef: formula.super_mean_pawprint_dmg.tag,
-          showZero: false,
-        },
+        { ...agentField(formula.super_mean_pawprint_dmg), showZero: false },
       ],
     },
   ],

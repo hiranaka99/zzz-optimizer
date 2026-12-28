@@ -2,13 +2,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Burnice from '@genshin-optimizer/zzz/formula/meta/char/Burnice'
 import dm from '@genshin-optimizer/zzz/stats/char/Burnice'
 import { fieldForBuff, trans } from '../../util'
-import { abloomDmgDocument, buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { abloomDmgDocument, agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Burnice'
 const [, ch] = trans('char', key)
 const cond = Burnice.conditionals
 const buff = Burnice.buffs
-const buffField = buffFieldFor(key, buff)
 const formula = Burnice.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -32,7 +31,7 @@ const sheet = createBaseSheet(key, dm, {
             ],
           },
         },
-        abloomDmgDocument(key, formula.exSpecialAbloomDmg),
+        abloomDmgDocument(formula.exSpecialAbloomDmg),
       ],
     },
   },
@@ -40,26 +39,17 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('core_afterburn_dmg'),
-          fieldRef: formula.core_afterburn_dmg.tag,
-        },
-        {
-          title: ch('core_afterburn_anomBuildup'),
-          fieldRef: formula.core_afterburn_anomBuildup.tag,
-        },
+        agentField(formula.core_afterburn_dmg),
+        agentField(formula.core_afterburn_anomBuildup),
 
-        {
-          title: ch('core_afterburn_dmg_'),
-          fieldRef: buff.core_afterburn_dmg_.tag,
-        },
+        agentField(buff.core_afterburn_dmg_),
       ],
     },
   ],
   ability: [
     {
       type: 'fields',
-      fields: [buffField('ability_fire_anomBuildup_')],
+      fields: [agentField(buff.ability_fire_anomBuildup_)],
     },
   ],
   potential: [
@@ -80,10 +70,10 @@ const sheet = createBaseSheet(key, dm, {
           fieldValue: dm.m1.afterburn_dmg * 100,
           unit: '%',
         },
-        {
-          title: ch('m1_afterburn_anomBuildup'),
-          fieldRef: buff.m1_afterburn_fire_anomBuildup_.tag,
-        },
+        agentField(
+          buff.m1_afterburn_fire_anomBuildup_,
+          'm1_afterburn_anomBuildup'
+        ),
       ],
     },
   ],
@@ -101,14 +91,8 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('m4_exSpecial_crit_'),
-          fieldRef: buff.m4_exSpecial_crit_.tag,
-        },
-        {
-          title: ch('m4_assistSkill_crit_'),
-          fieldRef: buff.m4_assistSkill_crit_.tag,
-        },
+        agentField(buff.m4_exSpecial_crit_),
+        agentField(buff.m4_assistSkill_crit_),
       ],
     },
   ],
@@ -116,14 +100,8 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('m6_additional_afterburn_dmg'),
-          fieldRef: formula.m6_additional_afterburn_dmg.tag,
-        },
-        {
-          title: ch('m6_burn_dmg'),
-          fieldRef: formula.m6_burn_dmg.tag,
-        },
+        agentField(formula.m6_additional_afterburn_dmg),
+        agentField(formula.m6_burn_dmg),
       ],
     },
     {
@@ -133,10 +111,7 @@ const sheet = createBaseSheet(key, dm, {
         metadata: cond.exSpecial_active,
         fields: [
           fieldForBuff(buff.m6_burn_fire_resIgn_),
-          {
-            title: ch('m6_fire_resIgn'),
-            fieldRef: buff.m6_fire_resIgn_.tag,
-          },
+          agentField(buff.m6_fire_resIgn_, 'm6_fire_resIgn'),
         ],
       },
     },

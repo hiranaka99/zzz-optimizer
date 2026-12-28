@@ -4,15 +4,13 @@ import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly
 import dm from '@genshin-optimizer/zzz/stats/char/Pyrois'
 import { fieldForBuff, trans } from '../../util'
 import { contaminatedAttributeDocument } from '../anomalyDocuments'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Pyrois'
 const [, ch] = trans('char', key)
 const cond = Pyrois.conditionals
 const buff = Pyrois.buffs
 const { stacksFromContamination, stacksFromSwordstorm } = dm.m6
-
-const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -21,7 +19,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('mirage'),
         metadata: cond.mirage,
-        fields: [buffField('core_mirage_ult_crit_dmg_')],
+        fields: [agentField(buff.core_mirage_ult_crit_dmg_)],
       },
     },
     {
@@ -31,7 +29,7 @@ const sheet = createBaseSheet(key, dm, {
         metadata: cond.sunflare,
         fields: [
           fieldForBuff(buff.core_sunflare_enerGenRate_),
-          buffField('core_sunflare_common_dmg_'),
+          agentField(buff.core_sunflare_common_dmg_),
         ],
       },
     },
@@ -45,36 +43,34 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        buffField('core_contamination_addlMult_'),
-        buffField('core_totalize_addlMult_'),
+        agentField(buff.core_contamination_addlMult_),
+        agentField(buff.core_totalize_addlMult_),
       ],
     },
   ],
   ability: [
     {
       type: 'fields',
-      fields: [buffField('ability_crit_dmg_')],
+      fields: [agentField(buff.ability_crit_dmg_)],
     },
   ],
   m1: [
     {
       type: 'fields',
-      fields: [buffField('m1_crit_')],
+      fields: [agentField(buff.m1_crit_)],
     },
   ],
   m4: [
     {
       type: 'fields',
-      fields: [
-        { title: ch('m4_shield'), fieldRef: Pyrois.formulas.m4_shield.tag },
-      ],
+      fields: [agentField(Pyrois.formulas.m4_shield)],
     },
     {
       type: 'conditional',
       conditional: {
         label: ch('sunsHaloShield'),
         metadata: cond.sunsHaloShield,
-        fields: [buffField('m4_dazeInc_')],
+        fields: [agentField(buff.m4_dazeInc_)],
       },
     },
   ],
@@ -100,8 +96,8 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        buffField('m6_radiantEdge_addlMult_'),
-        buffField('m6_contamination_addlMult_'),
+        agentField(buff.m6_radiantEdge_addlMult_),
+        agentField(buff.m6_contamination_addlMult_),
       ],
     },
   ],

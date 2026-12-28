@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as ZhuYuan from '@genshin-optimizer/zzz/formula/meta/char/ZhuYuan'
 import dm from '@genshin-optimizer/zzz/stats/char/ZhuYuan'
 import { fieldForBuff, st, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'ZhuYuan'
 const [, ch] = trans('char', key)
@@ -14,12 +14,7 @@ const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('core_dmg_'),
-          fieldRef: buff.core_dmg_.tag,
-        },
-      ],
+      fields: [agentField(buff.core_dmg_)],
     },
   ],
   ability: [
@@ -50,12 +45,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m2BasicDashEtherCond'),
         metadata: cond.shotshells_hit,
-        fields: [
-          {
-            title: ch('m2_basic_dash_ether_dmg_'),
-            fieldRef: buff.m2_basic_dash_ether_dmg_.tag,
-          },
-        ],
+        fields: [agentField(buff.m2_basic_dash_ether_dmg_)],
       },
     },
   ],
@@ -63,22 +53,14 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('m4_ether_resIgn_'),
-          fieldRef: buff.m4_basic_dash_ether_res_ign_.tag,
-        },
+        agentField(buff.m4_basic_dash_ether_res_ign_, 'm4_ether_resIgn_'),
       ],
     },
   ],
   m6: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m6_ether_afterglow'),
-          fieldRef: formula.m6_ether_afterglow.tag,
-        },
-      ],
+      fields: [agentField(formula.m6_ether_afterglow)],
     },
   ],
 })

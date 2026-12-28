@@ -2,14 +2,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Seed from '@genshin-optimizer/zzz/formula/meta/char/Seed'
 import dm from '@genshin-optimizer/zzz/stats/char/Seed'
 import { fieldForBuff, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Seed'
 const [, ch] = trans('char', key)
 const cond = Seed.conditionals
 const buff = Seed.buffs
 const formula = Seed.formulas
-const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -47,8 +46,8 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        buffField('ability_basic_dmg_'),
-        buffField('ability_basic_electric_resIgn_'),
+        agentField(buff.ability_basic_dmg_),
+        agentField(buff.ability_basic_electric_resIgn_),
         fieldForBuff(buff.ability_ult_dmg_),
         fieldForBuff(buff.ability_ult_electric_resIgn_),
       ],
@@ -57,7 +56,7 @@ const sheet = createBaseSheet(key, dm, {
   m1: [
     {
       type: 'fields',
-      fields: [buffField('m1_basic_crit_dmg_')],
+      fields: [agentField(buff.m1_basic_crit_dmg_)],
     },
   ],
   m2: [
@@ -82,7 +81,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m2Cond'),
         metadata: cond.energy_consumed,
-        fields: [buffField('m2_slaughter_dmg_')],
+        fields: [agentField(buff.m2_slaughter_dmg_)],
       },
     },
   ],
@@ -109,13 +108,7 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [
-        fieldForBuff(buff.m6_crit_dmg_),
-        {
-          title: ch('m6_dmg'),
-          fieldRef: formula.m6_dmg.tag,
-        },
-      ],
+      fields: [fieldForBuff(buff.m6_crit_dmg_), agentField(formula.m6_dmg)],
     },
   ],
 })

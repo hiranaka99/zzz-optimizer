@@ -1,33 +1,26 @@
-import type { IFormulaData } from '@genshin-optimizer/game-opt/engine'
 import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
 import * as Yidhari from '@genshin-optimizer/zzz/formula/meta/char/Yidhari'
 import dm from '@genshin-optimizer/zzz/stats/char/Yidhari'
-import type { ReactNode } from 'react'
 import { fieldForBuff, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { type AgentFormula, agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Yidhari'
 const [, ch] = trans('char', key)
 const cond = Yidhari.conditionals
 const buff = Yidhari.buffs
 const formula = Yidhari.formulas
-const buffField = buffFieldFor(key, buff)
 
 /**
  * A heal from missing HP, below the setting it depends on. Optimize reads its
  * title from the `fields` document, not from a setting's own fields
  */
-const missingHpHeal = (
-  title: ReactNode,
-  { tag }: IFormulaData<Tag>
-): Document[] => [
+const missingHpHeal = (heal: AgentFormula): Document[] => [
   {
     type: 'conditional',
     conditional: { label: ch('coreCond'), metadata: cond.missingHp },
   },
-  { type: 'fields', fields: [{ title, fieldRef: tag, showZero: false }] },
+  { type: 'fields', fields: [{ ...agentField(heal), showZero: false }] },
 ]
 
 const sheet = createBaseSheet(key, dm, {
@@ -36,32 +29,21 @@ const sheet = createBaseSheet(key, dm, {
       BasicAttackCrushingStrike: [
         {
           type: 'fields',
-          fields: [
-            {
-              title: ch('crushingStrike_heal'),
-              fieldRef: formula.crushingStrike_heal.tag,
-            },
-          ],
+          fields: [agentField(formula.crushingStrike_heal)],
         },
         {
           type: 'conditional',
           conditional: {
             label: ch('crushingStrikeCharge'),
             metadata: cond.crushingStrikeCharge,
-            fields: [buffField('crushingStrike_common_dmg_')],
+            fields: [agentField(buff.crushingStrike_common_dmg_)],
           },
         },
       ],
     },
     special: {
-      EXSpecialAttackFrostCoil: missingHpHeal(
-        ch('frostCoil_heal'),
-        formula.frostCoil_heal
-      ),
-      EXSpecialAttackGlacialCrush: missingHpHeal(
-        ch('glacialCrush_heal'),
-        formula.glacialCrush_heal
-      ),
+      EXSpecialAttackFrostCoil: missingHpHeal(formula.frostCoil_heal),
+      EXSpecialAttackGlacialCrush: missingHpHeal(formula.glacialCrush_heal),
     },
     chain: {
       EtherVeilWellspring: [
@@ -104,7 +86,7 @@ const sheet = createBaseSheet(key, dm, {
         fieldForBuff(buff.m1_exSpecial_ice_resIgn_),
       ],
     },
-    ...missingHpHeal(ch('m1_glacialCrush_heal'), formula.m1_glacialCrush_heal),
+    ...missingHpHeal(formula.m1_glacialCrush_heal),
   ],
   m2: [
     {
@@ -119,7 +101,7 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('etherVeilCond'),
         metadata: cond.etherVeil,
         // Squad members' Wellsprings also turn this buff on
-        fields: [buffField('m4_hp_')],
+        fields: [agentField(buff.m4_hp_)],
       },
     },
   ],
@@ -134,12 +116,7 @@ const sheet = createBaseSheet(key, dm, {
     },
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m6_heal'),
-          fieldRef: formula.m6_heal.tag,
-        },
-      ],
+      fields: [agentField(formula.m6_heal)],
     },
   ],
 })

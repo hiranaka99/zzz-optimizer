@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Ben from '@genshin-optimizer/zzz/formula/meta/char/Ben'
 import dm from '@genshin-optimizer/zzz/stats/char/Ben'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Ben'
 const [, ch] = trans('char', key)
@@ -16,23 +16,13 @@ const sheet = createBaseSheet(key, dm, {
       SpecialAttackFiscalFist: [
         {
           type: 'fields',
-          fields: [
-            {
-              title: ch('special_shield'),
-              fieldRef: formula.special_shield.tag,
-            },
-          ],
+          fields: [agentField(formula.special_shield)],
         },
       ],
       EXSpecialAttackCashflowCounter: [
         {
           type: 'fields',
-          fields: [
-            {
-              title: ch('special_shield'),
-              fieldRef: formula.special_shield.tag,
-            },
-          ],
+          fields: [agentField(formula.special_shield)],
         },
       ],
     },
@@ -40,13 +30,7 @@ const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',
-      fields: [
-        fieldForBuff(buff.core_atk),
-        {
-          title: ch('core_shield'),
-          fieldRef: formula.core_shield.tag,
-        },
-      ],
+      fields: [fieldForBuff(buff.core_atk), agentField(formula.core_shield)],
     },
   ],
   ability: [
@@ -72,12 +56,7 @@ const sheet = createBaseSheet(key, dm, {
   m2: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m2_blockCounter_flat_dmg'),
-          fieldRef: buff.m2_blockCounter_flat_dmg.tag,
-        },
-      ],
+      fields: [agentField(buff.m2_blockCounter_flat_dmg)],
     },
   ],
   m4: [
@@ -86,12 +65,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m1Cond'),
         metadata: cond.enemyBlocked,
-        fields: [
-          {
-            title: ch('m4_dmg_'),
-            fieldRef: buff.m4_dmg_.tag,
-          },
-        ],
+        fields: [agentField(buff.m4_dmg_)],
       },
     },
   ],

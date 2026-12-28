@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Lighter from '@genshin-optimizer/zzz/formula/meta/char/Lighter'
 import dm from '@genshin-optimizer/zzz/stats/char/Lighter'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Lighter'
 const [, ch] = trans('char', key)
@@ -60,12 +60,7 @@ const sheet = createBaseSheet(key, dm, {
     { type: 'text', text: ch('m1ResRedNote') },
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m1_finishing_move_dmg_'),
-          fieldRef: buff.m1_finishing_move_dmg_.tag,
-        },
-      ],
+      fields: [agentField(buff.m1_finishing_move_dmg_)],
     },
   ],
   m2: [
@@ -97,12 +92,7 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m6_blazing_impact_dmg'),
-          fieldRef: formula.m6_blazing_impact_dmg.tag,
-        },
-      ],
+      fields: [agentField(formula.m6_blazing_impact_dmg)],
     },
   ],
 })

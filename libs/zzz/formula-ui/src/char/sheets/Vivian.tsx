@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Vivian from '@genshin-optimizer/zzz/formula/meta/char/Vivian'
 import dm from '@genshin-optimizer/zzz/stats/char/Vivian'
 import { fieldForBuff, trans } from '../../util'
-import { abloomDmgDocument, createBaseSheet } from '../sheetUtil'
+import { abloomDmgDocument, agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Vivian'
 const [, ch] = trans('char', key)
@@ -27,15 +27,10 @@ const sheet = createBaseSheet(key, dm, {
         ],
       },
     },
-    abloomDmgDocument(key, formula.coreAbloomDmg),
+    abloomDmgDocument(formula.coreAbloomDmg),
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('core_prophecy_dmg'),
-          fieldRef: formula.core_prophecy_dmg.tag,
-        },
-      ],
+      fields: [agentField(formula.core_prophecy_dmg)],
     },
   ],
   ability: [
@@ -52,10 +47,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         // fieldForBuff's title names only the stat; this is Featherbloom's only
-        {
-          title: ch('potential_featherbloom_anomBuildup_'),
-          fieldRef: buff.potential_featherbloom_anomBuildup_.tag,
-        },
+        agentField(buff.potential_featherbloom_anomBuildup_),
         fieldForBuff(buff.potential_disorder_dmg_),
       ],
     },
@@ -96,12 +88,7 @@ const sheet = createBaseSheet(key, dm, {
   m4: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m4_crit_'),
-          fieldRef: buff.m4_crit_.tag,
-        },
-      ],
+      fields: [agentField(buff.m4_crit_)],
     },
     {
       type: 'conditional',
@@ -132,7 +119,7 @@ const sheet = createBaseSheet(key, dm, {
         ],
       },
     },
-    abloomDmgDocument(key, formula.m6_guard_feather_abloom_dmg),
+    abloomDmgDocument(formula.m6_guard_feather_abloom_dmg),
   ],
 })
 

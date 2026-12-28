@@ -3,15 +3,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Norma from '@genshin-optimizer/zzz/formula/meta/char/Norma'
 import dm from '@genshin-optimizer/zzz/stats/char/Norma'
 import { trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Norma'
 const [, ch] = trans('char', key)
 const cond = Norma.conditionals
 const buff = Norma.buffs
 const formula = Norma.formulas
-
-const buffField = buffFieldFor(key, buff)
 
 // Additional Ability and M2
 const techDivide: Document = {
@@ -20,7 +18,7 @@ const techDivide: Document = {
     label: ch('techDivide'),
     badge: (_, stacks) => stacks || null,
     metadata: cond.techDivide,
-    fields: [buffField('ability_stun_')],
+    fields: [agentField(buff.ability_stun_)],
   },
 }
 const ability: Document[] = [
@@ -30,7 +28,10 @@ const ability: Document[] = [
     conditional: {
       label: ch('enNahBarrage'),
       metadata: cond.enNahBarrage,
-      fields: [buffField('ability_atk'), buffField('ability_common_dmg_')],
+      fields: [
+        agentField(buff.ability_atk),
+        agentField(buff.ability_common_dmg_),
+      ],
     },
   },
 ]
@@ -40,9 +41,9 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        buffField('core_crit_dmg_'),
-        buffField('core_dazeInc_'),
-        buffField('core_atk'),
+        agentField(buff.core_crit_dmg_),
+        agentField(buff.core_dazeInc_),
+        agentField(buff.core_atk),
       ],
     },
   ],
@@ -54,7 +55,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('warheadHit'),
         metadata: cond.warheadHit,
-        fields: [buffField('m1_resRed_')],
+        fields: [agentField(buff.m1_resRed_)],
       },
     },
   ],
@@ -62,9 +63,9 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        buffField('m6_ap_dazeInc_'),
-        buffField('m6_he_dmg_'),
-        { title: ch('m6_dmg'), fieldRef: formula.m6_dmg.tag },
+        agentField(buff.m6_ap_dazeInc_),
+        agentField(buff.m6_he_dmg_),
+        agentField(formula.m6_dmg),
       ],
     },
   ],

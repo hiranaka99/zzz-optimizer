@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Trigger from '@genshin-optimizer/zzz/formula/meta/char/Trigger'
 import dm from '@genshin-optimizer/zzz/stats/char/Trigger'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Trigger'
 const [, ch] = trans('char', key)
@@ -28,10 +28,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('ability_dazeInc_'),
-          fieldRef: buff.ability_aftershock_dazeInc_.tag,
-        },
+        agentField(buff.ability_aftershock_dazeInc_, 'ability_dazeInc_'),
       ],
     },
   ],
@@ -55,14 +52,8 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('m4_disconnect_dmg'),
-          fieldRef: formula.m4_disconnect_dmg.tag,
-        },
-        {
-          title: ch('m4_disconnect_daze'),
-          fieldRef: formula.m4_disconnect_daze.tag,
-        },
+        agentField(formula.m4_disconnect_dmg),
+        agentField(formula.m4_disconnect_daze),
       ],
     },
   ],
@@ -70,14 +61,8 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('m6_armor_break_rounds_dmg'),
-          fieldRef: formula.m6_armor_break_rounds_dmg.tag,
-        },
-        {
-          title: ch('m6_armor_break_rounds_dmg_'),
-          fieldRef: buff.m6_armor_break_rounds_dmg_.tag,
-        },
+        agentField(formula.m6_armor_break_rounds_dmg),
+        agentField(buff.m6_armor_break_rounds_dmg_),
       ],
     },
   ],

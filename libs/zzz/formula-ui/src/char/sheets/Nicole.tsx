@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Nicole from '@genshin-optimizer/zzz/formula/meta/char/Nicole'
 import dm from '@genshin-optimizer/zzz/stats/char/Nicole'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Nicole'
 const [, ch] = trans('char', key)
@@ -31,10 +31,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         fieldForBuff(buff.m1_exSpecial_dmg_),
-        {
-          title: ch('m1_exSpecial_anomBuildup'),
-          fieldRef: buff.m1_exSpecial_anomBuildup_.tag,
-        },
+        agentField(buff.m1_exSpecial_anomBuildup_, 'm1_exSpecial_anomBuildup'),
       ],
     },
   ],

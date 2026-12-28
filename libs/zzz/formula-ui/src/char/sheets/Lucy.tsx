@@ -2,13 +2,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Lucy from '@genshin-optimizer/zzz/formula/meta/char/Lucy'
 import dm from '@genshin-optimizer/zzz/stats/char/Lucy'
 import { fieldForBuff, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Lucy'
 const [, ch] = trans('char', key)
 const cond = Lucy.conditionals
 const buff = Lucy.buffs
-const buffField = buffFieldFor(key, buff)
 const formula = Lucy.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -32,14 +31,17 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('cheerOnCond'),
         metadata: cond.cheerOn,
-        fields: [buffField('core_atk')],
+        fields: [agentField(buff.core_atk)],
       },
     },
   ],
   ability: [
     {
       type: 'fields',
-      fields: [buffField('ability_crit_'), buffField('ability_crit_dmg_')],
+      fields: [
+        agentField(buff.ability_crit_),
+        agentField(buff.ability_crit_dmg_),
+      ],
     },
   ],
   m4: [
@@ -55,12 +57,7 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m6_dmg'),
-          fieldRef: formula.m6_dmg.tag,
-        },
-      ],
+      fields: [agentField(formula.m6_dmg)],
     },
   ],
 })

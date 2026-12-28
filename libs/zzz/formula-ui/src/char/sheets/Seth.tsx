@@ -2,25 +2,19 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Seth from '@genshin-optimizer/zzz/formula/meta/char/Seth'
 import dm from '@genshin-optimizer/zzz/stats/char/Seth'
 import { fieldForBuff, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Seth'
 const [, ch] = trans('char', key)
 const cond = Seth.conditionals
 const buff = Seth.buffs
 const formula = Seth.formulas
-const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('core_shield'),
-          fieldRef: formula.core_shield.tag,
-        },
-      ],
+      fields: [agentField(formula.core_shield)],
     },
     {
       type: 'conditional',
@@ -56,7 +50,7 @@ const sheet = createBaseSheet(key, dm, {
   m2: [
     {
       type: 'fields',
-      fields: [buffField('m2_basic_electric_anomBuildup_')],
+      fields: [agentField(buff.m2_basic_electric_anomBuildup_)],
     },
   ],
   m4: [
@@ -69,9 +63,9 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        buffField('m6_finishingMove_addlMult_'),
-        buffField('m6_crit_'),
-        buffField('m6_crit_dmg_'),
+        agentField(buff.m6_finishingMove_addlMult_),
+        agentField(buff.m6_crit_),
+        agentField(buff.m6_crit_dmg_),
       ],
     },
   ],

@@ -13,6 +13,7 @@ import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { own } from '@genshin-optimizer/zzz/formula'
+import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
 import { potential as potentials } from '@genshin-optimizer/zzz/stats/shared'
 import { tagToTagField, trans } from '../util'
 import {
@@ -58,30 +59,17 @@ export function createBaseSheet(
   }
 }
 
-/** Fields titled with the agent's own label for each buff, from `char_<key>.json` */
-export function buffFieldFor<Buffs extends Record<string, { tag: Tag }>>(
-  key: CharacterKey,
-  buffs: Buffs
-) {
-  const [, ch] = trans('char', key)
-  return (name: keyof Buffs & string) => ({
-    ...tagToTagField(buffs[name].tag),
-    title: ch(name),
-  })
+export type AgentFormula = IFormulaData<Tag> & { sheet: CharacterKey }
+
+/** Use the Agent's label for this buff or formula instead of the generic stat title. */
+export function agentField({ sheet, name, tag }: AgentFormula, label = name) {
+  return tagToTagField(tag, <Translate ns={`char_${sheet}`} key18={label} />)
 }
 
-/**
- * The damage of one Abloom source (`abloomSource`), shown under its setting.
- * It is titled with the agent's own label, from `char_<key>.json`
- */
-export function abloomDmgDocument(
-  key: CharacterKey,
-  { name, tag }: IFormulaData<Tag>
-): Document {
-  const [, ch] = trans('char', key)
+export function abloomDmgDocument(source: AgentFormula): Document {
   return {
     type: 'fields',
-    fields: [{ title: ch(name), fieldRef: tag, showZero: false }],
+    fields: [{ ...agentField(source), showZero: false }],
   }
 }
 

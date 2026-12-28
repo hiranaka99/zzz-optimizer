@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Soukaku from '@genshin-optimizer/zzz/formula/meta/char/Soukaku'
 import dm from '@genshin-optimizer/zzz/stats/char/Soukaku'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Soukaku'
 const [, ch] = trans('char', key)
@@ -67,12 +67,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m6Cond'),
         metadata: cond.frostedBanner,
-        fields: [
-          {
-            title: ch('m6_dmg_'),
-            fieldRef: buff.m6_common_dmg_.tag,
-          },
-        ],
+        fields: [agentField(buff.m6_common_dmg_, 'm6_dmg_')],
       },
     },
   ],

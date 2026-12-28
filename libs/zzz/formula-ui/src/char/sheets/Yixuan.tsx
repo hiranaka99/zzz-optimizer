@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Yixuan from '@genshin-optimizer/zzz/formula/meta/char/Yixuan'
 import dm from '@genshin-optimizer/zzz/stats/char/Yixuan'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Yixuan'
 const [, ch] = trans('char', key)
@@ -15,10 +15,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('core_dmg_'),
-          fieldRef: buff.core_dmg_.tag,
-        },
+        agentField(buff.core_dmg_),
         fieldForBuff(buff.core_exSpecial_dmg_),
         fieldForBuff(buff.core_assistFollowUp_dmg_),
         fieldForBuff(buff.core_chain_dmg_),
@@ -29,16 +26,7 @@ const sheet = createBaseSheet(key, dm, {
   ability: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('ability_dmg'),
-          fieldRef: formula.ability_dmg.tag,
-        },
-        {
-          title: ch('ability_dmg_'),
-          fieldRef: buff.ability_dmg_.tag,
-        },
-      ],
+      fields: [agentField(formula.ability_dmg), agentField(buff.ability_dmg_)],
     },
     {
       type: 'conditional',
@@ -52,13 +40,7 @@ const sheet = createBaseSheet(key, dm, {
   m1: [
     {
       type: 'fields',
-      fields: [
-        fieldForBuff(buff.m1_crit_),
-        {
-          title: ch('m1_dmg'),
-          fieldRef: formula.m1_dmg.tag,
-        },
-      ],
+      fields: [fieldForBuff(buff.m1_crit_), agentField(formula.m1_dmg)],
     },
   ],
   m2: [
@@ -67,10 +49,7 @@ const sheet = createBaseSheet(key, dm, {
       fields: [
         fieldForBuff(buff.m2_ult_ether_resIgn_),
         fieldForBuff(buff.m2_exSpecial_ether_resIgn_),
-        {
-          title: ch('m2_dmg'),
-          fieldRef: formula.m2_dmg.tag,
-        },
+        agentField(formula.m2_dmg),
       ],
     },
   ],
@@ -80,12 +59,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m4Cond'),
         metadata: cond.tranquility,
-        fields: [
-          {
-            title: ch('m4_dmg_'),
-            fieldRef: buff.m4_dmg_.tag,
-          },
-        ],
+        fields: [agentField(buff.m4_dmg_)],
       },
     },
   ],

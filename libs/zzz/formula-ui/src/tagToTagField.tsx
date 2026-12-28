@@ -6,9 +6,12 @@ import type { ReactNode } from 'react'
 import { TagTitle } from './components/TagTitle'
 import { st } from './sheetTranslate'
 
-export function tagToTagField(tag: Tag): TagField {
+export function tagToTagField(
+  tag: Tag,
+  title: ReactNode = <TagTitle tag={tag} />
+): TagField {
   return {
-    title: <TagTitle tag={tag} />,
+    title,
     // Easy to mistake for Energy Regen, so every row says that it isn't (#773)
     ...(tag.q === 'enerGenRate_' && { subtitle: enerGenRateNote }),
     fieldRef: tag,

@@ -3,12 +3,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as StarlightBilly from '@genshin-optimizer/zzz/formula/meta/char/StarlightBilly'
 import dm from '@genshin-optimizer/zzz/stats/char/StarlightBilly'
 import { fieldForBuff, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'StarlightBilly'
 const [, ch] = trans('char', key)
+const buff = StarlightBilly.buffs
 const cond = StarlightBilly.conditionals
-const buffField = buffFieldFor(key, StarlightBilly.buffs)
 
 const core: Document[] = [
   {
@@ -16,7 +16,7 @@ const core: Document[] = [
     conditional: {
       label: ch('driveSuppression', { duration: dm.core.duration }),
       metadata: cond.driveSuppression,
-      fields: [buffField('core_crit_dmg_')],
+      fields: [agentField(buff.core_crit_dmg_)],
     },
   },
 ]
@@ -28,10 +28,10 @@ const ability: Document[] = [
       label: ch('starlight', { duration: dm.ability.starlight_duration }),
       metadata: cond.starlight,
       fields: [
-        buffField('ability_chain_dmg_'),
-        buffField('ability_ult_dmg_'),
-        buffField('ability_exSpecial_dmg_'),
-        buffField('ability_fullThrottle_dmg_'),
+        agentField(buff.ability_chain_dmg_),
+        agentField(buff.ability_ult_dmg_),
+        agentField(buff.ability_exSpecial_dmg_),
+        agentField(buff.ability_fullThrottle_dmg_),
       ],
     },
   },
@@ -43,21 +43,21 @@ const m1: Document[] = [
     conditional: {
       label: ch('m1Cond', { duration: dm.m1.duration }),
       metadata: cond.exSpecialHit,
-      fields: [fieldForBuff(StarlightBilly.buffs.m1_physical_resIgn_)],
+      fields: [fieldForBuff(buff.m1_physical_resIgn_)],
     },
   },
 ]
 const m2: Document[] = [
   {
     type: 'fields',
-    fields: [buffField('m2_dmg_')],
+    fields: [agentField(buff.m2_dmg_)],
   },
   {
     type: 'conditional',
     conditional: {
       label: ch('turbocharged'),
       metadata: cond.turbocharged,
-      fields: [buffField('m2_turbocharged_crit_dmg_')],
+      fields: [agentField(buff.m2_turbocharged_crit_dmg_)],
     },
   },
 ]
@@ -67,21 +67,21 @@ const m4: Document[] = [
     conditional: {
       label: ch('m4Stacks', { duration: dm.m4.duration }),
       metadata: cond.m4Stacks,
-      fields: [buffField('m4_crit_dmg_')],
+      fields: [agentField(buff.m4_crit_dmg_)],
     },
   },
 ]
 const m6: Document[] = [
   {
     type: 'fields',
-    fields: [buffField('m6_sheer_dmg_')],
+    fields: [agentField(buff.m6_sheer_dmg_)],
   },
   {
     type: 'conditional',
     conditional: {
       label: ch('brilliantStarlight'),
       metadata: cond.brilliantStarlight,
-      fields: [buffField('m6_brilliantStarlight_addlMult_')],
+      fields: [agentField(buff.m6_brilliantStarlight_addlMult_)],
     },
   },
 ]

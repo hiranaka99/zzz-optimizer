@@ -3,23 +3,20 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Promeia from '@genshin-optimizer/zzz/formula/meta/char/Promeia'
 import dm from '@genshin-optimizer/zzz/stats/char/Promeia'
 import { trans } from '../../util'
-import { abloomDmgDocument, buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { abloomDmgDocument, agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Promeia'
 const [, ch] = trans('char', key)
 const cond = Promeia.conditionals
 const { buffs, formulas } = Promeia
-const buffField = buffFieldFor(key, buffs)
 
 /** The one Presumption of Guilt setting, shown in each section it affects */
-const presumptionOfGuilt = (
-  buff: Parameters<typeof buffField>[0]
-): Document => ({
+const presumptionOfGuilt = (buff: keyof typeof buffs): Document => ({
   type: 'conditional',
   conditional: {
     label: ch('presumptionOfGuilt', { duration: dm.ability.guilt_duration }),
     metadata: cond.presumptionOfGuilt,
-    fields: [buffField(buff)],
+    fields: [agentField(buffs[buff])],
   },
 })
 
@@ -29,13 +26,13 @@ const abloomSetting = (
     | 'mercilessJudgmentAbloom'
     | 'hangingJudgmentAbloom'
     | 'glaciatingImpalementAbloom',
-  multiplier: Parameters<typeof buffField>[0]
+  multiplier: keyof typeof buffs
 ): Document => ({
   type: 'conditional',
   conditional: {
     label: ch(name),
     metadata: cond[name],
-    fields: [buffField(multiplier)],
+    fields: [agentField(buffs[multiplier])],
   },
 })
 
@@ -47,27 +44,30 @@ const sheet = createBaseSheet(key, dm, {
           'hangingJudgmentAbloom',
           'hangingJudgment_abloom_anom_mv_mult_'
         ),
-        abloomDmgDocument(key, formulas.hangingJudgmentAbloomDmg),
+        abloomDmgDocument(formulas.hangingJudgmentAbloomDmg),
       ],
       UltimateGlaciatingImpalement: [
         abloomSetting(
           'glaciatingImpalementAbloom',
           'glaciatingImpalement_abloom_anom_mv_mult_'
         ),
-        abloomDmgDocument(key, formulas.glaciatingImpalementAbloomDmg),
+        abloomDmgDocument(formulas.glaciatingImpalementAbloomDmg),
       ],
     },
   },
   core: [
     {
       type: 'fields',
-      fields: [buffField('core_anomProf'), buffField('core_abloom_buff_')],
+      fields: [
+        agentField(buffs.core_anomProf),
+        agentField(buffs.core_abloom_buff_),
+      ],
     },
     abloomSetting(
       'mercilessJudgmentAbloom',
       'mercilessJudgment_abloom_anom_mv_mult_'
     ),
-    abloomDmgDocument(key, formulas.mercilessJudgmentAbloomDmg),
+    abloomDmgDocument(formulas.mercilessJudgmentAbloomDmg),
   ],
   ability: [
     {
@@ -77,14 +77,14 @@ const sheet = createBaseSheet(key, dm, {
           duration: dm.ability.anomBuildup_duration,
         }),
         metadata: cond.exSpecialUsed,
-        fields: [buffField('ability_ice_anomBuildup_')],
+        fields: [agentField(buffs.ability_ice_anomBuildup_)],
       },
     },
     presumptionOfGuilt('ability_abloom_defIgn_'),
   ],
   m1: [presumptionOfGuilt('m1_abloom_defIgn_')],
   m2: [
-    { type: 'fields', fields: [buffField('m2_anomProf')] },
+    { type: 'fields', fields: [agentField(buffs.m2_anomProf)] },
     abloomSetting(
       'mercilessJudgmentAbloom',
       'm2_mercilessJudgment_abloom_anom_mv_mult_'
@@ -92,8 +92,8 @@ const sheet = createBaseSheet(key, dm, {
   ],
   m6: [
     abloomSetting('mercilessJudgmentAbloom', 'm6_abloom_anom_mv_mult_'),
-    abloomDmgDocument(key, formulas.promeiaM6AbloomDmg),
-    { type: 'fields', fields: [buffField('m6_resIgn_')] },
+    abloomDmgDocument(formulas.promeiaM6AbloomDmg),
+    { type: 'fields', fields: [agentField(buffs.m6_resIgn_)] },
   ],
 })
 

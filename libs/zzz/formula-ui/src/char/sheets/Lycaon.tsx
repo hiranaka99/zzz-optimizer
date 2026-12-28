@@ -2,21 +2,20 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Lycaon from '@genshin-optimizer/zzz/formula/meta/char/Lycaon'
 import dm from '@genshin-optimizer/zzz/stats/char/Lycaon'
 import { fieldForBuff, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Lycaon'
 const [, ch] = trans('char', key)
 const cond = Lycaon.conditionals
 const buff = Lycaon.buffs
 const formula = Lycaon.formulas
-const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',
       fields: [
-        buffField('core_basic_dazeInc_'),
+        agentField(buff.core_basic_dazeInc_),
         fieldForBuff(buff.core_dodgeCounter_dazeInc_),
         fieldForBuff(buff.core_dash_dazeInc_),
       ],
@@ -28,11 +27,11 @@ const sheet = createBaseSheet(key, dm, {
         metadata: cond.exSpecial_assistFollowUp_hit,
         fields: [
           fieldForBuff(buff.core_ice_resRed_),
-          buffField('core_fire_dmg_'),
-          buffField('core_electric_dmg_'),
-          buffField('core_ether_dmg_'),
-          buffField('core_physical_dmg_'),
-          buffField('core_wind_dmg_'),
+          agentField(buff.core_fire_dmg_),
+          agentField(buff.core_electric_dmg_),
+          agentField(buff.core_ether_dmg_),
+          agentField(buff.core_physical_dmg_),
+          agentField(buff.core_wind_dmg_),
         ],
       },
     },
@@ -41,7 +40,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('durationLeft'),
         metadata: cond.durationLeft,
-        fields: [buffField('core_assistFollowUp_dazeInc_')],
+        fields: [agentField(buff.core_assistFollowUp_dazeInc_)],
       },
     },
   ],
@@ -62,9 +61,9 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('potentialCond'),
         metadata: cond.glacialRush,
         fields: [
-          buffField('potential_basic_impact_'),
-          buffField('potential_dash_impact_'),
-          buffField('potential_dodgeCounter_impact_'),
+          agentField(buff.potential_basic_impact_),
+          agentField(buff.potential_dash_impact_),
+          agentField(buff.potential_dodgeCounter_impact_),
         ],
       },
     },
@@ -74,26 +73,15 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('m1_dazeInc_'),
-          fieldRef: buff.m1_dazeInc_.tag,
-        },
-        {
-          title: ch('m1_fullCharge_dazeInc_'),
-          fieldRef: buff.m1_fullCharge_dazeInc_.tag,
-        },
+        agentField(buff.m1_dazeInc_),
+        agentField(buff.m1_fullCharge_dazeInc_),
       ],
     },
   ],
   m4: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m4_shield'),
-          fieldRef: formula.m4_shield.tag,
-        },
-      ],
+      fields: [agentField(formula.m4_shield)],
     },
   ],
   m6: [

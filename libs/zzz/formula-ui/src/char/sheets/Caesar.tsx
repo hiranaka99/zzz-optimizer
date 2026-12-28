@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Caesar from '@genshin-optimizer/zzz/formula/meta/char/Caesar'
 import dm from '@genshin-optimizer/zzz/stats/char/Caesar'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Caesar'
 const [, ch] = trans('char', key)
@@ -40,12 +40,7 @@ const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('core_shield'),
-          fieldRef: formula.core_shield.tag,
-        },
-      ],
+      fields: [agentField(formula.core_shield)],
     },
     {
       type: 'conditional',
@@ -104,14 +99,8 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('m6_exSpecial_assistFollowup_crit_'),
-          fieldRef: buff.m6_exSpecial_assistFollowup_crit_.tag,
-        },
-        {
-          title: ch('m6_dmg_'),
-          fieldRef: buff.m6_dmg_.tag,
-        },
+        agentField(buff.m6_exSpecial_assistFollowup_crit_),
+        agentField(buff.m6_dmg_),
       ],
     },
     {

@@ -3,7 +3,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Robin from '@genshin-optimizer/zzz/formula/meta/char/Robin'
 import dm from '@genshin-optimizer/zzz/stats/char/Robin'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { type AgentFormula, agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Robin'
 const [, ch] = trans('char', key)
@@ -11,21 +11,10 @@ const cond = Robin.conditionals
 const buff = Robin.buffs
 const formula = Robin.formulas
 
-/** Names of the formulas that are a shield */
-type ShieldFormula = {
-  [Name in keyof typeof formula]: (typeof formula)[Name]['tag'] extends {
-    q: 'shield'
-  }
-    ? Name
-    : never
-}[keyof typeof formula]
-
-/** Harmonic Shield field, titled by its label in char_Robin */
-function shieldField(name: ShieldFormula) {
-  return {
-    type: 'fields',
-    fields: [{ title: ch(name), fieldRef: formula[name].tag }],
-  } satisfies Document
+function shieldField(
+  shield: AgentFormula & { tag: { q: 'shield' } }
+): Document {
+  return { type: 'fields', fields: [agentField(shield)] }
 }
 
 const sheet = createBaseSheet(key, dm, {
@@ -38,12 +27,12 @@ const sheet = createBaseSheet(key, dm, {
         fields: [fieldForBuff(buff.core_common_dmg_)],
       },
     },
-    shieldField('core_maxShield'),
+    shieldField(formula.core_maxShield),
   ],
   ability: [
     {
       type: 'fields',
-      fields: [{ title: ch('ability_atk'), fieldRef: buff.ability_atk.tag }],
+      fields: [agentField(buff.ability_atk)],
     },
   ],
   perSkillAbility: {
@@ -64,24 +53,19 @@ const sheet = createBaseSheet(key, dm, {
             metadata: cond.accentBeat,
           },
         },
-        shieldField('allVoices_shield'),
+        shieldField(formula.allVoices_shield),
       ],
-      SpecialAttackSongsInHarmony: [shieldField('songsInHarmony_shield')],
+      SpecialAttackSongsInHarmony: [shieldField(formula.songsInHarmony_shield)],
       EXSpecialAttackSeismicChorus: [
-        shieldField('seismicChorus_shield'),
+        shieldField(formula.seismicChorus_shield),
         {
           type: 'fields',
-          fields: [
-            {
-              title: ch('exSpecial_flat_dmg'),
-              fieldRef: buff.exSpecial_flat_dmg.tag,
-            },
-          ],
+          fields: [agentField(buff.exSpecial_flat_dmg)],
         },
       ],
     },
     assist: {
-      EntrySkillMomentOfStarglow: [shieldField('starglow_shield')],
+      EntrySkillMomentOfStarglow: [shieldField(formula.starglow_shield)],
     },
   },
   m1: [
@@ -121,12 +105,7 @@ const sheet = createBaseSheet(key, dm, {
     },
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m6_exSpecial_crit_'),
-          fieldRef: buff.m6_exSpecial_crit_.tag,
-        },
-      ],
+      fields: [agentField(buff.m6_exSpecial_crit_)],
     },
   ],
 })

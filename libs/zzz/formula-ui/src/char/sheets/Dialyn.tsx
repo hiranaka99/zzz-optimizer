@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Dialyn from '@genshin-optimizer/zzz/formula/meta/char/Dialyn'
 import dm from '@genshin-optimizer/zzz/stats/char/Dialyn'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Dialyn'
 const [, ch] = trans('char', key)
@@ -40,13 +40,7 @@ const sheet = createBaseSheet(key, dm, {
     },
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('ability_prevMember_dmg'),
-          fieldRef: buff.ability_prevMember_dmg.tag,
-          showZero: true,
-        },
-      ],
+      fields: [{ ...agentField(buff.ability_prevMember_dmg), showZero: true }],
     },
     { type: 'text', text: ch('prevMemberNote') },
   ],
@@ -86,7 +80,7 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [{ title: ch('m6_dmg'), fieldRef: formula.m6_dmg.tag }],
+      fields: [agentField(formula.m6_dmg)],
     },
   ],
 })

@@ -2,13 +2,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Zhao from '@genshin-optimizer/zzz/formula/meta/char/Zhao'
 import dm from '@genshin-optimizer/zzz/stats/char/Zhao'
 import { fieldForBuff, st, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Zhao'
 const [, ch] = trans('char', key)
 const cond = Zhao.conditionals
 const buff = Zhao.buffs
-const buffField = buffFieldFor(key, buff)
 const formula = Zhao.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -21,7 +20,7 @@ const sheet = createBaseSheet(key, dm, {
             label: ch('finalVerdictCond'),
             metadata: cond.chargeTime,
             fields: [
-              buffField('basic_flat_dmg'),
+              agentField(buff.basic_flat_dmg),
               fieldForBuff(buff.chain_flat_dmg),
               fieldForBuff(buff.assistFollowUp_flat_dmg),
             ],
@@ -33,20 +32,13 @@ const sheet = createBaseSheet(key, dm, {
       SpecialAttackShatterfrostSurge: [
         {
           type: 'fields',
-          fields: [
-            { title: ch('special_heal'), fieldRef: formula.special_heal.tag },
-          ],
+          fields: [agentField(formula.special_heal)],
         },
       ],
       EXSpecialAttackFrostflowTundra: [
         {
           type: 'fields',
-          fields: [
-            {
-              title: ch('exSpecial_heal'),
-              fieldRef: formula.exSpecial_heal.tag,
-            },
-          ],
+          fields: [agentField(formula.exSpecial_heal)],
         },
       ],
     },
@@ -72,7 +64,7 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('abilityCond'),
         metadata: cond.inEtherVeil,
         // Wellspring and squad members' Ether Veils also turn this buff on
-        fields: [buffField('ability_common_dmg_')],
+        fields: [agentField(buff.ability_common_dmg_)],
       },
     },
   ],
@@ -102,7 +94,7 @@ const sheet = createBaseSheet(key, dm, {
       fields: [
         fieldForBuff(buff.m4_ult_crit_dmg_),
         fieldForBuff(buff.m4_chain_crit_dmg_),
-        buffField('m4_basic_crit_dmg_'),
+        agentField(buff.m4_basic_crit_dmg_),
       ],
     },
   ],

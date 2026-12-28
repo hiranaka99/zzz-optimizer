@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Soldier11 from '@genshin-optimizer/zzz/formula/meta/char/Soldier11'
 import dm from '@genshin-optimizer/zzz/stats/char/Soldier11'
 import { fieldForBuff, st, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Soldier11'
 const [, ch] = trans('char', key)
@@ -14,12 +14,7 @@ const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('core_common_dmg_'),
-          fieldRef: buff.core_common_dmg_.tag,
-        },
-      ],
+      fields: [agentField(buff.core_common_dmg_)],
     },
   ],
   ability: [
@@ -44,12 +39,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m2Cond'),
         metadata: cond.m2_stacks,
-        fields: [
-          {
-            title: ch('m2_common_dmg_'),
-            fieldRef: buff.m2_common_dmg_.tag,
-          },
-        ],
+        fields: [agentField(buff.m2_common_dmg_)],
       },
     },
   ],
@@ -80,12 +70,7 @@ const sheet = createBaseSheet(key, dm, {
           val3: '$t(skills.ult)',
         }),
         metadata: cond.charge_consumed,
-        fields: [
-          {
-            title: ch('m6_fire_resIgn_'),
-            fieldRef: buff.m6_fire_resIgn_.tag,
-          },
-        ],
+        fields: [agentField(buff.m6_fire_resIgn_)],
       },
     },
   ],

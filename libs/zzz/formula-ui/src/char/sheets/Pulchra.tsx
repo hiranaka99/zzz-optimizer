@@ -2,13 +2,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Pulchra from '@genshin-optimizer/zzz/formula/meta/char/Pulchra'
 import dm from '@genshin-optimizer/zzz/stats/char/Pulchra'
 import { fieldForBuff, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Pulchra'
 const [, ch] = trans('char', key)
 const cond = Pulchra.conditionals
 const buff = Pulchra.buffs
-const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -54,7 +53,7 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [buffField('m6_special_dmg_')],
+      fields: [agentField(buff.m6_special_dmg_)],
     },
     {
       type: 'conditional',

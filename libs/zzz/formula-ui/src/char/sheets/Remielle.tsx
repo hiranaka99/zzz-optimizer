@@ -19,7 +19,7 @@ import {
   ordinaryStore,
 } from '../OrdinaryLuminizeStatus'
 import { specialStoreDocument } from '../remielleSpecialVoidflares'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Remielle'
 const [, ch] = trans('char', key)
@@ -209,10 +209,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         // Not fieldForBuff: the stat label would read as her own Anomaly Effect Strength
-        {
-          title: ch('refringeCoefficient'),
-          fieldRef: buff.core_refringeCoefficient.tag,
-        },
+        agentField(buff.core_refringeCoefficient, 'refringeCoefficient'),
       ],
     },
     { type: 'text', text: ch('refringedNote') },
@@ -230,7 +227,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       // Not fieldForBuff: the stat label would read as plain ATK, not the squad's
-      fields: [{ title: ch('ability_atk'), fieldRef: buff.ability_atk.tag }],
+      fields: [agentField(buff.ability_atk)],
     },
     {
       type: 'conditional',
@@ -255,10 +252,7 @@ const sheet = createBaseSheet(key, dm, {
         ...phaseFlow,
         fields: [
           // Not fieldForBuff: the stat label would drop "other squad members'"
-          {
-            title: ch('m1_anomaly_dmg_'),
-            fieldRef: buff.m1_anomaly_dmg_.tag,
-          },
+          agentField(buff.m1_anomaly_dmg_),
         ],
       },
     },
@@ -270,10 +264,7 @@ const sheet = createBaseSheet(key, dm, {
         ...prismatic,
         fields: [
           // Not fieldForBuff: the stat label would drop "Anomaly agents'"
-          {
-            title: ch('m2_anomaly_defIgn_'),
-            fieldRef: buff.m2_anomaly_defIgn_.tag,
-          },
+          agentField(buff.m2_anomaly_defIgn_),
         ],
       },
     },

@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Piper from '@genshin-optimizer/zzz/formula/meta/char/Piper'
 import dm from '@genshin-optimizer/zzz/stats/char/Piper'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Piper'
 const [, ch] = trans('char', key)
@@ -36,12 +36,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('coreCond'),
         metadata: cond.power,
-        fields: [
-          {
-            title: ch('m2_physical_dmg_'),
-            fieldRef: buff.m2_physical_dmg_.tag,
-          },
-        ],
+        fields: [agentField(buff.m2_physical_dmg_)],
       },
     },
   ],

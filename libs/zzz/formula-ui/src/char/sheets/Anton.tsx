@@ -3,7 +3,7 @@ import * as Anton from '@genshin-optimizer/zzz/formula/meta/char/Anton'
 import dm from '@genshin-optimizer/zzz/stats/char/Anton'
 import { fieldForBuff, st, trans } from '../../util'
 import { AntonShockSource } from '../AntonShockSource'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Anton'
 const [, ch] = trans('char', key)
@@ -16,14 +16,8 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('core_piledriver_dmg_'),
-          fieldRef: buff.core_piledriver_dmg_.tag,
-        },
-        {
-          title: ch('core_drill_dmg_'),
-          fieldRef: buff.core_drill_dmg_.tag,
-        },
+        agentField(buff.core_piledriver_dmg_),
+        agentField(buff.core_drill_dmg_),
       ],
     },
   ],
@@ -39,22 +33,14 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         { title: ch('shockSource'), fieldValue: <AntonShockSource /> },
-        {
-          title: ch('ability_shock_dmg'),
-          fieldRef: formula.ability_shock_dmg.tag,
-        },
+        agentField(formula.ability_shock_dmg),
       ],
     },
   ],
   m2: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m2_shield'),
-          fieldRef: formula.m2_shield.tag,
-        },
-      ],
+      fields: [agentField(formula.m2_shield)],
     },
   ],
   m4: [
@@ -76,12 +62,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m6Cond'),
         metadata: cond.piledriver_crits,
-        fields: [
-          {
-            title: ch('m6_dmg_'),
-            fieldRef: buff.m6_dmg_.tag,
-          },
-        ],
+        fields: [agentField(buff.m6_dmg_)],
       },
     },
   ],

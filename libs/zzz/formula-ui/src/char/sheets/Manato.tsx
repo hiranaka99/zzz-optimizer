@@ -2,13 +2,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Manato from '@genshin-optimizer/zzz/formula/meta/char/Manato'
 import dm from '@genshin-optimizer/zzz/stats/char/Manato'
 import { fieldForBuff, st, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Manato'
 const [, ch] = trans('char', key)
 const cond = Manato.conditionals
 const buff = Manato.buffs
-const buffField = buffFieldFor(key, buff)
 const formula = Manato.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -17,12 +16,7 @@ const sheet = createBaseSheet(key, dm, {
       EXSpecialAttackReturnToAshesFall: [
         {
           type: 'fields',
-          fields: [
-            {
-              title: ch('exSpecial_heal'),
-              fieldRef: formula.exSpecial_heal.tag,
-            },
-          ],
+          fields: [agentField(formula.exSpecial_heal)],
         },
       ],
     },
@@ -34,8 +28,8 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('coreCond.consumingHp'),
         metadata: cond.consumingHp_consecutiveStrikes,
         fields: [
-          buffField('core_basic_crit_dmg_'),
-          buffField('core_assistFollowUp_crit_dmg_'),
+          agentField(buff.core_basic_crit_dmg_),
+          agentField(buff.core_assistFollowUp_crit_dmg_),
         ],
       },
     },
@@ -54,9 +48,7 @@ const sheet = createBaseSheet(key, dm, {
   ability: [
     {
       type: 'fields',
-      fields: [
-        { title: ch('ability_heal'), fieldRef: formula.ability_heal.tag },
-      ],
+      fields: [agentField(formula.ability_heal)],
     },
   ],
   m1: [

@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as PanYinhu from '@genshin-optimizer/zzz/formula/meta/char/PanYinhu'
 import dm from '@genshin-optimizer/zzz/stats/char/PanYinhu'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'PanYinhu'
 const [, ch] = trans('char', key)
@@ -17,14 +17,8 @@ const sheet = createBaseSheet(key, dm, {
         {
           type: 'fields',
           fields: [
-            {
-              title: ch('ultimate_heal'),
-              fieldRef: formula.ultimate_heal.tag,
-            },
-            {
-              title: ch('ultimate_healOverTime'),
-              fieldRef: formula.ultimate_healOverTime.tag,
-            },
+            agentField(formula.ultimate_heal),
+            agentField(formula.ultimate_healOverTime),
           ],
         },
       ],
@@ -59,12 +53,7 @@ const sheet = createBaseSheet(key, dm, {
   m4: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m4_heal'),
-          fieldRef: formula.m4_heal.tag,
-        },
-      ],
+      fields: [agentField(formula.m4_heal)],
     },
   ],
   m6: [

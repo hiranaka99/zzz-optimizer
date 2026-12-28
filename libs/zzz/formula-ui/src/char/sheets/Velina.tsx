@@ -14,7 +14,7 @@ import {
   contaminatedAttributeDocument,
   windsweptDirectDmgField,
 } from '../anomalyDocuments'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 import { windAbloomDocument } from '../velinaAbloom'
 import { vortexAttributionDocument } from '../vortexAttribution'
 
@@ -25,7 +25,7 @@ const buff = Velina.buffs
 const core = dm.core
 
 function buffField(name: keyof typeof buff) {
-  return { title: ch(name), fieldRef: buff[name].tag, showZero: true }
+  return { ...agentField(buff[name]), showZero: true }
 }
 
 // Keep the old 0/1 selections as endpoints while accepting precise percentages.
@@ -165,7 +165,7 @@ const sheet = createBaseSheet(key, dm, {
           duration: dm.m4.duration,
         }),
         metadata: cond.exSpecialAtk,
-        fields: [{ title: ch('m4_atk_'), fieldRef: buff.m4_atk_.tag }],
+        fields: [agentField(buff.m4_atk_)],
       },
     },
     {
@@ -183,27 +183,14 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m6_wind_anomBuildup_'),
-          fieldRef: buff.m6_wind_anomBuildup_.tag,
-          showZero: true,
-        },
-      ],
+      fields: [buffField('m6_wind_anomBuildup_')],
     },
     {
       type: 'conditional',
       conditional: {
         label: ch('previousWindsweptSeconds'),
         metadata: cond.previousWindsweptSeconds,
-        fields: [
-          {
-            title: ch('m6_windswept_buff_'),
-            fieldRef: buff.m6_windswept_buff_.tag,
-            toFixed: 2,
-            showZero: true,
-          },
-        ],
+        fields: [{ ...buffField('m6_windswept_buff_'), toFixed: 2 }],
       },
     },
   ],

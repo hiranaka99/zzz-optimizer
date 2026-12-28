@@ -2,11 +2,10 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as YeShunguang from '@genshin-optimizer/zzz/formula/meta/char/YeShunguang'
 import dm from '@genshin-optimizer/zzz/stats/char/YeShunguang'
 import { fieldForBuff } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'YeShunguang'
 const buff = YeShunguang.buffs
-const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -15,7 +14,7 @@ const sheet = createBaseSheet(key, dm, {
       fields: [
         fieldForBuff(buff.core_crit_),
         fieldForBuff(buff.core_common_dmg_),
-        buffField('core_veilVulnerabilityCap_'),
+        agentField(buff.core_veilVulnerabilityCap_),
       ],
     },
   ],
@@ -31,19 +30,22 @@ const sheet = createBaseSheet(key, dm, {
   m2: [
     {
       type: 'fields',
-      fields: [buffField('m2_exSpecial_defIgn_'), buffField('m2_ult_defIgn_')],
+      fields: [
+        agentField(buff.m2_exSpecial_defIgn_),
+        agentField(buff.m2_ult_defIgn_),
+      ],
     },
   ],
   m4: [
     {
       type: 'fields',
-      fields: [buffField('core_veilVulnerabilityCap_')],
+      fields: [agentField(buff.core_veilVulnerabilityCap_)],
     },
   ],
   m6: [
     {
       type: 'fields',
-      fields: [buffField('m6_lastHit_addlMult_')],
+      fields: [agentField(buff.m6_lastHit_addlMult_)],
     },
   ],
 })

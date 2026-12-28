@@ -2,13 +2,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Jane from '@genshin-optimizer/zzz/formula/meta/char/Jane'
 import dm from '@genshin-optimizer/zzz/stats/char/Jane'
 import { fieldForBuff, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Jane'
 const [, ch] = trans('char', key)
 const cond = Jane.conditionals
 const buff = Jane.buffs
-const buffField = buffFieldFor(key, buff)
 const formula = Jane.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -56,7 +55,7 @@ const sheet = createBaseSheet(key, dm, {
   potential: [
     {
       type: 'fields',
-      fields: [buffField('potential_assault_crit_dmg_')],
+      fields: [agentField(buff.potential_assault_crit_dmg_)],
     },
   ],
   m1: [
@@ -79,7 +78,7 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('gnawedCond'),
         metadata: cond.gnawed,
         fields: [
-          buffField('m2_defIgn_'),
+          agentField(buff.m2_defIgn_),
           fieldForBuff(buff.m2_assault_defIgn_),
           fieldForBuff(buff.m2_assault_crit_dmg_),
         ],
@@ -107,12 +106,7 @@ const sheet = createBaseSheet(key, dm, {
     },
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m6_additional_dmg'),
-          fieldRef: formula.m6_additional_dmg.tag,
-        },
-      ],
+      fields: [agentField(formula.m6_additional_dmg)],
     },
   ],
 })

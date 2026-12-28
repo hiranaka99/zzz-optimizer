@@ -5,7 +5,7 @@ import {
 import * as JuFufu from '@genshin-optimizer/zzz/formula/meta/char/JuFufu'
 import dm from '@genshin-optimizer/zzz/stats/char/JuFufu'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'JuFufu'
 const [, ch] = trans('char', key)
@@ -14,7 +14,7 @@ const buff = JuFufu.buffs
 const formula = JuFufu.formulas
 
 function effect(name: keyof typeof buff) {
-  return { title: ch(name), fieldRef: buff[name].tag, showZero: true }
+  return { ...agentField(buff[name]), showZero: true }
 }
 
 function tigersRoar(...effects: (keyof typeof buff)[]) {
@@ -81,7 +81,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         fieldForBuff(buff.m6_chain_dmg_),
-        { title: ch('popcornHit'), fieldRef: formula.m6_dmg.tag },
+        agentField(formula.m6_dmg, 'popcornHit'),
       ],
     },
   ],

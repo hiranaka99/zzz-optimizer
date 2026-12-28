@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Sunbringer from '@genshin-optimizer/zzz/formula/meta/char/Sunbringer'
 import dm from '@genshin-optimizer/zzz/stats/char/Sunbringer'
 import { fieldForBuff, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 import {
   sunbringerEmberburstField,
   sunbringerEmberburstUsesPerAbility,
@@ -14,7 +14,6 @@ const key: CharacterKey = 'Sunbringer'
 const [, ch] = trans('char', key)
 const cond = Sunbringer.conditionals
 const buff = Sunbringer.buffs
-const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: sunbringerEmberburstUsesPerAbility,
@@ -24,8 +23,8 @@ const sheet = createBaseSheet(key, dm, {
       fields: [
         fieldForBuff(buff.core_initial_crit_),
         fieldForBuff(buff.core_defensiveAssist_dazeInc_),
-        buffField('core_assistFollowUp_gashBuildup_'),
-        buffField('core_assistFollowUp_dmg_'),
+        agentField(buff.core_assistFollowUp_gashBuildup_),
+        agentField(buff.core_assistFollowUp_dmg_),
         sunbringerEmberburstField,
       ],
     },

@@ -4,13 +4,13 @@ import * as NangongYu from '@genshin-optimizer/zzz/formula/meta/char/NangongYu'
 import dm from '@genshin-optimizer/zzz/stats/char/NangongYu'
 import { trans } from '../../util'
 import { enemyDisorderDocuments } from '../anomalyDocuments'
-import { abloomDmgDocument, buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { abloomDmgDocument, agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'NangongYu'
 const [, ch] = trans('char', key)
+const buff = NangongYu.buffs
 const cond = NangongYu.conditionals
 const formula = NangongYu.formulas
-const buffField = buffFieldFor(key, NangongYu.buffs)
 
 // Core Passive and M2
 const vibrato: Document = {
@@ -19,13 +19,13 @@ const vibrato: Document = {
     label: ch('vibratoStacks'),
     badge: (_, stacks) => stacks || null,
     metadata: cond.vibratoStacks,
-    fields: [buffField('vibrato_abloom_anom_mv_mult_')],
+    fields: [agentField(buff.vibrato_abloom_anom_mv_mult_)],
   },
 }
 const core: Document[] = [
   {
     type: 'fields',
-    fields: [buffField('core_anomProf'), buffField('core_impact')],
+    fields: [agentField(buff.core_anomProf), agentField(buff.core_impact)],
   },
   {
     type: 'conditional',
@@ -33,14 +33,14 @@ const core: Document[] = [
       label: ch('coreBuff', { duration: dm.core.duration }),
       metadata: cond.coreBuff,
       fields: [
-        buffField('core_anomBuildup_'),
-        buffField('core_dazeInc_'),
-        buffField('core_common_dmg_'),
+        agentField(buff.core_anomBuildup_),
+        agentField(buff.core_dazeInc_),
+        agentField(buff.core_common_dmg_),
       ],
     },
   },
   vibrato,
-  abloomDmgDocument(key, formula.vibratoAbloomDmg),
+  abloomDmgDocument(formula.vibratoAbloomDmg),
 ]
 
 // Additional Ability and M2
@@ -49,7 +49,7 @@ const misstep: Document = {
   conditional: {
     label: ch('misstep'),
     metadata: cond.misstep,
-    fields: [buffField('ability_stun_')],
+    fields: [agentField(buff.ability_stun_)],
   },
 }
 const polarityDisorder = enemyDisorderDocuments(
@@ -61,8 +61,8 @@ const ability: Document[] = [
   {
     type: 'fields',
     fields: [
-      buffField('ability_anomBuildup_'),
-      buffField('ability_chain_anomBuildup_'),
+      agentField(buff.ability_anomBuildup_),
+      agentField(buff.ability_chain_anomBuildup_),
     ],
   },
   misstep,
@@ -75,7 +75,7 @@ const ultimate: Document[] = [
     conditional: {
       label: ch('etherVeil', dm.etherVeil),
       metadata: cond.etherVeil,
-      fields: [buffField('etherVeil_atk')],
+      fields: [agentField(buff.etherVeil_atk)],
     },
   },
 ]
@@ -87,7 +87,7 @@ const preciseCharging: Document[] = [
     conditional: {
       label: ch('preciseCharging'),
       metadata: cond.preciseCharging,
-      fields: [buffField('preciseCharging_dazeInc_')],
+      fields: [agentField(buff.preciseCharging_dazeInc_)],
     },
   },
 ]
@@ -98,20 +98,20 @@ const m1: Document[] = [
     conditional: {
       label: ch('m1Debuff', { duration: dm.m1.duration }),
       metadata: cond.m1Debuff,
-      fields: [buffField('m1_resRed_')],
+      fields: [agentField(buff.m1_resRed_)],
     },
   },
 ]
 const m4: Document[] = [
   {
     type: 'fields',
-    fields: [buffField('m4_anomProf'), buffField('m4_anomBuildup_')],
+    fields: [agentField(buff.m4_anomProf), agentField(buff.m4_anomBuildup_)],
   },
 ]
 const m6: Document[] = [
   {
     type: 'fields',
-    fields: [buffField('m6_dazeInc_')],
+    fields: [agentField(buff.m6_dazeInc_)],
   },
   {
     type: 'conditional',
@@ -119,10 +119,10 @@ const m6: Document[] = [
       label: ch('vibratoModifiedStacks'),
       badge: (_, stacks) => stacks || null,
       metadata: cond.vibratoModifiedStacks,
-      fields: [buffField('vibratoModified_abloom_anom_mv_mult_')],
+      fields: [agentField(buff.vibratoModified_abloom_anom_mv_mult_)],
     },
   },
-  abloomDmgDocument(key, formula.vibratoModifiedAbloomDmg),
+  abloomDmgDocument(formula.vibratoModifiedAbloomDmg),
 ]
 
 const sheet = createBaseSheet(key, dm, {

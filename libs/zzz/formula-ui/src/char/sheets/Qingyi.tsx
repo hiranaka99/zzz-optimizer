@@ -2,13 +2,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Qingyi from '@genshin-optimizer/zzz/formula/meta/char/Qingyi'
 import dm from '@genshin-optimizer/zzz/stats/char/Qingyi'
 import { fieldForBuff, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Qingyi'
 const [, ch] = trans('char', key)
 const cond = Qingyi.conditionals
 const buff = Qingyi.buffs
-const buffField = buffFieldFor(key, buff)
 const formula = Qingyi.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -21,8 +20,8 @@ const sheet = createBaseSheet(key, dm, {
             label: ch('flashConnectCond'),
             metadata: cond.flash_connect_consumed,
             fields: [
-              buffField('flash_connect_dmg_'),
-              buffField('flash_connect_dazeInc_'),
+              agentField(buff.flash_connect_dmg_),
+              agentField(buff.flash_connect_dazeInc_),
             ],
           },
         },
@@ -32,7 +31,7 @@ const sheet = createBaseSheet(key, dm, {
       ChainAttackTranquilSerenade: [
         {
           type: 'fields',
-          fields: [buffField('chain_dmg_')],
+          fields: [agentField(buff.chain_dmg_)],
         },
       ],
     },
@@ -78,18 +77,13 @@ const sheet = createBaseSheet(key, dm, {
   m4: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m4_shield'),
-          fieldRef: formula.m4_shield.tag,
-        },
-      ],
+      fields: [agentField(formula.m4_shield)],
     },
   ],
   m6: [
     {
       type: 'fields',
-      fields: [buffField('m6_crit_dmg_')],
+      fields: [agentField(buff.m6_crit_dmg_)],
     },
     {
       type: 'conditional',

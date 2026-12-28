@@ -2,13 +2,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Koleda from '@genshin-optimizer/zzz/formula/meta/char/Koleda'
 import dm from '@genshin-optimizer/zzz/stats/char/Koleda'
 import { fieldForBuff, st, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Koleda'
 const [, ch] = trans('char', key)
 const cond = Koleda.conditionals
 const buff = Koleda.buffs
-const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
@@ -21,8 +20,8 @@ const sheet = createBaseSheet(key, dm, {
             metadata: cond.furnaceFire,
             fields: [
               fieldForBuff(buff.basic_common_dmg_),
-              buffField('basic_dmg_'),
-              buffField('basic_dazeInc_'),
+              agentField(buff.basic_dmg_),
+              agentField(buff.basic_dazeInc_),
             ],
           },
         },
@@ -35,22 +34,12 @@ const sheet = createBaseSheet(key, dm, {
           conditional: {
             label: ch('quickUseCond'),
             metadata: cond.quick_use,
-            fields: [
-              {
-                title: ch('exSpecial_dazeInc_'),
-                fieldRef: buff.exSpecial_dazeInc_.tag,
-              },
-            ],
+            fields: [agentField(buff.exSpecial_dazeInc_)],
           },
         },
         {
           type: 'fields',
-          fields: [
-            {
-              title: ch('exSpecial_teamwork_dazeInc_'),
-              fieldRef: buff.exSpecial_teamwork_dazeInc_.tag,
-            },
-          ],
+          fields: [agentField(buff.exSpecial_teamwork_dazeInc_)],
         },
       ],
     },
@@ -60,10 +49,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         fieldForBuff(buff.core_exSpecial_dazeInc_),
-        {
-          title: ch('core_dazeInc_'),
-          fieldRef: buff.core_dazeInc_.tag,
-        },
+        agentField(buff.core_dazeInc_),
       ],
     },
   ],
@@ -92,12 +78,12 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('quickUseCond'),
         metadata: cond.quick_use,
-        fields: [buffField('m1_explosion_dazeInc_')],
+        fields: [agentField(buff.m1_explosion_dazeInc_)],
       },
     },
     {
       type: 'fields',
-      fields: [buffField('m1_teamwork_dazeInc_')],
+      fields: [agentField(buff.m1_teamwork_dazeInc_)],
     },
   ],
   m4: [
@@ -116,12 +102,7 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m6_explosion_addlMult_'),
-          fieldRef: buff.m6_explosion_addlMult_.tag,
-        },
-      ],
+      fields: [agentField(buff.m6_explosion_addlMult_)],
     },
   ],
 })

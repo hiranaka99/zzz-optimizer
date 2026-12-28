@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { useZzzCalcContext } from '../hooks'
 import { useSheetSettings } from '../hooks/useSheetSettings'
 import { trans } from '../util'
+import { agentField } from './sheetUtil'
 import { VelinaSelect } from './VelinaSelect'
 import { AttributionField } from './vortexAttribution'
 
@@ -54,20 +55,11 @@ export const windAbloomDocument: Document = {
     { title: ch(name), fieldValue: <WindAbloomEvent /> },
     { title: ch('windContributor'), fieldValue: <WindContributor /> },
     {
-      title: ch('windAbloomMultiplier'),
-      fieldRef: Velina.buffs.windAbloomMultiplier.tag,
+      ...agentField(Velina.buffs.windAbloomMultiplier),
       toFixed: 0,
       showZero: false,
     },
-    {
-      title: ch('windAbloomShare'),
-      fieldRef: Velina.buffs.windAbloomShare.tag,
-      showZero: false,
-    },
-    {
-      title: ch('windAbloomDmg'),
-      fieldRef: Velina.formulas.windAbloomDmg.tag,
-      showZero: false,
-    },
+    { ...agentField(Velina.buffs.windAbloomShare), showZero: false },
+    { ...agentField(Velina.formulas.windAbloomDmg), showZero: false },
   ],
 }

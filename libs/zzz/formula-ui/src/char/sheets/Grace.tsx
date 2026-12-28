@@ -5,14 +5,13 @@ import {
 import * as Grace from '@genshin-optimizer/zzz/formula/meta/char/Grace'
 import dm from '@genshin-optimizer/zzz/stats/char/Grace'
 import { fieldForBuff, st, trans } from '../../util'
-import { abloomDmgDocument, buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { abloomDmgDocument, agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Grace'
 const [, ch] = trans('char', key)
 const cond = Grace.conditionals
 const buff = Grace.buffs
 const formula = Grace.formulas
-const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   headerOnlyAbilities:
@@ -42,7 +41,7 @@ const sheet = createBaseSheet(key, dm, {
             ],
           },
         },
-        abloomDmgDocument(key, formula.grenadeAbloomDmg),
+        abloomDmgDocument(formula.grenadeAbloomDmg),
       ],
     },
   },
@@ -98,7 +97,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: st('uponLaunch.1', { val1: '$t(skills.exSpecial)' }),
         metadata: cond.chargeConsumed,
-        fields: [buffField('m4_enerGenRate_')],
+        fields: [agentField(buff.m4_enerGenRate_)],
       },
     },
   ],
@@ -109,8 +108,8 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('coreCond'),
         metadata: cond.fullZap,
         fields: [
-          buffField('m6_special_mv_mult_'),
-          buffField('m6_exSpecial_mv_mult_'),
+          agentField(buff.m6_special_mv_mult_),
+          agentField(buff.m6_exSpecial_mv_mult_),
         ],
       },
     },

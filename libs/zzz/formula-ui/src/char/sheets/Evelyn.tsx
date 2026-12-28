@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Evelyn from '@genshin-optimizer/zzz/formula/meta/char/Evelyn'
 import dm from '@genshin-optimizer/zzz/stats/char/Evelyn'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Evelyn'
 const [, ch] = trans('char', key)
@@ -25,14 +25,8 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('ability_dmg_'),
-          fieldRef: buff.ability_chain_ult_dmg_.tag,
-        },
-        {
-          title: ch('ability_mv_mult'),
-          fieldRef: buff.ability_chainSkill_mv_mult.tag,
-        },
+        agentField(buff.ability_chain_ult_dmg_, 'ability_dmg_'),
+        agentField(buff.ability_chainSkill_mv_mult, 'ability_mv_mult'),
       ],
     },
   ],
@@ -55,12 +49,7 @@ const sheet = createBaseSheet(key, dm, {
   m4: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m4_shield'),
-          fieldRef: formula.m4_shield.tag,
-        },
-      ],
+      fields: [agentField(formula.m4_shield)],
     },
     {
       type: 'conditional',
@@ -74,12 +63,7 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m6_follow_up_dmg'),
-          fieldRef: formula.m6_follow_up_dmg_.tag,
-        },
-      ],
+      fields: [agentField(formula.m6_follow_up_dmg_, 'm6_follow_up_dmg')],
     },
   ],
 })

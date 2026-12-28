@@ -5,7 +5,7 @@ import dm from '@genshin-optimizer/zzz/stats/char/Aria'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { fieldForBuff, trans } from '../../util'
 import { AriaAbloomStatus } from '../AriaAbloomStatus'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Aria'
 const [, ch] = trans('char', key)
@@ -26,9 +26,8 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         {
-          title: ch('ability_corruptionExtension'),
+          ...agentField(buff.ability_corruptionExtension),
           subtitle: <CollaborativeStage />,
-          fieldRef: buff.ability_corruptionExtension.tag,
           unit: 's',
           showZero: true,
         },
@@ -44,11 +43,7 @@ const sheet = createBaseSheet(key, dm, {
             label: (_, stacks) => ch('fandomPower', { stacks }),
             metadata: cond.fandomPower,
             fields: [
-              {
-                title: ch('fandomPower_anomBuildup_'),
-                fieldRef: buff.fandomPower_anomBuildup_.tag,
-                showZero: true,
-              },
+              { ...agentField(buff.fandomPower_anomBuildup_), showZero: true },
             ],
           },
         },
@@ -58,14 +53,12 @@ const sheet = createBaseSheet(key, dm, {
           type: 'fields',
           fields: [
             {
-              title: ch('perfectPitchAbloomShare'),
-              fieldRef: buff.perfectPitchAbloomShare.tag,
+              ...agentField(buff.perfectPitchAbloomShare),
               toFixed: 2,
               showZero: false,
             },
             {
-              title: ch('perfectPitchAbloomDmg'),
-              fieldRef: Aria.formulas.perfectPitchAbloomDmg.tag,
+              ...agentField(Aria.formulas.perfectPitchAbloomDmg),
               showZero: false,
             },
           ],
@@ -89,15 +82,9 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('m1_ether_anomBuildupResIgn_'),
-          fieldRef: buff.m1_ether_anomBuildupResIgn_.tag,
-        },
-        { title: ch('m1_abloomCrit_'), fieldRef: buff.m1_abloomCrit_.tag },
-        {
-          title: ch('m1_abloomCritDmg_'),
-          fieldRef: buff.m1_abloomCritDmg_.tag,
-        },
+        agentField(buff.m1_ether_anomBuildupResIgn_),
+        agentField(buff.m1_abloomCrit_),
+        agentField(buff.m1_abloomCritDmg_),
       ],
     },
   ],
@@ -107,16 +94,14 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('momentOfDelusion'),
         metadata: cond.momentOfDelusion,
-        fields: [{ title: ch('m2_defIgn_'), fieldRef: buff.m2_defIgn_.tag }],
+        fields: [agentField(buff.m2_defIgn_)],
       },
     },
   ],
   m6: [
     {
       type: 'fields',
-      fields: [
-        { title: ch('m6_ether_dmg_'), fieldRef: buff.m6_ether_dmg_.tag },
-      ],
+      fields: [agentField(buff.m6_ether_dmg_)],
     },
   ],
 })

@@ -2,13 +2,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Alice from '@genshin-optimizer/zzz/formula/meta/char/Alice'
 import dm from '@genshin-optimizer/zzz/stats/char/Alice'
 import { fieldForBuff, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Alice'
 const [, ch] = trans('char', key)
 const cond = Alice.conditionals
 const buff = Alice.buffs
-const buffField = buffFieldFor(key, buff)
 const formula = Alice.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -16,10 +15,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('core_tick_dmg'),
-          fieldRef: formula.core_tick_dmg.tag,
-        },
+        agentField(formula.core_tick_dmg),
         fieldForBuff(buff.core_addl_disorder_),
       ],
     },
@@ -62,19 +58,14 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         fieldForBuff(buff.m4_physical_resIgn_),
-        buffField('m4_basic_anomBuildup_'),
+        agentField(buff.m4_basic_anomBuildup_),
       ],
     },
   ],
   m6: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m6_dmg'),
-          fieldRef: formula.m6_dmg.tag,
-        },
-      ],
+      fields: [agentField(formula.m6_dmg)],
     },
   ],
 })

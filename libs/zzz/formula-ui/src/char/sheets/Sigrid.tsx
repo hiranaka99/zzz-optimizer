@@ -6,15 +6,13 @@ import { own } from '@genshin-optimizer/zzz/formula'
 import * as Sigrid from '@genshin-optimizer/zzz/formula/meta/char/Sigrid'
 import dm from '@genshin-optimizer/zzz/stats/char/Sigrid'
 import { fieldForBuff, trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Sigrid'
 const [chg, ch] = trans('char', key)
 const cond = Sigrid.conditionals
 const buff = Sigrid.buffs
 const { core, m2 } = dm
-
-const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   headerOnlyAbilities:
@@ -57,28 +55,28 @@ const sheet = createBaseSheet(key, dm, {
   ability: [
     {
       type: 'fields',
-      fields: [buffField('ability_atk')],
+      fields: [agentField(buff.ability_atk)],
     },
     {
       type: 'conditional',
       conditional: {
         label: ch('contamination'),
         metadata: cond.contamination,
-        fields: [buffField('ability_contamination_common_dmg_')],
+        fields: [agentField(buff.ability_contamination_common_dmg_)],
       },
     },
   ],
   m1: [
     {
       type: 'fields',
-      fields: [buffField('m1_atk_')],
+      fields: [agentField(buff.m1_atk_)],
     },
     {
       type: 'conditional',
       conditional: {
         label: ch('overflow'),
         metadata: cond.overflow,
-        fields: [{ ...buffField('m1_overflow_addlMult_'), showZero: true }],
+        fields: [{ ...agentField(buff.m1_overflow_addlMult_), showZero: true }],
       },
     },
   ],
@@ -87,7 +85,7 @@ const sheet = createBaseSheet(key, dm, {
     { type: 'text', text: chg('core.desc.0.0') },
     {
       type: 'fields',
-      fields: [buffField('m2_pen_')],
+      fields: [agentField(buff.m2_pen_)],
     },
   ],
   m4: [
@@ -100,9 +98,9 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        buffField('m6_stage1_addlMult_'),
-        buffField('m6_stage2_addlMult_'),
-        buffField('m6_stage3_addlMult_'),
+        agentField(buff.m6_stage1_addlMult_),
+        agentField(buff.m6_stage2_addlMult_),
+        agentField(buff.m6_stage3_addlMult_),
       ],
     },
   ],
@@ -114,7 +112,7 @@ const sheet = createBaseSheet(key, dm, {
           conditional: {
             label: ch('successfulBlock'),
             metadata: cond.successfulBlock,
-            fields: [buffField('successfulBlock_dazeInc_')],
+            fields: [agentField(buff.successfulBlock_dazeInc_)],
           },
         },
       ],
@@ -126,7 +124,7 @@ const sheet = createBaseSheet(key, dm, {
           conditional: {
             label: ch('tempered'),
             metadata: cond.tempered,
-            fields: [buffField('tempered_dmg_')],
+            fields: [agentField(buff.tempered_dmg_)],
           },
         },
       ],

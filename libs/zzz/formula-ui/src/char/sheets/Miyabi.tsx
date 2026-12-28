@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Miyabi from '@genshin-optimizer/zzz/formula/meta/char/Miyabi'
 import dm from '@genshin-optimizer/zzz/stats/char/Miyabi'
 import { fieldForBuff, st, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Miyabi'
 const [, ch] = trans('char', key)
@@ -36,12 +36,7 @@ const sheet = createBaseSheet(key, dm, {
     },
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('core_frostburnBreak_dmg'),
-          fieldRef: formula.core_frostburnBreak_dmg.tag,
-        },
-      ],
+      fields: [agentField(formula.core_frostburnBreak_dmg)],
     },
     {
       type: 'conditional',
@@ -55,24 +50,14 @@ const sheet = createBaseSheet(key, dm, {
   ability: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('ability_dmg_'),
-          fieldRef: buff.ability_dmg_.tag,
-        },
-      ],
+      fields: [agentField(buff.ability_dmg_)],
     },
     {
       type: 'conditional',
       conditional: {
         label: ch('abilityCond'),
         metadata: cond.disorder_triggered,
-        fields: [
-          {
-            title: ch('ability_ice_resIgn_'),
-            fieldRef: buff.ability_ice_resIgn_.tag,
-          },
-        ],
+        fields: [agentField(buff.ability_ice_resIgn_)],
       },
     },
   ],
@@ -82,12 +67,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m1Cond'),
         metadata: cond.fallen_frost,
-        fields: [
-          {
-            title: ch('m1_defIgn_'),
-            fieldRef: buff.m1_defIgn_.tag,
-          },
-        ],
+        fields: [agentField(buff.m1_defIgn_)],
       },
     },
     {
@@ -103,10 +83,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('m2_dmg_'),
-          fieldRef: buff.m2_dmg_.tag,
-        },
+        agentField(buff.m2_dmg_),
         fieldForBuff(buff.m2_dodgeCounter_dmg_),
         fieldForBuff(buff.m2_crit_),
       ],
@@ -115,12 +92,7 @@ const sheet = createBaseSheet(key, dm, {
   m4: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m4_frostburnBreak_dmg_'),
-          fieldRef: buff.m4_frostburnBreak_dmg_.tag,
-        },
-      ],
+      fields: [agentField(buff.m4_frostburnBreak_dmg_)],
     },
   ],
   m6: [
@@ -129,12 +101,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m6Cond'),
         metadata: cond.polar,
-        fields: [
-          {
-            title: ch('m6_dmg_'),
-            fieldRef: buff.m6_dmg_.tag,
-          },
-        ],
+        fields: [agentField(buff.m6_dmg_)],
       },
     },
   ],

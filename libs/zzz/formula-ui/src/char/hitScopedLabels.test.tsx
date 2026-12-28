@@ -289,7 +289,7 @@ function misleadingRows(key: CharacterKey) {
     .map(({ name }) => name)
 }
 
-// A failing row needs a label from `char_<key>.json`, see `buffFieldFor`
+// A failing row needs a label from `char_<key>.json`, see `agentField`
 it.each(allCharacterKeys)(
   'has no bonus for named hits titled with only its stat on the sheet of %s',
   async (key) => {

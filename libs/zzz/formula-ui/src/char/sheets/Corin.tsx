@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Corin from '@genshin-optimizer/zzz/formula/meta/char/Corin'
 import dm from '@genshin-optimizer/zzz/stats/char/Corin'
 import { fieldForBuff, st, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Corin'
 const [, ch] = trans('char', key)
@@ -14,22 +14,10 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('core_common_dmg_'),
-          fieldRef: buff.core_common_dmg_.tag,
-        },
-        {
-          title: ch('core_dodgeCounter_common_dmg_'),
-          fieldRef: buff.core_dodgeCounter_common_dmg_.tag,
-        },
-        {
-          title: ch('core_quickAssist_common_dmg_'),
-          fieldRef: buff.core_quickAssist_common_dmg_.tag,
-        },
-        {
-          title: ch('core_assistFollowUp_common_dmg_'),
-          fieldRef: buff.core_assistFollowUp_common_dmg_.tag,
-        },
+        agentField(buff.core_common_dmg_),
+        agentField(buff.core_dodgeCounter_common_dmg_),
+        agentField(buff.core_quickAssist_common_dmg_),
+        agentField(buff.core_assistFollowUp_common_dmg_),
       ],
     },
   ],
@@ -72,12 +60,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m6Cond'),
         metadata: cond.charge,
-        fields: [
-          {
-            title: ch('m6_detonation_addlMult_'),
-            fieldRef: buff.m6_detonation_addlMult_.tag,
-          },
-        ],
+        fields: [agentField(buff.m6_detonation_addlMult_)],
       },
     },
   ],

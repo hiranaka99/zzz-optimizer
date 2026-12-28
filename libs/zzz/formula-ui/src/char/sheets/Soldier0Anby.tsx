@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Soldier0Anby from '@genshin-optimizer/zzz/formula/meta/char/Soldier0Anby'
 import dm from '@genshin-optimizer/zzz/stats/char/Soldier0Anby'
 import { fieldForBuff, trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Soldier0Anby'
 const [, ch] = trans('char', key)
@@ -60,12 +60,7 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('m6_additional_dmg'),
-          fieldRef: formula.m6_additional_dmg.tag,
-        },
-      ],
+      fields: [agentField(formula.m6_additional_dmg)],
     },
   ],
 })
