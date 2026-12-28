@@ -1,4 +1,4 @@
-import { withDamageType2 } from '@genshin-optimizer/zzz/formula'
+import { withOverlay } from '@genshin-optimizer/zzz/formula'
 import type { ResolvedTargetHit } from '@genshin-optimizer/zzz/formula-ui'
 import { AfterShockToggleButton } from '../AfterShockToggleButton'
 import type { ChangeHit } from './useTargetHits'
@@ -14,7 +14,11 @@ export function AfterShockOverlayToggle({
   return (
     <AfterShockToggleButton
       isAftershock={ref.damageType2 === 'aftershock'}
-      setAftershock={(on) => change((ref) => withDamageType2(ref, on))}
+      setAftershock={(on) =>
+        change((ref) =>
+          withOverlay(ref, 'damageType2', on ? 'aftershock' : undefined)
+        )
+      }
     />
   )
 }

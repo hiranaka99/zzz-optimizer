@@ -28,12 +28,7 @@ export function isFormulaSheet(
   return !!sheet && formulaSheetSet.has(sheet)
 }
 
-export type SpecificDmgTypeKey = Exclude<
-  DamageType,
-  'anomaly' | 'disorder' | 'aftershock' | 'elemental' | 'vortex'
->
-
-export const specificDmgTypeKeys: SpecificDmgTypeKey[] = [
+export const specificDmgTypeKeys = [
   'basic',
   'dash',
   'dodgeCounter',
@@ -46,10 +41,11 @@ export const specificDmgTypeKeys: SpecificDmgTypeKey[] = [
   'evasiveAssist',
   'assistFollowUp',
   'counterAssist',
-]
+] as const satisfies readonly DamageType[]
+export type SpecificDmgTypeKey = (typeof specificDmgTypeKeys)[number]
 
 function isSpecificDmgTypeKey(key: string): key is SpecificDmgTypeKey {
-  return specificDmgTypeKeys.includes(key as SpecificDmgTypeKey)
+  return (specificDmgTypeKeys as readonly string[]).includes(key)
 }
 
 export type FormulaRef = {

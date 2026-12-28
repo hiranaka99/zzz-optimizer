@@ -1,6 +1,6 @@
 import {
   specificDmgTypeKeys,
-  withDamageType1,
+  withOverlay,
 } from '@genshin-optimizer/zzz/formula'
 import type { ResolvedTargetHit } from '@genshin-optimizer/zzz/formula-ui'
 import { DmgTypeDropdown } from '../DmgTypeDropdown'
@@ -18,7 +18,9 @@ export function SpecificDmgTypeSelector({
     <DmgTypeDropdown
       dmgType={ref.damageType1}
       keys={specificDmgTypeKeys}
-      setDmgType={(dmgType) => change((ref) => withDamageType1(ref, dmgType))}
+      setDmgType={(dmgType) =>
+        change((ref) => withOverlay(ref, 'damageType1', dmgType))
+      }
     />
   )
 }

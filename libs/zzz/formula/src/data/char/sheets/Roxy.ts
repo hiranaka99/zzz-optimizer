@@ -44,7 +44,7 @@ const { char } = own
 const { contamination, enemyHit, exSpecialUsed, kindlyHits, chillHits } =
   allBoolConditionals(key)
 
-const abilityCheck = (a: NumNode, b?: NumNode) =>
+const abilityCheck = (value: NumNode) =>
   cmpGE(
     sum(
       team.common.count.withSpecialty('attack'),
@@ -52,8 +52,7 @@ const abilityCheck = (a: NumNode, b?: NumNode) =>
       team.common.count.withSpecialty('armorer')
     ),
     1,
-    a,
-    b
+    value
   )
 
 // The Core Passive uses fractional steps of initial Energy Regen.

@@ -139,7 +139,7 @@ export default async function runExecutor(
         catalogSheet: tag.sheet!,
         name: inner.name,
         dim: inner.q!,
-        tag: listedTag(tag, inner),
+        tag: stripCalcContextTag(listedTag(tag, inner)),
       })
       continue
     }

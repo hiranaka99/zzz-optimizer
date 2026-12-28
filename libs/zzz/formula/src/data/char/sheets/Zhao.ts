@@ -50,7 +50,7 @@ const { chargeTime } = allNumConditionals(key, true, 0, 5)
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/XiaoZhao_MathSkill.json#L102-L128
 const inAnyEtherVeil = squadEtherVeilOn(inEtherVeil)
 
-const abilityCheck = (a: NumNode | number, b?: NumNode | number) =>
+const abilityCheck = (value: NumNode) =>
   cmpGE(
     sum(
       team.common.count.withSpecialty('attack'),
@@ -58,8 +58,7 @@ const abilityCheck = (a: NumNode | number, b?: NumNode | number) =>
       team.common.count.withSpecialty('support')
     ),
     1,
-    a,
-    b
+    value
   )
 
 const finalVerdictFlatDmg = prod(

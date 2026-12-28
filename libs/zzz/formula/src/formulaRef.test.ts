@@ -13,6 +13,7 @@ import {
   lookupFormulaRef,
   STAT_SHEET,
   sameFormula,
+  withOverlay,
 } from './formulaRef'
 import { formulaCatalog } from './meta/formulaCatalog'
 
@@ -141,6 +142,18 @@ describe('FormulaRef catalog invariants', () => {
       name: 'BasicAttackTurboVolt_0',
       dim: 'standardDmg',
     })
+  })
+
+  it('toggles Aftershock without clearing the selected damage type', () => {
+    const basic = {
+      sheet: 'Anby',
+      name: 'standardDmgInst',
+      dim: 'standardDmg',
+      damageType1: 'basic',
+    } as const
+    const hit = withOverlay(basic, 'damageType2', 'aftershock')!
+    expect(hit).toEqual({ ...basic, damageType2: 'aftershock' })
+    expect(withOverlay(hit, 'damageType2', undefined)).toStrictEqual(basic)
   })
 
   it('returns undefined for missing dim or unknown name', () => {

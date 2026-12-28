@@ -9,7 +9,7 @@ export function DmgTypeDropdown<T extends DamageType>({
   setDmgType,
 }: {
   dmgType?: T
-  keys: T[]
+  keys: readonly T[]
   setDmgType: (dmgType?: T) => void
 }) {
   return (

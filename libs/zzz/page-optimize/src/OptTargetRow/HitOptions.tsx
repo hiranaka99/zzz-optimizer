@@ -1,4 +1,4 @@
-import { withAttribute } from '@genshin-optimizer/zzz/formula'
+import { withOverlay } from '@genshin-optimizer/zzz/formula'
 import type { ResolvedTargetHit } from '@genshin-optimizer/zzz/formula-ui'
 import { useTranslation } from 'react-i18next'
 import { AttributeDropdown } from '../StatDropdowns'
@@ -29,7 +29,7 @@ export function HitOptions({
           stat={t('hitList.hitNumber', { number: index + 1 })}
           attribute={hit.ref.attribute}
           onChange={(attribute) =>
-            change((ref) => withAttribute(ref, attribute))
+            change((ref) => withOverlay(ref, 'attribute', attribute))
           }
         />
       )}
