@@ -25,7 +25,7 @@ function readListing(
   tag: Tag,
   value: TagMapNodeEntry['value'],
   kind: 'formulas' | 'buffs'
-) {
+): Tag | undefined {
   if (
     tag.sheet !== 'agg' &&
     tag.sheet !== 'disc' &&
@@ -35,7 +35,7 @@ function readListing(
     value.op === 'tag' &&
     'q' in value.tag
   )
-    return value.tag as Tag
+    return value.tag
   return undefined
 }
 

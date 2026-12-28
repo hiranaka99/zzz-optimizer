@@ -20,8 +20,8 @@ export const arithmetic: Record<
   prod: (x) => x.reduce((a, b) => a * b, 1),
   min: (x) => Math.min(...x),
   max: (x) => Math.max(...x),
-  sumfrac: ([x, c]) => x! / (x! + c!),
-  unique: ([x]) => x!,
+  sumfrac: ([x, c]) => x / (x + c),
+  unique: ([x]) => x,
 }
 export const branching: Record<
   Branching<unknown>['op'],

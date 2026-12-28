@@ -78,7 +78,7 @@ export function expandCatalog({
   sheets,
 }: CompactCatalog): FormulaCatalog {
   const result: FormulaCatalog = {}
-  for (const sheet of Object.keys(sheets) as FormulaSheet[]) {
+  for (const sheet of Object.keys(sheets)) {
     Object.defineProperty(result, sheet, {
       enumerable: true,
       configurable: true,

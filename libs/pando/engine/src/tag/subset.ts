@@ -24,9 +24,9 @@ export class TagMapSubsetValues<V> {
       let node = this.#root
       let parent = root
       for (let i = 0; i < id.length; i++) {
-        const inherited = parent?.branch(mask[i]!)
-        const branch = node.writableBranch(mask[i]!, inherited, !!order)
-        const word = id[i]!
+        const inherited = parent?.branch(mask[i])
+        const branch = node.writableBranch(mask[i], inherited, !!order)
+        const word = id[i]
         parent = inherited?.get(word)
         let child = branch.get(word)
         if (!child || child === parent) {
@@ -122,7 +122,7 @@ class Internal<V> {
     // negative masks in insertion order.
     let i = 0
     while (i < branches.length) {
-      const branch = branches[i]!
+      const branch = branches[i]
       if (branch.mask === mask) {
         if (branch !== base) return branch
         return (branches[i] = new Branch(mask, branch, catalog))

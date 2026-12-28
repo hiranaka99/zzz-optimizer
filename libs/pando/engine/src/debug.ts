@@ -131,9 +131,9 @@ export class DebugCalculator extends BaseCalculator<DebugMeta> {
       case 'read':
         formula = `gather ${x.length} node(s)`
         formula += ` matching ${this.tagStr(tag!, n.ex)}`
-        formula += ` (for ${this.tagStr(n.tag!)})`
+        formula += ` (for ${this.tagStr(n.tag)})`
         if (omitted.length) formula += ` <${omitted.length} omitted>`
-        comp = `${this.tagStr(n.tag!)}`
+        comp = `${this.tagStr(n.tag)}`
         break
       default: {
         const argStrs: string[] = []

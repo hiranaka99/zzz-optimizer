@@ -120,25 +120,23 @@ export function detach(
       case 'lookup': {
         // We don't eagerly fold `x`. If all `br` can be folded,
         // we can short-circuit and fold only the chosen branch.
-        const br = n.br.map((br) =>
-          map(br, cache)
-        ) as unknown as Const<string>[]
+        const br = n.br.map((br) => map(br, cache))
         if (br.every((n) => n.op === 'const')) {
           const brV = br.map((br) => br.ex)
           const branchID = branching[n.op](brV, n.ex)
-          return map(n.x[branchID]!, cache)
+          return map(n.x[branchID], cache)
         }
         return { ...n, x: n.x.map((x) => map(x, cache)), br } as AnyTagFree
       }
       case 'subscript': {
-        const index = map(n.br[0]!, cache)
-        if (index.op === 'const') return constant(n.ex[index.ex]!)
+        const index = map(n.br[0], cache)
+        if (index.op === 'const') return constant(n.ex[index.ex])
         return { ...n, br: [index] }
       }
       case 'vtag':
         return constant(cache.tag[n.ex] ?? '')
       case 'tag':
-        return map(n.x[0]!, cache.with(n.tag))
+        return map(n.x[0], cache.with(n.tag))
       case 'dtag': {
         const tags = n.br.map((br) => map(br, cache)) as Const<string>[]
         if (tags.some((x) => x.op !== 'const'))
@@ -146,7 +144,7 @@ export function detach(
         const newCache = cache.with(
           Object.fromEntries(tags.map((tag, i) => [n.ex[i], tag.ex]))
         )
-        return map(n.x[0]!, newCache)
+        return map(n.x[0], newCache)
       }
       case 'custom':
         return { ...n, x: n.x.map((x) => map(x, cache)) }

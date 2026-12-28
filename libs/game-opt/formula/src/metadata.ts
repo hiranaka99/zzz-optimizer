@@ -1,6 +1,5 @@
 import { prettify } from '@genshin-optimizer/common/util'
 import type {
-  IBaseConditionalData,
   IConditionalData,
   IFormulaData,
   Tag,
@@ -22,7 +21,7 @@ export function extractCondMetadata(
   traverse(
     data.map((e) => e.value).filter((v) => v.op !== 'reread'),
     (n, visit) => {
-      const meta = n.tag?.[condMeta as any] as IBaseConditionalData | undefined
+      const meta = (n.tag as Tag | undefined)?.[condMeta]
       if (!meta) {
         n.x.forEach(visit)
         n.br.forEach(visit)
@@ -32,7 +31,7 @@ export function extractCondMetadata(
       result[sheet] ??= {}
       if (result[sheet][name])
         console.log(`Duplicated conditionals for ${sheet}:${name}`)
-      result[sheet][name] = { sheet, name, ...meta! }
+      result[sheet][name] = { sheet, name, ...meta }
     }
   )
   return sortMeta(result)

@@ -114,7 +114,7 @@ function mask(bits: Record<string, number>, tag: Tag, skipNull = false) {
   let used = 0
   for (const key in tag)
     if (Object.hasOwn(tag, key) && (!skipNull || tag[key] != null))
-      used |= bits[key]!
+      used |= bits[key]
   return used
 }
 
@@ -144,7 +144,7 @@ export function indexFormulas(
   for (const { tag } of entries) {
     const { name, qt } = tag
     if (!name || qt === 'formula' || qt === 'listing') continue
-    const id = keys.data['name']!.ids[name]!
+    const id = keys.data['name'].ids[name]
     if (!inherited?.has(id)) (added ??= new Set(inherited)).add(id)
   }
   statNames.set(index, added ?? inherited ?? new Set())
@@ -170,7 +170,7 @@ export class Calculator<
     )
       return cache
     const { mask, offset } = this.nameKey
-    return this.statNames.has(cache.id[offset]! & mask)
+    return this.statNames.has(cache.id[offset] & mask)
       ? cache
       : cache.with(noName)
   }
@@ -194,7 +194,7 @@ export class Calculator<
   ): CalcMeta<Tag_, COp> {
     if (n.op === 'const') return this.constantMeta
     const bits = this.bits
-    if (n.op === 'vtag') return { ...this.constantMeta, usedCats: bits[n.ex]! }
+    if (n.op === 'vtag') return { ...this.constantMeta, usedCats: bits[n.ex] }
 
     // Dependencies include conditions and operands even if they disappear
     // from the displayed formula. Only displayed operands contribute names.
@@ -232,7 +232,7 @@ export class Calculator<
           const identity = arithmetic[op](emptyOps)
           let kept: typeof ops | undefined
           for (let i = 0; i < ops.length; i++) {
-            const term = ops[i]!
+            const term = ops[i]
             if (
               term.val !== identity ||
               (op === 'prod' && isNamedMeta(term.meta)) ||
@@ -290,7 +290,7 @@ export class Calculator<
         )
           usedCats = meta.usedCats
         if (n.op === 'tag') usedCats |= mask(bits, n.tag)
-        if (n.op === 'dtag') for (const key of n.ex) usedCats |= bits[key]!
+        if (n.op === 'dtag') for (const key of n.ex) usedCats |= bits[key]
         if (
           tag === meta.tag &&
           usedCats === meta.usedCats &&
@@ -428,7 +428,7 @@ function named(
   usedCats: number,
   bits: Record<string, number>
 ): boolean {
-  return isNamedTag(tag) && !!(usedCats & bits['q']!)
+  return isNamedTag(tag) && !!(usedCats & bits['q'])
 }
 
 /** A named value uses its query and is neither anonymous nor a misc constant. */

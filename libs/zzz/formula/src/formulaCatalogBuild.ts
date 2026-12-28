@@ -54,7 +54,7 @@ export function orderCatalogDimKeys(dims: Iterable<string>): string[] {
 function orderCatalogDims(dims: Record<string, Tag>): Record<string, Tag> {
   const ordered: Record<string, Tag> = {}
   for (const dim of orderCatalogDimKeys(Object.keys(dims))) {
-    ordered[dim] = dims[dim]!
+    ordered[dim] = dims[dim]
   }
   return ordered
 }
@@ -131,7 +131,7 @@ function finalizeCatalogEntry(entry: FormulaCatalogEntry) {
     )
   }
 
-  const sample = entry.dims[dimKeys[0]!]
+  const sample = entry.dims[dimKeys[0]]
   const skill = skillFromSkillType(sample.skillType1)
   if (skill && sample.name) entry.skill = skill
 

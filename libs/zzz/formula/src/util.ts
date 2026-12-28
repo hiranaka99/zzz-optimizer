@@ -168,9 +168,7 @@ export function discTagMapNodeEntries(
       getStatFromStatKey(initial, k).sheet('dyn').add(v)
     ),
 
-    ...Object.entries(sets).map(([k, v]) =>
-      count.sheet(k as DiscSetKey).add(v)
-    ),
+    ...Object.entries(sets).map(([k, v]) => count.sheet(k).add(v)),
   ]
 }
 
@@ -393,7 +391,7 @@ export function conditionalKeysFromReads(
       for (const [src, sheets] of Object.entries(sources!)) {
         if (owner && src !== owner) continue
         for (const [sheet, names] of Object.entries(sheets!))
-          for (const name of Object.keys(names!)) keys.add(`${sheet}:${name}`)
+          for (const name of Object.keys(names)) keys.add(`${sheet}:${name}`)
       }
   }
   return keys

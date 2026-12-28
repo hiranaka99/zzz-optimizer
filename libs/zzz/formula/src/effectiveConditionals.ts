@@ -120,29 +120,29 @@ function restWith(key: CharacterKey, unlocks: Unlocks) {
                 br.map(({ value }) => value!),
                 node.ex
               )
-            ]!
+            ]
           )
         // A lock can depend on a setting, and be closed with each choice of it.
-        const [{ value }, lock] = br as [Rest, Rest?]
+        const [{ value }, lock] = br
         if (
           node.op === 'thres' &&
-          (value as number) < (lock!.min ?? Number.NEGATIVE_INFINITY)
+          (value as number) < (lock.min ?? Number.NEGATIVE_INFINITY)
         )
-          return rest(node.x[1]!)
+          return rest(node.x[1])
         const x = node.x.map(rest)
         // Whatever decides between them makes no difference.
-        if (isKnown(x) && x.every(({ value }) => value === x[0]!.value))
-          return x[0]!
+        if (isKnown(x) && x.every(({ value }) => value === x[0].value))
+          return x[0]
         return open([...br, ...x])
       }
       case 'subscript': {
-        const index = rest(node.br[0]!)
+        const index = rest(node.br[0])
         return index.value === undefined
           ? { ...index, min: Math.min(...(node.ex as number[])) }
-          : constant(node.ex[index.value as number]!)
+          : constant(node.ex[index.value as number])
       }
       case 'tag':
-        return rest(node.x[0]!)
+        return rest(node.x[0])
       case 'dtag':
       case 'custom':
         return open([...node.br, ...node.x].map(rest))

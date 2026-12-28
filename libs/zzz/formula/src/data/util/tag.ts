@@ -271,7 +271,7 @@ const noMove = {
 export const noHit = { ...noMove, attribute: null }
 function staticReads(group: Record<string, Read>) {
   for (const q of Object.keys(group))
-    group[q] = group[q]!.withTag(q === 'dmg_' ? { name: null } : noHit)
+    group[q] = group[q].withTag(q === 'dmg_' ? { name: null } : noHit)
 }
 staticReads(own.base)
 staticReads(own.char)

@@ -146,7 +146,7 @@ export function abloomSource(source: AbloomSource): TagMapNodeEntries {
     ...Object.entries(bonuses).flatMap(([stat, bonus]) =>
       namedEntries(
         bonus.name,
-        squadBuff.combat[stat as Stat].name(name).add(ofOwner(bonus.value))
+        squadBuff.combat[stat].name(name).add(ofOwner(bonus.value))
       )
     ),
   ]
@@ -185,7 +185,7 @@ export function listAbloomShares(
       `${prefix}_${attribute}_anom_mv_mult_`,
       'anom_mv_mult_',
       ifActive(share),
-      attribute as AttributeAnomalyKey,
+      attribute,
       cond
     )
   )

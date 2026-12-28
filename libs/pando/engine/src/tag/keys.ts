@@ -43,7 +43,7 @@ export class TagMapKeys {
       if (!Object.hasOwn(tag, category)) continue
       const value = tag[category]
       if (value == null) continue
-      const entry = this.data[category]!
+      const entry = this.data[category]
       const word = entry.ids[value]
       if (isDebug() && word === undefined)
         throw `NonExistent tag ${category}:${value} in ${mask ? 'getMask' : 'get'}(${JSON.stringify(tag)})`
@@ -69,7 +69,7 @@ export class TagMapKeys {
     // The second half holds the replacement bits.
     for (const category in tag) {
       if (!Object.hasOwn(tag, category)) continue
-      const { offset, mask, ids } = this.data[category]!
+      const { offset, mask, ids } = this.data[category]
       packed[offset] |= mask
       const value = tag[category]
       if (value === null) continue

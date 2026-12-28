@@ -44,7 +44,7 @@ function accumulate<M>(op: keyof typeof arithmetic, results: Result<M>[]) {
       for (const arg of x) value = Math.max(value, arg.val)
       return value
     case 'sumfrac':
-      return x[0]!.val / (x[0]!.val + x[1]!.val)
+      return x[0].val / (x[0].val + x[1].val)
   }
 }
 
@@ -138,40 +138,40 @@ export class Calculator<M = any> {
       case 'max':
       case 'sumfrac': {
         const x = this.operands(n.x, cache)
-        return this.result(n, accumulate(op, x)!, x)
+        return this.result(n, accumulate(op, x), x)
       }
       case 'thres':
       case 'match':
       case 'lookup': {
         const br = this.operands(n.br, cache)
-        const first = br[0]!.val
+        const first = br[0].val
         const branchID =
           op === 'lookup'
             ? (n.ex[first] ?? 0)
             : op === 'match'
-              ? Number(first !== br[1]!.val)
-              : Number(!(first >= br[1]!.val))
-        const result = this._compute(n.x[branchID]!, cache)
+              ? Number(first !== br[1].val)
+              : Number(!(first >= br[1].val))
+        const result = this._compute(n.x[branchID], cache)
         return this.result(n, result.val, result, br)
       }
       case 'subscript': {
-        const index = this._compute(n.br[0]!, cache)
-        return this.result(n, n.ex[index.val]!, empty, [index])
+        const index = this._compute(n.br[0], cache)
+        return this.result(n, n.ex[index.val], empty, [index])
       }
       case 'vtag':
         return this.result(n, cache.tag[n.ex] ?? '')
       case 'tag': {
         const newCache = cache.with(n.tag)
-        const result = this._compute(n.x[0]!, newCache)
+        const result = this._compute(n.x[0], newCache)
         return this.result(n, result.val, result, empty, newCache.tag)
       }
       case 'dtag': {
         const tags = this.operands(n.br, cache)
         const override: Tag = {}
         for (let i = 0; i < tags.length; i++)
-          override[n.ex[i]!] = tags[i]!.val as string
+          override[n.ex[i]] = tags[i].val as string
         const newCache = cache.with(override)
-        const result = this._compute(n.x[0]!, newCache)
+        const result = this._compute(n.x[0], newCache)
         return this.result(n, result.val, result, tags, newCache.tag)
       }
       case 'read': {
@@ -183,7 +183,7 @@ export class Calculator<M = any> {
         if (ex !== n.ex) n = { ...n, ex }
         if (isDebug() && ex === 'unique' && pre.length !== 1)
           throw new Error(`Ill-form read for ${tagString(newCache.tag)}`)
-        const val = accumulate(ex, pre)!
+        const val = accumulate(ex, pre)
         return (computed[ex] = this.result(n, val, pre, empty, newCache.tag))
       }
       case 'custom': {

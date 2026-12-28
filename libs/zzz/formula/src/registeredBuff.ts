@@ -95,6 +95,6 @@ function sameValue(a: AnyNode, b: AnyNode): boolean {
 }
 
 function untagged(node: AnyNode): AnyNode {
-  while (node.op === 'tag') node = node.x[0]!
+  while (node.op === 'tag') node = node.x[0]
   return node
 }
