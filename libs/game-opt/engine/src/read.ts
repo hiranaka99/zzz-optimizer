@@ -64,11 +64,6 @@ export class Read<Tag_ extends Tag = Tag> extends TypedRead<Tag_> {
     return super.with('sheet', sheet)
   }
 
-  /** Extra fields on stackIn / stackTmp / stackOut tags */
-  stackChannelExtras(): Partial<Tag_> {
-    return {}
-  }
-
   add(value: number | string | AnyNode): TagMapNodeEntry<Tag_> {
     return super.toEntry(typeof value === 'object' ? value : constant(value))
   }
@@ -90,28 +85,13 @@ export class Read<Tag_ extends Tag = Tag> extends TypedRead<Tag_> {
       !sheet
     )
       throw new Error('Unsupported non-stacking entry')
-    // Stable per (group, dest). Same WR nonStackBuff group + same dest share a
-    // channel so TeamData `stackTmp.max` picks one member. Different dests
-    // (Tenacity atk_ vs shield_, Hakushin per-ele) stay independent.
-    const q = `${uniqueId(`${sheet}\0${destChannel(this.tag)}`)}`
+    // Copies of the same effect compete only when they target the same stat.
+    const { qt, q: stat } = this.tag
+    const q = uniqueId(`${sheet}\0${qt ?? ''}\0${stat ?? ''}`)
     const stackOut = reader.withTag(stackReadTag(sheet, 'stackOut', q))
-    const applied =
-      destMul == null
-        ? stackOut
-        : prod(
-            stackOut,
-            typeof destMul === 'object' ? destMul : constant(destMul)
-          )
-    // Use raw tags here instead of `own.*` to avoid cyclic dependency
-    // Entries in TeamData need `member:` for priority
+    const applied = destMul == null ? stackOut : prod(stackOut, destMul)
     return [
-      // 1) ownBuff.stackIn.<q>.add(value)
-      // Technically this type assertion is a little unsafe, but we should expect that callers
-      // will not be overwriting the types for et, sheet, qt nor q
       this.withTag(stackReadTag(sheet, 'stackIn', q)).add(value),
-      // 2) In TeamData: ownBuff.stackTmp.<q>.add(cmpNE(own.stackIn.<q>, 0, /* priority */))
-      // 3) In TeamData: ownBuff.stackOut.<q>.add(cmpEq(team.stackTmp.<q>.max, /* priority */, own.stackIn))
-      // 4) teamBuff.<stat>.add(own.stackOut.<q> [* destMul])
       this.add(applied),
     ]
   }
@@ -120,107 +100,54 @@ export class Read<Tag_ extends Tag = Tag> extends TypedRead<Tag_> {
   }
 }
 
-const channelIds = new Map<string, number>()
-function uniqueId(channel: string): number {
+const channelIds = new Map<string, string>()
+function uniqueId(channel: string): string {
   const existing = channelIds.get(channel)
   if (existing !== undefined) return existing
-  const id = channelIds.size
+  const id = String(channelIds.size)
   channelIds.set(channel, id)
   return id
 }
 
-function destChannel(tag: Tag): string {
-  return [
-    tag.qt ?? '',
-    tag.q ?? '',
-    tag['ele'] ?? '',
-    tag['move'] ?? '',
-    tag['trans'] ?? '',
-  ].join('\0')
-}
-
-export type StackQt = 'stackIn' | 'stackTmp' | 'stackOut'
-
-function stackExtrasFromReader(): Partial<Tag> {
-  return (reader as Read).stackChannelExtras()
-}
-
-/** Tag for a `stackIn` / `stackTmp` / `stackOut` read or write. */
-export function stackReadTag<Tag_ extends Tag>(
-  sheet: Sheet<Tag_> | undefined,
-  qt: StackQt,
-  q?: string
+function stackReadTag<Tag_ extends Tag>(
+  sheet: Sheet<Tag_>,
+  qt: 'stackIn' | 'stackOut',
+  q: string
 ): Tag_ {
-  return {
-    et: 'own',
-    ...(sheet ? { sheet } : {}),
-    qt,
-    ...(q !== undefined ? { q } : {}),
-    ...stackExtrasFromReader(),
-  } as unknown as Tag_
+  return { et: 'own', sheet, qt, q } as Tag_
 }
 
 export function nonStackingTeamDataEntries(
   members: readonly string[]
 ): TagMapNodeEntries<Tag> {
-  const r = reader as Read<Tag>
-  const extra = stackExtrasFromReader()
-  const pinStack = Object.keys(extra).length > 0
+  const stackIn = reader.with('qt', 'stackIn')
+  const winner = reader.withTag({ qt: 'stackTmp', et: 'team' }).max
   return members.flatMap((src, i) => {
-    const stacks = pinStack
-      ? null
-      : (r.withAll('qt', []) as { stackIn: Read<Tag>; stackTmp: Read<Tag> })
-    const stackIn = pinStack
-      ? r.withTag({ qt: 'stackIn', ...extra } as Tag)
-      : stacks!.stackIn
-    const stackTmp = pinStack
-      ? r.withTag({ qt: 'stackTmp', ...extra } as Tag)
-      : stacks!.stackTmp
-    const ownMember = r.withTag(
-      pinStack
-        ? ({ src, et: 'own', ...extra } as Tag)
-        : ({ src, et: 'own' } as Tag)
-    )
+    const member = reader.withTag({ src, et: 'own' })
+    // Zero means inactive. Higher positions win among active members.
+    const priority = i + 1
     return [
-      ownMember.with('qt', 'stackTmp').add(cmpNE(stackIn, 0, i + 1)),
-      ownMember
-        .with('qt', 'stackOut')
-        .add(
-          cmpEq(
-            stackTmp.max.withTag(
-              pinStack
-                ? ({ et: 'team', ...extra } as Tag)
-                : ({ et: 'team' } as Tag)
-            ),
-            i + 1,
-            stackIn
-          )
-        ),
+      member.with('qt', 'stackTmp').add(cmpNE(stackIn, 0, priority)),
+      member.with('qt', 'stackOut').add(cmpEq(winner, priority, stackIn)),
     ]
   })
 }
 
-/**
- * One non-stack token for a WR group that writes several dest stats.
- * Callers `add(prod(out, destRate))` so every dest comes from the same winner.
- * Pass a distinct `channel` to pick a second, independent winner on the same sheet.
- */
+/** Choose one member per channel, even when several stats use the result. */
 export function stackToken<Tag_ extends Tag>(
   sheet: Sheet<Tag_>,
   value: number | NumNode,
-  channel = 'token'
+  channel: string
 ): { entries: TagMapNodeEntries<Tag_>; out: Read<Tag_> } {
-  const q = `${uniqueId(`${sheet}\0${channel}`)}`
-  const out = reader.withTag(stackReadTag(sheet, 'stackOut', q)) as Read<Tag_>
+  const q = uniqueId(`${sheet}\0${channel}`)
+  const r = reader as Read<Tag_>
   return {
-    entries: [
-      reader.withTag(stackReadTag(sheet, 'stackIn', q)).add(value),
-    ] as TagMapNodeEntries<Tag_>,
-    out,
+    entries: [r.withTag(stackReadTag(sheet, 'stackIn', q)).add(value)],
+    out: r.withTag(stackReadTag(sheet, 'stackOut', q)),
   }
 }
 
-export let reader = new Read({}, undefined)
+export let reader = new Read<Tag>({}, undefined)
 export function setReader<Tag_ extends Tag>(reader_: Read<Tag_>) {
   reader = reader_
 }

@@ -1,6 +1,5 @@
 import type { AnyNode, ReRead } from '@genshin-optimizer/pando/engine'
 import {
-  cmpEq,
   compileTagMapKeys,
   compileTagMapValues,
   constant,
@@ -149,25 +148,19 @@ describe('Calculator.traceStat', () => {
     })
   })
 
-  it('counts a non-stacking buff once, under the member whose copy applies', () => {
-    const holding = (...holders: string[]) =>
-      calculator(
-        ...stat('teamBuff', 'combat', 'crit_')
-          .addOnce(
-            'set',
-            cmpEq(
-              reader.withTag({ et: 'own', qt: 'gear', q: 'has' }).sum,
-              1,
-              0.5
-            )
-          )
-          .map(({ tag, value }) => ({ tag: { ...tag, sheet: 'set' }, value })),
-        ...holders.map((src) =>
-          reader.withTag({ et: 'own', src, qt: 'gear', q: 'has' }).add(1)
-        )
+  it('credits the last nonzero copy of a non-stacking buff, even if it is weaker', () => {
+    const bonus = stat('own', 'gear', 'bonus', 'set')
+    const sources = (a: number, b: number) => {
+      const calc = calculator(
+        ...stat('teamBuff', 'combat', 'crit_', 'set').addOnce('set', bonus.sum),
+        bonus.with('src', 'A').add(a),
+        bonus.with('src', 'B').add(b)
       )
-    expect(traced(holding('A'), finalCrit).sources).toEqual(['A set 0.5'])
-    expect(traced(holding('A', 'B'), finalCrit).sources).toEqual(['B set 0.5'])
+      return traced(calc, finalCrit).sources
+    }
+    expect(sources(0.5, 0)).toEqual(['A set 0.5'])
+    expect(sources(0.5, 0.5)).toEqual(['B set 0.5'])
+    expect(sources(0.5, 0.25)).toEqual(['B set 0.25'])
   })
 
   it('leaves out what gives 0', () => {

@@ -36,33 +36,26 @@ export const createConvert =
 
 export const createAllBoolConditionals =
   <Tag_ extends Tag>(nullTag: Tag_) =>
-  (sheet: Sheet<Tag>, ignored?: CondIgnored) =>
-    allConditionals(nullTag, sheet, ignored, { type: 'bool' }, (r) => ({
+  (sheet: Sheet<Tag>) =>
+    allConditionals(nullTag, sheet, { type: 'bool' }, (r) => ({
       ifOn: (node: NumNode | number, off?: NumNode | number) =>
         cmpNE(r, 0, node, off),
       ifOff: (node: NumNode | number) => cmpEq(r, 0, node),
     }))
 export const createAllListConditionals =
   <T extends string, Tag_ extends Tag>(nullTag: Tag_) =>
-  (sheet: Sheet<Tag>, list: T[], ignored?: CondIgnored) =>
-    allConditionals(nullTag, sheet, ignored, { type: 'list', list }, (r) => ({
+  (sheet: Sheet<Tag>, list: T[]) =>
+    allConditionals(nullTag, sheet, { type: 'list', list }, (r) => ({
       map: (table: Record<T, number | NumNode>, def: number | NumNode = 0) =>
         subscript(r, [def, ...list.map((v) => table[v] ?? def)]),
       value: r,
     }))
 export const createAllNumConditionals =
   <Tag_ extends Tag>(nullTag: Tag_) =>
-  (
-    sheet: Sheet<Tag>,
-    int_only = true,
-    min?: number,
-    max?: number,
-    ignored?: CondIgnored
-  ) =>
+  (sheet: Sheet<Tag>, int_only = true, min?: number, max?: number) =>
     allConditionals(
       nullTag,
       sheet,
-      ignored,
       { type: 'num', int_only, min, max },
       (r) => r
     )
@@ -79,27 +72,18 @@ export const createConditionalEntries =
   }
 
 const condMeta = Symbol.for('condMeta')
-type CondIgnored = 'both' | 'src' | 'dst' | 'none'
 function allConditionals<T, Tag_ extends Tag>(
   nullTag: Tag_,
   sheet: Sheet<Tag_>,
-  shared: CondIgnored = 'none',
   meta: IBaseConditionalData,
   transform: (r: Read<Tag_>, q: string) => T
 ): Record<string, T> {
-  // Keep the base tag "full" here so that `cond` returns consistent tags
-  const baseTag: Omit<Tag_, 'preset' | 'src' | 'dst' | 'q'> = {
-    et: 'own' as const,
+  const base = reader.max.withTag({
+    et: 'own',
     sheet,
-    qt: 'cond' as const,
-    [condMeta]: meta, // Add metadata directly to tag
-    // Remove irrelevant tags
+    qt: 'cond',
+    [condMeta]: meta,
     ...nullTag,
-  } as unknown as Tag_
-  let base = reader.max.withTag(baseTag) as Read<Tag_>
-  if (shared === 'both')
-    base = base.withTag({ src: null, dst: null } as any as Tag_)
-  else if (shared !== 'none')
-    base = base.with(shared, null as Tag_['src' | 'dst'])
+  }) as Read<Tag_>
   return base.withAll('q', [], transform)
 }
