@@ -10,10 +10,11 @@ export const allMindscapeSheetElementKeys = [
   'm6',
 ] as const
 
+export const coreAndPotentialKeys = ['core', 'potential'] as const
+
 export const allTalentSheetElementKey = [
   ...allSkillKeys,
-  'core',
-  'potential',
+  ...coreAndPotentialKeys,
   ...allMindscapeSheetElementKeys,
 ] as const
 export type TalentSheetElementKey = (typeof allTalentSheetElementKey)[number]

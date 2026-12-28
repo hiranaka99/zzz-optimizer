@@ -1,11 +1,7 @@
 import { ImgIcon } from '@genshin-optimizer/common/ui'
 import { statValueString } from '@genshin-optimizer/common/util'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  DocumentDisplay,
-  type UISheetElement,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import { ConditionalValuesContext } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { IWengine } from '@genshin-optimizer/zzz/schema'
 import {
@@ -15,8 +11,9 @@ import {
 import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
-import { Box, CardContent, CardHeader, Stack, Typography } from '@mui/material'
+import { Box, CardContent, CardHeader, Typography } from '@mui/material'
 import { type ReactNode, use } from 'react'
+import { GearSheetSection } from '../../components/GearSheetSection'
 import { readTeamSheets, wengineUiSheets } from '../../teamSheets'
 
 export function WengineSheetDisplay({
@@ -36,7 +33,7 @@ export function WengineSheetDisplay({
   const mainStatKey = wengineStat['base_statkey']
   const substatKey = wengineStat['second_statkey']
   if (!wengineSheet) return null
-  const sheet = <WengineUiSheetElement uiSheetElement={wengineSheet} />
+  const sheet = <GearSheetSection {...wengineSheet} collapse />
   return (
     <ZCard bgt="light" sx={{ height: '100%' }}>
       <CardHeader
@@ -83,30 +80,5 @@ function OwnConditionalValues({ children }: { children: ReactNode }) {
     >
       {children}
     </ConditionalValuesContext.Provider>
-  )
-}
-
-function WengineUiSheetElement({
-  uiSheetElement,
-}: {
-  uiSheetElement: UISheetElement
-}) {
-  const { documents, title } = uiSheetElement
-  return (
-    <CardContent>
-      <Typography variant="subtitle1" component="h4">
-        {title}
-      </Typography>
-      <Stack spacing={1}>
-        {documents.map((doc, i) => (
-          <DocumentDisplay
-            key={i}
-            document={doc}
-            typoVariant="body2"
-            collapse
-          />
-        ))}
-      </Stack>
-    </CardContent>
   )
 }

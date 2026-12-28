@@ -49,7 +49,7 @@ export function kitDocumentsForMindscape(
   if (!charSheet) return []
   return Object.entries(charSheet).flatMap(([sectionKey, section]) => {
     if (!isKitSheetSectionUnlocked(sectionKey, mindscape)) return []
-    return section?.documents ?? []
+    return section.documents
   })
 }
 

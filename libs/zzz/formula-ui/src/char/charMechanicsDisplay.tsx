@@ -17,42 +17,15 @@ import {
   useZzzCalcContext,
 } from '../hooks'
 import {
-  skillSectionFlatIconKey,
   talentSheetElementIcon,
   talentSheetElementLabel,
 } from '../optPanelSections'
 import { isKitSheetSectionUnlocked } from '../teammate/teamBuffDocuments'
 import { charSheets } from '../teamSheets'
 import { st } from '../util'
-import {
-  allMindscapeSheetElementKeys,
-  allTalentSheetElementKey,
-} from './consts'
+import { allMindscapeSheetElementKeys, coreAndPotentialKeys } from './consts'
 import { withoutEnhancedAbilities } from './sheetDocuments'
 import { injectAllAbilityFieldsIntoSkillDocuments } from './skillDocuments'
-
-const nonSkillSheetKeys = allTalentSheetElementKey.filter(
-  (
-    k
-  ): k is Exclude<
-    (typeof allTalentSheetElementKey)[number],
-    | (typeof allSkillKeys)[number]
-    | (typeof allMindscapeSheetElementKeys)[number]
-  > =>
-    !allSkillKeys.includes(k as (typeof allSkillKeys)[number]) &&
-    !allMindscapeSheetElementKeys.includes(
-      k as (typeof allMindscapeSheetElementKeys)[number]
-    )
-)
-
-const talentSheetDocumentsSx = {
-  mb: 1,
-  overflow: 'hidden',
-} as const
-
-const mechanicsSectionCardSx = {
-  overflow: 'hidden',
-} as const
 
 function CharMechanicsSectionHeader({
   iconSrc,
@@ -99,14 +72,13 @@ function groupDocumentsBySection(documents: Document[]): Document[][] {
       groups[groups.length - 1].push(doc)
     }
   }
-  return groups.filter((group) => group.length > 0)
+  return groups
 }
 
 function TalentSheetDocuments({ documents }: { documents: Document[] }) {
-  if (!documents.length) return null
   return (
     <DocumentGroupProvider heading="h4">
-      <ZCard bgt="normal" sx={talentSheetDocumentsSx}>
+      <ZCard bgt="normal" sx={{ mb: 1, overflow: 'hidden' }}>
         {documents.map((document, i) => (
           <DocumentContent
             key={i}
@@ -122,10 +94,6 @@ function TalentSheetDocuments({ documents }: { documents: Document[] }) {
 
 function GroupedTalentSheetDocuments({ documents }: { documents: Document[] }) {
   const groups = useMemo(() => groupDocumentsBySection(documents), [documents])
-  if (!groups.length) return null
-  if (groups.length === 1) {
-    return <TalentSheetDocuments documents={groups[0]} />
-  }
   return (
     <Stack spacing={1.5}>
       {groups.map((group, i) => (
@@ -145,7 +113,7 @@ function CharMechanicsSectionCard({
   children: ReactNode
 }) {
   return (
-    <ZCard bgt="light" sx={mechanicsSectionCardSx}>
+    <ZCard bgt="light" sx={{ overflow: 'hidden' }}>
       <CharMechanicsSectionHeader iconSrc={iconSrc}>
         {title}
       </CharMechanicsSectionHeader>
@@ -193,18 +161,14 @@ export function CharMechanicsGroupedDisplay({
         node: (
           <CharMechanicsSectionCard
             key={skill}
-            iconSrc={commonDefIcon(
-              skillSectionFlatIconKey(skill) as Parameters<
-                typeof commonDefIcon
-              >[0]
-            )}
+            iconSrc={commonDefIcon(`${skill}Flat`)}
             title={st(`skills.${skill}`)}
           >
             <GroupedTalentSheetDocuments documents={documents} />
           </CharMechanicsSectionCard>
         ),
       })),
-      ...nonSkillSheetKeys.flatMap((sheetKey) => {
+      ...coreAndPotentialKeys.flatMap((sheetKey) => {
         const element = charSheets[charKey]![sheetKey]
         if (!element?.documents.length) return []
         if (sheetKey === 'potential' && potentialHidden) return []

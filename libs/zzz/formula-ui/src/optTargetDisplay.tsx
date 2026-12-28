@@ -36,7 +36,6 @@ import {
 import type { useOptCategoryCollapse } from './hooks/useOptCategoryCollapse'
 import {
   OptCollapsibleSectionHeader,
-  skillSectionFlatIconKey,
   talentSheetElementIcon,
   talentSheetElementLabel,
 } from './optPanelSections'
@@ -254,44 +253,15 @@ export function OptTargetCategorySectionHeader({
   collapse: ReturnType<typeof useOptCategoryCollapse>
   category: TalentSheetElementKey
 }) {
-  const headerContent = isSkillKey(category) ? (
-    <OptTargetSkillSectionHeaderContent skill={category} />
-  ) : (
-    <OptTalentSheetSectionHeaderContent sheetKey={category} />
-  )
-
+  const skill = isSkillKey(category)
+  const icon = skill
+    ? commonDefIcon(`${category}Flat`)
+    : talentSheetElementIcon(category)
   return (
     <OptCollapsibleSectionHeader sectionKey={category} collapse={collapse}>
-      {headerContent}
-    </OptCollapsibleSectionHeader>
-  )
-}
-
-function OptTargetSkillSectionHeaderContent({ skill }: { skill: string }) {
-  return (
-    <>
-      <ImgIcon
-        src={commonDefIcon(
-          skillSectionFlatIconKey(skill) as Parameters<typeof commonDefIcon>[0]
-        )}
-        size={1.25}
-      />
-      {st(`skills.${skill}`)}
-    </>
-  )
-}
-
-function OptTalentSheetSectionHeaderContent({
-  sheetKey,
-}: {
-  sheetKey: string
-}) {
-  const icon = talentSheetElementIcon(sheetKey)
-  return (
-    <>
       {icon && <ImgIcon src={icon} size={1.25} />}
-      {talentSheetElementLabel(sheetKey)}
-    </>
+      {skill ? st(`skills.${category}`) : talentSheetElementLabel(category)}
+    </OptCollapsibleSectionHeader>
   )
 }
 

@@ -34,7 +34,7 @@ import { DeleteCharacterButton } from './DeleteCharacterButton'
 
 type CharacterDisplayCardProps = {
   characterKey: CharacterKey
-  onClose?: () => void
+  onClose: () => void
   optimizeLink?: boolean
 }
 export function CharacterEditorContent({
@@ -96,7 +96,7 @@ function KeepGearSwitch({ characterKey }: { characterKey: CharacterKey }) {
   )
 }
 
-export function Content({
+function Content({
   onClose,
   optimizeLink = false,
 }: Omit<CharacterDisplayCardProps, 'characterKey'>) {
@@ -132,14 +132,12 @@ export function Content({
         {optimizeLink && (
           <OptimizeLink characterKey={characterKey} sx={{ minHeight: 44 }} />
         )}
-        {onClose && (
-          <Button
-            onClick={onClose}
-            sx={{ minHeight: 44, ml: { xs: 'auto', sm: 1 }, px: 3 }}
-          >
-            {t('characterEditor.done')}
-          </Button>
-        )}
+        <Button
+          onClick={onClose}
+          sx={{ minHeight: 44, ml: { xs: 'auto', sm: 1 }, px: 3 }}
+        >
+          {t('characterEditor.done')}
+        </Button>
       </Box>
       {/* Apart from the fields below, which Live Import locks. */}
       <KeepGearSwitch characterKey={characterKey} />

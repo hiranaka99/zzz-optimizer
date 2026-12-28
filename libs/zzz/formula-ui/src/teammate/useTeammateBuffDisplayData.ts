@@ -1,5 +1,4 @@
 import { useStableValue } from '@genshin-optimizer/common/react-util'
-import type { Preset } from '@genshin-optimizer/game-opt/engine'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   type Document,
@@ -32,8 +31,6 @@ type UseTeammateBuffDisplayDataArgs = {
   mindscape: number
   sets: Partial<Record<DiscSetKey, number>>
   wengine: ReturnType<typeof useWengine>
-  /** Whose settings apply. `preset0` has the shared ones of the target. */
-  preset?: Preset
 }
 
 // Document filtering depends on the discovered keys, regardless of order.
@@ -44,7 +41,6 @@ export function useTeammateBuffDisplayData({
   mindscape,
   sets,
   wengine,
-  preset = 'preset0',
 }: UseTeammateBuffDisplayDataArgs) {
   const discovery = useContext(SheetStructureContext) as Calculator | null
   const fallback = useZzzCalcContext(!discovery)
@@ -66,18 +62,13 @@ export function useTeammateBuffDisplayData({
       () =>
         new Set(
           calc && [
-            ...conditionalKeysFromReads(calc, teamBuffReads, preset),
+            ...conditionalKeysFromReads(calc, teamBuffReads),
             ...(mainKey
-              ? teammateConditionalKeysReadByMain(
-                  calc,
-                  teammateKey,
-                  mainKey,
-                  preset
-                )
+              ? teammateConditionalKeysReadByMain(calc, teammateKey, mainKey)
               : []),
           ]
         ),
-      [calc, teamBuffReads, preset, teammateKey, mainKey]
+      [calc, teamBuffReads, teammateKey, mainKey]
     ),
     keySignature
   )
@@ -110,7 +101,7 @@ export function useTeammateBuffDisplayData({
     [teamBuffListingKeys, usedConditionalKeys, mindscape, inRoster]
   )
   const rawKitDocuments = useMemo(
-    () => kitDocumentsForMindscape(charSheets[teammateKey]!, mindscape),
+    () => kitDocumentsForMindscape(charSheets[teammateKey], mindscape),
     [teammateKey, mindscape]
   )
   const kitDocuments = useMemo(

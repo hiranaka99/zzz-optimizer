@@ -22,7 +22,7 @@ export function isSkillAbilityTextDocument(
   return (
     doc.type === 'text' &&
     'abilityKey' in doc &&
-    typeof (doc as SkillAbilityTextDocument).abilityKey === 'string'
+    typeof doc.abilityKey === 'string'
   )
 }
 

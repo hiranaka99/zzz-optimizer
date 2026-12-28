@@ -49,8 +49,8 @@ export function createBaseSheet(
     ...createSkillsSheets(key, dm, addlDocuments),
     core: createCoreAndAbilitySheet(
       key,
-      addlDocuments?.core,
-      addlDocuments?.ability
+      addlDocuments.core,
+      addlDocuments.ability
     ),
     ...(potentials[key].length > 0
       ? {
@@ -66,12 +66,12 @@ export function createBaseSheet(
           },
         }
       : {}),
-    m1: createMindscapeSheet(key, 1, addlDocuments?.m1),
-    m2: createMindscapeSheet(key, 2, addlDocuments?.m2),
-    m3: createMindscapeSheet(key, 3, addlDocuments?.m3),
-    m4: createMindscapeSheet(key, 4, addlDocuments?.m4),
-    m5: createMindscapeSheet(key, 5, addlDocuments?.m5),
-    m6: createMindscapeSheet(key, 6, addlDocuments?.m6),
+    m1: createMindscapeSheet(key, 1, addlDocuments.m1),
+    m2: createMindscapeSheet(key, 2, addlDocuments.m2),
+    m3: createMindscapeSheet(key, 3, addlDocuments.m3),
+    m4: createMindscapeSheet(key, 4, addlDocuments.m4),
+    m5: createMindscapeSheet(key, 5, addlDocuments.m5),
+    m6: createMindscapeSheet(key, 6, addlDocuments.m6),
   }
 }
 

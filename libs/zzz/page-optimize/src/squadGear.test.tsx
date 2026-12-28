@@ -7,8 +7,9 @@ import {
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import discNames from '../../dm-localization/assets/locales/en/discNames_gen.json'
 import sheetLabels from '../../localization/assets/locales/en/sheet.json'
 import { open, score } from './squadTestFixture'
 
@@ -91,6 +92,27 @@ const switchOf = ({ label }: Gear) =>
 const isOn = (gear: Gear) =>
   switchOf(gear).getAttribute('aria-pressed') === 'true'
 const slider = () => screen.getByRole<HTMLInputElement>('slider')
+
+it('drops an empty teammate disc card and restores only the active section on re-equip', async () => {
+  i18n.addResourceBundle('en', 'discNames_gen', discNames)
+  const { database } = squad('ProtoPunk', 'Ben', 'Billy')
+  const id = database.chars.get('Ben')!.equippedDiscs['4']!
+  open(database, 'Billy')
+  await screen.findByRole('status', {}, { timeout: 10000 })
+  const card = () =>
+    screen.queryByRole('heading', { name: discNames.ProtoPunk })
+  expect(card()).toBeTruthy()
+  act(() => {
+    database.discs.set(id, { location: '' })
+  })
+  expect(card()).toBeNull()
+  act(() => {
+    database.discs.set(id, { location: 'Ben' })
+  })
+  expect(card()).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: '2-Set' })).toBeNull()
+  expect(screen.getByRole('heading', { name: '4-Set' })).toBeTruthy()
+})
 
 describe.each(gears)('$key', (gear) => {
   const { key, wearer, setting, buildUp, gain } = gear

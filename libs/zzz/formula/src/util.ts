@@ -402,13 +402,12 @@ export function listTeammateTeamBuffReads(
 export function conditionalKeysFromReads(
   calc: Calculator,
   reads: Read<Tag>[],
-  // Whose settings they read. `preset0` has the shared ones of a squad's target.
-  preset: Preset = 'preset0',
   owner?: CharacterKey
 ): Set<string> {
   return new Set(
     reads.flatMap((read) => {
-      const conds = calc.compute(read.with('preset', preset)).meta.conds as
+      // Teammate controls use the shared settings of the squad's target.
+      const conds = calc.compute(read.with('preset', 'preset0')).meta.conds as
         | Record<
             string,
             Record<string, Record<string, Record<string, unknown>>>
@@ -435,12 +434,11 @@ export function conditionalKeysFromReads(
 export function teammateConditionalKeysReadByMain(
   calc: Calculator,
   teammateKey: CharacterKey,
-  mainKey: CharacterKey,
-  preset?: Preset
+  mainKey: CharacterKey
 ): Set<string> {
   const reads = calc
     .withTag({ src: mainKey, dst: mainKey })
     .listFormulas(ownBuff.listing.buffs)
     .filter(({ tag }) => tag.src === mainKey)
-  return conditionalKeysFromReads(calc, reads, preset, teammateKey)
+  return conditionalKeysFromReads(calc, reads, teammateKey)
 }
