@@ -1,3 +1,4 @@
+import { setDebugMode } from '../util'
 import { compileTagMapKeys } from './compilation'
 import { DedupTags } from './dedup'
 import { TagMapKeys } from './keys'
@@ -70,57 +71,60 @@ describe('TagMapKeys', () => {
     })
   })
 
-  describe('combine', () => {
-    const compiled = compileTagMapKeys([
-        tagList('cat1', 4),
-        tagList('cat2', 4),
-      ]),
-      keys = new TagMapKeys(compiled)
-    it('reuses unchanged IDs and keeps cached multi-word overrides stable', () => {
-      const keys = new TagMapKeys(
-        compileTagMapKeys([
-          tagList('a', 3),
-          undefined,
-          tagList('b', 3),
-          tagList('c', 3),
-        ])
-      )
-      const base = new DedupTags(keys).at({ a: 'val0', b: 'val1' })
-      const unchanged = { a: 'val0', c: null }
-      expect(keys.combine(base.id, unchanged).id).toBe(base.id)
-      expect(base.with(unchanged)).toBe(base)
-      const changed = base.with({ b: 'val2', c: 'val1' })
-      const id = changed.id
+  describe('tag overrides', () => {
+    const keys = new TagMapKeys(
+      compileTagMapKeys([
+        { ...tagList('a', 3), bits: 31 },
+        tagList('flag', 1),
+        tagList('b', 3),
+        tagList('c', 3),
+      ])
+    )
+
+    it('reuses unchanged tags and keeps multi-word IDs stable across overrides', () => {
+      const tags = new DedupTags(keys)
+      const base = tags.at({ a: 'val0', flag: 'val0', b: 'val1' })
+      const extra = Object.freeze({ b: 'val2', c: 'val1' })
       const buffer = keys.scratch.buffer
-      expect(id.buffer).not.toBe(buffer)
-      expect(
-        keys.combine(base.id, { a: 'val0', b: 'val2' }).firstReplacedByte
-      ).toBe(1)
-      for (let i = 0; i < 3; i++) {
-        base.with({ a: `val${i}`, b: null })
-        expect(base.with({ c: 'val1', b: 'val2' })).toBe(changed)
-        expect(keys.scratch.buffer).toBe(buffer)
-        expect(keys.scratch).toEqual(id)
-        expect(changed.id).toBe(id)
-        expect(changed.with({ b: 'val1', c: null })).toBe(base)
+      const changed = base.with(extra)
+      expect(changed.id.buffer).not.toBe(buffer)
+      expect(changed.id).toEqual(keys.get({ ...base.tag, ...extra }))
+      expect(changed.with(extra)).toBe(changed)
+      expect(changed.with({ b: 'val1', c: null })).toBe(base)
+      const clear = Object.freeze({ flag: null, b: null })
+      expect(base.with(clear)).toBe(tags.at({ a: 'val0' }))
+      expect(changed.with(clear)).toBe(tags.at({ a: 'val0', c: 'val1' }))
+      expect(base.with(extra)).toBe(changed)
+      expect(keys.scratch.buffer).toBe(buffer)
+    })
+
+    it('rereads mutable overrides and ignores inherited categories', () => {
+      const tags = new DedupTags(keys)
+      const base = tags.at({ a: 'val0', b: 'val1' })
+      const extra = { a: 'val0' }
+      Object.setPrototypeOf(extra, { b: null })
+      expect(base.with(extra)).toBe(base)
+      extra.a = 'val2'
+      expect(base.with(extra)).toBe(tags.at({ a: 'val2', b: 'val1' }))
+    })
+
+    it('validates even cached overrides in debug mode and allows explicit clears', () => {
+      const tags = new DedupTags(keys)
+      const base = tags.at({ a: 'val0' })
+      const unknown = Object.freeze({ a: 'missing' })
+      const cleared = tags.at({})
+      expect(base.with(unknown)).toBe(cleared)
+      setDebugMode(true)
+      try {
+        expect(keys.getMask({ a: null })).toEqual(keys.getMask({}))
+        expect(() => keys.get(unknown)).toThrow(/a:missing/)
+        expect(() => keys.getMask(unknown)).toThrow(/a:missing/)
+        expect(() => base.with(unknown)).toThrow(/a:missing/)
+        expect(() => base.with({ a: undefined })).toThrow(/a:undefined/)
+        expect(base.with({ a: null })).toBe(cleared)
+      } finally {
+        setDebugMode(false)
       }
-      expect(id).toEqual(keys.get({ a: 'val0', b: 'val2', c: 'val1' }))
-    })
-    it('can combine simple tags', () => {
-      const id1 = keys.get({ cat1: 'val1', cat2: 'val2' })
-      const id2 = keys.combine(id1, { cat1: 'val3' }).id
-      const id3 = keys.get({ cat1: 'val3', cat2: 'val2' })
-
-      expect(id1).not.toEqual(id3)
-      expect(id2).toEqual(id3)
-    })
-    it('erases the tag when combining with `null`', () => {
-      const id1 = keys.get({ cat1: 'val1', cat2: 'val2' })
-      const id2 = keys.combine(id1, { cat1: null }).id
-      const id3 = keys.get({ cat2: 'val2' })
-
-      expect(id1).not.toEqual(id3)
-      expect(id2).toEqual(id3)
     })
   })
 })

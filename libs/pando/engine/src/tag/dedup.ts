@@ -18,7 +18,7 @@ export class DedupTags<V = never> {
 
   overrideTag(base: Leaf<V>, tag: Tag): Leaf<V> {
     const { keys } = this
-    if (keys.combineIntoScratch(base.id, tag) === keys.tagLen) return base
+    if (!keys.combineIntoScratch(base.id, tag)) return base
     return this.lookup(keys.scratch, tag, base)
   }
 

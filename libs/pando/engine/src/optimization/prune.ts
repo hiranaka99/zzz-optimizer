@@ -753,7 +753,7 @@ export function reaffine<ID>(
       return [w, `\u{F33D}${keys.flatMap((k) => [k, w[k]]).join('\u{F00D}')}`]
     })
   )
-  if (!keepKeys && !isDebug('calc')) {
+  if (!keepKeys && !isDebug()) {
     // "!cat1:<w1>:cat2:<w2>:.." => "cX" (skipped in debug mode)
     const map = new Map([...readNames.values()].map((id, i) => [id, `c${i}`]))
     readNames = new Map([...readNames].map(([w, id]) => [w, map.get(id)!]))

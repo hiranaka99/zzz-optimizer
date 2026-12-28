@@ -10,6 +10,7 @@ export class TagMapKeys {
   data: RawTagMapKeys['data']
   tagLen: RawTagMapKeys['tagLen']
   readonly scratch: TagId
+  private readonly overrideScratch: Int32Array
   private readonly overrides = new WeakMap<Tag, Int32Array>()
 
   /** Published snapshots are immutable. Scratch is only used synchronously. */
@@ -24,114 +25,72 @@ export class TagMapKeys {
     this.data = compiled.data
     this.tagLen = compiled.tagLen
     this.scratch = new Int32Array(this.tagLen)
+    this.overrideScratch = new Int32Array(2 * this.tagLen)
   }
 
-  /** Returns a corresponding `TagId` */
   get(tag: Tag): TagId {
+    return this.encode(tag)
+  }
+
+  getMask(tag: Tag) {
+    const mask = new Int32Array(this.tagLen)
+    return { id: this.encode(tag, mask), mask }
+  }
+
+  private encode(tag: Tag, mask?: TagId) {
     const id = new Int32Array(this.tagLen)
     for (const category in tag) {
       if (!Object.hasOwn(tag, category)) continue
       const value = tag[category]
-      if (value === null || value === undefined) continue
+      if (value == null) continue
       const entry = this.data[category]!
-      const {
-        // Make sure `category` existed during compilation. Otherwise, it
-        // would crash here, and this non-shaming text would be visible.
-        offset,
-        ids: { [value]: word },
-      } = entry
-      id[offset] |= word! // non-existent `value` is treated as zero
-
-      if (isDebug('tag_db') && word === undefined)
-        throw `NonExistent tag ${category}:${value} in get(${JSON.stringify(tag)})`
+      const word = entry.ids[value]
+      if (isDebug() && word === undefined)
+        throw `NonExistent tag ${category}:${value} in ${mask ? 'getMask' : 'get'}(${JSON.stringify(tag)})`
+      id[entry.offset] |= word ?? 0
+      if (mask) mask[entry.offset] |= entry.mask
     }
     return id
   }
 
-  /** Returns a corresponding `TagId` and its bitmask (excluding `null`) */
-  getMask(tag: Tag): { id: TagId; mask: TagId } {
-    const id = new Int32Array(this.tagLen)
-    const maskArr = new Int32Array(this.tagLen)
+  /** Only frozen tags are stable across reads. Debug mode validates each read. */
+  private packOverride(tag: Tag) {
+    const debug = isDebug()
+    if (!debug) {
+      const cached = this.overrides.get(tag)
+      if (cached) return cached
+    }
+    const cache = !debug && Object.isFrozen(tag)
+    const packed = cache
+      ? new Int32Array(2 * this.tagLen)
+      : this.overrideScratch
+    if (!cache) for (let i = 0; i < packed.length; i++) packed[i] = 0
+    // The first half clears every specified category, including nulls.
+    // The second half holds the replacement bits.
     for (const category in tag) {
       if (!Object.hasOwn(tag, category)) continue
+      const { offset, mask, ids } = this.data[category]!
+      packed[offset] |= mask
       const value = tag[category]
-      if (value === null || value === undefined) continue
-      const entry = this.data[category]!
-      const {
-        // Make sure `category` existed during compilation. Otherwise, it
-        // would crash here, and this non-shaming text would be visible.
-        offset,
-        ids: { [value]: word },
-        mask,
-      } = entry
-      id[offset] |= word! // non-existent `value` is treated as zero
-      maskArr[offset] |= mask
-
-      if (isDebug('tag_db') && word === undefined)
-        throw `NonExistent tag ${category}:${value} in getMask(${JSON.stringify(tag)})`
+      if (value === null) continue
+      const word = value === undefined ? undefined : ids[value]
+      if (debug && word === undefined)
+        throw `NonExistent tag ${category}:${value} in combine(${JSON.stringify(tag)})`
+      packed[offset + this.tagLen] |= word ?? 0
     }
-    return { id, mask: maskArr }
+    if (cache) this.overrides.set(tag, packed)
+    return packed
   }
 
-  /** Return a stable ID, reusing the input for a no-op. */
-  combine(id: TagId, extra: Tag): { id: TagId; firstReplacedByte: number } {
-    const firstReplacedByte = this.combineIntoScratch(id, extra)
-    return {
-      id: firstReplacedByte === this.tagLen ? id : this.scratch.slice(),
-      firstReplacedByte,
-    }
-  }
-
-  /** Scratch is valid until the next combination, and only if a word changed. */
-  combineIntoScratch(id: TagId, extra: Tag): number {
-    // Static readers own frozen tags. Dynamic overrides and public mutable
-    // tags must still be read on each call.
-    if (!isDebug('tag_db')) {
-      const packed = this.overrides.get(extra)
-      if (packed) return this.applyOverride(id, packed)
-      if (Object.isFrozen(extra)) {
-        const packed = new Int32Array(2 * this.tagLen)
-        for (const category in extra) {
-          if (!Object.hasOwn(extra, category)) continue
-          const { offset, mask, ids } = this.data[category]!
-          const value = extra[category]
-          packed[offset] |= mask
-          if (value != null) packed[offset + this.tagLen] |= ids[value] ?? 0
-        }
-        this.overrides.set(extra, packed)
-        return this.applyOverride(id, packed)
-      }
-    }
-    let firstReplacedByte = this.tagLen
-    for (const category in extra) {
-      if (!Object.hasOwn(extra, category)) continue
-      const value = extra[category]
-      const entry = this.data[category]!
-      const {
-        // Make sure `category` existed during compilation. Otherwise, it
-        // would crash here, and this non-shaming text would be visible.
-        offset,
-        ids: { [value!]: word },
-        mask,
-      } = entry
-      if (isDebug('tag_db') && value !== null && word === undefined)
-        throw `NonExistent tag ${category}:${value} in combine(${JSON.stringify(extra)})`
-      const replacement = value === null ? 0 : (word ?? 0)
-      if ((id[offset] & mask) === replacement) continue
-      if (firstReplacedByte === this.tagLen) this.scratch.set(id)
-      firstReplacedByte = Math.min(firstReplacedByte, offset)
-      this.scratch[offset] = (this.scratch[offset] & ~mask) | replacement
-    }
-    return firstReplacedByte
-  }
-  private applyOverride(id: TagId, packed: Int32Array) {
-    // First half clears the overridden categories, second half sets their IDs.
-    let first = this.tagLen
+  /** A changed ID stays in scratch until the next combination. */
+  combineIntoScratch(id: TagId, extra: Tag) {
+    const packed = this.packOverride(extra)
+    let changed = false
     for (let i = 0; i < this.tagLen; i++) {
-      const word = (id[i]! & ~packed[i]!) | packed[i + this.tagLen]!
+      const word = (id[i] & ~packed[i]) | packed[i + this.tagLen]
       this.scratch[i] = word
-      if (word !== id[i] && first === this.tagLen) first = i
+      if (word !== id[i]) changed = true
     }
-    return first
+    return changed
   }
 }

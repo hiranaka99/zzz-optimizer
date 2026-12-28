@@ -115,7 +115,7 @@ export class Calculator<M = any> {
     tag?: Tag
   ): Result<M> {
     const result = { val, meta: this.computeMeta(n, val, x, br, tag) }
-    return isDebug('calc') ? Object.freeze(result) : result
+    return isDebug() ? Object.freeze(result) : result
   }
 
   private operands(nodes: AnyNode[], cache: TagCache<M>) {
@@ -181,7 +181,7 @@ export class Calculator<M = any> {
         const ex = n.ex ?? this.defaultAccu(newCache.tag) ?? 'unique'
         if (computed[ex]) return computed[ex]
         if (ex !== n.ex) n = { ...n, ex }
-        if (isDebug('calc') && ex === 'unique' && pre.length !== 1)
+        if (isDebug() && ex === 'unique' && pre.length !== 1)
           throw new Error(`Ill-form read for ${tagString(newCache.tag)}`)
         const val = accumulate(ex, pre)!
         return (computed[ex] = this.result(n, val, pre, empty, newCache.tag))

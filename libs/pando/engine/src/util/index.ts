@@ -4,13 +4,11 @@ import { type CustomInfo, customOps } from './custom'
 export * from './arrayMap'
 export * from './custom'
 
-type DebugMode = boolean
-
 let debugMode = false
-export function setDebugMode(mode: DebugMode) {
+export function setDebugMode(mode: boolean) {
   debugMode = mode
 }
-export function isDebug(_: 'calc' | 'tag_db'): boolean {
+export function isDebug() {
   return debugMode
 }
 
