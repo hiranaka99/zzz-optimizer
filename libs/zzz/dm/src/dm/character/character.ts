@@ -7,11 +7,10 @@ import {
   type CharacterRarityKey,
   type SpecialtyKey,
 } from '@genshin-optimizer/zzz/consts'
-import { cached, readHakushinJSON } from '../../util'
+import { cached, readHakushinJSON, readIdMap } from '../../util'
 import type { HakushinSkillKey } from './consts'
 import {
   attributeMap,
-  characterIdMap,
   characterRarityMap,
   coreStatMap,
   factionMap,
@@ -199,12 +198,21 @@ export type CharacterData = {
   fullname: string
   name: string
 }
+
+export const getCharacterIds = cached(() =>
+  readIdMap(
+    'character.json',
+    allCharacterKeys,
+    (key) => key === 'Belle' || key === 'Wise'
+  )
+)
+
 export const getCharactersDetailedJSONData = cached(
   () =>
     Object.fromEntries(
-      Object.entries(characterIdMap)
-        .filter(([_, name]) => allCharacterKeys.includes(name as CharacterKey))
-        .map(([id, name]) => {
+      Array.from(
+        getCharacterIds().supported,
+        ([id, name]): [CharacterKey, CharacterData] => {
           const raw = JSON.parse(
             readHakushinJSON(`character/${id}.json`)
           ) as CharacterRawData
@@ -215,7 +223,7 @@ export const getCharactersDetailedJSONData = cached(
               ? raw.Name
               : raw.PartnerInfo.FullName
           const data: CharacterData = {
-            id: id,
+            id,
             icon: raw.Icon,
             rarity: characterRarityMap[raw.Rarity],
             attribute: attributeMap[Object.keys(raw.ElementType)[0] as any],
@@ -308,8 +316,9 @@ export const getCharactersDetailedJSONData = cached(
             potential: raw.PotentialDetail,
             fairyRecommend: raw.FairyRecommend,
           }
-          return [name, data] as const
-        })
+          return [name, data]
+        }
+      )
     ) as Record<CharacterKey, CharacterData>
 )
 

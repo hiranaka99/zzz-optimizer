@@ -1,6 +1,5 @@
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { cached, readHakushinJSON } from '../../util'
-import { DiscIdMap } from './consts'
+import { allDiscSetKeys, type DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import { cached, readHakushinJSON, readIdMap } from '../../util'
 
 type DiscRawData = {
   id: number
@@ -15,10 +14,17 @@ export type DiscData = {
   desc4: string
   icon: string
 }
+
+export const getDiscIds = cached(() =>
+  readIdMap('equipment.json', allDiscSetKeys, (key) =>
+    key.startsWith('EquipmentSuit')
+  )
+)
+
 export const getDiscsDetailedJSONData = cached(
   () =>
     Object.fromEntries(
-      Object.entries(DiscIdMap).map(([id, name]) => {
+      Array.from(getDiscIds().supported, ([id, name]) => {
         const raw = JSON.parse(
           readHakushinJSON(`equipment/${id}.json`)
         ) as DiscRawData

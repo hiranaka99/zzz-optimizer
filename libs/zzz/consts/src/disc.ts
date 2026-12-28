@@ -3,7 +3,6 @@ import type { PandoStatKey } from './common'
 export const allDiscSlotKeys = ['1', '2', '3', '4', '5', '6'] as const
 export type DiscSlotKey = (typeof allDiscSlotKeys)[number]
 
-// Copied from libs\zzz\dm\src\dm\disc\discKeys.json
 export const allDiscSetKeys = [
   'AstralVoice',
   'BloodwingNocturne',

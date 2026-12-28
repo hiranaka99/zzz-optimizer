@@ -5,10 +5,11 @@ import {
 import { objMap, transposeArray } from '@genshin-optimizer/common/util'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import {
-  getCharacterIndexFiles,
+  getCharacterIds,
   getCharactersDetailedJSONData,
-  getDiscIndexFiles,
-  getWengineIndexFiles,
+  getDiscIds,
+  getWengineIds,
+  PROJROOT_PATH,
 } from '@genshin-optimizer/zzz/dm'
 import { workspaceRoot } from '@nx/devkit'
 import type { GenStatsExecutorSchema } from './schema'
@@ -60,12 +61,14 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
   console.log('Generating ZZZ stats')
   const allStat = getAllStats()
   const files: Record<string, string> = {}
-  for (const [filename, data] of Object.entries({
-    ...getCharacterIndexFiles(),
-    ...getDiscIndexFiles(),
-    ...getWengineIndexFiles(),
+  for (const [kind, ids] of Object.entries({
+    character: getCharacterIds(),
+    disc: getDiscIds(),
+    wengine: getWengineIds(),
   }))
-    files[filename] = JSON.stringify(data)
+    files[`${PROJROOT_PATH}/src/dm/${kind}/${kind}IdMap.json`] = JSON.stringify(
+      ids.all
+    )
   for (const [folder, entries] of Object.entries({
     Characters: allStat.char,
     Wengine: allStat.wengine,

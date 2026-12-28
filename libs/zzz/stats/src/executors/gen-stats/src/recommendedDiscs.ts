@@ -1,13 +1,12 @@
 import {
   type CharacterKey,
   type DiscMainStatKey,
-  type DiscSetKey,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import {
-  DiscIdMap,
   discMainStatIdMap,
   type FairyRecommend,
+  getDiscIds,
 } from '@genshin-optimizer/zzz/dm'
 import type { RecommendedDiscs } from '../../../recommendedDiscs'
 
@@ -28,7 +27,7 @@ export function extractRecommendedDiscs(
     ...AltBuild.flatMap(({ SuitList }) => SuitList),
   ].filter((id) => id !== undefined)
   const sets = [...new Set(setIds)].map((id) => {
-    const set = (DiscIdMap as Record<string, DiscSetKey>)[id]
+    const set = getDiscIds().supported.get(String(id))
     if (!set) throw new Error(`${key}: unknown recommended disc set ${id}`)
     return set
   })

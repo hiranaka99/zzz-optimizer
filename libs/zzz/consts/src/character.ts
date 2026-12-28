@@ -1,4 +1,3 @@
-// copy from libs\zzz\dm\src\dm\character\characterKeys.json with sussy chars removed
 export const allCharacterKeys = [
   'Alice',
   'Anby',

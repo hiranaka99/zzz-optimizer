@@ -6,8 +6,8 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
 
 ## Steps
 
-1. **Keys.** Add the key to `allWengineKeys` in `libs/zzz/consts/src/wengine.ts`. Add `'<id>': '<Key>'` to `libs/zzz/dm/src/dm/wengine/consts.ts`. The id and key are in `wengineIdMap.json` next to it. Run `nx run zzz-stats:gen-file` to refresh the map after updating HakushinData.
-   _Done when_ both files have the key, in the same order as their neighbours.
+1. **Key.** Find the W-Engine in the generated [ID map](../dm/src/dm/wengine/wengineIdMap.json) and add its key to `allWengineKeys` in [wengine.ts](../consts/src/wengine.ts). After updating HakushinData locally, run `nx run zzz-stats:gen-file` to refresh the map. The generator derives the ID from the English name in `weapon.json`.
+   _Done when_ the key appears once in alphabetical order.
 
 2. **Stats.** Run `nx run zzz-stats:gen-file`. It writes `libs/zzz/stats/src/wengineStat_gen.json` and `libs/zzz/stats/Data/Wengine/<Key>.json`. The combined runtime table stores `phaseParams[position][phase]`, with index 0 reserved in each phase row. The individual file keeps the source order.
    _Done when_ `Data/Wengine/<Key>.json` exists with 5 phases of `params`.

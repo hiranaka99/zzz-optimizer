@@ -1,17 +1,13 @@
 import { isPercentStat } from '@genshin-optimizer/common/util'
-import type {
-  SpecialtyKey,
-  WengineKey,
-  WengineRarityKey,
-} from '@genshin-optimizer/zzz/consts'
-import { cached, readHakushinJSON } from '../../util'
-import { specialtyMap } from '../character/consts'
 import {
-  baseStatMap,
-  subStatMap,
-  WengineIdMap,
-  wengineRarityMap,
-} from './consts'
+  allWengineKeys,
+  type SpecialtyKey,
+  type WengineKey,
+  type WengineRarityKey,
+} from '@genshin-optimizer/zzz/consts'
+import { cached, readHakushinJSON, readIdMap } from '../../util'
+import { specialtyMap } from '../character/consts'
+import { baseStatMap, subStatMap, wengineRarityMap } from './consts'
 
 const SCALING = 10000
 type WengineRawData = {
@@ -50,10 +46,17 @@ type PhaseData = {
   name: string
   desc: string
 }
+
+export const getWengineIds = cached(() =>
+  readIdMap('weapon.json', allWengineKeys, (key) =>
+    key.startsWith('ItemWeapon')
+  )
+)
+
 export const getWengineDetailedJSONData = cached(
   () =>
     Object.fromEntries(
-      Object.entries(WengineIdMap).map(([id, name]) => {
+      Array.from(getWengineIds().supported, ([id, name]) => {
         const raw = JSON.parse(
           readHakushinJSON(`weapon/${id}.json`)
         ) as WengineRawData
