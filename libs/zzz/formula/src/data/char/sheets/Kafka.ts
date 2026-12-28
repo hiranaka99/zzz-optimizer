@@ -166,37 +166,16 @@ function disorderHit(
   name: string,
   kind: 'lightningSurge' | 'polarityDisorder',
   disorder_: number | NumNode,
-  {
-    anomProf_,
-    mindscape = 0,
-    extra = [],
-  }: {
-    /** Share of her Anomaly Proficiency added as flat DMG */
-    anomProf_?: NumNode
-    /** The Mindscape it needs: zero and hidden below it */
-    mindscape?: number
-    /** Other buffs that only apply to this hit */
-    extra?: TagMapNodeEntries
-  } = {}
+  anomProf_: NumNode,
+  ...extra: TagMapNodeEntries
 ) {
-  const gate = (node: NumNode) =>
-    mindscape ? cmpGE(char.mindscape, mindscape, node) : node
   return enemyDisorderDmg(
     name,
-    gate(percent(disorder_)),
-    {
-      ...(mindscape
-        ? { cond: cmpGE(char.mindscape, mindscape, 'infer', '') }
-        : {}),
-      fromBuilder: kind === 'polarityDisorder',
-    },
-    ...(anomProf_
-      ? [
-          ownBuff.combat.anom_flat_dmg.add(
-            gate(prod(percent(anomProf_), own.final.anomProf))
-          ),
-        ]
-      : []),
+    percent(disorder_),
+    { fromBuilder: kind === 'polarityDisorder' },
+    ownBuff.combat.anom_flat_dmg.add(
+      prod(percent(anomProf_), own.final.anomProf)
+    ),
     ...(kind === 'lightningSurge' ? [m1_lightningSurge_resIgn_] : []),
     ...extra
   )
@@ -220,62 +199,41 @@ const sheet = register(
     'core_lightningSurge_dmg',
     'lightningSurge',
     dm.core.lightningSurge_disorder_,
-    {
-      anomProf_: subscript(char.core, dm.core.lightningSurge_anomProf_),
-    }
+    subscript(char.core, dm.core.lightningSurge_anomProf_)
   ),
   ...disorderHit(
     'basic_lightningSurge_dmg',
     'lightningSurge',
     textValues.basic_lightningSurge.disorder_,
-    {
-      anomProf_: atSkillLevel(
-        char.basic,
-        textValues.basic_lightningSurge.anomProf_
-      ),
-    }
+    atSkillLevel(char.basic, textValues.basic_lightningSurge.anomProf_)
   ),
   ...disorderHit(
     'exSpecial_lightningSurge_dmg',
     'lightningSurge',
     textValues.exSpecial_lightningSurge.disorder_,
-    {
-      anomProf_: atSkillLevel(
-        char.special,
-        textValues.exSpecial_lightningSurge.anomProf_
-      ),
-      extra: [m6_recitative_defIgn_],
-    }
+    atSkillLevel(char.special, textValues.exSpecial_lightningSurge.anomProf_),
+    m6_recitative_defIgn_
   ),
   ...disorderHit(
     'basic_polarityDisorder_dmg',
     'polarityDisorder',
     textValues.polarityDisorder.disorder_,
-    {
-      anomProf_: atSkillLevel(
-        char.basic,
-        textValues.polarityDisorder.anomProf_
-      ),
-    }
+    atSkillLevel(char.basic, textValues.polarityDisorder.anomProf_)
   ),
   ...disorderHit(
     'ult_polarityDisorder_dmg',
     'polarityDisorder',
     textValues.polarityDisorder.disorder_,
-    {
-      anomProf_: atSkillLevel(
-        char.chain,
-        textValues.polarityDisorder.anomProf_
-      ),
-    }
+    atSkillLevel(char.chain, textValues.polarityDisorder.anomProf_)
   ),
-  ...disorderHit(
+  // Gate the whole hit, including flat Anomaly DMG added after the base.
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1651.json#L1808-L1811
+  ...enemyDisorderDmg(
     'm4_lightningSurge_dmg',
-    'lightningSurge',
-    dm.m4.lightningSurge_disorder_,
-    {
-      mindscape: 4,
-    }
+    percent(dm.m4.lightningSurge_disorder_),
+    { cond: cmpGE(char.mindscape, 4, 'infer', '') },
+    ownBuff.formula.anomalyDmg.add(cmpGE(char.mindscape, 4, 1)),
+    m1_lightningSurge_resIgn_
   ),
 
   registerBuff(

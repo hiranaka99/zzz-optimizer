@@ -56,24 +56,16 @@ const unlocking: readonly (readonly [CharacterKey, string])[] = [
 const withAbility = { mates: ['Soldier11'] } as const satisfies Setup
 
 describe("Lucy's Mindscape 6 explosion", () => {
-  const listed = (mindscape: number) =>
-    listedTargets(lucy({ mindscape }).calc, key).filter(
-      ({ tag }) => tag.name === 'm6_dmg'
-    )
-
-  it.each([0, 1, 2, 3, 4, 5])('deals nothing and is unlisted at M%i', (m) => {
-    expect(dmg(explosion, { mindscape: m })).toBe(0)
-    expect(listed(m)).toHaveLength(0)
-  })
-
   // HakushinData c89ce79, character/1151.json:1822
   it("deals 300% of a boar's ATK as Fire DMG at M6", () => {
-    expect(listed(6)).toHaveLength(1)
     const build = lucy({ critMode: 'nonCrit' })
+    expect(
+      listedTargets(build.calc, key).filter(({ tag }) => tag.name === explosion)
+    ).toHaveLength(1)
     // 10% Fire RES and 953 DEF against a Lv. 60 Agent, see `squadCalculator`
     const expected = 3 * build.final(key, 'atk') * 0.9 * (794 / (794 + 953))
     expect(build.formula(key, explosion)).toBeCloseTo(expected)
-    expect(listedTargetValue(build.calc, key, 'm6_dmg')).toBeCloseTo(expected)
+    expect(listedTargetValue(build.calc, key, explosion)).toBeCloseTo(expected)
     const resRed = (attribute: 'fire' | 'physical') =>
       gain(explosion, {
         extra: [enemyDebuff.common.resRed_[attribute].add(0.2)],

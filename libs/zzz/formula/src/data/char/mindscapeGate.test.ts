@@ -22,39 +22,30 @@ const rows = allCharacterKeys.flatMap((key) =>
   })
 )
 
-// Flat DMG is added after Base DMG, so it reveals a lock on Base DMG alone
 it.each(rows)(
   '$key unlocks $names at Mindscape $level',
   ({ key, level, names }) => {
-    const targetsAt = (mindscape: number) => {
+    const conds = settingsOn(key)
+    // Flat DMG can leak through a lock on Base DMG alone.
+    const flat = [
+      ownBuff.combat.flat_dmg.add(1000),
+      ownBuff.combat.anom_flat_dmg.add(1000),
+    ]
+    for (let mindscape = 0; mindscape <= level; mindscape++) {
+      const unlocked = mindscape === level
       const { calc, formula } = squad(
-        [
-          {
-            key,
-            mindscape,
-            potential: 6,
-            conds: settingsOn(key),
-            stats: [ownBuff.combat.flat_dmg.add(1000)],
-          },
-        ],
+        [{ key, mindscape, potential: 6, conds, stats: unlocked ? [] : flat }],
         [],
         'nonCrit'
       )
       const listed = new Set(listedTargetNames(calc, key))
-      return names.map((name) => ({
-        name,
-        listed: listed.has(name),
-        value: formula(key, name),
-      }))
-    }
-
-    for (const { name, listed, value } of targetsAt(level - 1)) {
-      expect.soft(listed, `${name} listed below M${level}`).toBe(false)
-      expect.soft(value, `${name} below M${level}`).toBe(0)
-    }
-    for (const { name, listed, value } of targetsAt(level)) {
-      expect.soft(listed, `${name} listed at M${level}`).toBe(true)
-      expect.soft(value, `${name} at M${level}`).toBeGreaterThan(0)
+      for (const name of names) {
+        const label = `${name} at M${mindscape}`
+        expect.soft(listed.has(name), label).toBe(unlocked)
+        const value = expect.soft(formula(key, name), label)
+        if (unlocked) value.toBeGreaterThan(0)
+        else value.toBe(0)
+      }
     }
   }
 )

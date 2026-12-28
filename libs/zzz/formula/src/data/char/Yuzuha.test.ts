@@ -64,13 +64,8 @@ describe('Yuzuha — Basic Attack: Tanuki Helper', () => {
 // and :1854, and:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yuzuha_Talent_03.json#L17-L63
 describe('Yuzuha — Mindscape 6 powerful shells', () => {
-  const shell = (mindscape: number, stats: TagMapNodeEntries = []) =>
-    squad([{ key, mindscape, stats }]).formula(key, 'm6_dmg')
-
-  it('deal nothing below Mindscape 6', () => {
-    expect(shell(5)).toBe(0)
-    expect(shell(6)).toBeGreaterThan(0)
-  })
+  const shell = (stats: TagMapNodeEntries = []) =>
+    squad([{ key, mindscape: 6, stats }]).formula(key, 'm6_dmg')
 
   it('get the +30% DMG Bonus of Mindscape 4', () => {
     // Mindscapes 3 and 5 raise Basic to level 15: 37.7% + 14 × 3.5% ATK
@@ -78,12 +73,12 @@ describe('Yuzuha — Mindscape 6 powerful shells', () => {
       key,
       'BasicAttackTanukiClaws_0:standardDmg'
     )
-    expect(shell(6) / claws).toBeCloseTo((3 * 1.3) / 0.867, 6)
+    expect(shell() / claws).toBeCloseTo((3 * 1.3) / 0.867, 6)
   })
 
   it('get other Assist Follow-Up DMG Bonuses, and none for other attacks', () => {
     const gain = (type: 'assistFollowUp' | 'basic') =>
-      shell(6, ownBuff.combat.dmg_.addWithDmgType(type, 0.5)) / shell(6)
+      shell(ownBuff.combat.dmg_.addWithDmgType(type, 0.5)) / shell()
     expect(gain('assistFollowUp')).toBeCloseTo(1.8 / 1.3, 6)
     expect(gain('basic')).toBeCloseTo(1, 6)
   })

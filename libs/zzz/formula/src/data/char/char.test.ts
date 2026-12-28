@@ -500,8 +500,6 @@ describe('Pyrois Additional Ability and Mindscapes', () => {
   })
 
   it('shows the Sun’s Halo Perfect Block shield at 8% of Max HP from M4', () => {
-    const locked = squad([{ key, mindscape: 3, conds: { sunsHaloShield: 1 } }])
-    expect(locked.formula(key, 'm4_shield')).toBe(0)
     for (const mindscape of [4, 6]) {
       const base = squad([{ key, mindscape }])
       const boosted = squad([
@@ -1570,15 +1568,12 @@ describe('Kafka', () => {
       }
     )
 
-    it('M4: 60% of her Disorder, with no AP part, from Mindscape 4 only', () => {
+    it('M4: 60% of her Disorder, with no AP part', () => {
       const name = 'm4_lightningSurge_dmg'
       const m4 = parts(name, { mindscape: 4 })
       // ×115%: M1's 15% RES ignore on her Lightning Surges (not on her Disorder)
       expect(m4.disorder_).toBeCloseTo(0.6 * 1.15)
       expect(m4.anomProf_).toBeCloseTo(0)
-      expect(
-        squad([{ key: 'Kafka', mindscape: 3 }]).formula('Kafka', name)
-      ).toEqual(0)
     })
 
     it('are Disorder DMG: a Disorder-only DMG bonus raises them and her Disorder, and none of her skill hits', () => {

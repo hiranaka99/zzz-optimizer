@@ -52,10 +52,6 @@ describe('Burnice Mindscape 6 special Afterburn', () => {
         ).toBeCloseTo((1.1 + gained) / 1.1)
     }
   )
-
-  it('is locked below Mindscape 6', () => {
-    expect(burnice({ mindscape: 5 }).formula(key, specialAfterburn)).toBe(0)
-  })
 })
 
 // "trigger an additional instance of Burn DMG equal to 1,800% of the original
@@ -80,18 +76,6 @@ describe('Burnice Mindscape 6 extra Burn', () => {
     ).toEqual([['fire', 'anomaly']])
     expect(listed(result, 'Soldier11')).toEqual([])
   })
-
-  it.each([0, 5])(
-    'is unlisted and 0 at Mindscape %i, even with flat DMG',
-    (mindscape) => {
-      const locked = burnice({
-        mindscape,
-        stats: [ownBuff.combat.anom_flat_dmg.add(1000)],
-      })
-      expect(listed(locked, key)).toEqual([])
-      expect(locked.formula(key, extraBurn)).toBe(0)
-    }
-  )
 })
 
 // The enemy's Burn handler doesn't check who dealt the Burn. The one for direct

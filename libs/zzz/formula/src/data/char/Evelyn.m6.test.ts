@@ -65,14 +65,13 @@ describe('Evelyn Mindscape 6 follow-up', () => {
     expectGain(evelyn({}, [{ key: 'Koleda' }]), evelyn(), 1.3)
   })
 
-  it('deals 375% of her ATK, from Mindscape 6', () => {
+  it('deals 375% of her ATK', () => {
     const { formula, final } = evelyn()
     // The reference hit uses 150% ATK with the same enemy factors
     expect(final(key, 'atk')).toBeGreaterThan(0)
     expect(
       formula(key, followUp) / formula(key, 'standardDmgInst')
     ).toBeCloseTo(3.75 / 1.5)
-    expect(evelyn({ mindscape: 5 }).formula(key, followUp)).toBe(0)
   })
 
   it('is a Fire Chain Attack target', () => {
