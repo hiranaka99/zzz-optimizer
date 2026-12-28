@@ -10,21 +10,21 @@ import skill from './common/skill'
 import specialty from './common/specialty'
 
 export function specialtyDefIcon(profKey: SpecialtyKey) {
-  return profKey ? specialty[profKey] : ''
+  return specialty[profKey]
 }
 
 export function rarityDefIcon(rarityKey: Raritykey) {
-  return rarityKey ? rarity[rarityKey] : ''
+  return rarity[rarityKey]
 }
 
 export function factionDefIcon(factionKey: FactionKey) {
-  return factionKey ? faction[factionKey] : ''
+  return faction[factionKey]
 }
 
 export function commonDefIcon(key: keyof typeof skill) {
-  return key ? skill[key] : ''
+  return skill[key]
 }
 
 export function mindscapeDefIcon(ms: 1 | 2 | 3 | 4 | 5 | 6) {
-  return ms ? mindscape[`m${ms}`] : ''
+  return mindscape[`m${ms}`]
 }

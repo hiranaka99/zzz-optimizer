@@ -1,28 +1,4 @@
-import {
-  crawlObject,
-  layeredAssignment,
-  ObjNotMatchError,
-  verifyObjKeys,
-} from './object'
-
-test('crawlObject', () => {
-  const obj = { a: { b: { c: 'Test', c1: false }, b1: null }, a1: {} }
-  const calls: unknown[] = []
-  crawlObject(
-    obj,
-    [],
-    (t) => t === 'Test',
-    (o, keys) => calls.push([o, keys])
-  )
-  expect(calls).toEqual([['Test', ['a', 'b', 'c']]])
-})
-
-test('layeredAssignment', () => {
-  const obj = {}
-  const keys = ['a', 'b', 'c', 'd']
-  const expected = { a: { b: { c: { d: 'test' } } } }
-  expect(layeredAssignment(obj, keys, 'test')).toEqual(expected)
-})
+import { ObjNotMatchError, verifyObjKeys } from './object'
 
 describe('verifyObjKeys', () => {
   test.each([

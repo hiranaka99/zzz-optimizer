@@ -3,11 +3,7 @@ import {
   generateIndexFromObj,
   writeFileIfChanged,
 } from '@genshin-optimizer/common/pipeline'
-import {
-  crawlObject,
-  layeredAssignment,
-  objMap,
-} from '@genshin-optimizer/common/util'
+import { objMap } from '@genshin-optimizer/common/util'
 import {
   DM2D_PATH,
   getBangbooDetailedJSONData,
@@ -18,7 +14,8 @@ import {
 import { workspaceRoot } from '@nx/devkit'
 import type { GenAssetsExecutorSchema } from './schema'
 
-const DEST_PROJ_PATH = `${workspaceRoot}/libs/zzz/assets/src` as const
+const destination = `${workspaceRoot}/libs/zzz/assets/src/gen`
+type ImageGroup = Record<string, Record<string, string>>
 
 // Interknot icons whose id doesn't follow the character icon id.
 // Source: PartnerInfo.InterKnotIcon in the character data.
@@ -28,7 +25,7 @@ const interknotOverrides: Record<string, string> = {
 }
 
 /** The game's file name for every image, by its path in `gen` */
-const imageFiles = () => ({
+const imageFiles = (): Record<string, ImageGroup> => ({
   discs: objMap(getDiscsDetailedJSONData(), ({ icon }) => {
     const strKey = icon.match(/Suit([^/]+)\.png/)?.[1]
     if (!strKey) throw Error(`Failed to parse disc icon name: ${icon}`)
@@ -67,75 +64,33 @@ const imageFiles = () => ({
   }),
 })
 
-export default async function runExecutor(
-  options: GenAssetsExecutorSchema
-): Promise<{ success: boolean }> {
-  const images = imageFiles()
-  function copyFile(src: string, dest: string) {
-    if (!fs.existsSync(src)) {
-      console.warn('Cannot find file', src)
-      return
-    }
-    writeFileIfChanged(dest, fs.readFileSync(src))
-  }
+export default async function runExecutor({
+  fetchAssets,
+}: GenAssetsExecutorSchema) {
+  const copy = fetchAssets === 'local' && fs.existsSync(DM2D_PATH)
+  if (!copy) console.log('No assets will be copied.')
 
-  // Dump out the asset List.
-  // Best effort and since most of the time we don't use this
-  console.log(options)
-  if (options.fetchAssets === 'local' && fs.existsSync(DM2D_PATH)) {
-    console.log('Copying files')
-    crawlObject(
-      images,
-      [],
-      (s) => typeof s === 'string' || Array.isArray(s),
-      (filePath: string | string[], keys) => {
-        const fileName = keys.slice(-1)[0]
-        const folderPath = keys.slice(0, -1).join('/')
-        if (typeof filePath === 'string') {
-          copyFile(
-            `${DM2D_PATH}/${filePath.toLocaleLowerCase()}`,
-            `${DEST_PROJ_PATH}/gen/${folderPath}/${fileName}.png`
-          )
-        } else {
-          filePath.forEach((fp, index) =>
-            copyFile(
-              `${DM2D_PATH}/${fp.toLocaleLowerCase()}`,
-              `${DEST_PROJ_PATH}/gen/${folderPath}/${fileName}_${index}.png`
+  const indexes = objMap(imageFiles(), (items, group) => {
+    const index: ImageGroup = {}
+    for (const [key, images] of Object.entries(items)) {
+      for (const [kind, file] of Object.entries(images)) {
+        if (copy) {
+          const source = `${DM2D_PATH}/${file.toLocaleLowerCase()}`
+          if (fs.existsSync(source))
+            writeFileIfChanged(
+              `${destination}/${group}/${key}/${kind}.png`,
+              fs.readFileSync(source)
             )
-          )
+          else console.warn('Cannot find file', source)
         }
-      }
-    )
-  } else {
-    console.log('No assets will be copied.')
-  }
-  console.log('Generating index')
-  // Extract just the filename for the index files
-  const indexData = {}
-  crawlObject(
-    images,
-    [],
-    (s) => typeof s === 'string' || Array.isArray(s),
-    (filePath: string | string[], keys) => {
-      const fileName = keys.slice(-1)[0]
-      if (keys[0] === 'chars') {
-        // Keep the source folders by Agent, but let each route import only
-        // the kind of artwork it uses.
-        const [, key, kind] = keys
-        layeredAssignment(indexData, ['chars', kind, key], `../${key}/${kind}`)
-      } else if (typeof filePath === 'string') {
-        layeredAssignment(indexData, keys, fileName)
-      } else {
-        filePath.forEach((_, index) => {
-          const newKeys = [...keys]
-          newKeys[newKeys.length - 1] = `${
-            newKeys[newKeys.length - 1]
-          }_${index}`
-          layeredAssignment(indexData, newKeys, `${fileName}_${index}`)
-        })
+
+        // Store art by Agent, but let each route import only the kind it uses.
+        if (group === 'chars') (index[kind] ??= {})[key] = `../${key}/${kind}`
+        else (index[key] ??= {})[kind] = kind
       }
     }
-  )
-  await generateIndexFromObj(indexData, `${DEST_PROJ_PATH}/gen`)
+    return index
+  })
+  await generateIndexFromObj(indexes, destination)
   return { success: true }
 }

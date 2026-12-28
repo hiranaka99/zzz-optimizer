@@ -1,36 +1,3 @@
-/** Visit matching values and their paths, descending only into unmatched objects. */
-export function crawlObject<O>(
-  obj: unknown,
-  keys: string[],
-  validate: (o: unknown, keys: string[]) => o is O,
-  cb: (o: O, keys: string[]) => void
-) {
-  if (validate(obj, keys)) cb(obj, keys)
-  else if (obj && typeof obj === 'object')
-    for (const [key, val] of Object.entries(obj))
-      crawlObject(val, [...keys, key], validate, cb)
-}
-
-// assign a value to a nested object, creating the path if it doesn't exist yet. obj.[keys...] = value
-export function layeredAssignment<T, Obj>(
-  obj: Obj,
-  keys: readonly (number | string)[],
-  value: T
-): Obj {
-  keys.reduce(
-    (accu, key, i, arr) => {
-      if (i === arr.length - 1) {
-        accu[key] = value
-        return accu
-      }
-      if (!accu[key]) accu[key] = {}
-      return accu[key] as Record<number | string, unknown>
-    },
-    obj as Record<number | string, unknown>
-  )
-  return obj
-}
-
 /**
  * Filter the object to only have key:value for a correspoding array of keys
  * Assumes that `keys` is a superset of Object.keys(obj)
