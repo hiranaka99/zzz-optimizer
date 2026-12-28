@@ -152,10 +152,8 @@ function WengineSelectionModalBody({
       catTotal(allWengineRarityKeys, (ct) =>
         allWengineKeys.forEach((wk) => {
           const wr = getWengineStat(wk).rarity
-          if (wr) {
-            ct[wr].total++
-            if (visible.has(wk)) ct[wr].current++
-          }
+          ct[wr].total++
+          if (visible.has(wk)) ct[wr].current++
         })
       ),
     [visible]

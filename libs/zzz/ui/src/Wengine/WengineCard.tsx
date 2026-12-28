@@ -1,11 +1,10 @@
-import { CardThemed, ImgIcon } from '@genshin-optimizer/common/ui'
+import { ImgIcon } from '@genshin-optimizer/common/ui'
 import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
-import type { WenginePhaseKey } from '@genshin-optimizer/zzz/assets/wengines'
 import {
   wengineAsset,
   wenginePhaseIcon,
 } from '@genshin-optimizer/zzz/assets/wengines'
-import type { LocationKey, PhaseKey } from '@genshin-optimizer/zzz/consts'
+import type { LocationKey } from '@genshin-optimizer/zzz/consts'
 import { useWengine } from '@genshin-optimizer/zzz/db-ui'
 import type { IWengine } from '@genshin-optimizer/zzz/schema'
 import {
@@ -21,13 +20,6 @@ import { WengineTooltip } from '../GameTooltip'
 import { useGearMoves } from '../GearMove'
 import { WengineSubstatDisplay } from './WengineSubstatDisplay'
 
-const wenginePhaseIconsMap: Record<PhaseKey, WenginePhaseKey> = {
-  1: 'p1',
-  2: 'p2',
-  3: 'p3',
-  4: 'p4',
-  5: 'p5',
-}
 export const WengineCard = memo(function WengineCard({
   wengineId,
   onEdit,
@@ -63,13 +55,7 @@ export function WengineCardObj({
   extraButtons?: JSX.Element
 }) {
   const { t } = useTranslation(['page_wengine', 'wengineNames_gen'])
-  const { key, level = 0, phase = 1, location = '', modification = 0 } = wengine
-  if (!key)
-    return (
-      <CardThemed>
-        <Typography color="error">{t('notFound')}</Typography>
-      </CardThemed>
-    )
+  const { key, level, phase, location, modification } = wengine
   const name = t(`wengineNames_gen:${key}`)
   const wengineStat = getWengineStat(key)
   const wengineStats = getWengineStats(key, level, modification)
@@ -135,7 +121,7 @@ export function WengineCardObj({
             <Box>
               <ImgIcon
                 size={3}
-                src={wenginePhaseIcon(wenginePhaseIconsMap[phase])}
+                src={wenginePhaseIcon(`p${phase}`)}
                 style={{
                   paddingBlock: '10px',
                   marginTop: 0,

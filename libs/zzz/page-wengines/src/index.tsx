@@ -13,7 +13,7 @@ import {
   allSpecialtyKeys,
   allWengineRarityKeys,
 } from '@genshin-optimizer/zzz/consts'
-import type { IDisplayWengine, WengineSortKey } from '@genshin-optimizer/zzz/db'
+import type { IDisplayWengine } from '@genshin-optimizer/zzz/db'
 import { initialWengine } from '@genshin-optimizer/zzz/db'
 import {
   useDatabaseContext,
@@ -34,6 +34,7 @@ import {
 import { InventoryGrid } from '@genshin-optimizer/zzz/ui/inventory-grid'
 import { WengineToggle } from '@genshin-optimizer/zzz/ui/toggles'
 import {
+  normalizeWengineName,
   useWengineNames,
   WENGINE_ROW_CARD_HEIGHT_PX,
   WengineRowCard,
@@ -111,7 +112,7 @@ export default function PageWengine() {
   const displayWengine = useDataEntryBase(database.displayWengine)
   const [searchTerm, setSearchTerm] = useState('')
   const returnFocusId = useRef('')
-  const deferredSearchTerm = useDeferredValue(searchTerm)
+  const query = normalizeWengineName(useDeferredValue(searchTerm))
 
   const [selection, setSelection] = useState<{
     id: string
@@ -140,30 +141,9 @@ export default function PageWengine() {
     movement
   )
 
-  const {
-    sortType,
-    ascending,
-    specialty,
-    rarity,
-    locked,
-    showEquipped,
-    showInventory,
-    locations,
-  } = displayWengine
-
   // A new query, filter or sort starts at the first result. Saving, opening
   // an editor and explicitly revealing a copy must keep their own anchors.
-  const viewKey = JSON.stringify([
-    searchTerm,
-    sortType,
-    ascending,
-    specialty,
-    rarity,
-    locked,
-    showEquipped,
-    showInventory,
-    locations,
-  ])
+  const viewKey = JSON.stringify([searchTerm, displayWengine])
   const previousView = useRef(viewKey)
   const revealing = addition.target?.reveal
   useEffect(() => {
@@ -174,31 +154,17 @@ export default function PageWengine() {
 
   const allWengines = useDataManagerValues(database.wengines)
   const totalWengineNum = allWengines.length
-  const matchesFilters = useMemo(
-    () =>
-      filterFunction(
-        {
-          specialty,
-          rarity,
-          name: deferredSearchTerm,
-          locked,
-          showInventory,
-          showEquipped,
-          locations,
-        },
+  const { sortType, ascending, matchesFilters } = useMemo(() => {
+    const { sortType, ascending, ...filters } = displayWengine
+    return {
+      sortType,
+      ascending,
+      matchesFilters: filterFunction(
+        { ...filters, name: query },
         filterConfigs
       ),
-    [
-      filterConfigs,
-      specialty,
-      rarity,
-      deferredSearchTerm,
-      locked,
-      showInventory,
-      showEquipped,
-      locations,
-    ]
-  )
+    }
+  }, [displayWengine, query, filterConfigs])
   const nameLocale = sortType === 'name' ? i18n.language : undefined
   const sortConfigs = useMemo(
     () => wengineSortConfigs(names, nameLocale),
@@ -262,6 +228,14 @@ export default function PageWengine() {
 
   const allSpecialtiesRef = useRef<HTMLButtonElement>(null)
   const chips = useMemo(() => {
+    const {
+      specialty,
+      rarity,
+      locked,
+      showEquipped,
+      showInventory,
+      locations,
+    } = displayWengine
     const chips: ActiveFilterChip[] = []
     const set = database.displayWengine.set.bind(database.displayWengine)
     if (specialty.length !== allSpecialtyKeys.length) {
@@ -324,16 +298,7 @@ export default function PageWengine() {
         )
       )
     return chips
-  }, [
-    database,
-    specialty,
-    rarity,
-    locked,
-    showInventory,
-    showEquipped,
-    locations,
-    t,
-  ])
+  }, [database, displayWengine, t])
   const drawerOnlyCount = chips.filter((c) => c.key.startsWith('more:')).length
   const addButton = (
     <>
@@ -452,7 +417,7 @@ export default function PageWengine() {
           showAll
           allButtonRef={allSpecialtiesRef}
           onChange={(specialty) => database.displayWengine.set({ specialty })}
-          value={specialty}
+          value={displayWengine.specialty}
           totals={counts}
           size="small"
           sx={{ '& .MuiToggleButton-root': { py: 0.25, minWidth: 0 } }}
@@ -497,13 +462,9 @@ export default function PageWengine() {
         <SortByButton
           compact={compactSort}
           size="small"
-          sortKeys={[...sortKeys]}
+          sortKeys={sortKeys}
           value={sortType}
-          onChange={(sortType) =>
-            database.displayWengine.set({
-              sortType: sortType as WengineSortKey,
-            })
-          }
+          onChange={(sortType) => database.displayWengine.set({ sortType })}
           ascending={ascending}
           onChangeAsc={(ascending) =>
             database.displayWengine.set({ ascending })

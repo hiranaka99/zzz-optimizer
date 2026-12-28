@@ -1,7 +1,7 @@
 import type { FilterConfigs, SortConfigs } from '@genshin-optimizer/common/util'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import { allWengineKeys, type WengineKey } from '@genshin-optimizer/zzz/consts'
-import type { WengineSortKey } from '@genshin-optimizer/zzz/db'
+import type { IDisplayWengine, WengineSortKey } from '@genshin-optimizer/zzz/db'
 import type { IWengine } from '@genshin-optimizer/zzz/schema'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 
@@ -46,41 +46,19 @@ export function wengineFilterConfigs(
   names: Record<WengineKey, string>,
   includeKeys = false
 ): FilterConfigs<
-  | 'rarity'
-  | 'specialty'
-  | 'name'
-  | 'locked'
-  | 'showInventory'
-  | 'showEquipped'
-  | 'locations',
+  keyof Omit<IDisplayWengine, 'sortType' | 'ascending'> | 'name',
   IWengine
 > {
   const searchNames = normalizedWengineNames(names)
   const searchKeys = includeKeys
     ? objKeyMap(allWengineKeys, (key) => normalizeWengineName(key))
     : undefined
-  // All copies in a pass share the same query. Keep accepting raw text
-  // from callers without normalizing it once per saved copy.
-  let previous = ''
-  let query = ''
   return {
     rarity: (we, filter) => filter.includes(getWengineStat(we.key).rarity),
     specialty: (we, filter) => filter.includes(getWengineStat(we.key).type),
-    name: ({ key }, input) => {
-      if (!input) return true
-      if (input !== previous) {
-        previous = input
-        query = normalizeWengineName(input)
-      }
-      return (
-        searchNames[key].includes(query) || !!searchKeys?.[key].includes(query)
-      )
-    },
-    locked: (we, filter) => {
-      if (filter.includes('locked') && we.lock) return true
-      if (filter.includes('unlocked') && !we.lock) return true
-      return false
-    },
+    name: ({ key }, query) =>
+      searchNames[key].includes(query) || !!searchKeys?.[key].includes(query),
+    locked: (we, filter) => filter.includes(we.lock ? 'locked' : 'unlocked'),
     showEquipped: () => true, // Per character filtering is applied in `locations`
     showInventory: (we, filter) => (!we.location ? filter : true),
     locations: (we, filter, filters) =>

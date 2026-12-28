@@ -161,7 +161,7 @@ export const WengineRowCard = memo(function WengineRowCard({
           />
         </div>
         <StatRow statKey={mainKey} value={wengineStats[mainKey]} main />
-        {subKey && <StatRow statKey={subKey} value={wengineStats[subKey]} />}
+        <StatRow statKey={subKey} value={wengineStats[subKey]} />
       </div>
       <InventoryActions
         inventoryLocked={locked}

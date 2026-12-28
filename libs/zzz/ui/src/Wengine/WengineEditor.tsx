@@ -136,7 +136,6 @@ function WengineEditorBody({
   const protectedCopy = saved.lock || !!saved.location
   const showDeleteHint = !!onSave && !!saved.id && protectedCopy
   const deleteWengine = () => {
-    if (!saved.id || protectedCopy) return
     const prompt = t('editor.confirmDelete', {
       name: t(`wengineNames_gen:${saved.key}`),
       level: wengineLevelLabel(saved),
@@ -184,173 +183,171 @@ function WengineEditorBody({
           )}
         </Suspense>
         <CardContent sx={onSave ? { overflowY: 'auto' } : undefined}>
-          {wengineStat && (
-            <Grid container spacing={1.5}>
-              <Grid
-                size={{
-                  xs: 12,
-                  sm: 3,
-                }}
-              >
-                <Grid container spacing={1.5}>
-                  <Grid
-                    size={{
-                      xs: 4,
-                      sm: 12,
-                    }}
-                  >
-                    <Box sx={{ position: 'relative', display: 'flex' }}>
-                      <Box
-                        component="img"
-                        loading="lazy"
-                        decoding="async"
-                        src={img}
-                        alt=""
-                        className={`grad-${wengineStat.rarity}star`}
-                        sx={{
-                          maxWidth: 256,
-                          aspectRatio: '1',
-                          width: '100%',
-                          height: 'auto',
-                          borderRadius: 1,
-                        }}
-                      />
-                      <IconButton
-                        color="inherit"
-                        aria-label={t('editor.lock')}
-                        aria-pressed={lock}
-                        onClick={() => wengineDispatch({ lock: !lock })}
-                        sx={{
-                          position: 'absolute',
-                          right: 0,
-                          bottom: 0,
-                          zIndex: 2,
-                          bgcolor: 'contentDark.main',
-                          color: lock ? 'warning.main' : 'common.white',
-                          '&:hover': { bgcolor: 'common.black' },
-                        }}
-                      >
-                        {lock ? <Lock /> : <LockOpen />}
-                      </IconButton>
-                    </Box>
-                  </Grid>
-                  <Grid
-                    size={{
-                      xs: 8,
-                      sm: 12,
-                    }}
-                  >
-                    <Typography sx={{ lineHeight: { xs: 1.25, sm: 1.5 } }}>
-                      <small>
-                        <Translate ns={`wengine_${key}_gen`} key18="desc3" />
-                      </small>
-                    </Typography>
-                  </Grid>
-                </Grid>
-              </Grid>
-              <Grid
-                sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
-                size={{
-                  xs: 12,
-                  sm: 9,
-                }}
-              >
-                <Box
-                  sx={{
-                    display: 'flex',
-                    gap: 1,
-                    alignItems: 'flex-start',
-                    flexWrap: { xs: 'nowrap', sm: 'wrap' },
+          <Grid container spacing={1.5}>
+            <Grid
+              size={{
+                xs: 12,
+                sm: 3,
+              }}
+            >
+              <Grid container spacing={1.5}>
+                <Grid
+                  size={{
+                    xs: 4,
+                    sm: 12,
                   }}
                 >
-                  <ButtonGroup
-                    sx={{
-                      minWidth: 0,
-                      '& > button:last-child': { whiteSpace: 'nowrap' },
-                    }}
-                  >
-                    <Button
-                      color="info"
-                      onClick={() => setShowModal(true)}
-                      title={t('editor.change')}
+                  <Box sx={{ position: 'relative', display: 'flex' }}>
+                    <Box
+                      component="img"
+                      loading="lazy"
+                      decoding="async"
+                      src={img}
+                      alt=""
+                      className={`grad-${wengineStat.rarity}star`}
                       sx={{
-                        '&&': { color: 'common.black' },
-                        overflowWrap: 'anywhere',
-                        px: { xs: 1, sm: 2 },
+                        maxWidth: 256,
+                        aspectRatio: '1',
+                        width: '100%',
+                        height: 'auto',
+                        borderRadius: 1,
+                      }}
+                    />
+                    <IconButton
+                      color="inherit"
+                      aria-label={t('editor.lock')}
+                      aria-pressed={lock}
+                      onClick={() => wengineDispatch({ lock: !lock })}
+                      sx={{
+                        position: 'absolute',
+                        right: 0,
+                        bottom: 0,
+                        zIndex: 2,
+                        bgcolor: 'contentDark.main',
+                        color: lock ? 'warning.main' : 'common.white',
+                        '&:hover': { bgcolor: 'common.black' },
                       }}
                     >
-                      <WengineName wKey={key} />
-                    </Button>
-                    <PhaseDropdown
-                      phase={phase}
-                      setPhase={(r) => wengineDispatch({ phase: r })}
-                    />
-                    {extraButtons}
-                  </ButtonGroup>
-                  <IconButton
-                    aria-label={t('editor.close')}
-                    onClick={onClose}
-                    sx={{ marginLeft: 'auto' }}
-                  >
-                    <CloseIcon />
-                  </IconButton>
-                </Box>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    gap: 1,
-                    flexWrap: 'wrap',
+                      {lock ? <Lock /> : <LockOpen />}
+                    </IconButton>
+                  </Box>
+                </Grid>
+                <Grid
+                  size={{
+                    xs: 8,
+                    sm: 12,
                   }}
                 >
-                  <LevelSelect
-                    draft={levelDraft}
-                    level={level}
-                    milestone={modification}
-                    setBoth={({ level, milestone }) =>
-                      wengineDispatch({ level, modification: milestone })
-                    }
-                  />
-                </Box>
-                <ImgIcon size={1.5} src={rarityDefIcon(wengineStat.rarity)} />
-                <Typography variant="subtitle1">
-                  <strong>
-                    <WengineRefineName wKey={key} />
-                  </strong>
-                </Typography>
-                <Typography
-                  gutterBottom
-                  sx={{
-                    bgcolor: 'contentDark.main',
-                    p: 1,
-                    borderRadius: 1,
-                    textWrap: 'pretty',
-                  }}
-                >
-                  <WengineRefineDesc phase={phase} wKey={key} />
-                </Typography>
-                <CardThemed>
-                  <CardHeader
-                    title={t('editor.mainStats')}
-                    slotProps={{
-                      title: { variant: 'subtitle2' },
-                    }}
-                  />
-                  <Divider />
-                  <FieldDisplayList sx={{ padding: '8px' }}>
-                    <GearMainStat
-                      statKey={wengineStat.base_statkey}
-                      value={wengineStats[wengineStat.base_statkey].toFixed()}
-                    />
-                    <WengineSubstatDisplay
-                      showStatName
-                      substatKey={wengineStat.second_statkey}
-                      substatValue={wengineStats[wengineStat.second_statkey]}
-                    />
-                  </FieldDisplayList>
-                </CardThemed>
+                  <Typography sx={{ lineHeight: { xs: 1.25, sm: 1.5 } }}>
+                    <small>
+                      <Translate ns={`wengine_${key}_gen`} key18="desc3" />
+                    </small>
+                  </Typography>
+                </Grid>
               </Grid>
             </Grid>
-          )}
+            <Grid
+              sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
+              size={{
+                xs: 12,
+                sm: 9,
+              }}
+            >
+              <Box
+                sx={{
+                  display: 'flex',
+                  gap: 1,
+                  alignItems: 'flex-start',
+                  flexWrap: { xs: 'nowrap', sm: 'wrap' },
+                }}
+              >
+                <ButtonGroup
+                  sx={{
+                    minWidth: 0,
+                    '& > button:last-child': { whiteSpace: 'nowrap' },
+                  }}
+                >
+                  <Button
+                    color="info"
+                    onClick={() => setShowModal(true)}
+                    title={t('editor.change')}
+                    sx={{
+                      '&&': { color: 'common.black' },
+                      overflowWrap: 'anywhere',
+                      px: { xs: 1, sm: 2 },
+                    }}
+                  >
+                    <WengineName wKey={key} />
+                  </Button>
+                  <PhaseDropdown
+                    phase={phase}
+                    setPhase={(r) => wengineDispatch({ phase: r })}
+                  />
+                  {extraButtons}
+                </ButtonGroup>
+                <IconButton
+                  aria-label={t('editor.close')}
+                  onClick={onClose}
+                  sx={{ marginLeft: 'auto' }}
+                >
+                  <CloseIcon />
+                </IconButton>
+              </Box>
+              <Box
+                sx={{
+                  display: 'flex',
+                  gap: 1,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <LevelSelect
+                  draft={levelDraft}
+                  level={level}
+                  milestone={modification}
+                  setBoth={({ level, milestone }) =>
+                    wengineDispatch({ level, modification: milestone })
+                  }
+                />
+              </Box>
+              <ImgIcon size={1.5} src={rarityDefIcon(wengineStat.rarity)} />
+              <Typography variant="subtitle1">
+                <strong>
+                  <WengineRefineName wKey={key} />
+                </strong>
+              </Typography>
+              <Typography
+                gutterBottom
+                sx={{
+                  bgcolor: 'contentDark.main',
+                  p: 1,
+                  borderRadius: 1,
+                  textWrap: 'pretty',
+                }}
+              >
+                <WengineRefineDesc phase={phase} wKey={key} />
+              </Typography>
+              <CardThemed>
+                <CardHeader
+                  title={t('editor.mainStats')}
+                  slotProps={{
+                    title: { variant: 'subtitle2' },
+                  }}
+                />
+                <Divider />
+                <FieldDisplayList sx={{ padding: '8px' }}>
+                  <GearMainStat
+                    statKey={wengineStat.base_statkey}
+                    value={wengineStats[wengineStat.base_statkey].toFixed()}
+                  />
+                  <WengineSubstatDisplay
+                    showStatName
+                    substatKey={wengineStat.second_statkey}
+                    substatValue={wengineStats[wengineStat.second_statkey]}
+                  />
+                </FieldDisplayList>
+              </CardThemed>
+            </Grid>
+          </Grid>
         </CardContent>
         <CardContent sx={{ py: 1, flexShrink: 0 }}>
           {onSave && id && saved.key !== key && (

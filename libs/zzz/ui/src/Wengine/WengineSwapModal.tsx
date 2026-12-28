@@ -43,6 +43,7 @@ import { WengineEditor, WengineSelectionModal } from './lazy'
 import { WengineCard } from './WengineCard'
 import { useWengineNames } from './WengineTrans'
 import {
+  normalizeWengineName,
   wengineFilterConfigs,
   wengineSortConfigs,
   wengineSortMap,
@@ -60,7 +61,7 @@ type WengineSwapModalProps = {
 }
 
 function useSwapFilters(wengineTypeKey: SpecialtyKey) {
-  const [rarity, setRarity] = useState<Raritykey[]>(['S', 'A', 'B'])
+  const [rarity, setRarity] = useState<Raritykey[]>([...allRaritykeys])
   const [specialty, setWengineType] = useState<SpecialtyKey[]>([wengineTypeKey])
   const [searchTerm, setSearchTerm] = useState('')
   return {
@@ -100,7 +101,7 @@ function WengineSwapModalBody({
     setEditWengineId(database.wengines.new(initialWengine(wengineKey)))
   }
 
-  const deferredSearchTerm = useDeferredValue(searchTerm)
+  const query = normalizeWengineName(useDeferredValue(searchTerm))
   const names = useWengineNames()
 
   // Swap accepts compact keys in addition to the displayed names.
@@ -109,7 +110,7 @@ function WengineSwapModalBody({
   const allWengines = useDataManagerValues(database.wengines)
   const wengineIds = useMemo(() => {
     const filterFunc = filterFunction(
-      { specialty, rarity, name: deferredSearchTerm },
+      { specialty, rarity, name: query },
       filters
     )
     return swapIds(
@@ -118,15 +119,7 @@ function WengineSwapModalBody({
       filterFunc,
       sortFunction(wengineSortMap.level, false, sortConfigs)
     )
-  }, [
-    specialty,
-    rarity,
-    deferredSearchTerm,
-    filters,
-    sortConfigs,
-    allWengines,
-    wengineId,
-  ])
+  }, [specialty, rarity, query, filters, sortConfigs, allWengines, wengineId])
 
   const { visibleIds, select, loadMore } = useSwapList(
     wengineIds,

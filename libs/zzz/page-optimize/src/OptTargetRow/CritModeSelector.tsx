@@ -27,10 +27,9 @@ export function CritModeSelector() {
       sx={{ px: 1.5, flexShrink: 0 }}
     >
       {critModeKeys
-        .filter((k) =>
-          getCharacterMeta(key).specialty === 'armorer'
-            ? true
-            : k !== 'doubleCrit'
+        .filter(
+          (k) =>
+            k !== 'doubleCrit' || getCharacterMeta(key).specialty === 'armorer'
         )
         .map((k) => (
           <MenuItem

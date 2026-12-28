@@ -56,12 +56,12 @@ function useDrawerTotals({ allWengines, wengines }: FilterProps) {
         ctMap['lockedTotal'][lock].total++
         ctMap['equippedTotal'][equipped].total++
         ctMap['locationTotal'][location].total++
-        if (rarity) ctMap['wengineRarityTotals'][rarity].total++
+        ctMap['wengineRarityTotals'][rarity].total++
         if (shown.has(wengine)) {
           ctMap['lockedTotal'][lock].current++
           ctMap['equippedTotal'][equipped].current++
           ctMap['locationTotal'][location].current++
-          if (rarity) ctMap['wengineRarityTotals'][rarity].current++
+          ctMap['wengineRarityTotals'][rarity].current++
         }
       })
     )
