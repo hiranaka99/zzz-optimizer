@@ -8,7 +8,8 @@ import { z } from 'zod'
 import { originPattern } from './origin'
 
 // Strictly reject invalid data. The manual import schemas sanitize it instead.
-// Source and synthetic fixtures: https://github.com/hiranaka99/ZZZ-Fetcher/tree/4d4363c/contracts/live-import/v1
+// Source and synthetic fixtures: https://github.com/hiranaka99/ZZZ-Fetcher/tree/0cc4715/contracts/live-import/v1
+// Account data was added in https://github.com/hiranaka99/ZZZ-Fetcher/tree/4d4363c/contracts/live-import/v1
 const serializedOrigin = z.string().regex(originPattern)
 const text = z.string().regex(/\S/)
 const { seq, account: verified } = snapshot.shape
