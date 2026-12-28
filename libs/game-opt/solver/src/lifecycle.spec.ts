@@ -317,8 +317,10 @@ test.each(['error', 'messageerror'] as const)(
 
 test('marks a worker error before its first reply as a load failure, but not after it has started', async () => {
   const missing = new Solver(config())
-  Worker.mock.instances[0].onerror?.(new ErrorEvent('error'))
+  const event = new ErrorEvent('error', { cancelable: true })
+  Worker.mock.instances[0].onerror?.(event)
   await expect(missing.results).rejects.toBeInstanceOf(WorkerLoadError)
+  expect(event.defaultPrevented).toBe(true)
   await expect(missing.results).rejects.toMatchObject({
     name: 'WorkerLoadError',
   })

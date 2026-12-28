@@ -47,10 +47,7 @@ export function pageMissing(page: string, dialogOpen: boolean) {
  * be loaded. Returns whether it requested a reload.
  */
 export function assetMissing() {
-  if (isDialogOpen() || (typeof navigator !== 'undefined' && !navigator.onLine))
-    return false
-  shownPage = undefined
-  return reloadOnce()
+  return !isDialogOpen() && reloadOnce()
 }
 
 /**
@@ -60,7 +57,6 @@ export function assetMissing() {
  * closing when the page that was tapped in it fails.
  */
 export function isDialogOpen() {
-  if (typeof document === 'undefined') return false
   const dialogs = document.querySelectorAll(
     '[role="dialog"], [role="alertdialog"], dialog[open], .MuiModal-root:not(.MuiPopover-root)'
   )
@@ -77,12 +73,8 @@ export function isDialogOpen() {
  * did. If the attempt can't be remembered, it doesn't reload.
  */
 function reloadOnce() {
-  if (
-    typeof navigator === 'undefined' ||
-    typeof location === 'undefined' ||
-    !navigator.onLine
-  )
-    return false
+  if (!navigator.onLine) return false
+  shownPage = undefined
   try {
     if (sessionStorage.getItem(attemptKey)) return false
     sessionStorage.setItem(attemptKey, 'true')

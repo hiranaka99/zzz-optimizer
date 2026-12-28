@@ -31,7 +31,7 @@ function workerSource(entry: string): string {
 
 export class SolverWorker extends NodeWorker {
   onmessage?: (event: MessageEvent) => void
-  onerror?: (event: { error: unknown }) => void
+  onerror?: (event: ErrorEvent) => void
 
   constructor(url: URL) {
     // Vite serves files outside the app root under /@fs/ in jsdom.
@@ -46,6 +46,8 @@ export class SolverWorker extends NodeWorker {
     this.on('message', (data) =>
       this.onmessage?.(new MessageEvent('message', { data }))
     )
-    this.on('error', (error) => this.onerror?.({ error }))
+    this.on('error', (error) =>
+      this.onerror?.(new ErrorEvent('error', { error, cancelable: true }))
+    )
   }
 }

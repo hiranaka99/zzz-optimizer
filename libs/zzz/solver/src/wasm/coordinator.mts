@@ -141,7 +141,7 @@ onmessage = async ({ data }: MessageEvent<OptimizeRequest | StopRequest>) => {
       children[id] = worker
       if (!warm) cold.add(worker)
       worker.onerror = (event) => {
-        event.preventDefault?.()
+        event.preventDefault()
         finish({
           ty: 'err',
           msg: event.message || String(event.error),

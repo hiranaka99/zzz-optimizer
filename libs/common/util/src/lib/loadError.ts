@@ -29,7 +29,7 @@ export function workerErrorReason(
   event: Event | ErrorEvent,
   loaded: boolean
 ): unknown {
-  event.preventDefault?.()
+  event.preventDefault()
   const error = 'error' in event ? event.error : undefined
   const message = 'message' in event ? event.message : ''
   const detail = error ?? (message ? new Error(message) : undefined)

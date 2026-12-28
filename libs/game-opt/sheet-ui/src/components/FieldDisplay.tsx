@@ -220,7 +220,6 @@ export function MultiTagFieldDisplay({
               : undefined
             return {
               label,
-              fieldRef,
               fieldRead,
               valueCalcRes,
               compareCalcValue,
@@ -257,14 +256,11 @@ export function MultiTagFieldDisplay({
         sx={stackValues ? stackedValues : multiValues}
       >
         {computed.map(
-          (
-            { label, fieldRef, fieldRead, valueCalcRes, compareCalcValue },
-            index
-          ) => {
+          ({ label, fieldRead, valueCalcRes, compareCalcValue }, index) => {
             const labelId = `${titleId}-${index}`
             const calcValue = valueCalcRes.val
             if (!showZero && !calcValue && !compareCalcValue) return null
-            const tag = fieldRead.tag ?? fieldRef
+            const tag = fieldRead.tag
             const unit = getUnitStr(tag['name'] || tag['q'] || '')
             return (
               <Box
@@ -345,7 +341,7 @@ export function TagFieldDisplay({
     if (!visible) return null
   }
 
-  const unitTag = fieldRead.tag ?? field.fieldRef
+  const unitTag = fieldRead.tag
   const unit = unitOverride ?? getUnitStr(unitTag['q'] || unitTag['name'] || '')
 
   const fieldVal = (
@@ -382,24 +378,23 @@ export function TagFieldDisplay({
 }
 // Rows are too close to each other for a taller target, but fingers can have a
 // wider one, over the value that it explains.
-const coarse =
-  typeof matchMedia === 'function' && !!matchMedia('(pointer: coarse)')?.matches
-const helpStyle = {
+const HelpButton = styled('button')({
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
   flexShrink: 0,
-  width: coarse ? 44 : 24,
+  width: 24,
   height: 24,
   // The 16px icon sets the spacing. The rest of the target may overlap it.
-  margin: coarse ? '0 -14px' : '0 -4px',
+  margin: '0 -4px',
+  '@media (pointer: coarse)': { width: 44, margin: '0 -14px' },
   color: 'inherit',
   font: 'inherit',
   padding: 0,
   border: 0,
   background: 'none',
   cursor: 'help',
-} as const
+})
 const noPointer = { pointerEvents: 'none' } as const
 
 const FormulaHelpIcon = memo(function FormulaHelpIcon({
@@ -431,11 +426,10 @@ const FormulaHelpIcon = memo(function FormulaHelpIcon({
   // Keep the focus target mounted while the tooltip and formula are lazy.
   return (
     <>
-      <button
+      <HelpButton
         type="button"
         id={buttonId}
         {...roving}
-        style={helpStyle}
         aria-label={t('formula')}
         aria-labelledby={`${titleIds} ${buttonId}`}
         aria-haspopup="dialog"
@@ -474,7 +468,7 @@ const FormulaHelpIcon = memo(function FormulaHelpIcon({
         ) : (
           icon
         )}
-      </button>
+      </HelpButton>
       {panel && (
         <FormulaPanel
           ref={panelRef}
