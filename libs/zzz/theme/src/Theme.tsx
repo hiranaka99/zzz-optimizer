@@ -1,92 +1,55 @@
 import { theme as commonTheme } from '@genshin-optimizer/common/ui'
-import { createTheme } from '@mui/material'
+import { createTheme, type PaletteColor } from '@mui/material'
+
+function color(main: string, light?: string): PaletteColor {
+  return commonTheme.palette.augmentColor({
+    color: { main, light, contrastText: '#fff' },
+  })
+}
+
+const elementColors = {
+  fire: color('#FF5623', '#FF4000'),
+  ice: color('#95EAE9', '#22D7C1'),
+  electric: color('#0177FF', '#009EFF'),
+  frost: color('#719EF8'),
+  physical: color('#EDCC2C', '#FFCB00'),
+  ether: color('#FE427E', '#FF0068'),
+  wind: color('#74a4ff'),
+  lumiflux: color('#fe9ac9'),
+}
+
+const zzzColors = {
+  contentZzz: color('#2B364D'),
+  mindscapeActive: color('#22D7C1'),
+  mindscapeInactive: color('#5D5D5D'),
+  ...elementColors,
+  rankS: color('#FF9100'),
+  rankA: color('#E900FF'),
+  rankB: color('#14a9fe'),
+}
+
+type ZzzColors = typeof zzzColors
+type ElementColors = Record<keyof typeof elementColors, true>
 
 declare module '@mui/material/styles' {
-  interface Palette {
-    mindscapeInactive: Palette['primary']
-    mindscapeActive: Palette['primary']
-    contentZzz: Palette['primary']
-    fire: Palette['primary']
-    ice: Palette['primary']
-    electric: Palette['primary']
-    frost: Palette['primary']
-    physical: Palette['primary']
-    ether: Palette['primary']
-    wind: Palette['primary']
-    lumiflux: Palette['primary']
-    rankS: Palette['primary']
-    rankA: Palette['primary']
-    rankB: Palette['primary']
-  }
-
-  interface PaletteOptions {
-    mindscapeInactive?: PaletteOptions['primary']
-    mindscapeActive?: PaletteOptions['primary']
-    contentZzz?: PaletteOptions['primary']
-    fire?: PaletteOptions['primary']
-    ice?: PaletteOptions['primary']
-    electric?: PaletteOptions['primary']
-    frost?: PaletteOptions['primary']
-    physical?: PaletteOptions['primary']
-    ether?: PaletteOptions['primary']
-    wind?: PaletteOptions['primary']
-    lumiflux?: PaletteOptions['primary']
-    rankS?: PaletteOptions['primary']
-    rankA?: PaletteOptions['primary']
-    rankB?: PaletteOptions['primary']
-  }
+  interface Palette extends ZzzColors {}
+  interface PaletteOptions extends Partial<ZzzColors> {}
 }
 
 declare module '@mui/material/Button' {
-  interface ButtonPropsColorOverrides {
-    fire: true
-    ice: true
-    electric: true
-    frost: true
-    physical: true
-    ether: true
-    wind: true
-    lumiflux: true
-  }
+  interface ButtonPropsColorOverrides extends ElementColors {}
 }
 
 declare module '@mui/material/Chip' {
-  interface ChipPropsColorOverrides {
-    fire: true
-    ice: true
-    electric: true
-    frost: true
-    physical: true
-    ether: true
-    wind: true
-    lumiflux: true
-  }
+  interface ChipPropsColorOverrides extends ElementColors {}
 }
 
 declare module '@mui/material/InputBase' {
-  interface InputBasePropsColorOverrides {
-    fire: true
-    ice: true
-    electric: true
-    frost: true
-    physical: true
-    ether: true
-    wind: true
-    lumiflux: true
-  }
+  interface InputBasePropsColorOverrides extends ElementColors {}
 }
 
 declare module '@mui/material/SvgIcon' {
-  interface SvgIconPropsColorOverrides {
-    fire: true
-    ice: true
-    electric: true
-    frost: true
-    physical: true
-    ether: true
-    wind: true
-    lumiflux: true
-  }
+  interface SvgIconPropsColorOverrides extends ElementColors {}
 }
 
 export const theme = createTheme({
@@ -99,62 +62,7 @@ export const theme = createTheme({
   },
   palette: {
     ...commonTheme.palette,
-    contentZzz: commonTheme.palette.augmentColor({
-      color: { main: '#2B364D', contrastText: '#fff' },
-      name: 'contentZzz',
-    }),
-    mindscapeActive: commonTheme.palette.augmentColor({
-      color: { main: '#22D7C1', contrastText: '#fff' },
-      name: 'mindscapeActive',
-    }),
-    mindscapeInactive: commonTheme.palette.augmentColor({
-      color: { main: '#5D5D5D', contrastText: '#fff' },
-      name: 'mindscapeInactive',
-    }),
-    fire: commonTheme.palette.augmentColor({
-      color: { main: '#FF5623', light: '#FF4000', contrastText: '#fff' },
-      name: 'fire',
-    }),
-    ice: commonTheme.palette.augmentColor({
-      color: { main: '#95EAE9', light: '#22D7C1', contrastText: '#fff' },
-      name: 'ice',
-    }),
-    electric: commonTheme.palette.augmentColor({
-      color: { main: '#0177FF', light: '#009EFF', contrastText: '#fff' },
-      name: 'electric',
-    }),
-    frost: commonTheme.palette.augmentColor({
-      color: { main: '#719EF8', contrastText: '#fff' },
-      name: 'frost',
-    }),
-    physical: commonTheme.palette.augmentColor({
-      color: { main: '#EDCC2C', light: '#FFCB00', contrastText: '#fff' },
-      name: 'physical',
-    }),
-    ether: commonTheme.palette.augmentColor({
-      color: { main: '#FE427E', light: '#FF0068', contrastText: '#fff' },
-      name: 'ether',
-    }),
-    wind: commonTheme.palette.augmentColor({
-      color: { main: '#74a4ff', contrastText: '#fff' },
-      name: 'wind',
-    }),
-    lumiflux: commonTheme.palette.augmentColor({
-      color: { main: '#fe9ac9', contrastText: '#fff' },
-      name: 'lumiflux',
-    }),
-    rankS: commonTheme.palette.augmentColor({
-      color: { main: '#FF9100', contrastText: '#fff' },
-      name: 'rankS',
-    }),
-    rankA: commonTheme.palette.augmentColor({
-      color: { main: '#E900FF', contrastText: '#fff' },
-      name: 'rankA',
-    }),
-    rankB: commonTheme.palette.augmentColor({
-      color: { main: '#14a9fe', contrastText: '#fff' },
-      name: 'rankB',
-    }),
+    ...zzzColors,
   },
   shape: {
     borderRadius: 20,

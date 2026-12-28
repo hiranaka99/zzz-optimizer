@@ -201,7 +201,7 @@ components:
 
 **Creative North Star: "The Proxy's Workbench"**
 
-ZO is the bench a Proxy works at between runs. It's dark, solid and covered in parts: discs, W-Engines, agents, numbers. The shell is a quiet stack of deep navy surfaces that stays out of the way. Colour belongs to what's on the bench: element hues, rank colours, roll quality and the single action that matters on each panel. Saturated colour is meaning, never decoration.
+ZO is the bench a Proxy works at between runs. It's dark, solid and covered in parts: discs, W-Engines, agents, numbers. The shell is a quiet stack of deep navy surfaces that stays out of the way. Colour belongs to what's on the bench: element hues, rank colours and the single action that matters on each panel. Saturated colour is meaning, never decoration.
 
 The controls are chunky and tactile. Buttons are filled pills. Each page keeps its filters, counts, sort and Add in one sticky command bar, so the parts themselves get the rest of the window. Cards sit in a thick lighter rim so each panel reads as one object. Density comes from tight 8px rhythm and compact row cards, not from shrinking things. Players read this at a desktop between sessions, often with a screenshot of their in-game inventory next to it. Every panel should say what it holds and what you can do with it at a glance.
 
@@ -236,7 +236,6 @@ These come from the game and mean exactly one thing each. Use them for icons, ch
 - **Elements:** Fire (`element-fire`), Ice (`element-ice`), Electric (`element-electric`), Frost (`element-frost`), Physical (`element-physical`), Ether (`element-ether`), Wind (`element-wind`), Lumiflux (`element-lumiflux`). Several also define a hotter `light` variant in the theme for emphasis. The Optimize command bar's character button takes the agent's element colour, which is the element fact, not decoration.
 - **Ranks:** S (`rank-s`), A (`rank-a`), B (`rank-b`). Disc and W-Engine art backgrounds use rarity gradients (`.grad-S`, `.grad-A`, `.grad-B` in `apps/zzz-frontend/src/styles.css`), which run from a muted dark corner to the rank's warm, violet or teal colour. Row cards ring their circular art in the rank colour.
 - **Mindscapes:** active (`mindscape-on`) and inactive (`mindscape-off`).
-- **Substat roll quality:** `roll1` to `roll6` in the common theme, running from grey through green and teal to violet.
 
 ### Neutral
 - **Deep Ink Navy** (`deep-ink-navy`): page background and MUI `paper`.
@@ -248,7 +247,7 @@ These come from the game and mean exactly one thing each. Use them for icons, ch
 - **Text:** primary text at 90% white (`text-primary`), secondary text and counts at 70% white (`text-secondary`), muted footer and caption text (`text-muted`), and the active header tab (`text-bright`).
 
 ### Named Rules
-**The Meaning-Only Rule.** Element, rank, Mindscape and roll colours appear only where that game fact is shown. A Fire-coloured button that has nothing to do with Fire is a bug.
+**The Meaning-Only Rule.** Element, rank and Mindscape colours appear only where that game fact is shown. A Fire-coloured button that has nothing to do with Fire is a bug.
 
 **The Three Slates Rule.** Every container uses one of three steps: sunken (`sunken-slate`), card (`slate-card`) or raised (`raised-slate`). Don't invent a fourth navy.
 
