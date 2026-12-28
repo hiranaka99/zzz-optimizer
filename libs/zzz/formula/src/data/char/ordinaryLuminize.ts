@@ -14,14 +14,13 @@ import { remielleStoredCount } from './remielleVoidflares'
 
 const contributors = allNumConditionals('Remielle', true, 0)
 const { voidflareContributor } = contributors
-const { voidflareAnomalyDmg } = allNumConditionals('Remielle', false, 0)
 const statics = allStatics('Remielle')
-const { inferredSource, sourceId, legacyVoidflareDamage, ordinaryHit } = statics
+const { inferredSource, sourceId, ordinaryHit } = statics
 
 export { ordinaryHit }
 
 const ordinarySourceId = sourceId.sum
-export const legacyVoidflareDmg = legacyVoidflareDamage.sum
+
 // 3.4 tooltip 1000033. Unconfigured slots inherit the whole-store choice.
 export const ordinarySlots = Array.from(
   { length: dm.core.maxVoidflares },
@@ -43,7 +42,6 @@ export const ordinaryInputs = [
   sourceId.add(
     cmpEq(voidflareContributor, 0, inferredSource.sum, voidflareContributor)
   ),
-  legacyVoidflareDamage.add(voidflareAnomalyDmg),
   ...ordinarySlots.map(({ name, source }) =>
     source.add(
       cmpEq(contributors[name], 0, ordinarySourceId, contributors[name])

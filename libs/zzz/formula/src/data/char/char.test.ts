@@ -2094,7 +2094,7 @@ describe('Remielle', () => {
           {
             key: 'Remielle',
             mindscape: 2,
-            conds: { refringed, voidflareAnomalyDmg: 10000 },
+            conds: { refringed },
           },
           { key: 'Yanagi' },
         ])
@@ -2129,27 +2129,6 @@ describe('Remielle', () => {
 
   describe('Luminize', () => {
     const cond = Remielle.conditionals
-    it.each([0, 1])(
-      'withholds ordinary targets at M%i when only legacy final damage is available',
-      (mindscape) => {
-        const { calc } = squad([
-          {
-            key: 'Remielle',
-            mindscape,
-            conds: { [cond.voidflareAnomalyDmg.name]: 10000 },
-          },
-        ])
-        const sheet = calc.withTag({ src: 'Remielle', dst: 'Remielle' })
-        expect(
-          sheet
-            .listFormulas(own.listing.formulas)
-            .filter(({ tag }) => tag.name?.endsWith('_luminize_dmg'))
-        ).toEqual([])
-        expect(
-          sheet.compute(read(Remielle.formulas.assist_luminize_dmg.tag)).val
-        ).toBe(0)
-      }
-    )
     /** Skill multipliers at skill level 11, from the `{CAL:…}` text */
     const luminize = [
       ['assist_luminize_dmg', 3.1],
@@ -2157,6 +2136,15 @@ describe('Remielle', () => {
       ['basic_rainbowsEnd_luminize_dmg', 1.55],
       ['basic_fleetingGrace_luminize_dmg', 3.1],
     ] as const satisfies readonly (readonly [string, number])[]
+
+    it.each([0, 1])(
+      'deals no ordinary Luminize damage without a contributor at M%i',
+      (mindscape) => {
+        const solo = squad([{ key: 'Remielle', mindscape }])
+        for (const [name] of luminize)
+          expect(solo.formula('Remielle', name), name).toBe(0)
+      }
+    )
 
     /**
      * Each Luminize formula, with Remielle's final Anomaly Proficiency raised
@@ -2517,9 +2505,8 @@ describe('Remielle', () => {
     })
 
     it('is the same without a target, as read by the solver', () => {
-      const conds = { [cond.voidflareAnomalyDmg.name]: 10000 }
       const calc = squadCalculator(
-        [{ key: 'Remielle', mindscape: 6, conds }, { key: 'Jane' }],
+        [{ key: 'Remielle', mindscape: 6 }, { key: 'Jane' }],
         [enemy.common.res_.lumiflux.add(0.2)]
       )
       for (const [name] of luminize) {
@@ -2536,20 +2523,9 @@ describe('Remielle', () => {
     /** Conditional value for picking `n` stored Voidflares */
     const stored = (n: number) =>
       (cond.storedVoidflares.list as readonly string[]).indexOf(`${n}`) + 1
-    const withStoredValue = (value: number) =>
-      luminizeDmg({
-        conds: {
-          [cond.voidflareAnomalyDmg.name]: 10000,
-          [cond.storedVoidflares.name]: value,
-        },
-      })
 
     it('replays as many Voidflares as the sheet shows for each option', () => {
       const full = luminizeDmg()
-      // Old saves also hold the Voidflares' final DMG
-      expect(
-        luminizeDmg({ conds: { [cond.voidflareAnomalyDmg.name]: 10000 } })
-      ).toEqual(full)
       // Unset (0) and each option
       const values = Array.from(
         { length: cond.storedVoidflares.list.length + 1 },
@@ -2560,7 +2536,7 @@ describe('Remielle', () => {
         new Set([0, 1, 2, 3])
       )
       for (const value of values) {
-        const dmg = withStoredValue(value)
+        const dmg = luminizeDmg({ conds: { storedVoidflares: value } })
         for (const [name] of luminize)
           expect(dmg[name], `${name} ${value}`).toBeCloseTo(
             (full[name] * remielleStoredVoidflares(value)) / 3

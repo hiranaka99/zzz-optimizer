@@ -236,20 +236,11 @@ it.each([
   'uses the selected contributor for %s on the sheet and the saved target',
   async (name) => {
     await loadTeamSheets(['Jane', 'Yanagi'], [])
-    const { setTeammate } = renderSheet(
-      'Remielle',
-      0,
-      ['voidflareAnomalyDmg'],
-      {
-        sheet: 'Remielle',
-        name,
-        dim: 'derivedDmg',
-      }
-    )
-    // Teams saved before #172 hold a damage value, which no longer counts
-    expect(
-      screen.getByText('Previously saved damage 1 (reference only)')
-    ).toBeTruthy()
+    const { setTeammate } = renderSheet('Remielle', 0, [], {
+      sheet: 'Remielle',
+      name,
+      dim: 'derivedDmg',
+    })
     setTeammate('Jane')
     const label = remielle[name]
     checkLuminize(label, 'Physical')

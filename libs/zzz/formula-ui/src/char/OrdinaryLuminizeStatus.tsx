@@ -2,7 +2,6 @@ import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import {
   anomalySources,
   type Calculator,
-  legacyVoidflareDmg,
   ordinarySlots,
   remielleStoredCount,
 } from '@genshin-optimizer/zzz/formula'
@@ -92,7 +91,6 @@ export function OrdinaryLuminizeStatus({
     )
     return removed ? agentName(removed.key) : String(id)
   }
-  const legacy = onSheet && calc.compute(legacyVoidflareDmg).val
   const individual = slots.some((slot) => selected(slot.name))
   const slotLabel = (slot: (typeof slots)[number]) =>
     t('voidflareSlot', { number: slot.number })
@@ -171,14 +169,6 @@ export function OrdinaryLuminizeStatus({
             </Box>
           )
         })}
-      {!!legacy && (
-        <Box
-          component="span"
-          sx={{ display: 'block', color: 'text.secondary' }}
-        >
-          {t('voidflareAnomalyDmg', { value: legacy })}
-        </Box>
-      )}
     </Box>
   )
 }

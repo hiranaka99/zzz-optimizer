@@ -32,10 +32,7 @@ export { Calculator } from './calculator'
 export * from './conditionalUtil'
 export { moveCombinedAbloomTarget } from './data/char/abloomSource'
 export { ariaAbloomSelection } from './data/char/ariaAbloom'
-export {
-  legacyVoidflareDmg,
-  ordinarySlots,
-} from './data/char/ordinaryLuminize'
+export { ordinarySlots } from './data/char/ordinaryLuminize'
 export { hitPartIndex } from './data/char/partDmg'
 export { remielleFluxAttribute } from './data/char/remielleFlux'
 export * from './data/char/remielleSpecialSources'

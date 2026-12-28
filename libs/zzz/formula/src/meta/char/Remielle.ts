@@ -123,13 +123,6 @@ export const conditionals = {
     type: 'list',
     list: ['3', '2', '1', '0'],
   },
-  voidflareAnomalyDmg: {
-    sheet: 'Remielle',
-    name: 'voidflareAnomalyDmg',
-    type: 'num',
-    int_only: false,
-    min: 0,
-  },
   voidflareContributor: {
     sheet: 'Remielle',
     name: 'voidflareContributor',
