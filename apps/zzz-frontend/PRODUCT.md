@@ -41,7 +41,7 @@ The UI doesn't have to stay close to upstream. Upstream merges still happen (the
 
 - Stack: an Nx monorepo with React, MUI and Emotion, built by Vite. ZZZ code lives in `libs/zzz/*` (pages, UI, theme, formula, formula-ui, db, solver). Shared pieces live in `libs/common`, `libs/game-opt` and `libs/pando`.
 - A static site with no backend. All user data stays in local browser storage. Requests to other hosts, such as the one for the current enemies, contain nothing about the player.
-- English is the only shipped locale (`libs/zzz/localization/assets/locales/en`). Copy goes through react-i18next.
+- English is the only fully translated locale (`libs/zzz/localization/assets/locales/en`). Copy goes through react-i18next. The detected language controls sorting, date and list formatting, and the Inventory label where translated.
 - Use the game's terms as players know them: Agent, W-Engine, Drive Disc (disc), disc set (2p/4p), Mindscape, Anomaly, Buildup, Aftershock, faction, specialty, rank S/A/B. `GLOSSARY-MAP.md` is the index of glossaries. It links to the ZZZ glossary (`libs/zzz/GLOSSARY.md`).
 - The UI already exists and has an established MUI theme (`libs/zzz/theme`) with element, rank and Mindscape colours. `DESIGN.md`, next to this file, records it.
 - How to add new game content is in `libs/zzz/docs/adding-a-wengine.md`.

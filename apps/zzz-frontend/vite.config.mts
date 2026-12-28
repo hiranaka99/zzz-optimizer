@@ -107,13 +107,12 @@ export default defineConfig(({ mode }) => ({
           rename: { stripBase: true },
         },
         {
-          // Only the HTTP backend's remaining namespaces. The shell, route
-          // strings and authored sheet labels are already in hashed JS.
-          src: [
-            '../../libs/common/localization/assets/locales/!(en)/common.json',
-            '../../libs/zzz/dm-localization/assets/locales/en/{bangboo_*,char_*,disc_*,wengine_*,tooltips}_gen.json',
-          ].map((pattern) =>
-            normalizePath(resolve(import.meta.dirname, pattern))
+          // The shell, route strings and authored sheet labels ship in JS.
+          src: normalizePath(
+            resolve(
+              import.meta.dirname,
+              '../../libs/zzz/dm-localization/assets/locales/en/{bangboo_*,char_*,disc_*,wengine_*,tooltips}_gen.json'
+            )
           ),
           dest: 'assets',
           rename: { stripBase: 4 },

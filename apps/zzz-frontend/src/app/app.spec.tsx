@@ -960,8 +960,8 @@ describe('App', () => {
     // slow import can't pass for a blank page.
     const settleImports = () => act(() => vi.dynamicImportSettled())
     const openOptimize = async () => {
-      await import('@genshin-optimizer/zzz/page-optimize')
-      act(() => {
+      await act(async () => {
+        await import('@genshin-optimizer/zzz/page-optimize')
         location.hash = '#/optimize/Anby'
       })
       const tab = { name: 'Optimize & Builds' }
@@ -972,7 +972,9 @@ describe('App', () => {
     }
     // Picking an Agent would add them to the roster of this tab only.
     const openChoice = async () => {
-      await import('@genshin-optimizer/zzz/page-optimize')
+      await act(async () => {
+        await import('@genshin-optimizer/zzz/page-optimize')
+      })
       openPage('optimize')
       await settleImports()
       const dialog = await screen.findByRole('dialog')
@@ -983,8 +985,8 @@ describe('App', () => {
       expect(button.disabled).toBe(true)
     }
     const openEditor = async () => {
-      await import('@genshin-optimizer/zzz/formula-ui/roster-editor')
-      act(() => {
+      await act(async () => {
+        await import('@genshin-optimizer/zzz/formula-ui/roster-editor')
         location.hash = '#/characters/Anby'
       })
       await settleImports()
