@@ -1,10 +1,6 @@
 const idleTimeout = 30_000
 const idle = new Map<Worker, ReturnType<typeof setTimeout>>()
 
-export class WorkerLoadError extends Error {
-  override name = 'WorkerLoadError'
-}
-
 export function acquireWorker(): { worker: Worker; warm: boolean } {
   for (const [worker, timer] of idle) {
     clearTimeout(timer)

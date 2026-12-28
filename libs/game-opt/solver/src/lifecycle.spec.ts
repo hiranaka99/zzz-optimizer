@@ -1,3 +1,4 @@
+import { WorkerLoadError } from '@genshin-optimizer/common/util'
 import { read } from '@genshin-optimizer/pando/engine'
 import { Solver, type SolverConfig } from './index.js'
 import type { Command, ProgressMsg } from './workerHandle.js'
@@ -317,6 +318,7 @@ test.each(['error', 'messageerror'] as const)(
 test('marks a worker error before its first reply as a load failure, but not after it has started', async () => {
   const missing = new Solver(config())
   Worker.mock.instances[0].onerror?.(new ErrorEvent('error'))
+  await expect(missing.results).rejects.toBeInstanceOf(WorkerLoadError)
   await expect(missing.results).rejects.toMatchObject({
     name: 'WorkerLoadError',
   })

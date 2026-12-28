@@ -1004,6 +1004,20 @@ it('reloads once and reports searchLoadFailed for missing worker or dynamic shee
   })
 })
 
+it('cancelling during a reload keeps its timeout out of the next search', async () => {
+  const { render, start, search, searches, finish } = setup()
+  stubReload().mockImplementationOnce(search.cancel)
+  render()
+  await start()
+  searches[0].reject(new WorkerLoadError())
+  await settle()
+  expect(search.get().status).toBe('idle')
+  await start()
+  await vi.advanceTimersByTimeAsync(10_000)
+  await finish()
+  expect(search.get().status).toBe('finished')
+})
+
 it.each(['first list', 'first config link', 'existing list'])(
   'fails when it cannot save the %s, and keeps the last builds',
   async (step) => {

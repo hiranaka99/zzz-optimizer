@@ -312,25 +312,20 @@ export function createSearch({
       })
     } catch (error) {
       if (work !== own) return
-      if (isLoadError(error)) {
-        if (assetMissing()) {
-          reloadTimer = setTimeout(() => {
-            if (work !== own) return
-            reloadTimer = undefined
-            work = undefined
-            enter({ status: 'failed', failure: 'searchLoadFailed' })
-          }, reloadTimeout)
-          return
-        }
+      const failure = isLoadError(error)
+        ? 'searchLoadFailed'
+        : snapshot.progress
+          ? 'searchFailed'
+          : 'searchStartFailed'
+      const fail = () => {
+        reloadTimer = undefined
         work = undefined
-        enter({ status: 'failed', failure: 'searchLoadFailed' })
-        return
+        enter({ status: 'failed', failure })
       }
-      work = undefined
-      enter({
-        status: 'failed',
-        failure: snapshot.progress ? 'searchFailed' : 'searchStartFailed',
-      })
+      if (failure === 'searchLoadFailed' && assetMissing()) {
+        // Requesting a reload can end this search before the timer exists.
+        if (work === own) reloadTimer = setTimeout(fail, reloadTimeout)
+      } else fail()
       return
     }
     // A finished solver can still be cancelled before this gets its turn.

@@ -468,6 +468,7 @@ it('stops a search early with its best builds and says that better ones may exis
   )
   expect(screen.getByText('1 build found')).toBeTruthy()
   expect(screen.getByText(/better builds may exist/)).toBeTruthy()
+  await act(() => vi.dynamicImportSettled())
   // The search had no set conditional on, so the build may be underrated.
   const row = screen.getByRole('group', { name: 'Build 1' })
   expect(row.textContent).toContain('4p conditionals were off')

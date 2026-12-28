@@ -1,3 +1,4 @@
+import { workerErrorReason } from '@genshin-optimizer/common/util'
 import type {
   Candidate,
   NumTagFree,
@@ -9,7 +10,7 @@ import { buildCount, buildOrder, minKeep } from './common.js'
 import { type DispatchWork, prepareDispatch } from './dispatch.js'
 import { prepareGroups } from './grouped.js'
 import type { Command, Response } from './workerHandle.js'
-import { acquireWorker, releaseWorker, WorkerLoadError } from './workerPool.js'
+import { acquireWorker, releaseWorker } from './workerPool.js'
 
 const reportInterval = 50 // (minimum) progress report interval for solver, in ms
 
@@ -197,22 +198,8 @@ export class Solver<ID extends string | number> {
           stealPending: false,
         }
         this.info.set(worker, info)
-        worker.onerror = (event) => {
-          event.preventDefault?.()
-          const error = 'error' in event ? event.error : undefined
-          const message = 'message' in event ? event.message : ''
-          const detail = error ?? (message ? new Error(message) : undefined)
-          this.terminate(
-            info.loaded
-              ? (detail ?? new Error('Worker failed'))
-              : new WorkerLoadError(
-                  detail instanceof Error
-                    ? detail.message
-                    : String(detail ?? 'Worker failed to load'),
-                  detail ? { cause: detail } : undefined
-                )
-          )
-        }
+        worker.onerror = (event) =>
+          this.terminate(workerErrorReason(event, info.loaded))
         worker.onmessageerror = () =>
           this.terminate(new Error('Could not decode worker message'))
         worker.onmessage = ({ data }) => {
