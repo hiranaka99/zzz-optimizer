@@ -13,5 +13,4 @@ const data: TagMapNodeEntries[] = [
   Sleepwalkerboo,
   PomPom,
 ]
-
 export default data.flat()

@@ -8,7 +8,7 @@ import {
 import { workspaceRoot } from '@nx/devkit'
 import { compactCatalog } from '../../compactCatalog'
 import { data } from '../../data'
-import type { Tag } from '../../data/util'
+import type { Tag, TagMapNodeEntry } from '../../data/util'
 import type { CatalogListing } from '../../formulaCatalogBuild'
 import { buildFormulaCatalog } from '../../formulaCatalogBuild'
 import {
@@ -21,8 +21,26 @@ import { stripCalcContextTag } from '../../hit'
 import { buildTargetIndex } from '../../targetIndex'
 import type { GenDescExecutorSchema } from './schema'
 
+function readListing(
+  tag: Tag,
+  value: TagMapNodeEntry['value'],
+  kind: 'formulas' | 'buffs'
+) {
+  if (
+    tag.sheet !== 'agg' &&
+    tag.sheet !== 'disc' &&
+    tag.sheet !== 'wengine' &&
+    tag.qt === 'listing' &&
+    tag.q === kind &&
+    value.op === 'tag' &&
+    'q' in value.tag
+  )
+    return value.tag as Tag
+  return undefined
+}
+
 /** The tag a formula is saved under, merged from its listing entry */
-function listedTag(listing: Tag, formula: Tag): Tag {
+function mergeFormulaTag(listing: Tag, formula: Tag): Tag {
   const tag = { ...listing, ...formula }
   // Every squad member lists this hit, each with their own attribute
   if (listing.et === 'squad') delete tag.attribute
@@ -38,108 +56,57 @@ export default async function runExecutor(
     sheet: sheet!,
     name: q!,
   }))
-  const rawFormulas = extractFormulaMetadata<Tag, Tag>(
-    data,
-    (tag: Tag, value, _result) => {
-      if (
-        // sheet-specific
-        tag.sheet !== 'agg' &&
-        tag.sheet !== 'disc' &&
-        tag.sheet !== 'wengine' &&
-        // formula listing
-        tag.qt === 'listing' &&
-        tag.q === 'formulas' &&
-        // pattern from `registerFormula`
-        value.op === 'tag' &&
-        'name' in value.tag &&
-        'q' in value.tag
-      ) {
-        const sheet = tag.sheet!
-        const abilityName = value.tag['name']!
-        // Numbered hits are already indexed with all dimensions in the catalog.
-        if (/_(?:aftershock)?\d+$/.test(abilityName)) return undefined
-        const q = value.tag['q']!
-        const metaKey = provisionalFormulaMetaKey(abilityName, q)
-        return {
-          sheet,
-          name: metaKey,
-          tag: listedTag(tag, value.tag as Tag),
-        }
-      }
-      return undefined
+  const rawFormulas = extractFormulaMetadata<Tag, Tag>(data, (tag, value) => {
+    const inner = readListing(tag, value, 'formulas')
+    if (!inner || !('name' in inner)) return undefined
+    const abilityName = inner.name!
+    // Numbered hits are already indexed with all dimensions in the catalog.
+    if (/_(?:aftershock)?\d+$/.test(abilityName)) return undefined
+    return {
+      sheet: tag.sheet!,
+      name: provisionalFormulaMetaKey(abilityName, inner.q!),
+      tag: mergeFormulaTag(tag, inner),
     }
-  )
+  })
   const formulas = Object.fromEntries(
     Object.entries(rawFormulas).map(([sheet, sheetFormulas]) => [
       sheet,
       normalizeSheetFormulaKeys(sheetFormulas),
     ])
   )
-  const buffs = extractFormulaMetadata<Tag, Tag>(
-    data,
-    (tag: Tag, value, result) => {
-      if (
-        // sheet-specific
-        tag.sheet !== 'agg' &&
-        tag.sheet !== 'disc' &&
-        tag.sheet !== 'wengine' &&
-        // formula listing
-        tag.qt === 'listing' &&
-        tag.q === 'buffs' &&
-        // pattern from `registerBuffs`
-        value.op === 'tag' &&
-        'name' in value.tag &&
-        'q' in value.tag &&
-        // Ignore addOnce non-stacking mechanics
-        value.tag['qt'] !== 'stackIn'
-      ) {
-        const sheet = tag.sheet!
-        const name = value.tag['name']!
-        const preExisting = result[sheet]?.[name]
-        // Ignore double listings for damageType
-        if (
-          preExisting &&
-          preExisting.tag.damageType1 !== undefined &&
-          preExisting.tag.damageType1 === value.tag['damageType2'] &&
-          preExisting.tag.damageType2 === value.tag['damageType1']
-        ) {
-          return undefined
-        }
-        // Ignore double listings for skillType
-        if (
-          preExisting &&
-          preExisting.tag.skillType1 !== undefined &&
-          preExisting.tag.skillType1 === value.tag['skillType2'] &&
-          preExisting.tag.skillType2 === value.tag['skillType1']
-        ) {
-          return undefined
-        }
-        return { sheet, name, tag: { ...tag, ...value.tag } }
-      }
+  const buffs = extractFormulaMetadata<Tag, Tag>(data, (tag, value, result) => {
+    const inner = readListing(tag, value, 'buffs')
+    // Ignore addOnce non-stacking mechanics.
+    if (!inner || !('name' in inner) || inner.qt === 'stackIn') return undefined
+    const sheet = tag.sheet!
+    const name = inner.name!
+    const previous = result[sheet]?.[name]?.tag
+    // The same buff can be listed with either pair of types reversed.
+    if (
+      previous?.damageType1 !== undefined &&
+      previous.damageType1 === inner.damageType2 &&
+      previous.damageType2 === inner.damageType1
+    )
       return undefined
-    }
-  )
+    if (
+      previous?.skillType1 !== undefined &&
+      previous.skillType1 === inner.skillType2 &&
+      previous.skillType2 === inner.skillType1
+    )
+      return undefined
+    return { sheet, name, tag: { ...tag, ...inner } }
+  })
 
   const catalogListings: CatalogListing[] = []
   for (const { tag, value } of data) {
-    if (
-      tag.sheet === 'agg' ||
-      tag.sheet === 'disc' ||
-      tag.sheet === 'wengine' ||
-      tag.qt !== 'listing' ||
-      tag.q !== 'formulas' ||
-      value.op !== 'tag' ||
-      !('q' in value.tag)
-    )
-      continue
-
-    const inner = value.tag as Tag
+    const inner = readListing(tag, value, 'formulas')
+    if (!inner) continue
     if (inner.name) {
       catalogListings.push({
         catalogSheet: tag.sheet!,
         name: inner.name,
         dim: inner.q!,
-        tag: stripCalcContextTag(listedTag(tag, inner)),
+        tag: stripCalcContextTag(mergeFormulaTag(tag, inner)),
       })
       continue
     }

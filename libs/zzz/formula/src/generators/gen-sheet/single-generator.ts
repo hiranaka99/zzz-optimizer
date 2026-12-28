@@ -1,43 +1,21 @@
 import { isIn } from '@genshin-optimizer/common/util'
-import {
-  allBangbooKeys,
-  allCharacterKeys,
-  allDiscSetKeys,
-  allWengineKeys,
-} from '@genshin-optimizer/zzz/consts'
 import type { Tree } from '@nx/devkit'
+import { sheetKeys, sheetTypes } from '../sheetKeys'
 import genIndex from './genIndex'
-import genMeta from './genMeta'
 import genSheet from './genSheet'
 import type { GenSheetGeneratorSchema } from './schema'
+
 export default async function genSheetGenerator(
   tree: Tree,
   options: GenSheetGeneratorSchema
 ) {
   const { sheet_type, sheet } = options
-  switch (sheet_type) {
-    case 'char':
-      if (!isIn(allCharacterKeys, sheet))
-        return console.error(`Character with key ${sheet} does not exist.`)
-      break
-    case 'wengine':
-      if (!isIn(allWengineKeys, sheet))
-        return console.error(`W-Engine with key ${sheet} does not exist.`)
-      break
-    case 'disc':
-      if (!isIn(allDiscSetKeys, sheet))
-        return console.error(`Drive Disc with key ${sheet} does not exist.`)
-      break
-    case 'bangboo':
-      if (!isIn(allBangbooKeys, sheet))
-        return console.error(`Bangboo with key ${sheet} does not exist.`)
-      break
-    default:
-      console.error('Invalid sheet type')
-      return
-  }
-  await genSheet(tree, options, true)
-  await genIndex(tree, sheet_type)
-  await genMeta(tree, options, true)
+  if (sheet_type === 'common' || !isIn(sheetTypes, sheet_type))
+    return console.error('Invalid sheet type')
+  if (!isIn(sheetKeys[sheet_type], sheet))
+    return console.error(`No ${sheet_type} sheet with key ${sheet}.`)
+
+  genSheet(tree, options, true)
+  await genIndex(tree, [sheet_type])
   console.log('Generated sheet and index file.')
 }

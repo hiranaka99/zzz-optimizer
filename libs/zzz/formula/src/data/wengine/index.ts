@@ -215,5 +215,4 @@ const data: TagMapNodeEntries[] = [
   YesterdayCalls,
   ZanshinHerbCase,
 ]
-
 export default data.flat()

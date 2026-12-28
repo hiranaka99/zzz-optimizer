@@ -1,27 +1,24 @@
-import { existsSync } from 'node:fs'
-import * as path from 'node:path'
-import type { Tree } from '@nx/devkit'
-import { generateFiles } from '@nx/devkit'
+import { join } from 'node:path'
+import { generateFiles, type Tree } from '@nx/devkit'
 import type { GenSheetGeneratorSchema } from './schema'
 
-export default async function genSheet(
+export default function genSheet(
   tree: Tree,
   options: GenSheetGeneratorSchema,
   verbose = false
 ) {
-  console.log(options)
-  const { sheet_type } = options
-  const file_location = `libs/zzz/formula/src/data/${sheet_type}/sheets`
-  const dest = path.join(tree.root, file_location, `${options.sheet}.ts`)
-  if (existsSync(dest)) {
-    verbose &&
-      console.warn(
-        `Sheet at ${path.join(
-          file_location,
-          `${options.sheet}.ts`
-        )} already exists.`
-      )
-    return
+  const { sheet_type, sheet } = options
+  if (sheet_type !== 'common') {
+    const dir = `libs/zzz/formula/src/data/${sheet_type}/sheets`
+    const file = `${dir}/${sheet}.ts`
+    if (!tree.exists(file))
+      generateFiles(tree, join(__dirname, sheet_type), dir, options)
+    else if (verbose) console.warn(`Sheet at ${file} already exists.`)
   }
-  generateFiles(tree, path.join(__dirname, sheet_type), file_location, options)
+
+  const dir = 'libs/zzz/formula/src/meta'
+  const file = `${dir}/${sheet_type}/${sheet}.ts`
+  if (!tree.exists(file))
+    generateFiles(tree, join(__dirname, 'meta'), dir, options)
+  else if (verbose) console.warn(`Meta at ${file} already exists.`)
 }

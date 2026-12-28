@@ -13,3 +13,5 @@ export const sheetKeys = {
   bangboo: allBangbooKeys,
   common: commonSheets,
 }
+
+export const sheetTypes = Object.keys(sheetKeys) as (keyof typeof sheetKeys)[]
