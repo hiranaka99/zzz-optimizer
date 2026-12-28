@@ -1,8 +1,12 @@
 import type { AttributeKey, CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { expect, it } from 'vitest'
-import { conditionalKeysFromReads, listTeammateTeamBuffReads } from '../../util'
+import {
+  conditionalKeysFromReads,
+  listTeammateTeamBuffReads,
+  withPreset,
+} from '../../util'
 import { contaminatedAttributes } from '../common/anomaly'
-import { own, ownBuff } from '../util'
+import { conditionalEntries, own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import { contaminated, initialStat, squad, squadCalculator } from './testSquad'
 
@@ -183,16 +187,19 @@ it('lists each buff for the members it raises', () => {
 
 // The teammate panel shows the settings that each listed buff depends on.
 it('needs the Contaminated attribute only once Contamination is on', () => {
-  const settings = (on: boolean) => {
-    const calc = contaminatedSquad('none', { on }).withTag({
-      src: 'Roxy',
-      dst: 'Piper',
-    })
+  const settings = (on: boolean, owner?: CharacterKey) => {
+    const toggle = conditionalEntries('Roxy', 'Roxy', null)
+    const calc = squadCalculator(
+      [{ key: 'Roxy' }, { key: 'Piper' }],
+      withPreset('preset0', toggle('contamination', Number(on)))
+    ).withTag({ src: 'Roxy', dst: 'Piper', preset: 'preset1' })
     const reads = listTeammateTeamBuffReads(calc, 'Roxy', 0).filter(
       ({ tag }) => tag.name === 'core_crit_dmg_'
     )
-    return [...conditionalKeysFromReads(calc, reads)].sort()
+    return [...conditionalKeysFromReads(calc, reads, owner)].sort()
   }
+  expect(settings(false, 'Piper')).toEqual([])
+  expect(settings(false, 'Roxy')).toEqual(['Roxy:contamination'])
   expect(settings(false)).toEqual(['Roxy:contamination'])
   expect(settings(true)).toEqual([
     'Roxy:contamination',

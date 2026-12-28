@@ -384,26 +384,19 @@ export function conditionalKeysFromReads(
   reads: Read<Tag>[],
   owner?: CharacterKey
 ): Set<string> {
-  return new Set(
-    reads.flatMap((read) => {
-      // Teammate controls use the shared settings of the squad's target.
-      const conds = calc.compute(read.with('preset', 'preset0')).meta.conds as
-        | Record<
-            string,
-            Record<string, Record<string, Record<string, unknown>>>
-          >
-        | undefined
-      return Object.values(conds ?? {}).flatMap((dst) =>
-        Object.entries(dst ?? {}).flatMap(([src, sheets]) =>
-          owner && src !== owner
-            ? []
-            : Object.entries(sheets ?? {}).flatMap(([sheet, names]) =>
-                Object.keys(names ?? {}).map((name) => `${sheet}:${name}`)
-              )
-        )
-      )
-    })
-  )
+  const keys = new Set<string>()
+  for (const read of reads) {
+    // Teammate controls use the shared settings of the squad's target.
+    const { conds } = calc.compute(read.with('preset', 'preset0')).meta
+    // The calculator omits absent keys and only emits complete paths.
+    for (const sources of Object.values(conds))
+      for (const [src, sheets] of Object.entries(sources!)) {
+        if (owner && src !== owner) continue
+        for (const [sheet, names] of Object.entries(sheets!))
+          for (const name of Object.keys(names!)) keys.add(`${sheet}:${name}`)
+      }
+  }
+  return keys
 }
 
 /**

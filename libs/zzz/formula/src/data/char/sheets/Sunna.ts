@@ -1,6 +1,5 @@
 import {
   cmpGE,
-  max,
   min,
   prod,
   subscript,
@@ -128,10 +127,7 @@ const sheet = register(
       cmpGE(
         own.char.mindscape,
         1,
-        prod(
-          max(0, min(catsGazeStacks, dm.m1.max_stacks)),
-          percent(dm.m1.defRed_)
-        )
+        prod(min(catsGazeStacks, dm.m1.max_stacks), percent(dm.m1.defRed_))
       )
     )
   ),

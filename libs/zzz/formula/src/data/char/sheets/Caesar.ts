@@ -100,12 +100,7 @@ const sheet = register(
       radiant_aegis.ifOn(
         prod(
           subscript(char.core, dm.core.atk),
-          cmpGE(
-            char.mindscape,
-            2,
-            radiant_aegis.ifOn(percent(dm.m2.atk_increase_), percent(1)),
-            percent(1)
-          )
+          cmpGE(char.mindscape, 2, percent(dm.m2.atk_increase_), percent(1))
         )
       )
     )
