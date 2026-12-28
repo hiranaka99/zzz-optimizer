@@ -1,5 +1,4 @@
-import { clamp } from '@genshin-optimizer/common/util'
-import { allWengineKeys, type WengineKey } from '@genshin-optimizer/zzz/consts'
+import type { MilestoneKey, WengineKey } from '@genshin-optimizer/zzz/consts'
 import type { AllStats } from './allStats'
 import { wengine } from './wengineStat_gen.json'
 
@@ -33,21 +32,15 @@ export function getWengineBaseStat(
 }
 
 export function getWengineStats(
-  wk: WengineKey,
+  key: WengineKey,
   level: number,
-  wenginePhase: number,
-  wengineAscension?: number
-) {
-  const { base_statkey, second_statkey, second_statvalue } = getWengineStat(wk)
-  const ascension = wengineAscension ?? clamp(Math.floor(level / 10), 0, 5) //TODO: Remove clamp once we can get wengine from characters for optimize
-  const stats: Record<string, number> = {
-    [base_statkey]: getWengineBaseStat(wk, level, ascension),
-    [second_statkey]: second_statvalue * (1 + 0.3 * ascension),
-    wenginePhase,
-    wengineIndex: allWengineKeys.indexOf(wk),
+  modification: MilestoneKey
+): Record<string, number> {
+  const { base_statkey, second_statkey, second_statvalue } = getWengineStat(key)
+  return {
+    [base_statkey]: getWengineBaseStat(key, level, modification),
+    [second_statkey]: second_statvalue * (1 + 0.3 * modification),
   }
-
-  return stats
 }
 
 export function getWengineParams(wk: WengineKey) {

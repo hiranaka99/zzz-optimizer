@@ -59,7 +59,7 @@ function formatRow(wengine: ICachedWengine, labels: WengineLabels) {
       .replaceAll('{{phase}}', String(phase))
       .replaceAll('{{name}}', () => labels.names[key])
   const wengineStat = getWengineStat(key)
-  const wengineStats = getWengineStats(key, level, phase, modification)
+  const wengineStats = getWengineStats(key, level, modification)
   const mainKey = wengineStat.base_statkey
   const subKey = wengineStat.second_statkey
   return {

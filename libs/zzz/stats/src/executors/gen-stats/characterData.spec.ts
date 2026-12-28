@@ -14,6 +14,9 @@ const text = {
     'EX Special Attack: Special Photography Technique',
   ],
   chordination: ['Sunna', 'Special', 'EX Special Attack: Bubblegum Barrage'],
+  // HakushinData c89ce79, character/1591.json:271–272,1040–1041.
+  tempered: ['Sigrid', 'Chain', 'Chain Attack: Encroaching Ice'],
+  block: ['Sigrid', 'Basic', 'Basic Attack: Converging Spear'],
 } as const
 
 it.each([
@@ -27,6 +30,9 @@ it.each([
   ['sunnaVeil', /50 ATK/, '51 ATK', /Sunna.*Ether Veil/],
   ['chordination', /[\s\S]+/, '', /Sunna.*Angelic Chord-ination/],
   ['chordination', /[\s\S]+/, '$&$&', /Sunna.*Angelic Chord-ination/],
+  ['tempered', /[\s\S]+/, '', /Sigrid: missing or ambiguous bonus/],
+  ['tempered', /[\s\S]+/, '$&$&', /Sigrid: missing or ambiguous bonus/],
+  ['block', /\d+% more Daze/, '99% more Daze', /Sigrid: .* disagrees with/],
 ] as const)(
   'rejects changed %s text (%s to "%s")',
   (name, pattern, replacement, error) => {

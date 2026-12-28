@@ -146,7 +146,7 @@ function WengineEditorBody({
   const { database } = useDatabaseContext()
   const { key, level, phase, modification, lock, location, id } = wengine
   const wengineStat = getWengineStat(key)
-  const wengineStats = getWengineStats(key, level, phase, modification)
+  const wengineStats = getWengineStats(key, level, modification)
   const deleteHintId = useId()
   const protectedCopy = saved.lock || !!saved.location
   const showDeleteHint = !!onSave && !!saved.id && protectedCopy

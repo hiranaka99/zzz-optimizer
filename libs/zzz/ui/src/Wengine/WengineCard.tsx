@@ -109,7 +109,7 @@ export function WengineCardObj({
     )
   const name = t(`wengineNames_gen:${key}`)
   const wengineStat = getWengineStat(key)
-  const wengineStats = getWengineStats(key, level, phase, modification)
+  const wengineStats = getWengineStats(key, level, modification)
 
   return (
     <Suspense

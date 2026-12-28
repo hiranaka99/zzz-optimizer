@@ -25,10 +25,10 @@ export function WengineSheetDisplay({
   fade?: boolean
   wengine: IWengine
 }) {
-  const { key: wengineKey, level, phase, modification } = wengine
+  const { key: wengineKey, level, modification } = wengine
   readTeamSheets([], [wengineKey])
   const wengineSheet = wengineUiSheets[wengineKey]
-  const wengineStats = getWengineStats(wengineKey, level, phase, modification)
+  const wengineStats = getWengineStats(wengineKey, level, modification)
   const wengineStat = getWengineStat(wengineKey)
   const mainStatKey = wengineStat['base_statkey']
   const substatKey = wengineStat['second_statkey']

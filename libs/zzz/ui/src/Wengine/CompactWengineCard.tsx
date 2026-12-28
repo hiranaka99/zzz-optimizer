@@ -32,7 +32,6 @@ export function CompactWengineCard({
   const wengineStats = getWengineStats(
     wengine.key,
     wengine.level,
-    wengine.phase,
     wengine.modification
   )
   const mainStatKey = wengineStat['base_statkey']

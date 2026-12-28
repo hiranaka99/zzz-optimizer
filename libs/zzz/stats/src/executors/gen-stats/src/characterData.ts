@@ -184,14 +184,14 @@ function extractSigridSkillBonuses(skills: CharacterData['skills']) {
     pattern: RegExp,
     override: number
   ) {
-    const descriptions = skills[skill].Description.filter(
-      (desc) => desc.Name === name && desc.Desc && filterUnbuffedKits(desc)
+    const [percent] = skillValues(
+      'Sigrid',
+      skills[skill],
+      name,
+      'bonus',
+      pattern
     )
-    const text = descriptions[0]?.Desc?.replace(/<[^>]+>/g, '') ?? ''
-    const matches = [...text.matchAll(pattern)]
-    if (descriptions.length !== 1 || matches.length !== 1)
-      throw new Error(`Sigrid: missing or ambiguous bonus in ${name}`)
-    const value = Number(matches[0][1]) / 100
+    const value = percent / 100
     if (value !== override)
       throw new Error(
         `Sigrid: ${name} bonus ${value} disagrees with the 3.4 override ${override}`
