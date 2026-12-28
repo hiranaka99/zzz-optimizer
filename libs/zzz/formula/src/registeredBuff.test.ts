@@ -115,6 +115,6 @@ it('reports the applied entry type for every listed gear buff', async () => {
   expect(byKey.get('JoyauDore:passive_anomProf')).toBe('own')
   expect(byKey.get('JoyauDore:cond_anomProf')).toBe('teamBuff')
   expect(byKey.get('CrimsonMoonCasket:cond_common_dmg_')).toBe('notOwnBuff')
-  expect(byKey.get('FreedomBlues:anomBuildupRes_')).toBe('enemyDeBuff')
+  expect(byKey.get('FreedomBlues:ice_anomBuildupRes_')).toBe('enemyDeBuff')
   expect(byKey.get('SpectralGaze:cond_defRed_')).toBe('enemyDeBuff')
 })

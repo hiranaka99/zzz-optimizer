@@ -157,6 +157,12 @@ const wengineCases: SheetCase<WengineKey>[] = [
 // Values from desc4 of dm-localization/assets/locales/en/disc_<key>_gen.json (3.4)
 const discCases: SheetCase<DiscSetKey>[] = [
   [
+    'FreedomBlues',
+    'Miyabi',
+    { exSpecialHit: 1 },
+    ['Enemy Ice Anomaly Buildup RES -20%'],
+  ],
+  [
     'ShockstarDisco',
     'Anby',
     {},

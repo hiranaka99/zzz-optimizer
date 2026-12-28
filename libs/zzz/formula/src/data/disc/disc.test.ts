@@ -1,6 +1,9 @@
 import type { BaseRead } from '@genshin-optimizer/pando/engine'
 import { read } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  allAttributeAnomalyKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import { formulas } from '../testFormulas'
 import { wearing } from '../testGear'
 import {
@@ -68,13 +71,26 @@ describe('Disc sheets test', () => {
     expect(val(own.final.dmg_.physical)).toBeCloseTo(0.1) // 2p passive
     expect(val(own.final.common_dmg_)).toBeCloseTo(0.35)
   })
-  it('FreedomBlues', () => {
+  it("Freedom Blues lowers only the RES to the wearer's Attribute", () => {
     const val = wearing('FreedomBlues', {
+      key: 'Anby',
       core: 6,
       gearConds: { exSpecialHit: 1 },
     })
     expect(val(own.initial.anomProf)).toBeCloseTo(93 + 30) // 2p passive
-    expect(val(enemyDebuff.common.anomBuildupRes_)).toBeCloseTo(-0.2) // 4p cond
+    const res = enemyDebuff.common.anomBuildupRes_
+    expect(val(res.electric)).toBeCloseTo(-0.2)
+    expect(val(res.physical)).toBe(0)
+  })
+  // Remielle keeps her Lumiflux base Attribute during Attribute Flux (#690).
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/AvatarBattleTemplateTb.json#L4574-L4592
+  it('leaves every RES unchanged when Remielle triggers Freedom Blues', () => {
+    const val = wearing('FreedomBlues', [
+      { key: 'Remielle', gearConds: { exSpecialHit: 1 } },
+      { key: 'Anby', count: 0 },
+    ])
+    for (const attribute of allAttributeAnomalyKeys)
+      expect(val(enemyDebuff.common.anomBuildupRes_[attribute], 'Anby')).toBe(0)
   })
   it('HormonePunk', () => {
     const val = wearing('HormonePunk', {

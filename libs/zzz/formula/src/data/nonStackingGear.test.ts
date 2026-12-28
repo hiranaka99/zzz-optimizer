@@ -34,14 +34,12 @@ function squadWearing(gear: GearKey, wearers: readonly Wearer[]) {
 
 const stun = ['Koleda', 'Lighter'] as const // Both Fire, for Chief Sidekick
 const support = ['Nicole', 'Lucy'] as const
-const anomaly = ['Piper', 'Grace'] as const
 const defense = ['Ben', 'Caesar'] as const
 
 // Phase 1 values, ZZZ 3.4: dm-localization/assets/locales/en/{disc,wengine}_*_gen.json.
 // Each text says that the effect doesn't stack ("Passive effects of the same name do
 // not stack") or that "Only one instance of this effect can exist in the same squad".
-// Freedom Blues says so only for wearers of the same Attribute, which the sheet
-// doesn't tell apart (FreedomBlues.ts).
+// Freedom Blues counts once per Attribute, including variants such as Frost.
 const { combat } = own
 const squadEffects: [
   GearKey,
@@ -56,8 +54,8 @@ const squadEffects: [
   ['SwingJazz', support, [['DMG', combat.common_dmg_, 0.15]]],
   [
     'FreedomBlues',
-    anomaly,
-    [['Anomaly Buildup RES', enemyDebuff.common.anomBuildupRes_, -0.2]],
+    ['Miyabi', 'Ellen'],
+    [['Ice Anomaly Buildup RES', enemyDebuff.common.anomBuildupRes_.ice, -0.2]],
   ],
   ['BashfulDemon', support, [['ATK', combat.atk_, 0.08]]],
   [
@@ -149,6 +147,24 @@ describe('squad effects that do not stack', () => {
         // Every member gets it, wearers included
         expect(two(read) - base, `${name}, two wearers`).toBeCloseTo(value, 8)
       }
+    }
+  )
+
+  it.each([
+    [1, 1, -0.2, -0.2],
+    [1, 0, -0.2, 0],
+    [0, 1, 0, -0.2],
+  ])(
+    'keeps Freedom Blues independent for Piper (%i) and Grace (%i)',
+    (piper, grace, physical, electric) => {
+      const val = squadWearing('FreedomBlues', [
+        { key: 'Piper', conds: { exSpecialHit: piper } },
+        { key: 'Grace', conds: { exSpecialHit: grace } },
+      ])
+      const res = enemyDebuff.common.anomBuildupRes_
+      expect(val(res.physical)).toBeCloseTo(physical)
+      expect(val(res.electric)).toBeCloseTo(electric)
+      expect(val(res.fire)).toBe(0)
     }
   )
 

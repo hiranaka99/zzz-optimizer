@@ -1901,10 +1901,12 @@ test.each([
   }
 )
 
-// Freedom Blues takes 20% off the RES, so its hits still build up 10%.
-test('Anomaly Buildup against 110% RES scores 0 unless a set lowers it, as on the sheet', async () => {
+// Anby's Freedom Blues lowers Electric RES by 20%. Piper's only lowers Physical.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/equipment/31300.json#L5
+test("only Anby's Freedom Blues restores Electric buildup against 110% RES in Search and on the sheet", async () => {
   const key = 'Anby'
-  await loadFormulaSheets([key], [engine.key])
+  const members = [key, 'Piper'] as const
+  await loadFormulaSheets(members, [engine.key])
   const sets = ['AstralVoice', 'FreedomBlues'] as const
   const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) =>
     slot <= '4' ? sets.map((set) => disc(slot, set)) : [disc(slot, 'SwingJazz')]
@@ -1912,10 +1914,16 @@ test('Anomaly Buildup against 110% RES scores 0 unless a set lowers it, as on th
   const [plain, lowered] = sets.map((set) =>
     squadSheet({
       key,
+      members,
       discs: wearing(fourAndTwo(set)),
       stats: () => ({ promotion: 0 }),
+      extra: withMember(
+        'Piper',
+        ...discTagMapNodeEntries({}, { FreedomBlues: 4 })
+      ),
       settings: [
         conditionalEntries('FreedomBlues', key, null)('exSpecialHit', 1),
+        conditionalEntries('FreedomBlues', 'Piper', null)('exSpecialHit', 1),
         enemy.common.anomBuildupRes_.electric.add(1.1),
       ],
     })

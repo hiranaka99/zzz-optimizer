@@ -1,5 +1,6 @@
+import { allAttributeAnomalyKeys } from '@genshin-optimizer/zzz/consts'
 import * as FreedomBlues from '@genshin-optimizer/zzz/formula/meta/disc/FreedomBlues'
-import { fieldForBuff, trans } from '../../util'
+import { trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 
 const key = 'FreedomBlues'
@@ -14,7 +15,13 @@ export default discSheet(key, {
       conditional: {
         label: ch('set4_cond'),
         metadata: cond.exSpecialHit,
-        fields: [fieldForBuff(buff.anomBuildupRes_)],
+        fields: allAttributeAnomalyKeys.map((attribute) => ({
+          title: ch('buildupRes', {
+            attribute: `$t(sheet:attributes.${attribute})`,
+          }),
+          fieldRef: buff[`${attribute}_anomBuildupRes_`].tag,
+          showZero: false,
+        })),
       },
     },
   ],
