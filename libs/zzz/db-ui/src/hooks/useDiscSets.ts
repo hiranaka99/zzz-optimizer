@@ -5,20 +5,15 @@ export function useDiscSets(
   discs: Record<DiscSlotKey, ICachedDisc | undefined>
 ) {
   return useMemo(() => {
-    const sets: Partial<Record<DiscSetKey, number>> = {}
-    Object.values(discs).forEach((disc) => {
-      const setKey = disc?.setKey
-      if (!setKey) return
-      sets[setKey] = (sets[setKey] || 0) + 1
-    })
-    return Object.fromEntries(
-      Object.entries(sets)
-        .map(([setKey, count]): [DiscSetKey, number] => {
-          if (count >= 4) return [setKey as DiscSetKey, 4]
-          if (count >= 2) return [setKey as DiscSetKey, 2]
-          return [setKey as DiscSetKey, 0]
-        })
-        .filter(([, count]) => count > 0)
-    ) as Partial<Record<DiscSetKey, 2 | 4>>
+    const counts: Partial<Record<DiscSetKey, number>> = {}
+    for (const disc of Object.values(discs)) {
+      if (!disc) continue
+      counts[disc.setKey] = (counts[disc.setKey] ?? 0) + 1
+    }
+    const sets: Partial<Record<DiscSetKey, 2 | 4>> = {}
+    for (const [key, count] of Object.entries(counts)) {
+      if (count >= 2) sets[key] = count >= 4 ? 4 : 2
+    }
+    return sets
   }, [discs])
 }

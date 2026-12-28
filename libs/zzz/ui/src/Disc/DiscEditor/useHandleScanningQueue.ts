@@ -30,7 +30,7 @@ export function useHandleScanningQueue(
   const reloadTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const queueTotal = processedNum + outstandingNum + scanningNum
-  const queueBusy = !!(processedNum || outstandingNum || scanningNum)
+  const queueBusy = queueTotal > 0
 
   const clearScanError = useCallback(() => {
     clearTimeout(reloadTimer.current)
@@ -38,14 +38,11 @@ export function useHandleScanningQueue(
     setScanError(undefined)
   }, [])
 
-  const addCapture = useCallback(
-    (panel: CaptureFrame) => {
-      clearScanError()
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
-      queue.addFiles([{ panel, fName: `screen-capture-${timestamp}.png` }])
-    },
-    [clearScanError, queue]
-  )
+  function addCapture(panel: CaptureFrame) {
+    clearScanError()
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
+    queue.addFiles([{ panel, fName: `screen-capture-${timestamp}.png` }])
+  }
 
   const uploadFiles = useCallback(
     (files?: FileList | File[] | null) => {
@@ -65,10 +62,10 @@ export function useHandleScanningQueue(
 
   const warmOcr = useCallback(() => prewarmOcr(queue.signal), [queue])
 
-  const clearScannedData = useCallback(() => {
+  function clearScannedData() {
     clearScanError()
     setScannedData(undefined)
-  }, [clearScanError])
+  }
 
   useEffect(() => {
     queue.callback = setScanningData
@@ -108,7 +105,7 @@ export function useHandleScanningQueue(
       setMissing: !!scannedDisc && !scannedDisc.setKey,
       discMissing: !scannedDisc,
     })
-    setDiscFromScan((scannedDisc ?? {}) as Partial<ICachedDisc>)
+    setDiscFromScan(scannedDisc ?? {})
   }, [queue, processedNum, scannedData, setDiscFromScan])
 
   return {

@@ -147,18 +147,18 @@ export const DiscFilterControls = memo(function DiscFilterControls({
   const groupSize = { xs: 12, md: columns === 1 ? 12 : 6 }
 
   const {
-    discSetKeys = [],
-    mainStatKeys = [],
-    rarity = [],
-    slotKeys = [],
-    levelLow = 0,
-    levelHigh = 15,
-    substats = [],
+    discSetKeys,
+    mainStatKeys,
+    rarity,
+    slotKeys,
+    levelLow,
+    levelHigh,
+    substats,
     locations,
     showEquipped,
     showInventory,
-    locked = [...lockedValues],
-    lines = [],
+    locked,
+    lines,
   } = filterOption
 
   const {

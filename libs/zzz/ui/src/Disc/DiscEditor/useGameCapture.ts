@@ -83,7 +83,7 @@ export function useGameCapture({
     setCapture(null)
   }, [clearCycleTimer])
 
-  const startCapture = useCallback(async () => {
+  async function startCapture() {
     stopCapture()
     const controller = new AbortController()
     const { signal } = controller
@@ -135,7 +135,7 @@ export function useGameCapture({
         )
       }
     }
-  }, [onShow, scheduleCycleTimer, stopCapture])
+  }
 
   useEffect(() => () => stopCapture(), [stopCapture])
 

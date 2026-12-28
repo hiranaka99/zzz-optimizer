@@ -42,6 +42,7 @@ export function CompactDiscCard({
 
   const { location } = disc
   const color = palette[rarityColor[disc.rarity]].main
+  const background = palette.contentNormal.main
   const rim = { border: `4px solid ${color}`, borderRadius: '50%' }
   const ownerStyle = { ...rim, width: '40px', height: '40px' }
 
@@ -80,14 +81,14 @@ export function CompactDiscCard({
                 <Box
                   sx={{
                     ...ownerStyle,
-                    background: palette.contentNormal.main,
+                    background,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     paddingBottom: '1px',
                   }}
                 >
-                  <BusinessCenterIcon fontSize={'small'} />
+                  <BusinessCenterIcon fontSize="small" />
                 </Box>
               )}
             </Box>
@@ -102,7 +103,7 @@ export function CompactDiscCard({
                     justifyContent: 'center',
                     overflow: 'hidden',
                     borderRadius: '50%',
-                    border: '4px solid #1B263B',
+                    border: `4px solid ${background}`,
                   }}
                 >
                   <Box
@@ -129,8 +130,8 @@ export function CompactDiscCard({
                       slotKey={disc.slotKey}
                       iconProps={{
                         sx: {
-                          border: '1px solid #1B263B',
-                          background: '#1B263B',
+                          border: `1px solid ${background}`,
+                          background,
                           borderRadius: '20px',
                           fontSize: '2.5rem',
                           fill: color,
@@ -141,7 +142,7 @@ export function CompactDiscCard({
                   <Box sx={{ height: 0, position: 'absolute', bottom: 20 }}>
                     <Typography
                       sx={{
-                        backgroundColor: palette.contentNormal.main,
+                        backgroundColor: background,
                         px: '20px',
                         borderRadius: '20px',
                         fontWeight: 'bold',

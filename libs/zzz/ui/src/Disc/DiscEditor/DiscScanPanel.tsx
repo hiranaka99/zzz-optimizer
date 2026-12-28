@@ -5,7 +5,6 @@ import ScreenShareIcon from '@mui/icons-material/ScreenShare'
 import StopIcon from '@mui/icons-material/Stop'
 import {
   Alert,
-  Box,
   Button,
   CardContent,
   Checkbox,
@@ -152,7 +151,6 @@ export function DiscScanPanel({
                 onClick={onToggleCapture}
                 startIcon={isCapturing ? <StopIcon /> : <ScreenShareIcon />}
                 color={isCapturing ? 'error' : 'primary'}
-                variant="contained"
               >
                 {isCapturing ? 'Stop Capture' : 'Capture Screen'}
               </Button>
@@ -192,32 +190,16 @@ export function DiscScanPanel({
               />
             ))}
 
-          {preview && (
-            <Box
-              sx={{
-                width: '100%',
-              }}
-            >
-              <ScanImagePreview preview={preview} />
-            </Box>
-          )}
+          {preview && <ScanImagePreview preview={preview} />}
 
-          {!!queueTotal && (
-            <LinearProgress
-              variant="buffer"
-              value={(100 * processedNum) / queueTotal}
-              valueBuffer={(100 * (processedNum + scanningNum)) / queueTotal}
-            />
-          )}
-
-          {!!queueTotal && (
-            <CardThemed sx={{ pl: 2 }}>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                }}
-              >
+          {queueTotal > 0 && (
+            <>
+              <LinearProgress
+                variant="buffer"
+                value={(100 * processedNum) / queueTotal}
+                valueBuffer={(100 * (processedNum + scanningNum)) / queueTotal}
+              />
+              <CardThemed sx={{ pl: 2, display: 'flex', alignItems: 'center' }}>
                 {!!scanningNum && <CircularProgress size="1em" />}
                 <Typography sx={{ flexGrow: 1, ml: 1 }}>
                   Screenshots in file-queue: <b>{queueTotal}</b>
@@ -225,8 +207,8 @@ export function DiscScanPanel({
                 <Button size="small" color="error" onClick={onClearQueue}>
                   Clear file-queue
                 </Button>
-              </Box>
-            </CardThemed>
+              </CardThemed>
+            </>
           )}
         </Suspense>
       </CardContent>

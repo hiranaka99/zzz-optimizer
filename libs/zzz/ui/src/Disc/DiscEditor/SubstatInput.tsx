@@ -43,9 +43,6 @@ export default function SubstatInput({
   const { key, upgrades = 0 } = disc.substats?.[index] ?? {}
   const isEnabled = index === 0 || disc.substats?.[index - 1]?.key !== undefined
 
-  const marks = range(1, discSubstatRollData[rarity].numUpgrades + 1).map(
-    (value) => ({ value })
-  )
   return (
     <Stack
       direction="row"
@@ -135,7 +132,7 @@ export default function SubstatInput({
           labelId={labelId}
           key={upgrades}
           value={upgrades}
-          marks={marks}
+          max={discSubstatRollData[rarity].numUpgrades + 1}
           setValue={(v) => {
             key && setSubstat(index, { key, upgrades: v })
           }}
@@ -177,14 +174,14 @@ function SliderWrapper({
   labelId,
   value,
   setValue,
-  marks,
+  max,
   disabled,
   valueLabelFormat,
 }: {
   labelId: string
   value: number
   setValue: (v: number) => void
-  marks: Array<{ value: number }>
+  max: number
   disabled: boolean
   valueLabelFormat: SliderProps['valueLabelFormat']
 }) {
@@ -195,11 +192,11 @@ function SliderWrapper({
       value={innerValue}
       step={null}
       disabled={disabled}
-      marks={marks}
-      min={marks[0]?.value ?? 0}
-      max={marks[marks.length - 1]?.value ?? 0}
-      onChange={(_e, v) => setInnerValue(v as number)}
-      onChangeCommitted={(_e, v) => setValue(v as number)}
+      marks={range(1, max).map((value) => ({ value }))}
+      min={1}
+      max={max}
+      onChange={(_e, v) => setInnerValue(v)}
+      onChangeCommitted={(_e, v) => setValue(v)}
       valueLabelDisplay="auto"
       valueLabelFormat={valueLabelFormat}
     />

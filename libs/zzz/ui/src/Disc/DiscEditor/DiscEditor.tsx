@@ -72,7 +72,7 @@ import { useHandleScanningQueue } from './useHandleScanningQueue'
 
 interface DiscReducerState {
   disc: Partial<ICachedDisc>
-  matchDisc?: Partial<ICachedDisc>
+  matchDisc?: IDisc
   validatedDisc?: IDisc
   errors?: string[]
 }
@@ -123,13 +123,12 @@ function reducer(
   const { validatedDisc, errors } = validateDiscWithErrors(disc)
 
   // Validation can recreate the substat array even for a flag-only edit.
-  const updated = { ...disc, ...validatedDisc }
   const flagsOnly = Object.keys(action).every(
     (key) => key === 'lock' || key === 'trash'
   )
   return {
-    disc: updated,
-    matchDisc: flagsOnly ? (state.matchDisc ?? state.disc) : updated,
+    disc: { ...disc, ...validatedDisc },
+    matchDisc: flagsOnly ? state.matchDisc : validatedDisc,
     validatedDisc,
     errors,
   }
@@ -139,8 +138,10 @@ function useDiscValidation(discFromProp: Partial<ICachedDisc>) {
     () => reducer({ disc: {} }, discFromProp),
     [discFromProp]
   )
-  const [{ disc, matchDisc = disc, validatedDisc, errors }, setDisc] =
-    useReducer(reducer, initial)
+  const [{ disc, matchDisc, validatedDisc, errors = [] }, setDisc] = useReducer(
+    reducer,
+    initial
+  )
   if (usePrev(discFromProp) !== discFromProp) setDisc(discFromProp)
 
   const dirty = JSON.stringify(disc) !== JSON.stringify(initial.disc)
@@ -173,13 +174,10 @@ export function DiscEditorBody({
     prev: ICachedDisc | undefined
     prevEditType: 'edit' | 'duplicate' | 'upgrade' | ''
   } = useMemo(() => {
-    const dbDisc = matchDisc.id && database.discs.get(matchDisc.id)
+    const dbDisc = disc.id && database.discs.get(disc.id)
     if (dbDisc) return { prev: dbDisc, prevEditType: 'edit' }
-    if (!matchDisc.setKey || !matchDisc.slotKey)
-      return { prev: undefined, prevEditType: '' }
-    const { duplicated, upgraded } = database.discs.findDups(
-      matchDisc as ICachedDisc
-    )
+    if (!matchDisc) return { prev: undefined, prevEditType: '' }
+    const { duplicated, upgraded } = database.discs.findDups(matchDisc)
     return {
       prev: duplicated[0] ?? upgraded[0],
       prevEditType:
@@ -189,7 +187,7 @@ export function DiscEditorBody({
             ? 'upgrade'
             : '',
     }
-  }, [matchDisc, database])
+  }, [disc.id, matchDisc, database])
 
   const { rarity = 'S', level = 0, slotKey } = disc
   const allowUpload = !!onShowForUpload
@@ -209,9 +207,10 @@ export function DiscEditorBody({
     setScanDebug,
     clearQueue,
     clearScannedData,
-  } = useHandleScanningQueue((scanned) => setDisc(scanned))
+  } = useHandleScanningQueue(setDisc)
 
-  const isValid = !errors?.length
+  const hasErrors = errors.length > 0
+  const saveDisabled = !validatedDisc || hasErrors
 
   function clearEditor() {
     cancelEdit?.()
@@ -268,7 +267,7 @@ export function DiscEditorBody({
   // to save either. Stopping the capture clears the scan and keeps its values.
   const setMissing = !!disc.mainStatKey && !disc.setKey
   const captureReady =
-    isValid && !setMissing && (!scannedData || !!validatedDisc)
+    !hasErrors && !setMissing && (!scannedData || !!validatedDisc)
   const warnedOnArrivalRef = useRef(false)
   function commitCaptureScan(): CycleTickResult {
     if (!captureReady) {
@@ -696,13 +695,13 @@ export function DiscEditorBody({
                       setSubstat={setSubstat}
                     />
                   ))}
-                  {!isValid && (
+                  {hasErrors && (
                     <Alert
                       variant="filled"
                       severity="error"
                       sx={{ whiteSpace: 'pre-line' }}
                     >
-                      {errors?.join('\n')}
+                      {errors.join('\n')}
                     </Alert>
                   )}
                 </Box>
@@ -721,7 +720,7 @@ export function DiscEditorBody({
                           ? stopCapture
                           : stopScanning
                     }
-                    {...(scannedData && { preview: scannedData })}
+                    preview={scannedData}
                     queueTotal={queueTotal}
                     processedNum={processedNum}
                     scanningNum={scanningNum}
@@ -840,7 +839,7 @@ export function DiscEditorBody({
                 onClick={() =>
                   validatedDisc && updateDisc(prev.id, validatedDisc)
                 }
-                disabled={!validatedDisc || !isValid}
+                disabled={saveDisabled}
                 color="success"
               >
                 {t('editor.btnUpdate')}
@@ -850,8 +849,7 @@ export function DiscEditorBody({
               <Button
                 startIcon={<SaveIcon />}
                 onClick={() => updateDisc(prev.id, disc)}
-                disabled={!validatedDisc || !isValid}
-                color="primary"
+                disabled={saveDisabled}
               >
                 {t('editor.btnSave')}
               </Button>
@@ -859,7 +857,7 @@ export function DiscEditorBody({
               <Button
                 startIcon={<AddIcon />}
                 onClick={() => validatedDisc && addDisc(validatedDisc)}
-                disabled={!validatedDisc || !isValid}
+                disabled={saveDisabled}
                 color={prevEditType === 'duplicate' ? 'warning' : 'primary'}
               >
                 {t('editor.btnAdd')}

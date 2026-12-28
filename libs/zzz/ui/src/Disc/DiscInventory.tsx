@@ -156,10 +156,9 @@ export const DiscInventory = memo(function DiscInventory({
       }),
     [database, filterOption]
   )
-  const onReset = useCallback(
-    () => database.displayDisc.set({ action: 'reset' }),
-    [database]
-  )
+  function onReset() {
+    database.displayDisc.set({ action: 'reset' })
+  }
   const filterInput = {
     allDiscs,
     filteredIds: discIds,

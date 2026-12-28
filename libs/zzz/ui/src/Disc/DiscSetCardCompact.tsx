@@ -17,9 +17,9 @@ export function DiscSetCardCompact({
   discs: Record<DiscSlotKey, ICachedDisc | undefined>
 }) {
   const { t } = useTranslation('disc')
-  const sets = useDiscSets(discs)
+  const sets = Object.entries(useDiscSets(discs))
 
-  return sets && Object.keys(sets).length ? (
+  return sets.length ? (
     <ZCard
       bgt="dark"
       sx={{
@@ -27,11 +27,10 @@ export function DiscSetCardCompact({
       }}
     >
       <Stack
-        component="div"
         sx={{ p: 0.5, minHeight: `${COMPACT_CARD_HEIGHT_PX}px` }}
         spacing={0.5}
       >
-        {Object.entries(sets).map(([key, count]) => (
+        {sets.map(([key, count]) => (
           <DiscSetTooltip key={key} setKey={key} pieces={count}>
             <CardThemed
               bgt="light"
@@ -50,7 +49,6 @@ export function DiscSetCardCompact({
             >
               <ImgIcon size={2.4} src={discDefIcon(key)} />
               <Typography
-                key={key}
                 variant="body2"
                 sx={{
                   fontWeight: '900',
