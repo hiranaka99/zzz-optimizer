@@ -198,7 +198,11 @@ it('links to ZZZ-Fetcher whether Live Import is off or on', () => {
 it.each([
   [
     'https://optimizer.example',
-    'Disconnected. Start Live Import in ZZZ-Fetcher, and add https://optimizer.example under More settings → Extra Zenless Optimizer sites. This site will retry automatically.',
+    'Disconnected. ZZZ-Fetcher only allows this site if you start it with --gui --allow-origin https://optimizer.example. Then start Live Import there. This site will retry automatically.',
+  ],
+  [
+    'https://hiranaka99.github.io',
+    'Disconnected. Start Live Import in ZZZ-Fetcher. This site will retry automatically.',
   ],
   [
     'http://localhost:4200',

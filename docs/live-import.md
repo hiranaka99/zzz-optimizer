@@ -1,6 +1,6 @@
 # Live Import on a hosted site
 
-Live Import is offered on every http or https site. ZZZ-Fetcher decides which sites may connect: `http://localhost:4200` and `http://localhost:4300` always, and any other site once its exact address is added under **More settings → Extra Zenless Optimizer sites** in ZZZ-Fetcher. That setting is saved for future launches; `--allow-origin` adds a site for one launch. Until the site is added, ZZZ-Fetcher refuses the connection and Settings shows the address to add.
+Live Import is offered on every http or https site. ZZZ-Fetcher decides which sites may connect. It always allows [the hosted optimizer](https://hiranaka99.github.io/zzz-optimizer/), `http://localhost:4200` and `http://localhost:4300`. For any other site, start ZZZ-Fetcher with `--gui --allow-origin` and the site's exact address, such as `--gui --allow-origin https://optimizer.example`. This applies to one launch. Without it, ZZZ-Fetcher refuses the connection and Settings shows what to add.
 
 Each site keeps its own browser storage, so databases and account links on a hosted site are separate from the local ones.
 

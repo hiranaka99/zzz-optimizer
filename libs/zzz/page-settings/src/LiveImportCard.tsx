@@ -9,7 +9,7 @@ import type {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import {
-  isLocalLiveImportOrigin,
+  isBuiltInLiveImportOrigin,
   type ReviewError,
   reviewError,
   useDatabaseContext,
@@ -67,7 +67,7 @@ export function LiveImportCard() {
             : status === 'standby' && activeOrigin
               ? t('liveImport.otherTab', { origin: activeOrigin })
               : status === 'disconnected' &&
-                  !isLocalLiveImportOrigin(window.origin)
+                  !isBuiltInLiveImportOrigin(window.origin)
                 ? // ZZZ-Fetcher refuses sites it was not told about.
                   t('liveImport.disconnectedSite', { origin: window.origin })
                 : unknownItems

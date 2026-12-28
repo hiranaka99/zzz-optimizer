@@ -163,7 +163,7 @@ it('discards standby inventory and requires a fresh snapshot after promotion acr
     activeOrigin: 'http://localhost:4200',
   })
   expect(second.socket().sent).toEqual([])
-  first.socket().emit(messages[7], messages[11], messages[14])
+  first.socket().emit(messages[7], messages[11], messages[15])
   expect(first.state()).toEqual({
     status: 'standby',
     activeOrigin: 'http://localhost:4300',
